@@ -6,7 +6,9 @@ import { Table, type Column } from '@/components/ui/Table'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
-import { escapeCsvField, downloadCsv, csvNegative } from '@/lib/utils/csv'
+import { construirLibroExcel } from '@/lib/export/excel'
+import { descargarExcel } from '@/lib/export/descargarExcel'
+import { aFechaLocal } from '@/lib/fechas'
 import type {
   PanelRevendedoraRow,
 } from '@/lib/types/revendedoras'
@@ -40,46 +42,57 @@ export function RevendedorasPanelView({
 }: RevendedorasPanelViewProps) {
   const router = useRouter()
 
-  function exportarCsv() {
-    const headers = [
-      'Revendedora',
-      'Email',
-      'Teléfono',
-      'Estado',
-      'Cuenta',
-      'Piezas en poder',
-      'Valor en poder',
-      'Vendido período',
-      'Comisión liquidada',
-      'Comisión estimada',
-      'Adeudado al local',
-      'Última venta',
-    ]
+  async function exportarExcel() {
+    const subtitulo =
+      filtros.desde && filtros.hasta ? `${filtros.desde} al ${filtros.hasta}` : undefined
 
-    const rows = data.map((r) => [
-      escapeCsvField(`${r.nombre} ${r.apellido}`),
-      escapeCsvField(r.email ?? ''),
-      escapeCsvField(r.telefono ?? ''),
-      escapeCsvField(r.activo ? 'Activa' : 'Baja'),
-      escapeCsvField(
+    const filas = data.map((r) => ({
+      revendedora: `${r.nombre} ${r.apellido}`,
+      email: r.email ?? null,
+      telefono: r.telefono ?? null,
+      estado: r.activo ? 'Activa' : 'Baja',
+      cuenta:
         r.estado_cuenta === 'al_dia'
           ? 'Al día'
           : r.estado_cuenta === 'con_saldo'
           ? 'Con saldo'
           : 'Atrasada',
-      ),
-      escapeCsvField(r.items_en_poder),
-      escapeCsvField(r.monto_en_poder),
-      escapeCsvField(r.vendido_periodo),
-      escapeCsvField(r.comision_liquidada),
-      escapeCsvField(r.comision_estimada),
-      escapeCsvField(r.adeudado > 0 ? csvNegative(r.adeudado) : r.adeudado),
-      escapeCsvField(r.fecha_ultima_venta ?? ''),
-    ])
+      items_en_poder: r.items_en_poder,
+      monto_en_poder: r.monto_en_poder,
+      vendido_periodo: r.vendido_periodo,
+      comision_liquidada: r.comision_liquidada,
+      comision_estimada: r.comision_estimada,
+      adeudado: r.adeudado > 0 ? -r.adeudado : r.adeudado,
+      fecha_ultima_venta: r.fecha_ultima_venta ?? null,
+    }))
 
-    const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n')
-    const hoy = new Date().toISOString().slice(0, 10)
-    downloadCsv(`panel-revendedoras-${hoy}.csv`, csvContent)
+    const libro = await construirLibroExcel({
+      titulo: 'Panel de revendedoras',
+      subtitulo,
+      hojas: [
+        {
+          nombre: 'Revendedoras',
+          columnas: [
+            { clave: 'revendedora', titulo: 'Revendedora', tipo: 'texto' },
+            { clave: 'email', titulo: 'Email', tipo: 'texto' },
+            { clave: 'telefono', titulo: 'Teléfono', tipo: 'texto' },
+            { clave: 'estado', titulo: 'Estado', tipo: 'texto' },
+            { clave: 'cuenta', titulo: 'Cuenta', tipo: 'texto' },
+            { clave: 'items_en_poder', titulo: 'Piezas en poder', tipo: 'numero' },
+            { clave: 'monto_en_poder', titulo: 'Valor en poder', tipo: 'moneda' },
+            { clave: 'vendido_periodo', titulo: 'Vendido período', tipo: 'moneda' },
+            { clave: 'comision_liquidada', titulo: 'Comisión liquidada', tipo: 'moneda' },
+            { clave: 'comision_estimada', titulo: 'Comisión estimada', tipo: 'moneda' },
+            { clave: 'adeudado', titulo: 'Adeudado al local', tipo: 'moneda' },
+            { clave: 'fecha_ultima_venta', titulo: 'Última venta', tipo: 'fecha' },
+          ],
+          filas,
+        },
+      ],
+    })
+
+    const hoy = aFechaLocal(new Date())
+    descargarExcel(`panel-revendedoras-${hoy}.xlsx`, libro)
   }
 
   const columns: Column<PanelRevendedoraRow>[] = [
@@ -250,7 +263,7 @@ export function RevendedorasPanelView({
       {/* Barra de filtros unificada: es la tarjeta que sube sobre la banda. */}
       <RevendedorasFiltrosBar
         filtros={filtros}
-        onExportar={exportarCsv}
+        onExportar={exportarExcel}
         exportarDisabled={data.length === 0}
       />
 

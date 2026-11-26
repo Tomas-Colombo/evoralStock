@@ -4,7 +4,8 @@ import React from 'react'
 import { SelectUrl } from '@/components/filtros/SelectUrl'
 import type { FinanzasRankingRow } from '@/lib/types/reportes'
 import { Table, type Column } from '@/components/ui/Table'
-import { escapeCsvField, downloadCsv } from '@/lib/utils/csv'
+import { construirLibroExcel } from '@/lib/export/excel'
+import { descargarExcel } from '@/lib/export/descargarExcel'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 
@@ -30,18 +31,32 @@ interface BloqueRankingProps {
 }
 
 export function BloqueRanking({ ranking, ordenActual }: BloqueRankingProps) {
-  const exportarCSV = () => {
-    const header = ['Producto', 'Unidades vendidas', 'Monto vendido', 'Ganancia']
-    const csvRows = [header.join(',')]
-    ranking.forEach(r => {
-      csvRows.push([
-        escapeCsvField(r.nombre),
-        r.unidades_vendidas,
-        r.monto_vendido,
-        r.ganancia ?? textoGanancia(r)
-      ].join(','))
+  const exportarExcel = async () => {
+    const filas = ranking.map((r) => ({
+      nombre: r.nombre,
+      unidades_vendidas: r.unidades_vendidas,
+      monto_vendido: r.monto_vendido,
+      ganancia: r.ganancia ?? textoGanancia(r),
+    }))
+
+    const libro = await construirLibroExcel({
+      titulo: 'Ranking de productos',
+      subtitulo: `Ordenado por: ${ordenActual}`,
+      hojas: [
+        {
+          nombre: 'Ranking',
+          columnas: [
+            { clave: 'nombre', titulo: 'Producto', tipo: 'texto' },
+            { clave: 'unidades_vendidas', titulo: 'Unidades vendidas', tipo: 'numero' },
+            { clave: 'monto_vendido', titulo: 'Monto vendido', tipo: 'moneda' },
+            { clave: 'ganancia', titulo: 'Ganancia', tipo: 'moneda' },
+          ],
+          filas,
+        },
+      ],
     })
-    downloadCsv(`ranking-productos-${ordenActual}.csv`, csvRows.join('\n'))
+
+    descargarExcel(`ranking-productos-${ordenActual}.xlsx`, libro)
   }
 
   const columns: Column<FinanzasRankingRow>[] = [
@@ -109,9 +124,9 @@ export function BloqueRanking({ ranking, ordenActual }: BloqueRankingProps) {
           <Button
             variant="secondary"
             size="sm"
-            onClick={exportarCSV}
+            onClick={exportarExcel}
           >
-            Exportar CSV
+            Exportar Excel
           </Button>
         </div>
       </div>

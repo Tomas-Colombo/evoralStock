@@ -6,7 +6,8 @@ import type {
   CumplimientoObjetivosRow,
   ResumenCanalRow,
 } from '@/lib/types/reportes'
-import { escapeCsvField, downloadCsv, csvNegative } from '@/lib/utils/csv'
+import { construirLibroExcel } from '@/lib/export/excel'
+import { descargarExcel } from '@/lib/export/descargarExcel'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -38,44 +39,58 @@ export function BloqueRevendedoras({
     objetivosMap.set(obj.id_revendedora, obj)
   }
 
-  const exportarCSV = () => {
-    const headers = [
-      'Revendedora',
-      'Estado',
-      'Piezas en poder',
-      'Valor en poder',
-      'Total vendido',
-      'Comision liquidada',
-      'Comision estimada',
-      'Adeudado al local',
-      'Ticket promedio',
-      'Rotacion %',
-      'Tramo actual %',
-      'Proximo tramo %',
-      'Falta para proximo',
-    ]
-
-    const rows = perfiles.map((p) => {
+  const exportarExcel = async () => {
+    const filas = perfiles.map((p) => {
       const obj = objetivosMap.get(p.id_revendedora)
-      return [
-        escapeCsvField(`${p.apellido}, ${p.nombre}`),
-        escapeCsvField(p.estado),
-        p.piezas_en_poder,
-        p.valor_en_poder,
-        p.total_vendido,
-        p.comision_liquidada,
-        p.comision_estimada,
-        escapeCsvField(p.adeudado > 0 ? csvNegative(p.adeudado) : p.adeudado),
-        p.ticket_promedio,
-        `${p.rotacion_pct}%`,
-        obj ? `${obj.porcentaje_actual}%` : '—',
-        obj?.proximo_porcentaje != null ? `${obj.proximo_porcentaje}%` : '—',
-        obj?.falta_para_proximo != null ? obj.falta_para_proximo : (obj?.id_regla ? 'Máximo alcanzado' : 'Sin regla'),
-      ].join(',')
+      return {
+        revendedora: `${p.apellido}, ${p.nombre}`,
+        estado: p.estado,
+        piezas_en_poder: p.piezas_en_poder,
+        valor_en_poder: p.valor_en_poder,
+        total_vendido: p.total_vendido,
+        comision_liquidada: p.comision_liquidada,
+        comision_estimada: p.comision_estimada,
+        adeudado: p.adeudado > 0 ? -p.adeudado : p.adeudado,
+        ticket_promedio: p.ticket_promedio,
+        rotacion_pct: p.rotacion_pct / 100,
+        tramo_actual: obj ? obj.porcentaje_actual / 100 : null,
+        proximo_tramo: obj?.proximo_porcentaje != null ? obj.proximo_porcentaje / 100 : null,
+        falta_para_proximo:
+          obj?.falta_para_proximo != null
+            ? obj.falta_para_proximo
+            : obj?.id_regla
+            ? 'Máximo alcanzado'
+            : 'Sin regla',
+      }
     })
 
-    const csvContent = [headers.join(','), ...rows].join('\n')
-    downloadCsv(`reporte-revendedoras-${desde}-a-${hasta}.csv`, csvContent)
+    const libro = await construirLibroExcel({
+      titulo: 'Canal Revendedor',
+      subtitulo: `${desde} al ${hasta}`,
+      hojas: [
+        {
+          nombre: 'Revendedoras',
+          columnas: [
+            { clave: 'revendedora', titulo: 'Revendedora', tipo: 'texto' },
+            { clave: 'estado', titulo: 'Estado', tipo: 'texto' },
+            { clave: 'piezas_en_poder', titulo: 'Piezas en poder', tipo: 'numero' },
+            { clave: 'valor_en_poder', titulo: 'Valor en poder', tipo: 'moneda' },
+            { clave: 'total_vendido', titulo: 'Total vendido', tipo: 'moneda' },
+            { clave: 'comision_liquidada', titulo: 'Comisión liquidada', tipo: 'moneda' },
+            { clave: 'comision_estimada', titulo: 'Comisión estimada', tipo: 'moneda' },
+            { clave: 'adeudado', titulo: 'Adeudado al local', tipo: 'moneda' },
+            { clave: 'ticket_promedio', titulo: 'Ticket promedio', tipo: 'moneda' },
+            { clave: 'rotacion_pct', titulo: 'Rotación %', tipo: 'porcentaje' },
+            { clave: 'tramo_actual', titulo: 'Tramo actual %', tipo: 'porcentaje' },
+            { clave: 'proximo_tramo', titulo: 'Próximo tramo %', tipo: 'porcentaje' },
+            { clave: 'falta_para_proximo', titulo: 'Falta para próximo', tipo: 'moneda' },
+          ],
+          filas,
+        },
+      ],
+    })
+
+    descargarExcel(`reporte-revendedoras-${desde}-a-${hasta}.xlsx`, libro)
   }
 
   return (
@@ -92,11 +107,11 @@ export function BloqueRevendedoras({
         <Button
           variant="secondary"
           size="sm"
-          onClick={exportarCSV}
+          onClick={exportarExcel}
           disabled={perfiles.length === 0}
           className="self-start sm:self-auto"
         >
-          Exportar CSV
+          Exportar Excel
         </Button>
       </div>
 

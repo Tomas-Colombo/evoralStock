@@ -57,7 +57,7 @@ test.describe('Reportes', () => {
   test('el bloque Canal Revendedor está visible con módulo y permiso activos', async ({ page }) => {
     await page.goto('/reportes')
     await expect(page.getByText('Canal Revendedor')).toBeVisible()
-    await expect(page.locator('section').filter({ hasText: 'Canal Revendedor' }).getByRole('button', { name: 'Exportar CSV' })).toBeVisible()
+    await expect(page.locator('section').filter({ hasText: 'Canal Revendedor' }).getByRole('button', { name: 'Exportar Excel' })).toBeVisible()
   })
 
   test('el bloque Canal Revendedor se oculta cuando el módulo está deshabilitado', async ({ page, seed }) => {

@@ -38,11 +38,11 @@ test.describe('Panel de gestión de revendedoras (Slice 4b)', () => {
     await page.waitForURL(/\/revendedoras(\?|$)/)
     await expect(filaRev).toBeVisible()
 
-    // 5. Exportar CSV
+    // 5. Exportar Excel
     const downloadPromise = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Exportar CSV' }).click()
+    await page.getByRole('button', { name: 'Exportar Excel' }).click()
     const download = await downloadPromise
-    expect(download.suggestedFilename()).toMatch(/^panel-revendedoras-\d{4}-\d{2}-\d{2}\.csv$/)
+    expect(download.suggestedFilename()).toMatch(/^panel-revendedoras-\d{4}-\d{2}-\d{2}\.xlsx$/)
   })
 
   test('consignación de ítem: ficha de inventario muestra quién lo tiene y pestaña en su poder lo lista', async ({

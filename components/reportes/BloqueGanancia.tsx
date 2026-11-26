@@ -15,27 +15,48 @@ interface BloqueGananciaProps {
   tieneGastos: boolean
 }
 
-import { escapeCsvField, downloadCsv, csvNegative } from '@/lib/utils/csv'
+import { construirLibroExcel } from '@/lib/export/excel'
+import { descargarExcel } from '@/lib/export/descargarExcel'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 
 export function BloqueGanancia({ resultados, tieneGastos }: BloqueGananciaProps) {
-  const exportarCSV = () => {
-    const csvRows = [
-      'Concepto,Monto',
-      `${escapeCsvField('Vendiste (neto)')},${resultados.ventas_netas}`,
-      `${escapeCsvField('Menos costo de mercadería')},${resultados.costo_mercaderia != null ? csvNegative(resultados.costo_mercaderia) : 'Sin permiso'}`,
-      `${escapeCsvField('Ganancia antes de gastos')},${resultados.ganancia_sobre_ventas ?? 'Sin permiso'}`
+  const exportarExcel = async () => {
+    const filas: Record<string, unknown>[] = [
+      { concepto: 'Vendiste (neto)', monto: resultados.ventas_netas },
+      {
+        concepto: 'Menos costo de mercadería',
+        monto: resultados.costo_mercaderia != null ? -resultados.costo_mercaderia : 'Sin permiso',
+      },
+      {
+        concepto: 'Ganancia antes de gastos',
+        monto: resultados.ganancia_sobre_ventas ?? 'Sin permiso',
+      },
     ]
     if (tieneGastos) {
-      csvRows.push(
-        `${escapeCsvField('Menos gastos')},${csvNegative(resultados.gastos)}`,
-        `${escapeCsvField('Ganancia final')},${resultados.ganancia_final ?? 'Sin permiso'}`
+      filas.push(
+        { concepto: 'Menos gastos', monto: -resultados.gastos },
+        { concepto: 'Ganancia final', monto: resultados.ganancia_final ?? 'Sin permiso' },
       )
     }
 
-    downloadCsv(`ganancia-${resultados.mes}.csv`, csvRows.join('\n'))
+    const libro = await construirLibroExcel({
+      titulo: 'Cómo se arma tu ganancia',
+      subtitulo: resultados.mes,
+      hojas: [
+        {
+          nombre: 'Ganancia',
+          columnas: [
+            { clave: 'concepto', titulo: 'Concepto', tipo: 'texto' },
+            { clave: 'monto', titulo: 'Monto', tipo: 'moneda' },
+          ],
+          filas,
+        },
+      ],
+    })
+
+    descargarExcel(`ganancia-${resultados.mes}.xlsx`, libro)
   }
 
   return (
@@ -45,9 +66,9 @@ export function BloqueGanancia({ resultados, tieneGastos }: BloqueGananciaProps)
         <Button
           variant="secondary"
           size="sm"
-          onClick={exportarCSV}
+          onClick={exportarExcel}
         >
-          Exportar CSV
+          Exportar Excel
         </Button>
       </div>
       <div className="overflow-x-auto">

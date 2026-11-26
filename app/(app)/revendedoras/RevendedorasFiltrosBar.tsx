@@ -60,7 +60,7 @@ export function RevendedorasFiltrosBar({
             </Link>
           )}
           <Button variant="secondary" onClick={onExportar} disabled={exportarDisabled}>
-            Exportar CSV
+            Exportar Excel
           </Button>
         </div>
       </div>

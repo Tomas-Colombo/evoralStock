@@ -151,7 +151,7 @@ describe('Componentes de Reportes (Bloques 6-9)', () => {
     render(<BloqueRanking ranking={ranking} ordenActual="ganancia" />)
     expect(screen.getByText('Los que más rinden')).toBeDefined()
     expect(screen.getByText('Remera')).toBeDefined()
-    expect(screen.getByText('Exportar CSV')).toBeDefined()
+    expect(screen.getByText('Exportar Excel')).toBeDefined()
   })
 })
 
@@ -187,18 +187,21 @@ describe('BloqueRevendedoras (Reportes)', () => {
     expect(screen.getByText('Canal Revendedor')).toBeDefined()
     expect(screen.getByText('Gómez, Lucía')).toBeDefined()
     expect(screen.getByText('Pérez, Ana')).toBeDefined()
-    expect(screen.getByText('Exportar CSV')).toBeDefined()
+    expect(screen.getByText('Exportar Excel')).toBeDefined()
   })
 
-  it('exporta CSV aplicando csvNegative a saldos adeudados mayores a cero', () => {
-    let capturedContent = ''
-    const createObjectURL = vi.fn().mockReturnValue('blob:http://localhost/csv-123')
+  it('exporta Excel aplicando negativo a saldos adeudados mayores a cero', async () => {
+    let capturedBuffer: ArrayBuffer | null = null
+    const createObjectURL = vi.fn().mockReturnValue('blob:http://localhost/xlsx-123')
     const revokeObjectURL = vi.fn()
     vi.stubGlobal('URL', { createObjectURL, revokeObjectURL })
 
     class MockBlob {
       constructor(content: BlobPart[]) {
-        capturedContent = content.join('')
+        const part = content[0]
+        if (part instanceof ArrayBuffer) {
+          capturedBuffer = part
+        }
       }
     }
     vi.stubGlobal('Blob', MockBlob)
@@ -222,16 +225,25 @@ describe('BloqueRevendedoras (Reportes)', () => {
       />
     )
 
-    const exportBtn = screen.getByText('Exportar CSV')
+    const exportBtn = screen.getByText('Exportar Excel')
     fireEvent.click(exportBtn)
 
-    expect(clickMock).toHaveBeenCalled()
-    expect(capturedContent).toContain('"Gómez, Lucía"')
-    // Con adeudado 8000 > 0, csvNegative(8000) genera "-8000" y escapeCsvField lo sanitiza a "'-8000"
-    expect(capturedContent).toContain(`"'-8000"`)
-    // Con adeudado 0, no aplica csvNegative y queda "0" sin signo negativo
-    expect(capturedContent).toContain(',"0",')
+    await vi.waitFor(() => {
+      expect(clickMock).toHaveBeenCalled()
+    })
 
+    expect(capturedBuffer).not.toBeNull()
+    const ExcelJS = (await import('exceljs')).default
+    const wb = new ExcelJS.Workbook()
+    await wb.xlsx.load(capturedBuffer!)
+    const ws = wb.getWorksheet('Revendedoras')
+    expect(ws).toBeDefined()
+
+    // Fila 5: Lucía Gómez (adeudado 8000 -> -8000 en col 8)
+    expect(ws!.getRow(5).getCell(1).value).toBe('Gómez, Lucía')
+    expect(ws!.getRow(5).getCell(8).value).toBe(-8000)
+    // Fila 6: Ana Pérez (adeudado 0 -> 0 en col 8)
+    expect(ws!.getRow(6).getCell(8).value).toBe(0)
 
     createElementSpy.mockRestore()
     vi.unstubAllGlobals()
