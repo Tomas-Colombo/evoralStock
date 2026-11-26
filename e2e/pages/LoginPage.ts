@@ -35,15 +35,14 @@ export class LoginPage {
 
   /**
    * First login of an account created with a temporary password (users and
-   * revendedoras): proxy.ts forces /cambiar-clave until a new one is set, and
-   * only then lets the person into the app.
+   * revendedoras): the login action sends it straight to /cambiar-clave, and
+   * proxy.ts keeps it there until a new one is set.
    */
   async ingresarConClaveTemporal(email: string, temporal: string, nueva: string): Promise<void> {
     await this.page.goto('/login')
     await this.ingresar(email, temporal)
-    // The proxy redirect happens during the login action's soft navigation:
-    // the form renders while the URL still says /ventas, so wait for the form.
-    await expect(this.page.locator('#current_password')).toBeVisible()
+    // The URL itself is asserted: it used to stay on /ventas while the form showed.
+    await this.page.waitForURL(/\/cambiar-clave(\?|$)/)
     await this.page.locator('#current_password').fill(temporal)
     await this.page.locator('#new_password').fill(nueva)
     await this.page.locator('#confirm_new_password').fill(nueva)

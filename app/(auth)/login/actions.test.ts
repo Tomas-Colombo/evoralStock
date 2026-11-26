@@ -112,6 +112,35 @@ describe('loginAction (DR-SA-02, REQ-SA-01)', () => {
     expect(signOutMock).not.toHaveBeenCalled()
   })
 
+  it('con contraseña temporal: redirige directo a /cambiar-clave, no a /ventas', async () => {
+    signInWithPasswordMock.mockResolvedValue({
+      data: {
+        user: { id: 'tenant-user-1' },
+        session: { access_token: 'valid-jwt-token' },
+      },
+      error: null,
+    })
+    getClaimsMock.mockResolvedValue({
+      data: {
+        claims: {
+          sub: 'tenant-user-1',
+          tenant_id: 'tenant-uuid-1',
+          app_metadata: { tenant_id: 'tenant-uuid-1', debe_cambiar_clave: true },
+        },
+      },
+      error: null,
+    })
+
+    const { loginAction } = await import('./actions')
+    await expect(
+      loginAction({ ok: false }, buildFormData({ email: 'nueva@tenant.com', password: 'temporal' })),
+    ).rejects.toThrow('REDIRECT:/cambiar-clave')
+
+    expect(redirectMock).toHaveBeenCalledWith('/cambiar-clave')
+    expect(redirectMock).not.toHaveBeenCalledWith('/ventas')
+    expect(signOutMock).not.toHaveBeenCalled()
+  })
+
   it('sin claim tenant_id y esSuperAdmin: redirige a /plataforma', async () => {
     signInWithPasswordMock.mockResolvedValue({
       data: {

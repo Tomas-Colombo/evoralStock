@@ -44,13 +44,21 @@ export async function loginAction(
   // Comprobar claim tenant_id (DR-SA-02)
   const token = signInData.session?.access_token
   const { data: claimsData } = await supabase.auth.getClaims(token)
-  const claims = claimsData?.claims as { tenant_id?: string; app_metadata?: { tenant_id?: string } } | undefined
+  const claims = claimsData?.claims as
+    | { tenant_id?: string; app_metadata?: { tenant_id?: string; debe_cambiar_clave?: boolean } }
+    | undefined
   const tenantId =
     claims?.tenant_id ??
     claims?.app_metadata?.tenant_id ??
     (signInData.user.app_metadata?.tenant_id as string | undefined)
 
   if (tenantId) {
+    // Con contraseña temporal se va directo a elegir la propia. Antes pasaba
+    // por /ventas y el proxy la desviaba en plena navegación del cliente: se
+    // veía el formulario con la URL /ventas en la barra.
+    if (claims?.app_metadata?.debe_cambiar_clave === true) {
+      redirect('/cambiar-clave')
+    }
     // El vendedor arranca en su módulo de trabajo, no en un dashboard.
     redirect('/ventas')
   }
