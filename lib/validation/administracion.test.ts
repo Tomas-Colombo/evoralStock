@@ -328,3 +328,31 @@ describe('D-CPC-05: cargar_costos implica ver_costos', () => {
     }
   })
 })
+
+describe('Reportes exige ver costos', () => {
+  const permisosSchema = createPermisosSchema(MODULOS_TODOS)
+
+  it('acepta reportes con ver_costos en inventario', () => {
+    const r = permisosSchema.safeParse({
+      reportes: ['ver'],
+      inventario: ['ver', 'ver_costos'],
+    })
+    expect(r.success).toBe(true)
+  })
+
+  it('rechaza reportes sin ver_costos en inventario', () => {
+    const r = permisosSchema.safeParse({
+      reportes: ['ver'],
+      inventario: ['ver'],
+    })
+    expect(r.success).toBe(false)
+    if (!r.success) {
+      expect(primerReason(r.error)).toBe('reportes-requiere-ver-costos (reportes)')
+    }
+  })
+
+  it('no exige nada si el tenant no ve inventario', () => {
+    const r = createPermisosSchema(['reportes']).safeParse({ reportes: ['ver'] })
+    expect(r.success).toBe(true)
+  })
+})

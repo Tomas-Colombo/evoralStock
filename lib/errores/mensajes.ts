@@ -106,6 +106,8 @@ const MENSAJES: Record<string, string> = {
   'acciones-duplicadas': 'Hay un permiso repetido. Recargá la página y probá de nuevo.',
   'cargar-costos-requiere-ver-costos':
     'Para cargar costos tenés que habilitar también ver costos.',
+  'reportes-requiere-ver-costos':
+    'Para ver reportes tenés que habilitar también ver costos en Inventario.',
   'id-rol-invalido': 'No se pudo identificar el rol. Recargá la página y probá de nuevo.',
   'id-venta-invalido': 'No se pudo identificar la venta. Recargá la página y probá de nuevo.',
   'id-detalle-invalido': 'No se pudo identificar la línea de la venta. Recargá la página y probá de nuevo.',

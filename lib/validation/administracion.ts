@@ -57,10 +57,22 @@ export function createPermisosSchema(modulosVisibles: readonly string[]) {
     ]),
   )
 
-  return z.strictObject(permisosShape, {
-    error: (issue) =>
-      issue.code === 'unrecognized_keys' ? 'modulo-desconocido' : 'permisos-no-objeto',
-  })
+  return z
+    .strictObject(permisosShape, {
+      error: (issue) =>
+        issue.code === 'unrecognized_keys' ? 'modulo-desconocido' : 'permisos-no-objeto',
+    })
+    // El tablero de reportes es financiero: sin ver costos quedaban columnas
+    // "Sin permiso" y un ranking por ganancia sin orden. Es regla entre dos
+    // módulos, por eso va sobre el objeto y no en el refine de cada uno. Solo
+    // rige si el tenant ve inventario: si no, no habría forma de cumplirla.
+    .superRefine((permisos, ctx) => {
+      const p = permisos as Partial<Record<string, string[]>>
+      if (!modulosVisibles.includes('inventario')) return
+      if (!p.reportes?.includes('ver')) return
+      if (p.inventario?.includes('ver_costos')) return
+      ctx.addIssue({ code: 'custom', path: ['reportes'], message: 'reportes-requiere-ver-costos' })
+    })
 }
 
 /**
