@@ -1,9 +1,10 @@
 import { z } from 'zod'
+import { normalizarTelefono } from '@/lib/utils/telefono'
 
 export const revendedoraSchema = z.strictObject({
   nombre: z.string().trim().min(1, 'El nombre es obligatorio').max(100, 'El nombre es muy largo'),
   apellido: z.string().trim().min(1, 'El apellido es obligatorio').max(100, 'El apellido es muy largo'),
-  telefono: z.string().trim().max(50).nullable().optional(),
+  telefono: z.string().trim().max(50).nullable().optional().transform(normalizarTelefono),
   email: z.string().trim().email('El formato del email no es válido').nullable().optional().or(z.literal('')),
   notas: z.string().trim().max(1000).nullable().optional(),
 })
@@ -220,7 +221,7 @@ export const altaRevendedoraUnificadaSchema = z.strictObject({
     .max(30, 'telefono-invalido')
     .nullable()
     .optional()
-    .transform((val) => (val ? val : null)),
+    .transform((val) => normalizarTelefono(val) ?? null),
   email: z
     .string()
     .trim()
@@ -261,7 +262,7 @@ export const registrarVentaRevendedoraSchema = z.strictObject({
     .max(30, 'payload-invalido')
     .nullable()
     .optional()
-    .transform((val) => (val ? val : null)),
+    .transform((val) => normalizarTelefono(val) ?? null),
 })
 export type RegistrarVentaRevendedoraPayload = z.infer<typeof registrarVentaRevendedoraSchema>
 

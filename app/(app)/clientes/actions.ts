@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
+import { normalizarTelefono } from '@/lib/utils/telefono'
 import {
   toggleClienteActivo,
   updateCliente,
@@ -47,7 +48,10 @@ export async function updateClienteAction(input: {
   const g = await guardedVentas('editar')
   if (!g.ok) return { ok: false, reason: g.error }
   try {
-    await updateCliente(input.id, input.patch)
+    await updateCliente(input.id, {
+      ...input.patch,
+      telefono: normalizarTelefono(input.patch.telefono),
+    })
     revalidatePath('/clientes')
     revalidatePath(`/clientes/${input.id}`)
     return { ok: true }

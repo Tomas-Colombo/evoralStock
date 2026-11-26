@@ -5,6 +5,7 @@ import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { createCliente } from '@/lib/dal/clientes/cliente'
+import { normalizarTelefono } from '@/lib/utils/telefono'
 
 type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; reason: string }
 type Guarded =
@@ -48,7 +49,7 @@ export async function crearClienteAction(input: {
       id_tenant: g.tenantId,
       nombre: input.nombre.trim(),
       apellido: input.apellido.trim(),
-      telefono: input.telefono?.trim() || null,
+      telefono: normalizarTelefono(input.telefono) ?? null,
       email: input.email?.trim() || null,
       notas: input.notas?.trim() || null,
     })

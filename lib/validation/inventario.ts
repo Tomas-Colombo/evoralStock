@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { TipoIngreso, TipoProveedor } from '@/lib/types/inventario'
+import { normalizarTelefono } from '@/lib/utils/telefono'
 
 const payloadParams = {
   error: (issue: z.core.$ZodRawIssue) =>
@@ -153,7 +154,7 @@ export function proveedorSchema(tipos: readonly [TipoProveedor, ...TipoProveedor
     {
       nombre: z.string('nombre-requerido').trim().min(1, 'nombre-requerido'),
       tipo: z.enum(tipos, 'tipo-proveedor-invalido'),
-      telefono: z.string().nullable().optional(),
+      telefono: z.string().nullable().optional().transform(normalizarTelefono),
       email: z.string().nullable().optional(),
       cuit: z.string().nullable().optional(),
       dias_rotacion: z.number().nullable().optional(),
