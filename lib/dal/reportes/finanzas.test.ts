@@ -157,16 +157,17 @@ describe('finanzas DAL — D-CPC-08 (8.B) null vs 0', () => {
         {
           id_producto: 'p1',
           nombre: 'Remera',
-          unidades_vendidas: 4,
-          monto_vendido: 800,
+          // Columnas tal como las devuelve rf_finanzas_ranking_productos.
+          unidades: 4,
+          monto: 800,
           ganancia: null,
-          porcentaje_ventas: null,
         },
       ],
       error: null,
     })
 
     const res = await getRankingProductos('2026-11-01', '2026-11-30', 10, 'monto')
+    expect(res[0].unidades_vendidas).toBe(4)
     expect(res[0].monto_vendido).toBe(800)
     expect(res[0].ganancia).toBeNull()
   })

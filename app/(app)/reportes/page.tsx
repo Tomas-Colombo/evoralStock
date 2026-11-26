@@ -49,8 +49,15 @@ export default async function ReportesPage(props: {
   const contexto = await getContextoPeriodo()
   if (!contexto) throw new Error('No se pudo obtener el contexto del período')
 
-  const parsed = searchParamsReportesSchema.safeParse(sp)
-  
+  // Las fechas son obligatorias en el schema: sin ellas fallaba TODO el parse
+  // y un `?orden=unidades` solo (sin período en la URL) se ignoraba. Se
+  // completan con el mes en curso antes de validar.
+  const parsed = searchParamsReportesSchema.safeParse({
+    ...sp,
+    desde: sp.desde ?? contexto.mes_desde,
+    hasta: sp.hasta ?? contexto.mes_hasta,
+  })
+
   const desde = parsed.success ? parsed.data.desde : contexto.mes_desde
   const hasta = parsed.success ? parsed.data.hasta : contexto.mes_hasta
   const prev = periodoAnterior(desde, hasta)

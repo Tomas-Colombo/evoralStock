@@ -122,8 +122,10 @@ export async function getRankingProductos(desde: string, hasta: string, limite: 
   return (data as Record<string, unknown>[]).map(row => ({
     id_producto: String(row.id_producto ?? ''),
     nombre: String(row.nombre ?? ''),
-    unidades_vendidas: Number(row.unidades_vendidas ?? 0),
-    monto_vendido: Number(row.monto_vendido ?? 0),
+    // El SQL devuelve `unidades` y `monto`: leer unidades_vendidas y
+    // monto_vendido daba undefined y el ranking mostraba todo en 0.
+    unidades_vendidas: Number(row.unidades ?? 0),
+    monto_vendido: Number(row.monto ?? 0),
     ganancia: toNullableNumber(row.ganancia),
     porcentaje_ventas: row.porcentaje_ventas != null ? Number(row.porcentaje_ventas) : null,
   }))
