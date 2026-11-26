@@ -213,7 +213,9 @@ export async function obtenerCuentaCorrienteRevendedora(
   return {
     ok: true,
     data: {
-      total_en_poder: Number(row.total_en_poder ?? 0),
+      // El SQL la devuelve como monto_en_poder: leer total_en_poder daba
+      // siempre undefined y la pestaña Cuenta mostraba $0.
+      total_en_poder: Number(row.monto_en_poder ?? 0),
       total_vendido: Number(row.total_vendido ?? 0),
       total_devuelto: Number(row.total_devuelto ?? 0),
       total_comision_liquidada: Number(row.total_comision_liquidada ?? 0),
