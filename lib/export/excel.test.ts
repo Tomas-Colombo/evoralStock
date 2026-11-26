@@ -3,11 +3,11 @@ import ExcelJS from 'exceljs'
 import { construirLibroExcel, sanitizarTextoExcel } from './excel'
 
 describe('sanitizarTextoExcel', () => {
-  it('antepone apóstrofe si el texto empieza con =, +, - o @', () => {
-    expect(sanitizarTextoExcel('=1+2')).toBe("'=1+2")
-    expect(sanitizarTextoExcel('+A1')).toBe("'+A1")
-    expect(sanitizarTextoExcel('-100')).toBe("'-100")
-    expect(sanitizarTextoExcel('@SUM')).toBe("'@SUM")
+  it('conserva textos con =, +, - o @ sin anteponer apóstrofe y convierte nulos en vacío', () => {
+    expect(sanitizarTextoExcel('=SUMA(A1)')).toBe('=SUMA(A1)')
+    expect(sanitizarTextoExcel('+5491112345678')).toBe('+5491112345678')
+    expect(sanitizarTextoExcel('-100')).toBe('-100')
+    expect(sanitizarTextoExcel('@SUM')).toBe('@SUM')
     expect(sanitizarTextoExcel('Normal')).toBe('Normal')
     expect(sanitizarTextoExcel(null)).toBe('')
     expect(sanitizarTextoExcel(undefined)).toBe('')
@@ -38,14 +38,14 @@ describe('construirLibroExcel', () => {
               unidades: 3,
             },
             {
-              concepto: '=SUM(A1:A2)',
-              fecha: new Date(Date.UTC(2026, 9, 20)),
+              concepto: '=SUMA(A1)',
+              fecha: '2026-11-27T01:30:00Z',
               monto: -4500,
               margen: -0.1,
               unidades: null,
             },
             {
-              concepto: 'Sin costo',
+              concepto: '+5491112345678',
               fecha: null,
               monto: 'Sin permiso',
               margen: undefined,
@@ -65,8 +65,10 @@ describe('construirLibroExcel', () => {
     const ws = wb.getWorksheet('Movimientos')
     expect(ws).toBeDefined()
 
-    // Título y subtítulo
+    // Título (color de marca) y subtítulo
     expect(ws!.getRow(1).getCell(1).value).toBe('Reporte de prueba')
+    expect(ws!.getRow(1).getCell(1).font?.color?.argb).toBe('FF0F2229')
+    expect(ws!.getRow(1).getCell(1).font?.size).toBe(16)
     expect(ws!.getRow(2).getCell(1).value).toBe('2026-10-01 al 2026-10-31')
 
     // Encabezado en fila 4 (1 título, 2 subtítulo, 3 separador, 4 encabezado)
@@ -81,19 +83,30 @@ describe('construirLibroExcel', () => {
       pattern: 'solid',
       fgColor: { argb: 'FF0F2229' },
     })
-    expect(headerCell.border?.top).toMatchObject({
-      style: 'thin',
-      color: { argb: 'FFE2DCD0' },
+    // Como las tablas de la app: línea de marca bajo el encabezado, sin verticales
+    expect(headerCell.border?.bottom).toMatchObject({
+      style: 'medium',
+      color: { argb: 'FF0F2229' },
     })
+    expect(headerCell.border?.left).toBeUndefined()
 
-    // Encabezado congelado y autofiltro
-    expect(ws!.views[0]).toMatchObject({ state: 'frozen', ySplit: 4 })
+    // El ancho deja lugar al título en negrita más la flecha del autofiltro
+    expect(ws!.getColumn(5).width).toBeGreaterThanOrEqual('Unidades'.length + 4)
+
+    // Encabezado congelado, sin grilla y autofiltro
+    expect(ws!.views[0]).toMatchObject({ state: 'frozen', ySplit: 4, showGridLines: false })
     expect(ws!.autoFilter).toBeDefined()
 
     // Fila 5 (índice 0): fecha real, moneda, porcentaje
     const row1 = ws!.getRow(5)
     expect(row1.getCell(1).value).toBe('Venta normal')
     expect(row1.getCell(1).font?.color?.argb).toBe('FF1B1A17')
+    // Separador suave entre filas (--line), sin líneas verticales
+    expect(row1.getCell(1).border?.bottom).toMatchObject({
+      style: 'thin',
+      color: { argb: 'FFECE6DB' },
+    })
+    expect(row1.getCell(1).border?.right).toBeUndefined()
 
     const fechaCell = row1.getCell(2)
     expect(fechaCell.value).toBeInstanceOf(Date)
@@ -108,24 +121,44 @@ describe('construirLibroExcel', () => {
     expect(margenCell.value).toBe(0.35)
     expect(margenCell.numFmt).toBe('0.0%')
 
-    // Fila 6 (índice 1, alternada): fórmula sanitizada, negativo en #8C2F23, null vacío
+    // Fila 6 (índice 1, alternada): texto "=SUMA(A1)" sin apóstrofe y como tipo texto,
+    // timestamp UTC convertido a hora local AR (26/11/2026 22:30), negativo en #8C2F23, null vacío
     const row2 = ws!.getRow(6)
-    expect(row2.getCell(1).value).toBe("'=SUM(A1:A2)")
+    expect(row2.getCell(1).value).toBe('=SUMA(A1)')
+    expect(row2.getCell(1).type).toBe(ExcelJS.ValueType.String)
+    expect(row2.getCell(1).formula).toBeUndefined()
     expect(row2.getCell(1).fill).toMatchObject({
       type: 'pattern',
       pattern: 'solid',
       fgColor: { argb: 'FFFBF8F3' },
     })
+    const fechaTs = row2.getCell(2).value as Date
+    expect(fechaTs).toBeInstanceOf(Date)
+    expect(fechaTs.toISOString()).toBe('2026-11-26T22:30:00.000Z')
     expect(row2.getCell(3).value).toBe(-4500)
     expect(row2.getCell(3).font?.color?.argb).toBe('FF8C2F23')
     expect(row2.getCell(4).value).toBe(-0.1)
     expect(row2.getCell(4).font?.color?.argb).toBe('FF8C2F23')
     expect(row2.getCell(5).value).toBeNull()
 
-    // Fila 7 (índice 2): "Sin permiso" como texto y undefined como vacío
+    // Fila 7 (índice 2): "+5491112345678" idéntico como texto, "Sin permiso" como texto y undefined vacío
     const row3 = ws!.getRow(7)
+    expect(row3.getCell(1).value).toBe('+5491112345678')
+    expect(row3.getCell(1).type).toBe(ExcelJS.ValueType.String)
+    expect(row3.getCell(1).formula).toBeUndefined()
     expect(row3.getCell(2).value).toBeNull()
     expect(row3.getCell(3).value).toBe('Sin permiso')
+    // Un texto en columna numérica queda alineado con los números y atenuado
+    expect(row3.getCell(3).alignment?.horizontal).toBe('right')
+    expect(row3.getCell(3).font?.italic).toBe(true)
     expect(row3.getCell(4).value).toBeNull()
+    // La última fila cierra la tabla con la línea de la marca
+    expect(row3.getCell(1).border?.bottom).toMatchObject({
+      style: 'medium',
+      color: { argb: 'FF0F2229' },
+    })
+
+    // Pie con el sello de exportación, una fila libre debajo de la tabla
+    expect(String(ws!.getRow(9).getCell(1).value)).toMatch(/^Exportado el \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/)
   })
 })
