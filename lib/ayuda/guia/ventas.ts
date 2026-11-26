@@ -288,6 +288,7 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
       'Revisá en la franja superior los indicadores de monto vencido, lo que vence hoy, lo que vence en el mes y el total a cobrar.',
       'Filtrá los deudores por estado de cuotas (con deuda, vencidas, al día o todas) o buscá por nombre.',
       'Hacé clic en el nombre del cliente para acceder a su ficha y revisar su cronograma de pagos.',
+      'Usá el botón "WhatsApp" de la fila para enviarle al cliente un recordatorio ya redactado con su deuda.',
     ],
   },
   {

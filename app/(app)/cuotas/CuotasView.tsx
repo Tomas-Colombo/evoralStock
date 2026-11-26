@@ -48,28 +48,11 @@ export function CuotasView({
     {
       key: 'cliente',
       label: 'Cliente',
-      render: (d) => {
-        const wa = waMeLink(d.cliente?.telefono ?? null)
-        return (
-          <div>
-            <Link href={href(d)} className="font-medium hover:underline">
-              {nombreCliente(d.cliente)}
-            </Link>
-            {wa && (
-              <div>
-                <a
-                  href={wa}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-ink underline decoration-line-2 underline-offset-2 hover:decoration-ink"
-                >
-                  WhatsApp
-                </a>
-              </div>
-            )}
-          </div>
-        )
-      },
+      render: (d) => (
+        <Link href={href(d)} className="font-medium hover:underline">
+          {nombreCliente(d.cliente)}
+        </Link>
+      ),
     },
     {
       key: 'pendientes',
@@ -152,13 +135,25 @@ export function CuotasView({
       key: 'acciones',
       label: '',
       align: 'right',
-      render: (d) => (
-        <Link href={href(d)}>
-          <Button size="sm" variant="ghost">
-            Ver cuotas
-          </Button>
-        </Link>
-      ),
+      render: (d) => {
+        const wa = waMeLink(d.cliente?.telefono ?? null, mensajeRecordatorio(d))
+        return (
+          <div className="flex justify-end gap-1">
+            {wa && (
+              <a href={wa} target="_blank" rel="noopener noreferrer">
+                <Button size="sm" variant="ghost">
+                  WhatsApp
+                </Button>
+              </a>
+            )}
+            <Link href={href(d)}>
+              <Button size="sm" variant="ghost">
+                Ver cuotas
+              </Button>
+            </Link>
+          </div>
+        )
+      },
     },
   ]
 
@@ -209,6 +204,23 @@ export function CuotasView({
       />
     </div>
   )
+}
+
+/**
+ * Mensaje que se precarga en WhatsApp. Cambia según el estado de la deuda:
+ * a quien está atrasado se le recuerda lo vencido; a quien está al día, el
+ * próximo vencimiento.
+ */
+function mensajeRecordatorio(d: DeudorRow): string {
+  const saludo = `Hola ${nombreCliente(d.cliente)}, ¿cómo estás?`
+  if (d.vencido > 0) {
+    const cuotas = `${d.vencidas} cuota${d.vencidas === 1 ? '' : 's'} vencida${d.vencidas === 1 ? '' : 's'}`
+    return `${saludo} Te escribimos para recordarte que tenés ${cuotas} por ${money(d.vencido)}. ¿Cuándo podés acercarte a regularizarlo?`
+  }
+  if (d.proximo_vencimiento) {
+    return `${saludo} Te recordamos que tu próxima cuota vence el ${fecha(d.proximo_vencimiento)}. Saldo pendiente: ${money(d.adeudado)}.`
+  }
+  return `${saludo} Te escribimos por tus cuotas pendientes.`
 }
 
 /**
