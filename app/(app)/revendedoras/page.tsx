@@ -98,6 +98,7 @@ export default async function RevendedorasPage(props: PageProps) {
           total={panelData.total}
           canAsignar={canCreate}
           canDevolver={canEdit}
+          canLiquidar={hasPermission(session, 'revendedoras', 'liquidar')}
           filtros={{
             desde: query.desde,
             hasta: query.hasta,

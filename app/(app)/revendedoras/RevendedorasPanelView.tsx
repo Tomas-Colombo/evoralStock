@@ -18,6 +18,7 @@ interface RevendedorasPanelViewProps {
   total: number
   canAsignar: boolean
   canDevolver: boolean
+  canLiquidar: boolean
   filtros: {
     desde?: string
     hasta?: string
@@ -34,6 +35,7 @@ export function RevendedorasPanelView({
   total,
   canAsignar,
   canDevolver,
+  canLiquidar,
   filtros,
 }: RevendedorasPanelViewProps) {
   const router = useRouter()
@@ -185,40 +187,61 @@ export function RevendedorasPanelView({
     },
   ]
 
-  // Asignar y recibir mercadería son lo que más se hace en el módulo: van en
-  // la fila para no pasar por el perfil y la pestaña de consignaciones. Cada
-  // una en su columna: cuando una fila no tiene Devolución, Asignación no se
-  // corre al borde.
-  if (canAsignar) {
+  // Asignar, recibir y liquidar son lo que más se hace en el módulo: van en
+  // la fila para no pasar por el perfil y sus pestañas. Juntos en una sola
+  // columna (en columnas separadas quedaban desparramados); el que no aplica
+  // deja su hueco invisible para que las filas no se desalineen.
+  const acciones = [
+    {
+      clave: 'asignar',
+      label: 'Asignar',
+      permitido: canAsignar,
+      // Solo activas: los SPs de consignación y liquidación rechazan una
+      // revendedora dada de baja.
+      aplica: (r: PanelRevendedoraRow) => r.activo,
+      href: (r: PanelRevendedoraRow) => `/revendedoras/${r.id_revendedora}/consignaciones/nueva`,
+      clase: 'bg-block text-block-ink border-transparent',
+    },
+    {
+      clave: 'devolver',
+      label: 'Devolver',
+      permitido: canDevolver,
+      aplica: (r: PanelRevendedoraRow) => r.items_en_poder > 0,
+      href: (r: PanelRevendedoraRow) => `/revendedoras/${r.id_revendedora}/devolucion`,
+      clase: 'border-border text-ink hover:bg-card-2',
+    },
+    {
+      clave: 'liquidar',
+      label: 'Liquidar',
+      permitido: canLiquidar,
+      // Si no tiene ventas pendientes, la pantalla de liquidación lo dice.
+      aplica: (r: PanelRevendedoraRow) => r.activo,
+      href: (r: PanelRevendedoraRow) => `/revendedoras/${r.id_revendedora}/liquidaciones/nueva`,
+      clase: 'border-border text-ink hover:bg-card-2',
+    },
+  ].filter((a) => a.permitido)
+
+  if (acciones.length > 0) {
     columns.push({
-      key: 'asignacion',
+      key: 'acciones',
       label: '',
       align: 'right',
-      render: (r) =>
-        r.activo ? (
-          <Link
-            href={`/revendedoras/${r.id_revendedora}/consignaciones/nueva`}
-            className="whitespace-nowrap rounded-md bg-block px-3 py-1.5 text-xs font-semibold text-block-ink"
-          >
-            Asignación
-          </Link>
-        ) : null,
-    })
-  }
-  if (canDevolver) {
-    columns.push({
-      key: 'devolucion',
-      label: '',
-      align: 'right',
-      render: (r) =>
-        r.items_en_poder > 0 ? (
-          <Link
-            href={`/revendedoras/${r.id_revendedora}/devolucion`}
-            className="whitespace-nowrap rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-ink hover:bg-card-2"
-          >
-            Devolución
-          </Link>
-        ) : null,
+      render: (r) => (
+        <div className="flex justify-end gap-1.5">
+          {acciones.map((a) => {
+            const clase = `whitespace-nowrap rounded-md border px-3 py-1.5 text-xs font-semibold ${a.clase}`
+            return a.aplica(r) ? (
+              <Link key={a.clave} href={a.href(r)} className={clase}>
+                {a.label}
+              </Link>
+            ) : (
+              <span key={a.clave} aria-hidden="true" className={`${clase} invisible`}>
+                {a.label}
+              </span>
+            )
+          })}
+        </div>
+      ),
     })
   }
 

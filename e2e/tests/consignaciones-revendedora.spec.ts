@@ -47,7 +47,7 @@ test.describe('Consignaciones a revendedora', () => {
     await page.goto('/revendedoras')
     await page
       .getByRole('row', { name: new RegExp(`${nombreRev} ${apellidoRev}`) })
-      .getByRole('link', { name: 'Asignación' })
+      .getByRole('link', { name: 'Asignar' })
       .click()
     await page.waitForURL(`**/revendedoras/${idRevendedora}/consignaciones/nueva`)
     await page.getByLabel(/Escanear o ingresar código/i).fill(nombreProducto)
@@ -81,7 +81,7 @@ test.describe('Consignaciones a revendedora', () => {
     await page.goto('/revendedoras')
     await page
       .getByRole('row', { name: new RegExp(`${nombreRev} ${apellidoRev}`) })
-      .getByRole('link', { name: 'Devolución' })
+      .getByRole('link', { name: 'Devolver' })
       .click()
     await page.waitForURL(`**/revendedoras/${idRevendedora}/devolucion`)
     await page.getByLabel(/Escanear lo que vuelve/i).fill(nombreProducto)
