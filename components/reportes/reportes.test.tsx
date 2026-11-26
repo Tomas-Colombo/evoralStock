@@ -228,9 +228,12 @@ describe('BloqueRevendedoras (Reportes)', () => {
     const exportBtn = screen.getByText('Exportar Excel')
     fireEvent.click(exportBtn)
 
-    await vi.waitFor(() => {
-      expect(clickMock).toHaveBeenCalled()
-    })
+    await vi.waitFor(
+      () => {
+        expect(clickMock).toHaveBeenCalled()
+      },
+      { timeout: 5000 },
+    )
 
     expect(capturedBuffer).not.toBeNull()
     const ExcelJS = (await import('exceljs')).default

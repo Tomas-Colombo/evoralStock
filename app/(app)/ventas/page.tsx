@@ -247,7 +247,7 @@ export default async function VentasHome(props: {
                 aria-disabled={total === 0}
               >
                 <Button size="sm" variant="secondary" disabled={total === 0}>
-                  Exportar CSV
+                  Exportar Excel
                 </Button>
               </a>
             </div>

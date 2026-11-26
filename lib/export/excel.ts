@@ -265,5 +265,7 @@ export async function construirLibroExcel(opciones: OpcionesLibroExcel): Promise
   const buffer = await workbook.xlsx.writeBuffer()
   if (buffer instanceof ArrayBuffer) return buffer
   const u8 = new Uint8Array(buffer as ArrayBufferLike)
-  return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength)
+  const copia = new ArrayBuffer(u8.byteLength)
+  new Uint8Array(copia).set(u8)
+  return copia
 }
