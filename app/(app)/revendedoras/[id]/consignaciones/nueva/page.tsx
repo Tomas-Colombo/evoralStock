@@ -38,7 +38,7 @@ export default async function NuevaConsignacionRevendedoraPage(props: {
         backHref={`/revendedoras/${id}/consignaciones`}
       />
       <main className="flex-1 p-4 sm:p-6">
-        <Card padding="none" className="max-w-4xl p-6">
+        <Card padding="none" className="p-6">
           <NuevaConsignacionRevendedoraForm
             idRevendedora={id}
             nombreRevendedora={`${revendedora.nombre} ${revendedora.apellido}`}

@@ -25,18 +25,22 @@ export default async function RevendedoraPage({ params }: { params: Promise<{ id
         session={session}
         backHref="/revendedoras"
       />
-      <main className="flex-1 p-4 sm:p-6 space-y-6 max-w-4xl">
+      <main className="flex-1 p-4 sm:p-6 space-y-6">
         <RevendedoraTabs idRevendedora={revendedora.id_revendedora} activeTab="resumen" />
-        <Card padding="none" className="p-6">
-          <EditarRevendedoraForm revendedora={revendedora} />
-        </Card>
-        <ComisionPropiaCard
-          idRevendedora={revendedora.id_revendedora}
-          resolucion={resolucion}
-          reglaPropia={reglaPropia}
-          reglaGeneral={reglaGeneral}
-          canEdit={canEdit}
-        />
+        {/* A todo el ancho, un formulario de una sola columna estira los
+            inputs de punta a punta: en pantallas grandes van lado a lado. */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+          <Card padding="none" className="p-6">
+            <EditarRevendedoraForm revendedora={revendedora} />
+          </Card>
+          <ComisionPropiaCard
+            idRevendedora={revendedora.id_revendedora}
+            resolucion={resolucion}
+            reglaPropia={reglaPropia}
+            reglaGeneral={reglaGeneral}
+            canEdit={canEdit}
+          />
+        </div>
       </main>
     </>
   )

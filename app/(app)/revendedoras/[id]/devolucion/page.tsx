@@ -30,7 +30,7 @@ export default async function DevolucionRevendedoraPage(props: { params: Promise
       <Topbar title={`Devolución · ${nombre}`} session={session} backHref="/revendedoras" />
       <main className="flex-1 p-4 sm:p-6">
         {items.length === 0 ? (
-          <Card padding="none" className="max-w-4xl border-dashed p-10 text-center">
+          <Card padding="none" className="border-dashed p-10 text-center">
             <p className="font-display text-lg mb-2">Sin piezas para devolver</p>
             <p className="text-sm text-muted mb-4">{nombre} no tiene mercadería en su poder.</p>
             <Link
@@ -41,7 +41,7 @@ export default async function DevolucionRevendedoraPage(props: { params: Promise
             </Link>
           </Card>
         ) : (
-          <Card padding="none" className="max-w-4xl p-6">
+          <Card padding="none" className="p-6">
             <DevolucionRevendedoraForm idRevendedora={id} nombreRevendedora={nombre} items={items} />
           </Card>
         )}
