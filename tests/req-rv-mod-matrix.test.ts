@@ -24,6 +24,8 @@ vi.mock('@/lib/dal/ventas/venta', () => ({
   spRegistrarVenta: vi.fn(),
 }))
 
+import { spRegistrarVenta } from '@/lib/dal/ventas/venta'
+import { registrarVentaAction } from '@/app/(app)/ventas/actions'
 import {
   crearRevendedoraAction,
 } from '@/app/(app)/revendedoras/actions'
@@ -31,7 +33,6 @@ import {
   generarLiquidacionAction,
   marcarLiquidacionPagadaAction,
 } from '@/app/(app)/revendedoras/[id]/liquidaciones/actions'
-import { registrarVentaAction } from '@/app/(app)/ventas/actions'
 
 function mockSession(overrides: Partial<sessionModule.Session> = {}): sessionModule.Session {
   return {
@@ -170,44 +171,29 @@ describe('C.3: Matriz de bloqueo REQ-RV-MOD (un test por fila)', () => {
     })
   })
 
-  // Fila 6: Server Action de ventas con canal='revendedora'
+  // Fila 6: Server Action de ventas con canal='revendedora'. Desde 96dda72 el
+  // panel ya no vende por canal revendedora (eso es del portal): la regla que
+  // queda es que la action no acepte el canal, ni con el módulo y el permiso.
   describe('Fila 6: Server Action de ventas con canal="revendedora"', () => {
-    it('Módulo apagado -> { ok: false, reason: "module-disabled" }', async () => {
-      const sessionSinModulo = mockSession({
-        modulosHabilitados: ['ventas'],
-        permisos: { ventas: ['crear'], revendedoras: ['crear'] },
-      })
-      vi.mocked(sessionModule.verifySession).mockResolvedValue(sessionSinModulo)
+    it('rechaza el campo canal y no llama al SP aunque tenga módulo y permiso', async () => {
+      vi.mocked(sessionModule.verifySession).mockResolvedValue(
+        mockSession({
+          modulosHabilitados: ['ventas', 'revendedoras'],
+          permisos: { ventas: ['crear'], revendedoras: ['crear'] },
+        }),
+      )
 
-      const idItem = crypto.randomUUID()
-      const idRev = crypto.randomUUID()
       const res = await registrarVentaAction({
-        lineas: [{ id_item: idItem }],
+        lineas: [{ id_item: crypto.randomUUID() }],
         formaPago: 'contado',
         canal: 'revendedora',
-        idRevendedora: idRev,
+        idRevendedora: crypto.randomUUID(),
         pagos: [],
       })
-      expect(res).toEqual({ ok: false, reason: 'module-disabled' })
-    })
 
-    it('Sin permiso revendedoras/crear -> { ok: false, reason: "no-permission" }', async () => {
-      const sessionSinPermiso = mockSession({
-        modulosHabilitados: ['ventas', 'revendedoras'],
-        permisos: { ventas: ['crear'], revendedoras: ['ver'] },
-      })
-      vi.mocked(sessionModule.verifySession).mockResolvedValue(sessionSinPermiso)
-
-      const idItem = crypto.randomUUID()
-      const idRev = crypto.randomUUID()
-      const res = await registrarVentaAction({
-        lineas: [{ id_item: idItem }],
-        formaPago: 'contado',
-        canal: 'revendedora',
-        idRevendedora: idRev,
-        pagos: [],
-      })
-      expect(res).toEqual({ ok: false, reason: 'no-permission' })
+      expect(res.ok).toBe(false)
+      if (!res.ok) expect(res.reason).toMatch(/^campo-desconocido/)
+      expect(spRegistrarVenta).not.toHaveBeenCalled()
     })
   })
 
