@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { useFiltrosUrl } from '@/components/filtros/useFiltrosUrl'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -43,40 +44,62 @@ export function NuevaLiquidacionView({
 
   const [observaciones, setObservaciones] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [aDescartar, setADescartar] = useState<PreviewLineaLiquidacion | null>(null)
+  const { aplicar, pendiente: navegando } = useFiltrosUrl({ scroll: false })
+  const ocupado = pending || navegando
 
-  // Tracking de exclusiones locales optimistas
-  const [excluidosLocales, setExcluidosLocales] = useState<Set<string>>(new Set())
+  // Descartadas en esta visita: el preview ya no las devuelve, pero se
+  // listan para poder deshacer un descarte hecho por error.
+  const [descartadas, setDescartadas] = useState<PreviewLineaLiquidacion[]>([])
 
   const idRevendedora = revendedora.id_revendedora
   const lineas = preview.lineas || []
+  const idsDescartadas = new Set(descartadas.map((l) => l.id_detalle_venta))
 
-  const visibles = lineas.filter((l) => !l.excluida && !excluidosLocales.has(l.id_detalle_venta))
-  const excluidas = lineas.filter((l) => l.excluida || excluidosLocales.has(l.id_detalle_venta))
+  const visibles = lineas.filter(
+    (l) => !l.excluida && !l.postergada && !idsDescartadas.has(l.id_detalle_venta),
+  )
+  const postergadas = lineas.filter((l) => l.postergada && !idsDescartadas.has(l.id_detalle_venta))
 
-  function excluirLinea(idDetalle: string) {
+  // Postergar no escribe nada: la lista vive en la URL y el server recalcula
+  // el preview, porque la comisión por escala depende del total sin estas.
+  function cambiarPostergadas(ids: string[]) {
+    aplicar({ postergar: ids.join(',') || null })
+  }
+
+  function postergarLinea(idDetalle: string) {
+    cambiarPostergadas([...postergadas.map((l) => l.id_detalle_venta), idDetalle])
+  }
+
+  function incluirLinea(idDetalle: string) {
+    cambiarPostergadas(
+      postergadas.map((l) => l.id_detalle_venta).filter((id) => id !== idDetalle),
+    )
+  }
+
+  function confirmarDescarte() {
+    const linea = aDescartar
+    if (!linea) return
     start(async () => {
-      const res = await excluirDetalleLiquidacionAction({ id_detalle: idDetalle })
+      const res = await excluirDetalleLiquidacionAction({ id_detalle: linea.id_detalle_venta })
+      setADescartar(null)
       if (!res.ok) {
-        return toast.error('No se pudo excluir la línea', mensajeDeError(res.reason))
+        return toast.error('No se pudo descartar la venta', mensajeDeError(res.reason))
       }
-      setExcluidosLocales((prev) => new Set(prev).add(idDetalle))
-      toast.info('Línea excluida', 'No se incluirá en esta liquidación.')
+      setDescartadas((prev) => [...prev, linea])
+      toast.info('Venta descartada', 'Quedó registrada como pérdida del local.')
       router.refresh()
     })
   }
 
-  function reincluirLinea(idDetalle: string) {
+  function deshacerDescarte(idDetalle: string) {
     start(async () => {
       const res = await reincluirDetalleLiquidacionAction({ id_detalle: idDetalle })
       if (!res.ok) {
-        return toast.error('No se pudo reincluir la línea', mensajeDeError(res.reason))
+        return toast.error('No se pudo deshacer el descarte', mensajeDeError(res.reason))
       }
-      setExcluidosLocales((prev) => {
-        const next = new Set(prev)
-        next.delete(idDetalle)
-        return next
-      })
-      toast.success('Línea reincluida', 'Volverá a formar parte de la liquidación.')
+      setDescartadas((prev) => prev.filter((l) => l.id_detalle_venta !== idDetalle))
+      toast.success('Descarte deshecho', 'La venta vuelve a estar pendiente de liquidación.')
       router.refresh()
     })
   }
@@ -87,6 +110,7 @@ export function NuevaLiquidacionView({
         id_revendedora: idRevendedora,
         desde,
         hasta,
+        postergados: postergadas.map((l) => l.id_detalle_venta),
         observaciones: observaciones.trim() || null,
       })
 
@@ -141,19 +165,27 @@ export function NuevaLiquidacionView({
       key: 'acciones',
       label: '',
       render: (l) => (
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={pending}
-          onClick={() => excluirLinea(l.id_detalle_venta)}
-        >
-          Excluir
-        </Button>
+        <div className="flex justify-end gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={ocupado}
+            onClick={() => postergarLinea(l.id_detalle_venta)}
+          >
+            Postergar
+          </Button>
+          <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => setADescartar(l)}>
+            Descartar
+          </Button>
+        </div>
       ),
     },
   ]
 
-  const columnasExcluidas: Column<PreviewLineaLiquidacion>[] = [
+  const columnasApartadas = (
+    accion: string,
+    onAccion: (idDetalle: string) => void,
+  ): Column<PreviewLineaLiquidacion>[] => [
     {
       key: 'fecha_venta',
       label: 'Fecha venta',
@@ -187,10 +219,10 @@ export function NuevaLiquidacionView({
         <Button
           variant="secondary"
           size="sm"
-          disabled={pending}
-          onClick={() => reincluirLinea(l.id_detalle_venta)}
+          disabled={ocupado}
+          onClick={() => onAccion(l.id_detalle_venta)}
         >
-          Reincluir
+          {accion}
         </Button>
       ),
     },
@@ -255,18 +287,36 @@ export function NuevaLiquidacionView({
         </div>
       </Card>
 
-      {/* Líneas excluidas */}
-      {excluidas.length > 0 && (
-        <div className="rounded-lg border border-dashed border-border bg-card/50 p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-base text-muted font-medium">Líneas excluidas de este período</h3>
-            <span className="text-xs text-muted">{excluidas.length} línea(s)</span>
+      {postergadas.length > 0 && (
+        <div className="rounded-lg border border-dashed border-border bg-card/50 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-base text-muted font-medium">
+              Postergadas para el próximo cierre
+            </h3>
+            <span className="text-xs text-muted">{postergadas.length} línea(s)</span>
           </div>
 
           <div className="overflow-x-auto">
             <Table
-              data={excluidas}
-              columns={columnasExcluidas}
+              data={postergadas}
+              columns={columnasApartadas('Incluir', incluirLinea)}
+              getRowId={(l) => l.id_detalle_venta}
+            />
+          </div>
+        </div>
+      )}
+
+      {descartadas.length > 0 && (
+        <div className="rounded-lg border border-dashed border-border bg-card/50 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-base text-muted font-medium">Descartadas</h3>
+            <span className="text-xs text-muted">{descartadas.length} línea(s)</span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <Table
+              data={descartadas}
+              columns={columnasApartadas('Deshacer', deshacerDescarte)}
               getRowId={(l) => l.id_detalle_venta}
             />
           </div>
@@ -289,13 +339,13 @@ export function NuevaLiquidacionView({
           <Button
             variant="secondary"
             onClick={() => router.push(`/revendedoras/${idRevendedora}/liquidaciones`)}
-            disabled={pending}
+            disabled={ocupado}
           >
             Cancelar
           </Button>
           <Button
             onClick={() => setConfirmOpen(true)}
-            disabled={pending || visibles.length === 0}
+            disabled={ocupado || visibles.length === 0}
           >
             Generar liquidación
           </Button>
@@ -311,6 +361,16 @@ export function NuevaLiquidacionView({
         confirmLabel={pending ? 'Generando…' : 'Confirmar liquidación'}
         onConfirm={confirmarGeneracion}
         onCancel={() => setConfirmOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={aDescartar !== null}
+        variant="danger"
+        title="¿Descartar esta venta?"
+        description="No se liquidará ni ahora ni en futuros cierres. Se registra como pérdida."
+        confirmLabel={pending ? 'Descartando…' : 'Descartar'}
+        onConfirm={confirmarDescarte}
+        onCancel={() => setADescartar(null)}
       />
     </div>
   )

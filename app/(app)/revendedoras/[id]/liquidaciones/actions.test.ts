@@ -114,6 +114,7 @@ describe('Liquidaciones revendedora — Server Actions (3 puertas)', () => {
         id_revendedora: UUID_REV,
         desde: '2026-05-01',
         hasta: '2026-05-31',
+        postergados: [],
       })
       expect(res.ok).toBe(true)
     })
@@ -162,6 +163,7 @@ describe('Liquidaciones revendedora — Server Actions (3 puertas)', () => {
         id_revendedora: UUID_REV,
         desde: '2026-05-01',
         hasta: '2026-05-31',
+        postergados: [],
         observaciones: 'Liq mayo',
       })
       expect(res.ok).toBe(true)

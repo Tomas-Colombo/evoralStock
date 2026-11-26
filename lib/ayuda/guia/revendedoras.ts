@@ -153,7 +153,7 @@ export const GUIA_REVENDEDORAS: readonly EntradaGuia[] = [
     permisos: ['revendedoras.ver', 'revendedoras.editar'],
     alias: ['revendedora devuelve', 'devolucion de revendedora'],
     pasos: [
-      'En la lista de Revendedor, buscá a la revendedora y hacé clic en "Devolución".',
+      'En la lista de Revendedor, buscá a la revendedora y hacé clic en "Devolver".',
       'Marcá las casillas de los artículos a devolver en la tabla de artículos en su poder.',
       'Indicá la condición en "¿Cómo vuelve la mercadería?" y escribí un "Motivo (opcional)".',
       'Hacé clic en "Guardar" para abrir la confirmación.',
@@ -167,10 +167,11 @@ export const GUIA_REVENDEDORAS: readonly EntradaGuia[] = [
     permisos: ['revendedoras.ver', 'revendedoras.liquidar'],
     alias: ['liquidacion de revendedora', 'cerrar cuenta de revendedora'],
     pasos: [
-      'En Revendedor, abrí la ficha de la colaboradora y hacé clic en la pestaña "Liquidaciones".',
-      'Hacé clic en "Nueva liquidación" para previsualizar las ventas del período a liquidar.',
+      'En la lista de Revendedor, hacé clic en "Liquidar" en la fila de la revendedora, o abrí su ficha y entrá a la pestaña "Liquidaciones".',
+      'Hacé clic en "Nueva liquidación" si entraste por la ficha: el período arranca en la venta más vieja sin liquidar y llega hasta hoy, sin importar de qué consignación salió cada pieza.',
       'Ajustá las fechas desde y hasta si deseás cambiar el período de corte.',
       'Revisá las líneas de venta, las comisiones calculadas y el saldo a cobrar o pagar.',
+      'Usá "Postergar" en una línea para dejarla para el próximo cierre, o "Descartar" para que no se liquide nunca.',
       'Hacé clic en "Generar liquidación" y confirmá en el diálogo para cerrar la cuenta del período.',
     ],
   },

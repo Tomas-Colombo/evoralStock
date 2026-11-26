@@ -31,6 +31,7 @@ export default async function RevendedoraCuentaPage(props: {
         total_liquidado: 0,
         total_pagado: 0,
         adeudado: 0,
+        total_perdida: 0,
       }
 
   const puedeLiquidar = hasPermission(session, 'revendedoras', 'liquidar')
@@ -49,7 +50,7 @@ export default async function RevendedoraCuentaPage(props: {
           )
         }
       />
-      <main className="flex-1 p-4 sm:p-6 space-y-6 max-w-5xl">
+      <main className="flex-1 p-4 sm:p-6 space-y-6">
         <RevendedoraTabs idRevendedora={id} activeTab="cuenta" />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -103,6 +104,17 @@ export default async function RevendedoraCuentaPage(props: {
               <span className="text-muted">Total pagado por revendedora</span>
               <span className="font-mono font-medium">{formatearMoneda(cc.total_pagado)}</span>
             </div>
+            {cc.total_perdida > 0 && (
+              <div className="flex justify-between gap-4 py-2">
+                <span className="text-muted">
+                  Pérdidas por ventas descartadas
+                  <span className="block text-xs">Las absorbe el local: no se le cobran.</span>
+                </span>
+                <span className="font-mono font-medium text-alerta-ink">
+                  − {formatearMoneda(cc.total_perdida)}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between py-3 text-base font-semibold border-t border-border">
               <span>Saldo adeudado</span>
               <span className={`font-mono ${cc.adeudado > 0 ? 'text-destructive font-bold' : ''}`}>

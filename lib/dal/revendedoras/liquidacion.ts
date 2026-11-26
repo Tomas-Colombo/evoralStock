@@ -36,6 +36,7 @@ export async function previewLiquidacion(
     p_id_revendedora: payload.id_revendedora,
     p_desde: payload.desde,
     p_hasta: payload.hasta,
+    p_postergados: payload.postergados,
   })
 
   if (error) {
@@ -97,6 +98,33 @@ export async function previewLiquidacion(
   }
 }
 
+/**
+ * Fecha (timestamp) de la venta más vieja de la revendedora que todavía no se
+ * liquidó. Arma el período por defecto de una liquidación nueva: con el mes
+ * en curso, lo vendido antes quedaba afuera sin que nadie lo notara.
+ *
+ * No descarta devoluciones: una línea devuelta solo puede adelantar el
+ * `desde`, y `preview_liquidacion` igual la filtra.
+ */
+export async function primeraVentaPendienteLiquidacion(
+  idRevendedora: string,
+): Promise<string | null> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .from('venta')
+    .select('fecha, detalle_venta!inner(id_detalle_venta)')
+    .eq('canal', 'revendedora')
+    .eq('id_revendedora', idRevendedora)
+    .eq('estado_venta', 'registrada')
+    .is('detalle_venta.id_liquidacion', null)
+    .eq('detalle_venta.excluida_liquidacion', false)
+    .order('fecha', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+  if (error) throw new Error(`primeraVentaPendienteLiquidacion: ${error.message}`)
+  return data?.fecha ?? null
+}
+
 export async function generarLiquidacion(
   payload: GenerarLiquidacionPayload,
 ): Promise<{ ok: true; data: string } | { ok: false; reason: string }> {
@@ -106,6 +134,7 @@ export async function generarLiquidacion(
     p_desde: payload.desde,
     p_hasta: payload.hasta,
     p_observaciones: payload.observaciones ?? null,
+    p_postergados: payload.postergados,
   })
 
   if (error) {
@@ -191,6 +220,7 @@ export async function obtenerCuentaCorrienteRevendedora(
       total_liquidado: Number(row.total_liquidado ?? 0),
       total_pagado: Number(row.total_pagado ?? 0),
       adeudado: Number(row.adeudado ?? 0),
+      total_perdida: Number(row.total_perdida ?? 0),
     },
   }
 }

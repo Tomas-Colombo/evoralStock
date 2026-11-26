@@ -120,10 +120,21 @@ export const eliminarConsignacionRevendedoraSchema = z.strictObject({
 
 export type EliminarConsignacionRevendedoraPayload = z.infer<typeof eliminarConsignacionRevendedoraSchema>
 
+/**
+ * Líneas que se dejan para el próximo cierre. Viajan en la URL de la
+ * pantalla: se acota y se deduplica porque N lo controla quien la arma.
+ */
+export const postergadosSchema = z
+  .array(z.string().uuid('id-detalle-invalido'))
+  .max(500, 'payload-invalido')
+  .default([])
+  .transform((ids) => Array.from(new Set(ids)))
+
 export const previewLiquidacionSchema = z.strictObject({
   id_revendedora: z.string().uuid('id-revendedora-invalido'),
   desde: z.string().trim().regex(dateRegex, 'fecha-desde-invalida'),
   hasta: z.string().trim().regex(dateRegex, 'fecha-hasta-invalida'),
+  postergados: postergadosSchema,
 })
 export type PreviewLiquidacionPayload = z.infer<typeof previewLiquidacionSchema>
 
@@ -131,6 +142,7 @@ export const generarLiquidacionSchema = z.strictObject({
   id_revendedora: z.string().uuid('id-revendedora-invalido'),
   desde: z.string().trim().regex(dateRegex, 'fecha-desde-invalida'),
   hasta: z.string().trim().regex(dateRegex, 'fecha-hasta-invalida'),
+  postergados: postergadosSchema,
   observaciones: z
     .string()
     .trim()

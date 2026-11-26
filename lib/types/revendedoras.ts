@@ -146,6 +146,8 @@ export interface PreviewLineaLiquidacion {
   porcentaje_preview?: number
   monto_comision_estimada?: number
   excluida?: boolean
+  /** Dejada para el próximo cierre: se lista, pero no suma. */
+  postergada?: boolean
 }
 
 export interface PreviewLiquidacionResponse {
@@ -165,6 +167,8 @@ export interface CuentaCorrienteRevendedora {
   total_liquidado: number
   total_pagado: number
   adeudado: number
+  /** Ventas descartadas en liquidación: las absorbe el local (00171). */
+  total_perdida: number
 }
 
 export type EstadoCuentaRevendedora = 'al_dia' | 'con_saldo' | 'atrasada'
