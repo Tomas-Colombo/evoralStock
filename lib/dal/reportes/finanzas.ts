@@ -128,6 +128,7 @@ export async function getRankingProductos(desde: string, hasta: string, limite: 
     monto_vendido: Number(row.monto ?? 0),
     ganancia: toNullableNumber(row.ganancia),
     porcentaje_ventas: row.porcentaje_ventas != null ? Number(row.porcentaje_ventas) : null,
+    lineas_sin_costo: toNullableNumber(row.lineas_sin_costo),
   }))
 }
 

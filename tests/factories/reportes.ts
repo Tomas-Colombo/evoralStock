@@ -100,6 +100,7 @@ export function crearFinanzasRanking(overrides: Partial<FinanzasRankingRow> = {}
     monto_vendido: 1000,
     ganancia: 500,
     porcentaje_ventas: null,
+    lineas_sin_costo: 0,
     ...overrides,
   }
 }

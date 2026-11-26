@@ -137,6 +137,8 @@ export interface FinanzasRankingRow {
   monto_vendido: number
   ganancia: number | null
   porcentaje_ventas: number | null
+  /** Ventas sin costo cargado (00172). null = sin permiso de ver costos. */
+  lineas_sin_costo: number | null
 }
 
 export interface FinanzasPresupuestoRow {

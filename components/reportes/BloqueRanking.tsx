@@ -13,6 +13,17 @@ function formatMoney(value: number | null | undefined) {
   return Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value)
 }
 
+/**
+ * Ganancia legible. `lineas_sin_costo` null significa sin permiso; con
+ * permiso, una ganancia null es que ninguna venta tiene el costo cargado:
+ * mostrarla como $0 la confundía con un producto que no dejó plata.
+ */
+function textoGanancia(r: FinanzasRankingRow): string {
+  if (r.lineas_sin_costo == null) return 'Sin permiso'
+  if (r.ganancia == null) return 'Costo pendiente'
+  return formatMoney(r.ganancia)
+}
+
 interface BloqueRankingProps {
   ranking: FinanzasRankingRow[]
   ordenActual: string
@@ -27,7 +38,7 @@ export function BloqueRanking({ ranking, ordenActual }: BloqueRankingProps) {
         escapeCsvField(r.nombre),
         r.unidades_vendidas,
         r.monto_vendido,
-        r.ganancia ?? 'Sin permiso'
+        r.ganancia ?? textoGanancia(r)
       ].join(','))
     })
     downloadCsv(`ranking-productos-${ordenActual}.csv`, csvRows.join('\n'))
@@ -55,7 +66,25 @@ export function BloqueRanking({ ranking, ordenActual }: BloqueRankingProps) {
       key: 'ganancia',
       label: 'Ganancia',
       align: 'right',
-      render: (item) => <span className="tabular-nums text-ink font-medium">{formatMoney(item.ganancia)}</span>
+      render: (item) => {
+        const sinCosto = item.lineas_sin_costo ?? 0
+        return (
+          <div>
+            <span
+              className={`tabular-nums font-medium ${item.ganancia == null ? 'text-muted' : 'text-ink'}`}
+            >
+              {textoGanancia(item)}
+            </span>
+            {/* Con parte de las ventas sin costo, la ganancia es solo la de las
+                que sí lo tienen: se avisa para que no se lea como el total. */}
+            {item.ganancia != null && sinCosto > 0 && (
+              <div className="text-xs text-alerta-ink">
+                {sinCosto} venta{sinCosto === 1 ? '' : 's'} sin costo
+              </div>
+            )}
+          </div>
+        )
+      },
     }
   ]
 
