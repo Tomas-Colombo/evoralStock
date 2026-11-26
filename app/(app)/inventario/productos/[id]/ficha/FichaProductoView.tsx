@@ -5,8 +5,8 @@ import { useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
-import { Input } from '@/components/ui/Input'
 import { Kpi } from '@/components/ui/Kpi'
 import { buildEtiquetasProductoHref } from '@/lib/inventario/etiquetas'
 import type {
@@ -302,22 +302,20 @@ export function FichaProductoView({
         >
           <div className="w-40">
             <Field htmlFor="fp-d" label="Desde">
-              <Input
+              <DatePicker
                 id="fp-d"
-                type="date"
                 value={desde}
-                onChange={(e) => setDesde(e.target.value)}
+                onChange={(v) => setDesde(v)}
                 max={hasta || undefined}
               />
             </Field>
           </div>
           <div className="w-40">
             <Field htmlFor="fp-h" label="Hasta">
-              <Input
+              <DatePicker
                 id="fp-h"
-                type="date"
                 value={hasta}
-                onChange={(e) => setHasta(e.target.value)}
+                onChange={(v) => setHasta(v)}
                 min={desde || undefined}
               />
             </Field>

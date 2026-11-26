@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
@@ -507,11 +508,12 @@ export function NuevaReservaView({
 
           {creandoCliente && <ClienteQuickCreate botonAnchoCompleto onCreated={clienteCreado} />}
           <Field htmlFor="r-fv" label="Vence" required>
-            <Input
+            <DatePicker
               id="r-fv"
-              type="datetime-local"
+              mode="datetime"
+              required
               value={fechaVenc}
-              onChange={(e) => setFechaVenc(e.target.value)}
+              onChange={(v) => setFechaVenc(v)}
             />
           </Field>
           <Field htmlFor="r-obs" label="Observaciones">

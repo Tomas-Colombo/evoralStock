@@ -4,9 +4,12 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Modal } from '@/components/ui/Modal'
+import { useToast } from '@/components/ui/Toast'
+import { useConfirm } from '@/components/ui/useConfirm'
 import { Table, type Column } from '@/components/ui/Table'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { estimarComision } from '@/lib/comisiones/resolver-comision'
@@ -21,6 +24,8 @@ interface ReglasComisionViewProps {
 
 export function ReglasComisionView({ reglas, canEdit }: ReglasComisionViewProps) {
   const router = useRouter()
+  const toast = useToast()
+  const [confirm, confirmDialog] = useConfirm()
   const [modalAbierto, setModalAbierto] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -89,7 +94,13 @@ export function ReglasComisionView({ reglas, canEdit }: ReglasComisionViewProps)
   }
 
   const handleTerminarRegla = async (idRegla: string) => {
-    if (!confirm('¿Querés finalizar la vigencia de esta regla a partir de hoy?')) return
+    const ok = await confirm({
+      title: '¿Finalizar la regla?',
+      description: 'La vigencia de esta regla termina hoy.',
+      confirmLabel: 'Sí, finalizar',
+      variant: 'danger',
+    })
+    if (!ok) return
     setErrorMsg(null)
 
     const res = await terminarReglaAction({
@@ -98,7 +109,7 @@ export function ReglasComisionView({ reglas, canEdit }: ReglasComisionViewProps)
     })
 
     if (!res.ok) {
-      alert(mensajeDeError(res.reason))
+      toast.error('No se pudo finalizar la regla', mensajeDeError(res.reason))
       return
     }
 
@@ -248,19 +259,17 @@ export function ReglasComisionView({ reglas, canEdit }: ReglasComisionViewProps)
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-sm font-medium">Vigente desde</label>
-                <Input
-                  type="date"
+                <DatePicker
                   value={vigenteDesde}
-                  onChange={(e) => setVigenteDesde(e.target.value)}
+                  onChange={(v) => setVigenteDesde(v)}
                   required
                 />
               </div>
               <div>
                 <label className="text-sm font-medium">Vigente hasta (opcional)</label>
-                <Input
-                  type="date"
+                <DatePicker
                   value={vigenteHasta}
-                  onChange={(e) => setVigenteHasta(e.target.value)}
+                  onChange={(v) => setVigenteHasta(v)}
                 />
               </div>
             </div>
@@ -352,6 +361,7 @@ export function ReglasComisionView({ reglas, canEdit }: ReglasComisionViewProps)
           </form>
         </Modal>
       )}
+      {confirmDialog}
     </div>
   )
 }

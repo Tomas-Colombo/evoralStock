@@ -3,8 +3,8 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
-import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { useToast } from '@/components/ui/Toast'
 import { marcarRendicionPagadaAction } from '../actions'
@@ -51,11 +51,11 @@ export function RendicionActions({ idRendicion }: { idRendicion: string }) {
         }
       >
         <Field htmlFor="rp-fecha" label="Fecha de pago" required>
-          <Input
+          <DatePicker
             id="rp-fecha"
-            type="date"
+            required
             value={fecha}
-            onChange={(e) => setFecha(e.target.value)}
+            onChange={(v) => setFecha(v)}
           />
         </Field>
       </Modal>

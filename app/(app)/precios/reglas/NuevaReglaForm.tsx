@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { NumberInput } from '@/components/ui/NumberInput'
@@ -283,19 +284,19 @@ export function NuevaReglaForm({
           />
         </Field>
         <Field htmlFor="r-fi" label="Vigente desde">
-          <Input
+          <DatePicker
             id="r-fi"
-            type="datetime-local"
+            mode="datetime"
             value={fechaInicio}
-            onChange={(e) => setFechaInicio(e.target.value)}
+            onChange={(v) => setFechaInicio(v)}
           />
         </Field>
         <Field htmlFor="r-fh" label="Vigente hasta">
-          <Input
+          <DatePicker
             id="r-fh"
-            type="datetime-local"
+            mode="datetime"
             value={fechaHasta}
-            onChange={(e) => setFechaHasta(e.target.value)}
+            onChange={(v) => setFechaHasta(v)}
           />
         </Field>
       </div>

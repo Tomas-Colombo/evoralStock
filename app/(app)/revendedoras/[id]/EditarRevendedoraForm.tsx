@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useToast } from '@/components/ui/Toast'
+import { useConfirm } from '@/components/ui/useConfirm'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
@@ -17,6 +18,7 @@ import { editarRevendedoraAction } from '../actions'
 export function EditarRevendedoraForm({ revendedora }: { revendedora: RevendedoraRow }) {
   const router = useRouter()
   const toast = useToast()
+  const [confirm, confirmDialog] = useConfirm()
   const [loading, setLoading] = useState(false)
   const [accesoOpen, setAccesoOpen] = useState(false)
   const [password, setPassword] = useState('')
@@ -110,7 +112,13 @@ export function EditarRevendedoraForm({ revendedora }: { revendedora: Revendedor
               variant="danger"
               disabled={loading}
               onClick={async () => {
-                if (!confirm('¿Seguro que querés revocar el acceso? La revendedora no podrá volver a iniciar sesión.')) return
+                const ok = await confirm({
+                  title: '¿Revocar el acceso?',
+                  description: 'La revendedora no podrá volver a iniciar sesión.',
+                  confirmLabel: 'Sí, revocar',
+                  variant: 'danger',
+                })
+                if (!ok) return
                 setLoading(true)
                 const { revocarAccesoRevendedoraAction } = await import('../actions')
                 const res = await revocarAccesoRevendedoraAction(revendedora.id_revendedora)
@@ -175,6 +183,7 @@ export function EditarRevendedoraForm({ revendedora }: { revendedora: Revendedor
           telefonoInicial={revendedora.telefono}
         />
       )}
+      {confirmDialog}
     </form>
   )
 }

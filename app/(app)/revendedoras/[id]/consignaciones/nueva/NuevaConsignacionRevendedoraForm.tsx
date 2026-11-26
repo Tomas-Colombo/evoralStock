@@ -6,6 +6,7 @@ import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventa
 import { QrScanner } from '@/components/inventario/QrScanner'
 import { Button } from '@/components/ui/Button'
 import { CameraIcon } from '@/components/ui/CameraIcon'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
@@ -343,19 +344,17 @@ export function NuevaConsignacionRevendedoraForm({
       <form id="nueva-consignacion" onSubmit={handleSubmit} className="space-y-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field htmlFor="periodo-desde" label="Período desde (opcional)">
-            <Input
+            <DatePicker
               id="periodo-desde"
-              type="date"
               value={periodoDesde}
-              onChange={(e) => setPeriodoDesde(e.target.value)}
+              onChange={(v) => setPeriodoDesde(v)}
             />
           </Field>
           <Field htmlFor="periodo-hasta" label="Período hasta (opcional)">
-            <Input
+            <DatePicker
               id="periodo-hasta"
-              type="date"
               value={periodoHasta}
-              onChange={(e) => setPeriodoHasta(e.target.value)}
+              onChange={(v) => setPeriodoHasta(v)}
             />
           </Field>
         </div>

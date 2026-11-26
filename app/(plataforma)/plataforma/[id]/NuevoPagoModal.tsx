@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { NumberInput } from '@/components/ui/NumberInput'
@@ -92,14 +93,12 @@ export function NuevoPagoModal({
           required
           hint="No puede ser una fecha futura"
         >
-          <input
+          <DatePicker
             id="pago-fecha"
-            type="date"
             max={hoyISO()}
             required
             value={pagoFecha}
-            onChange={(e) => setPagoFecha(e.target.value)}
-            className="w-full rounded-md border border-control-line bg-control px-3 py-2 text-[13.5px] text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+            onChange={(v) => setPagoFecha(v)}
           />
         </Field>
 

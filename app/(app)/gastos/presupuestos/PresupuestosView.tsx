@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Pagination } from '@/components/ui/Pagination'
 import { useToast } from '@/components/ui/Toast'
+import { useConfirm } from '@/components/ui/useConfirm'
 import {
   bajaCategoriaGastoAction,
   reactivarCategoriaGastoAction,
@@ -37,6 +38,7 @@ const PAGE_SIZE = 15
 export function PresupuestosView({ initial }: { initial: Cat[] }) {
   const router = useRouter()
   const toast = useToast()
+  const [confirm, confirmDialog] = useConfirm()
   const [pending, start] = useTransition()
 
   const [values, setValues] = useState<Record<string, string>>(() => {
@@ -89,8 +91,14 @@ export function PresupuestosView({ initial }: { initial: Cat[] }) {
     })
   }
 
-  function darDeBaja(id: string, nombre: string) {
-    if (!confirm(`¿Dar de baja la categoría "${nombre}"?\n\nSi tiene gastos asociados, se conserva el historial y solo deja de aparecer en el selector.`)) return
+  async function darDeBaja(id: string, nombre: string) {
+    const ok = await confirm({
+      title: `¿Dar de baja la categoría "${nombre}"?`,
+      description: 'Si tiene gastos asociados, se conserva el historial y solo deja de aparecer en el selector.',
+      confirmLabel: 'Sí, dar de baja',
+      variant: 'danger',
+    })
+    if (!ok) return
     start(async () => {
       const res = await bajaCategoriaGastoAction({ idCategoria: id })
       if (!res.ok) return toast.error('No se pudo dar de baja', mensajeDeError(res.reason))
@@ -231,6 +239,7 @@ export function PresupuestosView({ initial }: { initial: Cat[] }) {
         onPageChange={setPage}
         disabled={pending}
       />
+      {confirmDialog}
     </div>
   )
 }

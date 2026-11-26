@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
@@ -111,11 +112,11 @@ export function PagoLiquidacionModal({
         </Field>
 
         <Field htmlFor="pago-fecha" label="Fecha de pago" required>
-          <Input
+          <DatePicker
             id="pago-fecha"
-            type="date"
+            required
             value={fecha}
-            onChange={(e) => setFecha(e.target.value)}
+            onChange={(v) => setFecha(v)}
           />
         </Field>
 

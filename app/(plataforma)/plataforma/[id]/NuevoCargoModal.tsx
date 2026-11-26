@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { NumberInput } from '@/components/ui/NumberInput'
@@ -73,13 +74,12 @@ export function NuevoCargoModal({
           required
           hint="Elegí el mes al que corresponde este abono"
         >
-          <input
+          <DatePicker
             id="cargo-periodo"
-            type="month"
+            mode="month"
             required
             value={cargoPeriodo}
-            onChange={(e) => setCargoPeriodo(e.target.value)}
-            className="w-full rounded-md border border-control-line bg-control px-3 py-2 text-[13.5px] text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+            onChange={(v) => setCargoPeriodo(v)}
           />
         </Field>
 

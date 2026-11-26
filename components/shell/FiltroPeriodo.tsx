@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react'
 import { SelectUrl } from '@/components/filtros/SelectUrl'
 import { useFiltrosUrl, useValorSincronizado } from '@/components/filtros/useFiltrosUrl'
 import { Button } from '@/components/ui/Button'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
-import { Input } from '@/components/ui/Input'
 import {
   anioActual,
   hoyRango,
@@ -130,24 +130,22 @@ export function FiltroPeriodo({
           error={rangoInvertido ? 'Posterior a "Hasta"' : undefined}
         >
           {/* No se deshabilitan mientras está pendiente para no perder el foco al tipear. */}
-          <Input
+          <DatePicker
             id={`${idPrefix}-desde`}
-            type="date"
             value={d}
             max={h}
             invalid={rangoInvertido}
-            onChange={(e) => cambiarFecha(e.target.value, h)}
+            onChange={(v) => cambiarFecha(v, h)}
           />
         </Field>
       </div>
       <div className={apilado ? undefined : 'w-[calc(50%-0.375rem)] sm:w-40'}>
         <Field htmlFor={`${idPrefix}-hasta`} label="Hasta">
-          <Input
+          <DatePicker
             id={`${idPrefix}-hasta`}
-            type="date"
             value={h}
             min={d}
-            onChange={(e) => cambiarFecha(d, e.target.value)}
+            onChange={(v) => cambiarFecha(d, v)}
           />
         </Field>
       </div>

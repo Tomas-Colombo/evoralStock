@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { NumberInput } from '@/components/ui/NumberInput'
@@ -1918,14 +1919,13 @@ export function NuevaVentaView({
                       : undefined
                   }
                 >
-                  <Input
+                  <DatePicker
                     id="v-fin-venc"
-                    type="date"
                     invalid={faltante === 'vencimiento'}
                     value={finPrimerVenc}
-                    onChange={(e) => {
-                      setFinPrimerVenc(e.target.value)
-                      if (e.target.value) {
+                    onChange={(v) => {
+                      setFinPrimerVenc(v)
+                      if (v) {
                         setFaltante((f) => (f === 'vencimiento' ? null : f))
                       }
                     }}

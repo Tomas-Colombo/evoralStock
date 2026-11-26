@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { NumberInput } from '@/components/ui/NumberInput'
@@ -124,11 +125,10 @@ export function NuevoGastoForm({
           />
         </Field>
         <Field htmlFor="g-fecha" label="Fecha">
-          <Input
+          <DatePicker
             id="g-fecha"
-            type="date"
             value={fecha}
-            onChange={(e) => setFecha(e.target.value)}
+            onChange={(v) => setFecha(v)}
           />
         </Field>
       </div>
