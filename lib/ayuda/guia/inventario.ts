@@ -73,13 +73,24 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'En el listado de Inventario, hacé clic sobre el producto para abrir su ficha.',
       'En la parte superior derecha, hacé clic en "Editar".',
       'Modificá el Nombre, la Categoría, el Stock mínimo, el Peso en gramos (si la categoría lleva peso) o la Descripción en el formulario.',
-      'Marcá o desmarcá la casilla "Producto activo" para cambiar su disponibilidad comercial.',
       'Hacé clic en "Guardar cambios" para actualizar el producto.',
+    ],
+  },
+  {
+    id: 'inventario-producto-baja',
+    titulo: 'Cómo dar de baja o reactivar un producto',
+    ruta: '/inventario',
+    permisos: ['inventario.ver', 'inventario.editar'],
+    alias: ['desactivar producto', 'reactivar producto', 'producto inactivo', 'dejar de vender producto', 'producto activo'],
+    pasos: [
+      'En el listado de Inventario, hacé clic sobre el producto para abrir su ficha.',
+      'En la parte superior derecha, hacé clic en "Dar de baja" (o "Reactivar" si estaba dado de baja).',
+      'Leé la advertencia y hacé clic en "Sí, dar de baja" para confirmar.',
     ],
     detalles: [
       {
-        tema: 'Desactivación de producto',
-        texto: 'Un producto inactivo deja de aparecer en los selectores de ventas e ingresos, pero mantiene su historial.',
+        tema: 'Efecto de la baja',
+        texto: 'Un producto dado de baja deja de aparecer al cargar ingresos, reservas, consignaciones y reglas de precio, y en las alertas de reposición. Las unidades que ya tiene en stock se pueden seguir vendiendo y conserva todo su historial.',
       },
     ],
   },
@@ -619,7 +630,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá al listado de Proveedores y hacé clic en "Ver" en la fila del proveedor.',
       'En la cabecera de la ficha, hacé clic en "Dar de baja" (o "Reactivar" si estaba inactivo).',
-      'Revisá el mensaje de confirmación y hacé clic en "Confirmar baja" o "Confirmar reactivar".',
+      'Revisá el mensaje de confirmación y hacé clic en "Sí, dar de baja" o "Sí, reactivar".',
     ],
     detalles: [
       {

@@ -11,14 +11,13 @@ import { useToast } from '@/components/ui/Toast'
 import type { CategoriaRow, ProductoRow } from '@/lib/types/inventario'
 import { updateProductoAction } from '@/app/(app)/inventario/actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
-import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
 
 /** Campos mínimos que la UI toca para editar un producto. Toma `ProductoRow`
  *  o cualquier subtipo (p. ej. `ProductoConDetalle` de la tabla). */
 export type ProductoEditable = Pick<
   ProductoRow,
-  'id_producto' | 'nombre' | 'id_categoria' | 'stock_minimo' | 'descripcion' | 'activo' | 'peso_gramos'
+  'id_producto' | 'nombre' | 'id_categoria' | 'stock_minimo' | 'descripcion' | 'peso_gramos'
 >
 
 /**
@@ -50,7 +49,6 @@ export function EditarProductoForm({
     producto.peso_gramos != null ? String(producto.peso_gramos) : '',
   )
   const [descripcion, setDescripcion] = useState(producto.descripcion ?? '')
-  const [activo, setActivo] = useState(producto.activo)
 
   const llevaPeso = categorias.find((c) => c.id_categoria === idCategoria)?.lleva_peso ?? false
 
@@ -70,7 +68,6 @@ export function EditarProductoForm({
         id_categoria: idCategoria,
         stock_minimo: Number(stockMinimo || 0),
         descripcion: descripcion.trim() || null,
-        activo,
         ...(llevaPeso ? { peso_gramos: pesoGramos.trim() ? Number(pesoGramos) : null } : {}),
       })
       if (!res.ok) return toast.error('No se pudo guardar', mensajeDeError(res.reason))
@@ -138,14 +135,6 @@ export function EditarProductoForm({
           onChange={(e) => setDescripcion(e.target.value)}
         />
       </Field>
-
-      <label className="flex items-center gap-2 text-sm text-text">
-        <Checkbox
-          checked={activo}
-          onChange={(e) => setActivo(e.target.checked)}
-        />
-        Producto activo
-      </label>
 
       <div className="flex justify-end gap-2 pt-2">
         <Button

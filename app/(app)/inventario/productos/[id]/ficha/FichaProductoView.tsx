@@ -8,6 +8,8 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Kpi } from '@/components/ui/Kpi'
+import { BajaReactivarButton } from '@/components/acciones/BajaReactivarButton'
+import { updateProductoAction } from '@/app/(app)/inventario/actions'
 import { buildEtiquetasProductoHref } from '@/lib/inventario/etiquetas'
 import type {
   CategoriaRow,
@@ -218,6 +220,23 @@ export function FichaProductoView({
           <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
             Editar
           </Button>
+          <BajaReactivarButton
+            activo={producto.activo}
+            onCambiar={(activo) => updateProductoAction(producto.id_producto, { activo })}
+            confirmarBaja={{
+              title: '¿Dar de baja el producto?',
+              description: [
+                stockDisponible > 0
+                  ? `Tiene ${stockDisponible} ${stockDisponible === 1 ? 'unidad' : 'unidades'} en stock, que se pueden seguir vendiendo.`
+                  : null,
+                'Deja de aparecer al cargar ingresos, reservas, consignaciones y reglas de precio, y en las alertas de reposición. Podés reactivarlo cuando quieras.',
+              ]
+                .filter(Boolean)
+                .join(' '),
+            }}
+            toastBaja="Producto dado de baja"
+            toastReactivar="Producto reactivado"
+          />
         </div>
       </div>
 
