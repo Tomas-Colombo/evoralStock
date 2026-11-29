@@ -1,5 +1,5 @@
 import { Topbar } from '@/components/shell/Topbar'
-import { hasModuleAccess } from '@/lib/dal/guard'
+import { puedeVerProveedores } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { previewRendicion } from '@/lib/dal/rendiciones/rendicion'
@@ -9,10 +9,10 @@ export default async function NuevaRendicionPage(props: {
   searchParams: Promise<{ prov?: string }>
 }) {
   const session = await verifySession()
-  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
+  const verProveedores = puedeVerProveedores(session)
   const searchParams = await props.searchParams
-  const proveedores = puedeVerProveedores ? await listProveedoresActivos() : []
-  const idProv = puedeVerProveedores ? (searchParams.prov ?? '') : ''
+  const proveedores = verProveedores ? await listProveedoresActivos() : []
+  const idProv = verProveedores ? (searchParams.prov ?? '') : ''
   const preview = idProv ? await previewRendicion(idProv) : []
 
   return (
@@ -27,7 +27,7 @@ export default async function NuevaRendicionPage(props: {
           }))}
           idProvSeleccionado={idProv}
           lineas={preview}
-          puedeVerProveedores={puedeVerProveedores}
+          puedeVerProveedores={verProveedores}
         />
       </main>
     </>

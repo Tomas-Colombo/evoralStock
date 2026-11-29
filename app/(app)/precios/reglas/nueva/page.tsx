@@ -1,7 +1,7 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { GuiaReglas } from '@/components/precios/GuiaReglas'
 import { verifySession } from '@/lib/dal/session'
-import { hasModuleAccess, hasPermission } from '@/lib/dal/guard'
+import { hasModuleAccess, hasPermission, puedeVerProveedores } from '@/lib/dal/guard'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { listProductosSinCosto } from '@/lib/dal/inventario/producto'
@@ -11,14 +11,14 @@ export default async function NuevaReglaPage() {
   const session = await verifySession()
   const puedeVerMargenes = hasModuleAccess(session, 'precios', 'ver_margenes')
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
-  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
+  const verProveedores = puedeVerProveedores(session)
   const puedeEditarPrecios = hasPermission(session, 'precios', 'editar')
   const puedeEliminarPrecios = hasPermission(session, 'precios', 'eliminar')
   const puedeAplicar = puedeEditarPrecios && puedeVerCostos && puedeVerMargenes
   const puedeDeshacer = puedeEliminarPrecios
   const [categorias, proveedores, productos] = await Promise.all([
     listCategoriasActivas(),
-    puedeVerProveedores ? listProveedoresActivos() : Promise.resolve([]),
+    verProveedores ? listProveedoresActivos() : Promise.resolve([]),
     listProductosSinCosto({ soloActivos: true }),
   ])
   return (
@@ -49,7 +49,7 @@ export default async function NuevaReglaPage() {
           puedeAplicar={puedeAplicar}
           puedeDeshacer={puedeDeshacer}
           puedeVerCostos={puedeVerCostos}
-          puedeVerProveedores={puedeVerProveedores}
+          puedeVerProveedores={verProveedores}
         />
       </main>
     </>

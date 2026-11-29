@@ -1,5 +1,5 @@
 import { Topbar } from '@/components/shell/Topbar'
-import { hasModuleAccess } from '@/lib/dal/guard'
+import { puedeVerProveedores } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { NuevaConsignacionForm } from './NuevaConsignacionForm'
@@ -7,8 +7,8 @@ import { Card } from '@/components/ui/Card'
 
 export default async function NuevaConsignacionPage() {
   const session = await verifySession()
-  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
-  const proveedores = puedeVerProveedores ? await listProveedoresActivos() : []
+  const verProveedores = puedeVerProveedores(session)
+  const proveedores = verProveedores ? await listProveedoresActivos() : []
   // Solo tiene sentido consignar a proveedores que traen consignación.
   const consignatarios = proveedores.filter((p) => p.tipo === 'consignatario')
   return (
@@ -26,7 +26,7 @@ export default async function NuevaConsignacionPage() {
               tipo: p.tipo,
             }))}
             soloConsignatarios={consignatarios.length > 0}
-            puedeVerProveedores={puedeVerProveedores}
+            puedeVerProveedores={verProveedores}
           />
         </Card>
       </main>

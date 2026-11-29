@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { BandAction } from '@/components/shell/BandAction'
 import { Topbar } from '@/components/shell/Topbar'
-import { hasModuleAccess, hasPermission } from '@/lib/dal/guard'
+import { hasPermission, puedeVerProveedores } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listConsignaciones } from '@/lib/dal/consignaciones/consignacion'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
@@ -49,7 +49,7 @@ export default async function ConsignacionesPage(props: {
   const estado = esEstado(sp.estado) ? sp.estado : undefined
   const idProveedor = sp.proveedor || undefined
 
-  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
+  const verProveedores = puedeVerProveedores(session)
   const [rows, proveedores] = await Promise.all([
     listConsignaciones({
       estado,
@@ -57,7 +57,7 @@ export default async function ConsignacionesPage(props: {
       desde: inicioDelDia(desde),
       hastaExclusivo: inicioDelDiaSiguiente(hasta),
     }),
-    puedeVerProveedores ? listProveedoresActivos() : Promise.resolve([]),
+    verProveedores ? listProveedoresActivos() : Promise.resolve([]),
   ])
 
   const activas = rows.filter((r) => r.estado === 'activa').length
@@ -87,7 +87,7 @@ export default async function ConsignacionesPage(props: {
             desde={desde}
             hasta={hasta}
             extras={[
-              ...(puedeVerProveedores
+              ...(verProveedores
                 ? [
                     {
                       param: 'proveedor',

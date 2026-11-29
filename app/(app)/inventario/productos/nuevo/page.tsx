@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
-import { hasModuleAccess } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeVerProveedores } from '@/lib/dal/guard'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { listProductosSinCosto } from '@/lib/dal/inventario/producto'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
@@ -12,11 +12,11 @@ import { Card } from '@/components/ui/Card'
 export default async function NuevoProductoPage() {
   const session = await verifySession()
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
-  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
+  const verProveedores = puedeVerProveedores(session)
   const [categorias, productos, proveedores, cotizacion] = await Promise.all([
     listCategoriasActivas(),
     listProductosSinCosto(),
-    puedeVerProveedores ? listProveedoresActivos() : Promise.resolve([]),
+    verProveedores ? listProveedoresActivos() : Promise.resolve([]),
     leerCotizacionVigente().catch(() => null),
   ])
   if (categorias.length === 0) {

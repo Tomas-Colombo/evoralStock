@@ -73,6 +73,18 @@ export function hasModuleAccess(
 }
 
 /**
+ * Indica si la sesión puede ver y seleccionar proveedores fuera de `/proveedores`
+ * (consignaciones, rendiciones, ingresos, inventario, alta de producto y reglas).
+ */
+export function puedeVerProveedores(session: Session): boolean {
+  return (
+    hasModuleAccess(session, 'inventario', 'ver_proveedores') ||
+    hasModuleAccess(session, 'consignaciones', 'ver') ||
+    hasModuleAccess(session, 'rendiciones', 'ver')
+  )
+}
+
+/**
  * Maps `AuthorizationError` to a stable HTTP-ish shape for Server Action
  * results (`{ ok: false, reason }`) and for `redirect()` targets in Server
  * Components. Callers decide what to do with the reason — this only

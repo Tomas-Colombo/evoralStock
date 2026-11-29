@@ -16,7 +16,7 @@ import {
   listAlertaReposicion,
   listAlertaRotacionVencida,
 } from '@/lib/dal/reportes/reportes'
-import { hasModuleAccess } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeVerProveedores } from '@/lib/dal/guard'
 import { obtenerStockPorTenencia } from '@/lib/dal/revendedoras'
 import type { StockPorTenenciaRow } from '@/lib/types/revendedoras'
 import { AlertasReposicion } from './AlertasReposicion'
@@ -35,7 +35,7 @@ export default async function InventarioHome(props: {
   const page = Math.max(1, Number.parseInt(searchParams.page ?? '1', 10) || 1)
   const tieneModuloRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
-  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
+  const verProveedores = puedeVerProveedores(session)
   const puedeCrearIngreso =
     hasModuleAccess(session, 'inventario', 'ver_ingresos') &&
     hasModuleAccess(session, 'inventario', 'crear')
@@ -59,12 +59,12 @@ export default async function InventarioHome(props: {
     }),
     listProductosParaBuscador(),
     getInventarioResumen(),
-    puedeVerProveedores ? countProveedoresActivos() : Promise.resolve(0),
+    verProveedores ? countProveedoresActivos() : Promise.resolve(0),
     listCategoriasActivas(),
     listAlertaReposicion(),
     listAlertaRotacionVencida(),
     tieneModuloRevendedoras ? obtenerStockPorTenencia() : Promise.resolve([] as StockPorTenenciaRow[]),
-    puedeVerProveedores ? listProveedoresActivos() : Promise.resolve([]),
+    verProveedores ? listProveedoresActivos() : Promise.resolve([]),
   ])
 
   let tenenciaStockMap: Record<string, StockPorTenenciaRow> | null = null
@@ -85,7 +85,7 @@ export default async function InventarioHome(props: {
           { label: 'Stock disponible', value: resumen.stockDisponibleTotal.toLocaleString('es-AR') },
           { label: 'Productos activos', value: resumen.productosActivos.toString() },
           { label: 'Bajo mínimo', value: resumen.productosBajoMinimo.toString(), tone: resumen.productosBajoMinimo > 0 ? 'warn' : 'default' },
-          ...(puedeVerProveedores ? [{ label: 'Proveedores', value: proveedoresActivos.toString() }] : []),
+          ...(verProveedores ? [{ label: 'Proveedores', value: proveedoresActivos.toString() }] : []),
         ]}
         filters={
           <div className="flex items-center gap-2">

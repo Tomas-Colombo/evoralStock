@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
-import { hasModuleAccess } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeVerProveedores } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { getCategoria, listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { getProducto } from '@/lib/dal/inventario/producto'
@@ -20,7 +20,7 @@ export default async function FichaProductoPage(props: {
 }) {
   const session = await verifySession()
   const { id } = await props.params
-  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
+  const verProveedores = puedeVerProveedores(session)
   const puedeCrearIngreso =
     hasModuleAccess(session, 'inventario', 'ver_ingresos') &&
     hasModuleAccess(session, 'inventario', 'crear')
@@ -31,7 +31,7 @@ export default async function FichaProductoPage(props: {
   const [categoria, categorias, proveedor, items] = await Promise.all([
     getCategoria(producto.id_categoria),
     listCategoriasActivas(),
-    puedeVerProveedores ? getProveedorHabitualDeProducto(id) : Promise.resolve(null),
+    verProveedores ? getProveedorHabitualDeProducto(id) : Promise.resolve(null),
     listItemsByProducto(id),
   ])
 

@@ -1,6 +1,6 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
-import { hasModuleAccess, hasPermission } from '@/lib/dal/guard'
+import { hasModuleAccess, hasPermission, puedeVerProveedores } from '@/lib/dal/guard'
 import { listReglasPrecio } from '@/lib/dal/precios/regla'
 import { listPlanesCuotas } from '@/lib/dal/precios/cuotas'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
@@ -13,7 +13,7 @@ export default async function ReglasPage() {
   const session = await verifySession()
   const puedeVerMargenes = hasModuleAccess(session, 'precios', 'ver_margenes')
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
-  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
+  const verProveedores = puedeVerProveedores(session)
   const puedeEditarPrecios = hasPermission(session, 'precios', 'editar')
   const puedeEliminarPrecios = hasPermission(session, 'precios', 'eliminar')
   const puedeAplicar = puedeEditarPrecios && puedeVerCostos && puedeVerMargenes
@@ -22,7 +22,7 @@ export default async function ReglasPage() {
     listReglasPrecio({ incluirBaja: false }),
     listPlanesCuotas(),
     listCategoriasActivas(),
-    puedeVerProveedores ? listProveedoresActivos() : Promise.resolve([]),
+    verProveedores ? listProveedoresActivos() : Promise.resolve([]),
     listProductosSinCosto({ soloActivos: true }),
   ])
 
@@ -45,7 +45,7 @@ export default async function ReglasPage() {
             puedeAplicar={puedeAplicar}
             puedeDeshacer={puedeDeshacer}
             puedeVerCostos={puedeVerCostos}
-            puedeVerProveedores={puedeVerProveedores}
+            puedeVerProveedores={verProveedores}
           />
         }
       />
