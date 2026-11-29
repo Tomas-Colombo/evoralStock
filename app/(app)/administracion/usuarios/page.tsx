@@ -1,7 +1,7 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { listRoles, listUsuarios } from '@/lib/dal/administracion/administracion'
-import { getRevendedorasLibres } from './revendedorasLibres'
+import { getRevendedorasLibres, rolesAsignables } from './revendedorasLibres'
 import { InvitarUsuarioModalButton } from './InvitarUsuarioModalButton'
 import { UsuariosView } from './UsuariosView'
 
@@ -12,7 +12,7 @@ export default async function UsuariosAdminPage() {
     listRoles(),
     getRevendedorasLibres(session),
   ])
-  const rolesParaForm = roles.map((r) => ({ id: r.id_rol, nombre: r.nombre }))
+  const rolesParaForm = rolesAsignables(session, roles).map((r) => ({ id: r.id_rol, nombre: r.nombre }))
 
   return (
     <>

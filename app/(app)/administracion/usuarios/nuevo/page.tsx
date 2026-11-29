@@ -1,7 +1,7 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { listRoles } from '@/lib/dal/administracion/administracion'
-import { getRevendedorasLibres } from '../revendedorasLibres'
+import { getRevendedorasLibres, rolesAsignables } from '../revendedorasLibres'
 import { InvitarUsuarioForm } from './InvitarUsuarioForm'
 import { Card } from '@/components/ui/Card'
 
@@ -18,7 +18,7 @@ export default async function NuevoUsuarioPage() {
       <main className="flex-1 p-4 sm:p-6">
         <Card padding="none" className="max-w-xl p-6">
           <InvitarUsuarioForm
-            roles={roles.map((r) => ({ id: r.id_rol, nombre: r.nombre }))}
+            roles={rolesAsignables(session, roles).map((r) => ({ id: r.id_rol, nombre: r.nombre }))}
             revendedorasLibres={revs}
           />
         </Card>

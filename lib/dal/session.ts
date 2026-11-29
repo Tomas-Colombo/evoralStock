@@ -72,7 +72,15 @@ export async function marcarClaveCambiada(idUsuario: string): Promise<boolean> {
   const { error } = await admin.auth.admin.updateUserById(idUsuario, {
     app_metadata: { debe_cambiar_clave: null },
   })
-  return !error
+  if (error) return false
+  // Elegir su clave es el primer ingreso real: nada más pasaba 'invitado' a
+  // 'activo' y el listado quedaba en "Invitado" para siempre.
+  await admin
+    .from('usuario')
+    .update({ estado_usuario: 'activo' })
+    .eq('id_usuario', idUsuario)
+    .eq('estado_usuario', 'invitado')
+  return true
 }
 
 /**

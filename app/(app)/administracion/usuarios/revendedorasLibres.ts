@@ -10,6 +10,16 @@ export interface RevendedoraLibre {
 }
 
 /**
+ * El rol 'Revendedora' sobrevive a que el operador apague el módulo (el
+ * trigger que lo crea no lo borra), así que se ofrecía al invitar en tenants
+ * sin revendedoras.
+ */
+export function rolesAsignables<T extends { nombre: string }>(session: Session, roles: T[]): T[] {
+  if (capacidades(session.modulosHabilitados).revendedoras) return roles
+  return roles.filter((r) => r.nombre !== 'Revendedora')
+}
+
+/**
  * Carga las revendedoras activas que aún no tienen un usuario enlazado.
  * Solo consulta la DAL si el tenant tiene el módulo 'revendedoras' habilitado;
  * de lo contrario devuelve un arreglo vacío para evitar comprobaciones de
