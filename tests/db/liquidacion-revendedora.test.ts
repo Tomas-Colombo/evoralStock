@@ -329,8 +329,10 @@ describe.skipIf(!hasTestDb)('Liquidación de revendedoras — Slice 7a (REQ-RV-D
     expect(Number(cc1.total_comision_liquidada)).toBe(10_000)
     expect(Number(cc1.total_liquidado)).toBe(90_000)
     expect(Number(cc1.total_pagado)).toBe(0)
-    // adeudado = total_vendido - total_comision_liquidada - total_pagado = 200.000 - 10.000 - 0 = 190.000
-    expect(Number(cc1.adeudado)).toBe(190_000)
+    // V2 excluida = descartada (00171): la absorbe el local y deja de deberse.
+    // adeudado = vendido - pérdida - comisión liquidada - pagado = 200.000 - 100.000 - 10.000 - 0
+    expect(Number(cc1.total_perdida)).toBe(100_000)
+    expect(Number(cc1.adeudado)).toBe(90_000)
 
     // 13. Marcar liquidación pagada
     // Cuenta bancaria del tenant
@@ -418,8 +420,9 @@ describe.skipIf(!hasTestDb)('Liquidación de revendedoras — Slice 7a (REQ-RV-D
     expect(Number(cc2.total_comision_liquidada)).toBe(10_000)
     expect(Number(cc2.total_liquidado)).toBe(90_000)
     expect(Number(cc2.total_pagado)).toBe(90_000)
-    // adeudado = 200.000 - 10.000 - 90.000 = 100.000 (resta V2 excluida)
-    expect(Number(cc2.adeudado)).toBe(100_000)
+    // adeudado = 200.000 - 100.000 - 10.000 - 90.000 = 0 (V2 descartada no se debe)
+    expect(Number(cc2.total_perdida)).toBe(100_000)
+    expect(Number(cc2.adeudado)).toBe(0)
 
     // 16. Re-incluir detalle excluido (V2)
     const { error: reincErr } = await authenticated.rpc('sp_reincluir_detalle_liquidacion', {
@@ -436,6 +439,14 @@ describe.skipIf(!hasTestDb)('Liquidación de revendedoras — Slice 7a (REQ-RV-D
     const prevReinc = prevReincData as PreviewLiquidacion
     expect(prevReinc.cantidad_lineas).toBe(1)
     expect(Number(prevReinc.monto_vendido)).toBe(100_000)
+
+    // Re-incluida deja de ser pérdida: la revendedora vuelve a deber V2.
+    const { data: ccReincData } = await authenticated.rpc('rf_cuenta_corriente_revendedora', {
+      p_id_revendedora: idRev,
+    })
+    const cc3 = Array.isArray(ccReincData) ? ccReincData[0] : ccReincData
+    expect(Number(cc3.total_perdida)).toBe(0)
+    expect(Number(cc3.adeudado)).toBe(100_000)
 
   })
 

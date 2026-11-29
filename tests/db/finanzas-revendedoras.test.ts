@@ -200,19 +200,15 @@ describe.skipIf(!hasTestDb)('Finanzas de revendedoras — Slice 6b (REQ-RV-DB-08
     expect(errV3).toBeNull()
     expect(v3).toBeTruthy()
 
-    // Excluir V3 con sp_excluir_detalle_liquidacion
+    // V3 queda fuera de L1 postergada (00170), no excluida: desde 00171
+    // excluir es descartar, y una descartada deja de deberse. El golden la
+    // quiere retenida y adeudada.
     const { data: detV3 } = await sr
       .from('detalle_venta')
       .select('id_detalle_venta, porcentaje_comision_preview')
       .eq('id_venta', v3)
       .single()
     expect(Number(detV3?.porcentaje_comision_preview)).toBe(10)
-
-    const { error: excErr } = await authenticated.rpc('sp_excluir_detalle_liquidacion', {
-      p_id_detalle: detV3!.id_detalle_venta,
-      p_motivo: 'Excluida de L1 segun escenario dorado',
-    })
-    expect(excErr).toBeNull()
 
     // V4 — Venta revendedora (ítem 4) y luego anulada en M
     const { data: v4, error: errV4 } = await authenticated.rpc('sp_registrar_venta', {
@@ -249,6 +245,7 @@ describe.skipIf(!hasTestDb)('Finanzas de revendedoras — Slice 6b (REQ-RV-DB-08
       p_desde: pDesdeM,
       p_hasta: pHastaM,
       p_observaciones: 'L1 Mes M',
+      p_postergados: [detV3!.id_detalle_venta],
     })
     expect(liqErr).toBeNull()
     expect(idLiq).toBeDefined()

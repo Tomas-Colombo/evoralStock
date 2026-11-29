@@ -55,7 +55,7 @@ Si el resultado de los tests difiere, el error está en la implementación o en 
    - Medio de pago: `cuenta_revendedora` ($100.000, imputación automática)
    - **Snapshot preview: 10%** (resolución base al momento de la venta, ubicándose en Tramo 1)
    - Estado: `registrada`
-   - **Exclusión**: Marcada explícitamente con `sp_excluir_detalle_liquidacion` (`excluida_liquidacion = true`). No participa de la liquidación $L_1$.
+   - **Postergación**: Se pasa en `p_postergados` al generar $L_1$ (00170); no se persiste ninguna marca. No participa de la liquidación $L_1$ y sigue adeudada. No se usa `sp_excluir_detalle_liquidacion`: desde 00171 excluir es descartar, y una venta descartada la absorbe el local y deja de deberse.
    - Comisión liquidada: $0
    - Comisión pendiente estimada en M: $10.000 (10% sobre $100.000).
 
@@ -80,7 +80,7 @@ Si el resultado de los tests difiere, el error está en la implementación o en 
 6. **L1 — Liquidación del Período M** (`2026-06-05`)
    - Período liquidado: Mes $M$ (`2026-05-01` a `2026-05-31`).
    - Ejecución de `sp_generar_liquidacion`:
-     - Como V3 fue excluida con `sp_excluir_detalle_liquidacion`, solo se sella V2.
+     - Como V3 va en `p_postergados`, solo se sella V2.
      - Total vendido a liquidar: $100.000 (1 línea).
      - `fn_resolver_comision` resuelve sobre el total del período liquidado ($100.000), cayendo en Tramo 1 (10%).
      - `monto_vendido`: $100.000.
