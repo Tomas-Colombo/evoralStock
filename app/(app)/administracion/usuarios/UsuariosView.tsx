@@ -10,11 +10,12 @@ import {
   type UsuarioConRol,
   type UsuarioEstado,
 } from '@/lib/types/administracion'
-import { asignarRolAction, toggleUsuarioEstadoAction } from '../actions'
+import { asignarRolAction, eliminarUsuarioAction, toggleUsuarioEstadoAction } from '../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Select } from '@/components/ui/Select'
 import { Modal } from '@/components/ui/Modal'
+import { useConfirm } from '@/components/ui/useConfirm'
 import { ClaveTemporalField } from '@/components/acceso/ClaveTemporalField'
 import { CompartirAccesoModal } from '@/components/acceso/CompartirAccesoModal'
 import { restablecerClaveAction } from './actions'
@@ -49,6 +50,7 @@ export function UsuariosView({
   const [restablecer, setRestablecer] = useState<UsuarioConRol | null>(null)
   const [password, setPassword] = useState('')
   const [compartir, setCompartir] = useState<{ nombre: string; email: string } | null>(null)
+  const [confirm, confirmDialog] = useConfirm()
 
   function abrirRestablecer(u: UsuarioConRol) {
     setPassword('')
@@ -76,6 +78,31 @@ export function UsuariosView({
           r.id_usuario === u.id_usuario ? { ...r, estado_usuario: next } : r,
         ),
       )
+      router.refresh()
+    })
+  }
+
+  async function eliminar(u: UsuarioConRol) {
+    const nombre = u.nombre_completo || u.email
+    const base = `${nombre} va a dejar de aparecer en esta lista. Lo que registró se conserva.`
+    // Eliminar deja la cuenta inactiva para siempre: si hoy puede entrar, que
+    // quede dicho antes de confirmar.
+    const description =
+      u.estado_usuario !== 'inactivo'
+        ? `Se va a desactivar: no va a poder entrar más y no vas a poder volver a activarlo. ${base}`
+        : base
+    const ok = await confirm({
+      title: 'Eliminar usuario',
+      description,
+      confirmLabel: 'Eliminar',
+      variant: 'danger',
+    })
+    if (!ok) return
+    start(async () => {
+      const res = await eliminarUsuarioAction({ idUsuario: u.id_usuario })
+      if (!res.ok) return toast.error('No se pudo eliminar', mensajeDeError(res.reason))
+      toast.success('Usuario eliminado')
+      setRows((rs) => rs.filter((r) => r.id_usuario !== u.id_usuario))
       router.refresh()
     })
   }
@@ -121,11 +148,12 @@ export function UsuariosView({
             <Th>Estado</Th>
             <Th></Th>
             <Th></Th>
+            <Th></Th>
           </THead>
           <TBody>
             {rows.length === 0 ? (
               <Tr>
-                <Td align="center" colSpan={5} className="px-4 py-6 text-muted">
+                <Td align="center" colSpan={6} className="px-4 py-6 text-muted">
                   Sin usuarios en este tenant.
                 </Td>
               </Tr>
@@ -165,7 +193,9 @@ export function UsuariosView({
                     </Button>
                   </Td>
                   <Td align="right" className="w-px whitespace-nowrap">
-                    {u.estado_usuario === 'activo' ? (
+                    {/* 'invitado' ya puede entrar (solo 'inactivo' bloquea): ofrecer
+                        "Activar" ahí hacía creer que la cuenta no funcionaba. */}
+                    {u.estado_usuario !== 'inactivo' ? (
                       <Button size="sm" variant="ghost" onClick={() => cambiarEstado(u, 'inactivo')} disabled={pending}>
                         Desactivar
                       </Button>
@@ -174,6 +204,11 @@ export function UsuariosView({
                         Activar
                       </Button>
                     )}
+                  </Td>
+                  <Td align="right" className="w-px whitespace-nowrap">
+                    <Button size="sm" variant="ghost" onClick={() => eliminar(u)} disabled={pending}>
+                      Eliminar
+                    </Button>
                   </Td>
                 </Tr>
               ))
@@ -207,6 +242,8 @@ export function UsuariosView({
           <ClaveTemporalField id="rc_password" value={password} onChange={setPassword} />
         </div>
       </Modal>
+
+      {confirmDialog}
 
       {compartir && (
         <CompartirAccesoModal

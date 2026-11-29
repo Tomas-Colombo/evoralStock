@@ -26,6 +26,7 @@ import {
   spAsignarRol,
   spCreateRol,
   spDeleteRol,
+  spEliminarUsuario,
   quitarLogoTenant,
   spToggleUsuarioActivo,
   spUpdateRol,
@@ -40,6 +41,7 @@ import {
   updateTenantLogoSchema,
   cambiarPasswordSchema,
 } from '@/lib/validation/administracion'
+import { eliminarUsuarioSchema } from '@/lib/validation/acceso'
 import type { UsuarioEstado } from '@/lib/types/administracion'
 import { Session } from '@/lib/dal/session'
 import { capacidades, modulosDePermisoVisibles } from '@/lib/modulos/capacidades'
@@ -68,6 +70,22 @@ export async function toggleUsuarioEstadoAction(input: {
   if (!g.ok) return { ok: false, reason: g.error }
   try {
     await spToggleUsuarioActivo(input.idUsuario, input.estado)
+    revalidatePath('/administracion/usuarios')
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, reason: (e as Error).message }
+  }
+}
+
+export async function eliminarUsuarioAction(input: unknown): Promise<ActionResult> {
+  const g = await guarded('editar')
+  if (!g.ok) return { ok: false, reason: g.error }
+  const parsed = eliminarUsuarioSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, reason: parsed.error.issues[0]?.message ?? 'payload-invalido' }
+  }
+  try {
+    await spEliminarUsuario(parsed.data.idUsuario)
     revalidatePath('/administracion/usuarios')
     return { ok: true }
   } catch (e) {

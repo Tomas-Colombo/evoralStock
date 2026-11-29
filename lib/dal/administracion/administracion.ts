@@ -22,6 +22,9 @@ export async function listUsuarios(): Promise<UsuarioConRol[]> {
       created_at, updated_at,
       rol:rol(id_rol, nombre)
     `)
+    // Los eliminados (00173) conservan su fila por lo que registraron, pero
+    // ninguna pantalla los muestra.
+    .is('eliminado_at', null)
     .order('email', { ascending: true })
   if (error) throw new Error(`listUsuarios: ${error.message}`)
   return (data ?? []) as unknown as UsuarioConRol[]
@@ -37,6 +40,12 @@ export async function spToggleUsuarioActivo(
     p_estado: estado,
   })
   if (error) throw new Error(errorDeRpc('sp_toggle_usuario_activo', error))
+}
+
+export async function spEliminarUsuario(idUsuario: string): Promise<void> {
+  const supabase = await createServerClient()
+  const { error } = await supabase.rpc('sp_eliminar_usuario', { p_id_usuario: idUsuario })
+  if (error) throw new Error(errorDeRpc('sp_eliminar_usuario', error))
 }
 
 export async function spAsignarRol(idUsuario: string, idRol: string, nombreCompleto?: string): Promise<void> {

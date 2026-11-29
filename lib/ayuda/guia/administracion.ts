@@ -220,6 +220,19 @@ export const GUIA_ADMINISTRACION: readonly EntradaGuia[] = [
     ],
   },
   {
+    id: 'administracion-usuarios-eliminar',
+    titulo: 'Cómo eliminar a un usuario del listado',
+    ruta: '/administracion/usuarios',
+    permisos: ['administracion.ver', 'administracion.editar'],
+    alias: ['borrar usuario', 'mail mal escrito', 'sacar usuario de la lista', 'limpiar usuarios'],
+    pasos: [
+      'En el listado de Usuarios, localizá la cuenta que querés sacar.',
+      'En el extremo derecho de la fila, hacé clic en "Eliminar".',
+      'Si la cuenta estaba activa o invitada, el aviso te recuerda que se desactiva y no se puede volver a activar.',
+      'Confirmá con "Eliminar": el usuario deja de aparecer y todo lo que registró se conserva.',
+    ],
+  },
+  {
     id: 'administracion-usuarios-restablecer-clave',
     titulo: 'Cómo restablecer la contraseña de un usuario',
     ruta: '/administracion/usuarios',

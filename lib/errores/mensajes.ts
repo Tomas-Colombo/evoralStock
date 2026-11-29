@@ -153,6 +153,8 @@ const MENSAJES: Record<string, string> = {
   'rol-en-uso': 'No se puede eliminar: hay usuarios con este rol asignado.',
   'rol-not-found': 'Ese rol ya no existe. Recargá la página.',
   'usuario-not-found': 'Ese usuario ya no existe. Recargá la página.',
+  'no-podes-eliminarte': 'No podés eliminar tu propio usuario.',
+  'usuario-es-revendedora': 'Ese usuario es de una revendedora. Quitale el acceso desde Revendedoras.',
 
   // ─── Inventario: ítems ─────────────────────────────────────────────
   'item-not-found': 'No se encontró ningún ítem con ese código.',
