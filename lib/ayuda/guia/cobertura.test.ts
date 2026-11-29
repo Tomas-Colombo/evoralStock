@@ -40,7 +40,7 @@ const RUTA_A_PERMISO_VER: Record<string, Permiso> = {
   gastos: 'gastos.ver',
   inventario: 'inventario.ver',
   precios: 'precios.ver',
-  proveedores: 'inventario.ver',
+  proveedores: 'inventario.ver_proveedores',
   rendiciones: 'rendiciones.ver',
   reportes: 'reportes.ver',
   revendedoras: 'revendedoras.ver',

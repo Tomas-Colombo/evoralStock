@@ -20,12 +20,14 @@ export function IngresosTable({
   pageSize,
   total,
   puedeVerCostos,
+  puedeCrear = true,
 }: {
   initial: IngresoConResumen[]
   page: number
   pageSize: number
   total: number
   puedeVerCostos: boolean
+  puedeCrear?: boolean
 }) {
   const router = useRouter()
   const toast = useToast()

@@ -35,6 +35,10 @@ export default async function InventarioHome(props: {
   const page = Math.max(1, Number.parseInt(searchParams.page ?? '1', 10) || 1)
   const tieneModuloRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
+  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
+  const puedeCrearIngreso =
+    hasModuleAccess(session, 'inventario', 'ver_ingresos') &&
+    hasModuleAccess(session, 'inventario', 'crear')
 
   const [
     { rows: productosPagina, total },
@@ -55,12 +59,12 @@ export default async function InventarioHome(props: {
     }),
     listProductosParaBuscador(),
     getInventarioResumen(),
-    countProveedoresActivos(),
+    puedeVerProveedores ? countProveedoresActivos() : Promise.resolve(0),
     listCategoriasActivas(),
     listAlertaReposicion(),
     listAlertaRotacionVencida(),
     tieneModuloRevendedoras ? obtenerStockPorTenencia() : Promise.resolve([] as StockPorTenenciaRow[]),
-    listProveedoresActivos(),
+    puedeVerProveedores ? listProveedoresActivos() : Promise.resolve([]),
   ])
 
   let tenenciaStockMap: Record<string, StockPorTenenciaRow> | null = null
@@ -81,7 +85,7 @@ export default async function InventarioHome(props: {
           { label: 'Stock disponible', value: resumen.stockDisponibleTotal.toLocaleString('es-AR') },
           { label: 'Productos activos', value: resumen.productosActivos.toString() },
           { label: 'Bajo mínimo', value: resumen.productosBajoMinimo.toString(), tone: resumen.productosBajoMinimo > 0 ? 'warn' : 'default' },
-          { label: 'Proveedores', value: proveedoresActivos.toString() },
+          ...(puedeVerProveedores ? [{ label: 'Proveedores', value: proveedoresActivos.toString() }] : []),
         ]}
         filters={
           <div className="flex items-center gap-2">
@@ -98,12 +102,14 @@ export default async function InventarioHome(props: {
         }
         actions={
           <>
-            <BandAction
-              href="/inventario/ingresos/nuevo"
-              tone="primary"
-              title="Nuevo ingreso"
-              description="Cargar mercadería de proveedor y actualizar stock."
-            />
+            {puedeCrearIngreso && (
+              <BandAction
+                href="/inventario/ingresos/nuevo"
+                tone="primary"
+                title="Nuevo ingreso"
+                description="Cargar mercadería de proveedor y actualizar stock."
+              />
+            )}
             <BandAction href="/inventario/ficha" title="Escanear QR" description="Abre la ficha del producto" />
           </>
         }
@@ -172,6 +178,7 @@ export default async function InventarioHome(props: {
             basePath="/inventario"
             tenenciaStock={tenenciaStockMap}
             initialTenencia={tieneModuloRevendedoras ? (searchParams.tenencia ?? '') : ''}
+            puedeCrearIngreso={puedeCrearIngreso}
           />
         </section>
       </main>

@@ -33,10 +33,12 @@ export function NuevaRendicionView({
   proveedores,
   idProvSeleccionado,
   lineas,
+  puedeVerProveedores = true,
 }: {
   proveedores: Prov[]
   idProvSeleccionado: string
   lineas: PreviewLineaRendicion[]
+  puedeVerProveedores?: boolean
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -96,22 +98,30 @@ export function NuevaRendicionView({
   return (
     <div className="space-y-6">
       {/* Paso 1: seleccionar proveedor */}
-      <Card>
-        <SelectUrl
-          id="r-prov"
-          param="prov"
-          valor={idProvSeleccionado}
-          valorPorDefecto=""
-          label="Proveedor"
-          opciones={[
-            { value: '', label: '— Elegí un proveedor —' },
-            ...proveedores.map((p) => ({
-              value: p.id,
-              label: `${p.nombre} · ${p.tipo}`,
-            })),
-          ]}
-        />
-      </Card>
+      {puedeVerProveedores ? (
+        <Card>
+          <SelectUrl
+            id="r-prov"
+            param="prov"
+            valor={idProvSeleccionado}
+            valorPorDefecto=""
+            label="Proveedor"
+            opciones={[
+              { value: '', label: '— Elegí un proveedor —' },
+              ...proveedores.map((p) => ({
+                value: p.id,
+                label: `${p.nombre} · ${p.tipo}`,
+              })),
+            ]}
+          />
+        </Card>
+      ) : (
+        <Card>
+          <p className="text-sm text-muted">
+            Necesitás el permiso Ver proveedores para seleccionar un proveedor y generar una rendición.
+          </p>
+        </Card>
+      )}
 
       {/* Paso 2: preview de líneas */}
       {!idProvSeleccionado ? (

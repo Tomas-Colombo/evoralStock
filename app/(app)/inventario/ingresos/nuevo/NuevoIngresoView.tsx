@@ -73,6 +73,7 @@ export function NuevoIngresoView({
   tiposProveedor,
   cotizacion,
   puedeCargarCostos,
+  puedeVerProveedores = true,
 }: {
   proveedores: ProveedorRow[]
   productos: (ProductoConDetalle | ProductoSinCosto)[]
@@ -91,6 +92,7 @@ export function NuevoIngresoView({
   tiposProveedor: readonly TipoProveedor[]
   cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
   puedeCargarCostos: boolean
+  puedeVerProveedores?: boolean
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -410,6 +412,7 @@ export function NuevoIngresoView({
       <Card padding="none" className="p-6 space-y-4">
         <h2 className="text-sm font-semibold">Datos del ingreso</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {puedeVerProveedores && (
           <Field
             htmlFor="i-prov"
             label="Proveedor"
@@ -446,6 +449,7 @@ export function NuevoIngresoView({
               )}
             </div>
           </Field>
+          )}
 
           <Field htmlFor="i-remito" label="Número de remito/factura" hint="Opcional. Único por proveedor.">
             <Input

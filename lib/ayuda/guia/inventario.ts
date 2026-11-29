@@ -322,7 +322,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'inventario-ingresos-listado',
     titulo: 'Cómo consultar el listado de ingresos de mercadería',
     ruta: '/inventario/ingresos',
-    permisos: ['inventario.ver'],
+    permisos: ['inventario.ver', 'inventario.ver_ingresos'],
     alias: ['compras a proveedores', 'remitos cargados', 'historial de ingresos'],
     pasos: [
       'Ingresá a Ingresos desde el menú principal de navegación (o hacé clic en "Nuevo ingreso" en Inventario).',
@@ -344,7 +344,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'inventario-ingresos-crear',
     titulo: 'Cómo registrar un ingreso de mercadería',
     ruta: '/inventario/ingresos/nuevo',
-    permisos: ['inventario.ver', 'inventario.crear'],
+    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.crear'],
     alias: ['cargar mercaderia', 'entrada de mercaderia', 'compra a proveedor', 'recibir mercaderia', 'cargar remito'],
     pasos: [
       'Desde Ingresos, hacé clic en "Nuevo ingreso".',
@@ -374,7 +374,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     alias: ['ropa a porcentaje', 'comision de terceros', 'consignacion de ropa', 'ingreso a porcentaje', 'producto a porcentaje', 'articulo a porcentaje'],
     titulo: 'Cómo registrar un ingreso de mercadería en consignación',
     ruta: '/inventario/ingresos/nuevo',
-    permisos: ['inventario.ver', 'inventario.crear', 'consignaciones.ver'],
+    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.crear', 'consignaciones.ver'],
     pasos: [
       'Ingresá a Ingresos y hacé clic en "Nuevo ingreso".',
       'Seleccioná el proveedor consignatario en el desplegable Proveedor.',
@@ -394,7 +394,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'inventario-ingresos-importar-pdf',
     titulo: 'Cómo importar un remito PDF en un ingreso',
     ruta: '/inventario/ingresos/nuevo',
-    permisos: ['inventario.ver', 'inventario.crear'],
+    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.crear'],
     alias: ['subir remito', 'factura en pdf', 'importar factura'],
     pasos: [
       'En la pantalla de Nuevo ingreso (o en un ingreso borrador), hacé clic en "Importar PDF".',
@@ -423,7 +423,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'inventario-ingresos-confirmar-borrador',
     titulo: 'Cómo confirmar un ingreso borrador',
     ruta: '/inventario/ingresos',
-    permisos: ['inventario.ver', 'inventario.crear'],
+    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.crear'],
     alias: ['finalizar ingreso', 'cerrar ingreso'],
     pasos: [
       'Desde Ingresos, hacé clic en "Abrir" sobre un ingreso que se encuentre en estado Borrador.',
@@ -447,7 +447,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'inventario-ingresos-completar-costo',
     titulo: 'Cómo completar el costo pendiente de un ingreso',
     ruta: '/inventario/ingresos',
-    permisos: ['inventario.ver', 'inventario.cargar_costos'],
+    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.cargar_costos'],
     alias: ['falta el costo', 'costo pendiente', 'cargar costo'],
     pasos: [
       'Desde el listado de Ingresos de mercadería, hacé clic en "Abrir" sobre un ingreso confirmado que tenga costo pendiente.',
@@ -470,7 +470,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'inventario-ingresos-agregar-linea',
     titulo: 'Cómo agregar productos a un ingreso borrador',
     ruta: '/inventario/ingresos',
-    permisos: ['inventario.ver', 'inventario.crear'],
+    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.crear'],
     alias: ['sumar productos al ingreso', 'agregar articulo al ingreso'],
     pasos: [
       'En Ingresos, hacé clic en "Abrir" sobre el ingreso borrador.',
@@ -483,7 +483,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'inventario-ingresos-quitar-linea',
     titulo: 'Cómo quitar una línea de un ingreso borrador',
     ruta: '/inventario/ingresos',
-    permisos: ['inventario.ver', 'inventario.editar'],
+    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.editar'],
     alias: ['sacar producto del ingreso', 'borrar linea', 'eliminar articulo del ingreso', 'producto mal cargado'],
     pasos: [
       'Desde la lista de Ingresos, hacé clic en "Abrir" en el ingreso borrador.',
@@ -496,7 +496,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'inventario-ingresos-cancelar',
     titulo: 'Cómo cancelar o eliminar un ingreso de mercadería',
     ruta: '/inventario/ingresos',
-    permisos: ['inventario.ver', 'inventario.eliminar'],
+    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.eliminar'],
     alias: ['anular ingreso', 'borrar ingreso', 'deshacer ingreso'],
     pasos: [
       'En el listado de Ingresos de mercadería, localizá el ingreso a dar de baja.',
@@ -515,7 +515,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'proveedores-listado',
     titulo: 'Cómo consultar el listado de proveedores',
     ruta: '/proveedores',
-    permisos: ['inventario.ver'],
+    permisos: ['inventario.ver_proveedores'],
     alias: ['mayoristas', 'fabricantes', 'contactos de proveedores'],
     pasos: [
       'Ingresá a Proveedores desde el menú de navegación.',
@@ -528,7 +528,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'proveedores-crear',
     titulo: 'Cómo registrar un nuevo proveedor',
     ruta: '/proveedores/nuevo',
-    permisos: ['inventario.ver', 'inventario.crear'],
+    permisos: ['inventario.ver_proveedores', 'inventario.crear'],
     alias: ['alta de proveedor', 'nuevo mayorista', 'agregar proveedor'],
     pasos: [
       'Ingresá a Proveedores y hacé clic en "Nuevo proveedor" (o accedé a la pantalla de nuevo proveedor).',
@@ -542,7 +542,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'proveedores-editar',
     titulo: 'Cómo editar los datos de un proveedor',
     ruta: '/proveedores',
-    permisos: ['inventario.ver', 'inventario.editar'],
+    permisos: ['inventario.ver_proveedores', 'inventario.editar'],
     alias: ['modificar proveedor', 'cambiar datos de proveedor'],
     pasos: [
       'Entrá a Proveedores desde el menú de navegación.',
@@ -562,7 +562,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'proveedores-consignatario',
     titulo: 'Cómo registrar un proveedor de tipo consignatario',
     ruta: '/proveedores/nuevo',
-    permisos: ['inventario.ver', 'inventario.crear', 'consignaciones.ver'],
+    permisos: ['inventario.ver_proveedores', 'inventario.crear', 'consignaciones.ver'],
     alias: ['proveedor en consignacion', 'consignador'],
     pasos: [
       'Desde Proveedores, hacé clic en "Nuevo proveedor".',
@@ -582,7 +582,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'proveedores-perfil',
     titulo: 'Cómo consultar el perfil de un proveedor',
     ruta: '/proveedores',
-    permisos: ['inventario.ver'],
+    permisos: ['inventario.ver_proveedores'],
     alias: ['ficha de proveedor', 'compras a un proveedor'],
     pasos: [
       'En el listado de Proveedores, hacé clic en "Ver" sobre el proveedor a consultar.',
@@ -601,7 +601,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'proveedores-perfil-consignacion',
     titulo: 'Cómo consultar el estado de cuenta y consignaciones de un proveedor',
     ruta: '/proveedores',
-    permisos: ['inventario.ver', 'consignaciones.ver', 'rendiciones.ver'],
+    permisos: ['inventario.ver_proveedores', 'consignaciones.ver', 'rendiciones.ver'],
     alias: ['cuenta corriente de proveedor', 'saldo con proveedor'],
     pasos: [
       'Desde Proveedores, hacé clic en "Ver" sobre el proveedor consignatario.',
@@ -625,7 +625,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'proveedores-toggle-activo',
     titulo: 'Cómo dar de baja o reactivar un proveedor',
     ruta: '/proveedores',
-    permisos: ['inventario.ver', 'inventario.editar'],
+    permisos: ['inventario.ver_proveedores', 'inventario.editar'],
     alias: ['desactivar proveedor', 'reactivar proveedor', 'proveedor inactivo', 'dejar de comprarle al proveedor'],
     pasos: [
       'Ingresá al listado de Proveedores y hacé clic en "Ver" en la fila del proveedor.',

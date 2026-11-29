@@ -21,6 +21,7 @@ export function NuevaReglaModalButton({
   puedeAplicar,
   puedeDeshacer,
   puedeVerCostos,
+  puedeVerProveedores = true,
 }: {
   categorias: Ref[]
   proveedores: Ref[]
@@ -29,6 +30,7 @@ export function NuevaReglaModalButton({
   puedeAplicar: boolean
   puedeDeshacer: boolean
   puedeVerCostos: boolean
+  puedeVerProveedores?: boolean
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -178,6 +180,7 @@ export function NuevaReglaModalButton({
                 proveedores={proveedores}
                 productos={productos}
                 puedeVerMargenes={puedeVerMargenes}
+                puedeVerProveedores={puedeVerProveedores}
                 onSuccess={handleSuccess}
                 onCancel={handleCloseModal}
               />

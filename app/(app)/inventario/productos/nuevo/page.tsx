@@ -12,10 +12,11 @@ import { Card } from '@/components/ui/Card'
 export default async function NuevoProductoPage() {
   const session = await verifySession()
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
+  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
   const [categorias, productos, proveedores, cotizacion] = await Promise.all([
     listCategoriasActivas(),
     listProductosSinCosto(),
-    listProveedoresActivos(),
+    puedeVerProveedores ? listProveedoresActivos() : Promise.resolve([]),
     leerCotizacionVigente().catch(() => null),
   ])
   if (categorias.length === 0) {

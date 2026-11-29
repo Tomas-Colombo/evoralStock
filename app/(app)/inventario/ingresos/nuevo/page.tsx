@@ -1,5 +1,7 @@
+import { redirect } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
-import { hasModuleAccess } from '@/lib/dal/guard'
+import { AuthorizationError } from '@/lib/dal/errors'
+import { hasModuleAccess, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
@@ -15,7 +17,16 @@ export default async function NuevoIngresoPage(props: {
   searchParams: Promise<{ producto?: string; from?: string }>
 }) {
   const session = await verifySession()
+  try {
+    await requireModuleRole(session, 'inventario', 'crear')
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      redirect(`/no-autorizado?e=${error.reason}`)
+    }
+    throw error
+  }
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
+  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
   const cap = capacidades(session.modulosHabilitados)
   const tiposIngreso = tiposIngresoPermitidos(cap)
   const tiposProveedor = tiposProveedorPermitidos(cap)
@@ -25,7 +36,7 @@ export default async function NuevoIngresoPage(props: {
   // productos/categorías para la carga de líneas (PDF o a mano). El ingreso
   // puede ser «sin proveedor», y el proveedor se crea inline desde el form.
   const [proveedores, productos, categorias, cotizacion] = await Promise.all([
-    listProveedoresActivos(),
+    puedeVerProveedores ? listProveedoresActivos() : Promise.resolve([]),
     puedeCargarCostos
       ? listProductosConDetalle({ soloActivos: true })
       : listProductosSinCosto({ soloActivos: true }),
@@ -79,6 +90,7 @@ export default async function NuevoIngresoPage(props: {
           tiposProveedor={tiposProveedor}
           cotizacion={cotizacion}
           puedeCargarCostos={puedeCargarCostos}
+          puedeVerProveedores={puedeVerProveedores}
         />
       </main>
     </>

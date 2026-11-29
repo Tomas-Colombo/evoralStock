@@ -27,6 +27,7 @@ export function NuevaReglaForm({
   proveedores,
   productos,
   puedeVerMargenes = true,
+  puedeVerProveedores = true,
   onSuccess,
   onCancel,
 }: {
@@ -34,6 +35,7 @@ export function NuevaReglaForm({
   proveedores: Ref[]
   productos: Ref[]
   puedeVerMargenes?: boolean
+  puedeVerProveedores?: boolean
   /** Set when the form runs inside a modal: closes it instead of navigating. */
   onSuccess?: (regla: { id: string; tipoRegla: TipoRegla }) => void | Promise<void>
   onCancel?: () => void
@@ -160,7 +162,7 @@ export function NuevaReglaForm({
             value={alcance}
             onChange={(e) => handleAlcance(e.target.value as AlcanceRegla)}
           >
-            {(['producto', 'categoria', 'proveedor', 'global'] as AlcanceRegla[]).map((a) => (
+            {(['producto', 'categoria', ...(puedeVerProveedores ? ['proveedor'] : []), 'global'] as AlcanceRegla[]).map((a) => (
               <option key={a} value={a}>
                 {ALCANCE_LABEL[a]}
               </option>
@@ -203,7 +205,7 @@ export function NuevaReglaForm({
         </Field>
       )}
 
-      {alcance === 'proveedor' && (
+      {puedeVerProveedores && alcance === 'proveedor' && (
         <Field htmlFor="r-prov" label="Proveedor" required>
           <Select
             id="r-prov"

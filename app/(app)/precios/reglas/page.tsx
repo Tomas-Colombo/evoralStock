@@ -13,6 +13,7 @@ export default async function ReglasPage() {
   const session = await verifySession()
   const puedeVerMargenes = hasModuleAccess(session, 'precios', 'ver_margenes')
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
+  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
   const puedeEditarPrecios = hasPermission(session, 'precios', 'editar')
   const puedeEliminarPrecios = hasPermission(session, 'precios', 'eliminar')
   const puedeAplicar = puedeEditarPrecios && puedeVerCostos && puedeVerMargenes
@@ -21,7 +22,7 @@ export default async function ReglasPage() {
     listReglasPrecio({ incluirBaja: false }),
     listPlanesCuotas(),
     listCategoriasActivas(),
-    listProveedoresActivos(),
+    puedeVerProveedores ? listProveedoresActivos() : Promise.resolve([]),
     listProductosSinCosto({ soloActivos: true }),
   ])
 
@@ -44,6 +45,7 @@ export default async function ReglasPage() {
             puedeAplicar={puedeAplicar}
             puedeDeshacer={puedeDeshacer}
             puedeVerCostos={puedeVerCostos}
+            puedeVerProveedores={puedeVerProveedores}
           />
         }
       />

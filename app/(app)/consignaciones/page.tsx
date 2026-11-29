@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { BandAction } from '@/components/shell/BandAction'
 import { Topbar } from '@/components/shell/Topbar'
-import { hasPermission } from '@/lib/dal/guard'
+import { hasModuleAccess, hasPermission } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listConsignaciones } from '@/lib/dal/consignaciones/consignacion'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
@@ -49,6 +49,7 @@ export default async function ConsignacionesPage(props: {
   const estado = esEstado(sp.estado) ? sp.estado : undefined
   const idProveedor = sp.proveedor || undefined
 
+  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
   const [rows, proveedores] = await Promise.all([
     listConsignaciones({
       estado,
@@ -56,7 +57,7 @@ export default async function ConsignacionesPage(props: {
       desde: inicioDelDia(desde),
       hastaExclusivo: inicioDelDiaSiguiente(hasta),
     }),
-    listProveedoresActivos(),
+    puedeVerProveedores ? listProveedoresActivos() : Promise.resolve([]),
   ])
 
   const activas = rows.filter((r) => r.estado === 'activa').length
@@ -86,16 +87,20 @@ export default async function ConsignacionesPage(props: {
             desde={desde}
             hasta={hasta}
             extras={[
-              {
-                param: 'proveedor',
-                label: 'Proveedor',
-                value: idProveedor ?? '',
-                ancho: 'w-52',
-                options: [
-                  { value: '', label: 'Todos' },
-                  ...proveedores.map((p) => ({ value: p.id_proveedor, label: p.nombre })),
-                ],
-              },
+              ...(puedeVerProveedores
+                ? [
+                    {
+                      param: 'proveedor',
+                      label: 'Proveedor',
+                      value: idProveedor ?? '',
+                      ancho: 'w-52',
+                      options: [
+                        { value: '', label: 'Todos' },
+                        ...proveedores.map((p) => ({ value: p.id_proveedor, label: p.nombre })),
+                      ],
+                    },
+                  ]
+                : []),
               {
                 param: 'estado',
                 label: 'Estado',

@@ -14,6 +14,7 @@ export default async function IngresosPage(props: {
   const searchParams = await props.searchParams
   const page = Math.max(1, Number.parseInt(searchParams.page ?? '1', 10) || 1)
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
+  const puedeCrear = hasModuleAccess(session, 'inventario', 'crear')
   const { rows: rowsRaw, total } = await listIngresosConResumen({ page, pageSize: INGRESOS_PAGE_SIZE })
   const rows = proyectarIngresosConResumen(rowsRaw, puedeVerCostos)
 
@@ -24,13 +25,23 @@ export default async function IngresosPage(props: {
         session={session}
         backHref="/inventario"
         actions={
-          <Link href="/inventario/ingresos/nuevo">
-            <Button size="sm">Nuevo ingreso</Button>
-          </Link>
+          puedeCrear ? (
+            <Link href="/inventario/ingresos/nuevo">
+              <Button size="sm">Nuevo ingreso</Button>
+            </Link>
+          ) : undefined
         }
       />
       <main className="flex-1 p-4 sm:p-6">
-        <IngresosTable key={page} initial={rows} page={page} pageSize={INGRESOS_PAGE_SIZE} total={total} puedeVerCostos={puedeVerCostos} />
+        <IngresosTable
+          key={page}
+          initial={rows}
+          page={page}
+          pageSize={INGRESOS_PAGE_SIZE}
+          total={total}
+          puedeVerCostos={puedeVerCostos}
+          puedeCrear={puedeCrear}
+        />
       </main>
     </>
   )

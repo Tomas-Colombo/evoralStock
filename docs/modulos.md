@@ -11,9 +11,9 @@ de la tabla `modulo`. Si cambia el mapeo, se actualiza acá en el mismo commit.
 | `consignaciones` | `consignaciones` | `consignaciones` |
 | `cuotas` | `ventas` | `cuotas` |
 | `gastos` | `gastos` | `gastos` |
-| `inventario` | `inventario` | `inventario` |
+| `inventario` | `inventario` (`ingresos`: `inventario.ver_ingresos`; `ingresos/nuevo`: + `inventario.crear`) | `inventario` |
 | `precios` | `precios` | `precios` |
-| `proveedores` | `inventario` | (dentro de `inventario`) |
+| `proveedores` | `inventario.ver_proveedores` | (dentro de `inventario`) |
 | `rendiciones` | `rendiciones` | `rendiciones` |
 | `reportes` | `reportes` | `reportes` |
 | `revendedoras` | `revendedoras` | `revendedoras` |
@@ -22,7 +22,7 @@ de la tabla `modulo`. Si cambia el mapeo, se actualiza acá en el mismo commit.
 | — (sin ruta propia) | — | `reservas` |
 
 
-Permisos existentes (10 módulos, 36 acciones en total en `CATALOGO_PERMISOS`): administracion, ayuda, consignaciones, gastos, inventario, precios, rendiciones, reportes, revendedoras, ventas (incluye `ventas.eliminar`, `ayuda.consultar` y `precios.editar_cotizacion`). **No existen** `clientes`, `cuotas` ni `proveedores` como permiso.
+Permisos existentes (10 módulos, 38 acciones en total en `CATALOGO_PERMISOS`): administracion, ayuda, consignaciones, gastos, inventario, precios, rendiciones, reportes, revendedoras, ventas (incluye `inventario.ver_ingresos`, `inventario.ver_proveedores`, `ventas.eliminar`, `ayuda.consultar` y `precios.editar_cotizacion`). **No existen** `clientes`, `cuotas` ni `proveedores` como permiso.
 
 La acción `precios.editar_cotizacion` es un **guard de aplicación** (`requireModuleRole`) que permite configurar el modo de cotización (automático/manual), fijar el valor manual del dólar y revaluar costos en lote en Control de Precios, separando esta potestad del permiso general `precios.editar`. Al igual que el resto de los permisos del sistema, a nivel de base de datos las funciones son INVOKER y validan aislamiento por tenant (`auth_tenant_id()`), no restricciones por usuario.
 

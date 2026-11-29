@@ -79,6 +79,7 @@ export function FichaProductoView({
   items,
   stockDisponible,
   stockTotal,
+  puedeCrearIngreso = true,
 }: {
   producto: ProductoRow
   categoria: Pick<CategoriaRow, 'id_categoria' | 'nombre' | 'talles'> | null
@@ -88,6 +89,7 @@ export function FichaProductoView({
   items: ItemProductoRow[]
   stockDisponible: number
   stockTotal: number
+  puedeCrearIngreso?: boolean
 }) {
   // Ruta actual para el "?from=" del Restock — la flecha del Topbar respeta
   // el origen (ficha) en vez de saltar a /inventario. Editar ya es modal.
@@ -212,11 +214,13 @@ export function FichaProductoView({
               </Button>
             </Link>
           )}
-          <Link
-            href={`/inventario/ingresos/nuevo?producto=${producto.id_producto}&from=${encodeURIComponent(fichaHref)}`}
-          >
-            <Button size="sm">Restock</Button>
-          </Link>
+          {puedeCrearIngreso && (
+            <Link
+              href={`/inventario/ingresos/nuevo?producto=${producto.id_producto}&from=${encodeURIComponent(fichaHref)}`}
+            >
+              <Button size="sm">Restock</Button>
+            </Link>
+          )}
           <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
             Editar
           </Button>

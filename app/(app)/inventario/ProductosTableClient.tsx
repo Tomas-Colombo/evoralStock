@@ -27,6 +27,7 @@ export function ProductosTableClient({
   total,
   tenenciaStock,
   initialTenencia,
+  puedeCrearIngreso = true,
 }: {
   rows: ProductoSinCosto[]
   /** Catálogo liviano (id/nombre/sku) que alimenta las sugerencias en vivo. */
@@ -43,6 +44,7 @@ export function ProductosTableClient({
   /** Stock por tenencia para mostrar columna y filtro (condicionado a módulo revendedoras). */
   tenenciaStock?: Record<string, StockPorTenenciaRow> | null
   initialTenencia?: string
+  puedeCrearIngreso?: boolean
 }) {
   const router = useRouter()
   const { aplicar: aplicarUrl, pendiente: pendienteUrl } = useFiltrosUrl({ paramPagina: 'page' })
@@ -170,13 +172,15 @@ export function ProductosTableClient({
           >
             Ver
           </Link>
-          <Link
-            href={`/inventario/ingresos/nuevo?producto=${r.id_producto}`}
-            className="rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-            title="Cargar un ingreso prellenado con este producto"
-          >
-            Restock
-          </Link>
+          {puedeCrearIngreso && (
+            <Link
+              href={`/inventario/ingresos/nuevo?producto=${r.id_producto}`}
+              className="rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              title="Cargar un ingreso prellenado con este producto"
+            >
+              Restock
+            </Link>
+          )}
           <Button
             variant="ghost"
             size="sm"

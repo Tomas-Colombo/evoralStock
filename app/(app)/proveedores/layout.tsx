@@ -12,7 +12,7 @@ export default async function ProveedoresLayout({
 }) {
   const session = await verifySession()
   try {
-    await requireModuleRole(session, 'inventario', 'ver')
+    await requireModuleRole(session, 'inventario', 'ver_proveedores')
   } catch (error) {
     if (error instanceof AuthorizationError) {
       redirect(`/no-autorizado?e=${error.reason}`)

@@ -22,6 +22,7 @@ export function NuevaReglaView({
   puedeAplicar,
   puedeDeshacer,
   puedeVerCostos,
+  puedeVerProveedores = true,
 }: {
   categorias: Ref[]
   proveedores: Ref[]
@@ -30,6 +31,7 @@ export function NuevaReglaView({
   puedeAplicar: boolean
   puedeDeshacer: boolean
   puedeVerCostos: boolean
+  puedeVerProveedores?: boolean
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -110,6 +112,7 @@ export function NuevaReglaView({
             proveedores={proveedores}
             productos={productos}
             puedeVerMargenes={puedeVerMargenes}
+            puedeVerProveedores={puedeVerProveedores}
             onSuccess={handleSuccess}
             onCancel={() => router.push('/precios/reglas')}
           />

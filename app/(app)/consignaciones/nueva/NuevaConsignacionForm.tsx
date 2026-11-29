@@ -72,9 +72,11 @@ function tallesDe(g: GrupoProducto): Array<string | null> {
 export function NuevaConsignacionForm({
   proveedores,
   soloConsignatarios,
+  puedeVerProveedores = true,
 }: {
   proveedores: Prov[]
   soloConsignatarios: boolean
+  puedeVerProveedores?: boolean
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -332,24 +334,30 @@ export function NuevaConsignacionForm({
   // hidratación). El alta se dispara desde el botón, no desde un submit.
   return (
     <div className="space-y-4">
-      <Field
-        htmlFor="c-prov"
-        label="Proveedor"
-        required
-        hint={
-          soloConsignatarios
-            ? 'Solo se listan proveedores con tipo "consignatario".'
-            : 'Ningún proveedor está marcado como "consignatario" — se listan todos, pero solo se pueden devolver unidades ingresadas por consignación.'
-        }
-      >
-        <Select id="c-prov" value={idProv} onChange={(e) => cambiarProveedor(e.target.value)}>
-          {proveedores.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nombre} · {p.tipo}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      {puedeVerProveedores ? (
+        <Field
+          htmlFor="c-prov"
+          label="Proveedor"
+          required
+          hint={
+            soloConsignatarios
+              ? 'Solo se listan proveedores con tipo "consignatario".'
+              : 'Ningún proveedor está marcado como "consignatario" — se listan todos, pero solo se pueden devolver unidades ingresadas por consignación.'
+          }
+        >
+          <Select id="c-prov" value={idProv} onChange={(e) => cambiarProveedor(e.target.value)}>
+            {proveedores.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre} · {p.tipo}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      ) : (
+        <div className="rounded-md border border-border bg-card-2 p-3 text-sm text-muted">
+          Necesitás el permiso Ver proveedores para seleccionar un proveedor y armar una devolución.
+        </div>
+      )}
 
       <div className="rounded-lg border border-border bg-card-2 p-4 space-y-3">
         <div className="flex items-baseline justify-between gap-2">

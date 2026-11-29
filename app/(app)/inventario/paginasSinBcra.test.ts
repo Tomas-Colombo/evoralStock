@@ -28,6 +28,7 @@ vi.mock('@/lib/dal/session', () => ({
 vi.mock('@/lib/dal/guard', () => ({
   hasModuleAccess: vi.fn().mockReturnValue(false),
   hasPermission: vi.fn().mockReturnValue(true),
+  requireModuleRole: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('@/lib/dal/supabase', () => ({

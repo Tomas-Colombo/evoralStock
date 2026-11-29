@@ -86,7 +86,12 @@ export function PermisosEditor({
               return (
                 <Tr key={mod}>
                   <Td className="font-medium">
-                    {MODULO_NOMBRE[mod] ?? mod}
+                    <div>{MODULO_NOMBRE[mod] ?? mod}</div>
+                    {ACCION_AYUDA[`${mod}.ver`] && (
+                      <p className="mt-0.5 text-xs font-normal leading-tight text-muted">
+                        {ACCION_AYUDA[`${mod}.ver`]}
+                      </p>
+                    )}
                   </Td>
                   {ACCIONES_BASICAS.map((accion) => {
                     const disponible = acciones.includes(accion)

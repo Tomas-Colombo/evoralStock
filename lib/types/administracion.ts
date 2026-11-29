@@ -59,7 +59,7 @@ export interface AuditoriaConActor extends AuditoriaRow {
  * con lo que cada guard/action valida.
  */
 const _CATALOGO = {
-  inventario: ['ver', 'crear', 'editar', 'eliminar', 'ver_costos', 'cargar_costos'],
+  inventario: ['ver', 'crear', 'editar', 'eliminar', 'ver_ingresos', 'ver_proveedores', 'ver_costos', 'cargar_costos'],
   precios: ['ver', 'crear', 'editar', 'eliminar', 'editar_cotizacion', 'ver_margenes'],
   // `eliminar` = marcar una cuota como incobrable. Faltaba desde el primer
   // commit: la action lo exigía y ningún rol podía tenerlo, ni el admin.
@@ -93,7 +93,7 @@ export function accionesDelModulo(modulo: string): readonly string[] | undefined
 
 export const MODULO_NOMBRE: Record<string, string> = {
   inventario: 'Inventario',
-  precios: 'Precios',
+  precios: 'Precios y cuentas',
   ventas: 'Ventas',
   consignaciones: 'Consignaciones',
   rendiciones: 'Rendiciones',
@@ -109,6 +109,8 @@ export const ACCION_LABEL: Record<string, string> = {
   crear: 'Crear',
   editar: 'Editar',
   eliminar: 'Eliminar',
+  ver_ingresos: 'Ver ingresos',
+  ver_proveedores: 'Ver proveedores',
   ver_costos: 'Ver costos',
   cargar_costos: 'Cargar costos',
   ver_margenes: 'Ver márgenes',
@@ -120,6 +122,11 @@ export const ACCION_LABEL: Record<string, string> = {
 }
 
 export const ACCION_AYUDA: Record<string, string> = {
+  'precios.ver':
+    'Abre la configuración de precios (reglas, cuentas de cobro, cotización y control). No hace falta para vender.',
+  ver_ingresos: 'Permite ver el historial y detalle de ingresos de mercadería.',
+  ver_proveedores:
+    'Permite ver el listado y fichas de proveedores y seleccionarlos en formularios.',
   ver_costos: 'Permite ver los costos de compra en el catálogo, fichas y remitos.',
   cargar_costos:
     'Permite ingresar costos en altas y remitos. Requiere que también tengas permiso para ver costos.',

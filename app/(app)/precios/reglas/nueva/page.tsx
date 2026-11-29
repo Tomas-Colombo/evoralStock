@@ -11,13 +11,14 @@ export default async function NuevaReglaPage() {
   const session = await verifySession()
   const puedeVerMargenes = hasModuleAccess(session, 'precios', 'ver_margenes')
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
+  const puedeVerProveedores = hasModuleAccess(session, 'inventario', 'ver_proveedores')
   const puedeEditarPrecios = hasPermission(session, 'precios', 'editar')
   const puedeEliminarPrecios = hasPermission(session, 'precios', 'eliminar')
   const puedeAplicar = puedeEditarPrecios && puedeVerCostos && puedeVerMargenes
   const puedeDeshacer = puedeEliminarPrecios
   const [categorias, proveedores, productos] = await Promise.all([
     listCategoriasActivas(),
-    listProveedoresActivos(),
+    puedeVerProveedores ? listProveedoresActivos() : Promise.resolve([]),
     listProductosSinCosto({ soloActivos: true }),
   ])
   return (
@@ -48,6 +49,7 @@ export default async function NuevaReglaPage() {
           puedeAplicar={puedeAplicar}
           puedeDeshacer={puedeDeshacer}
           puedeVerCostos={puedeVerCostos}
+          puedeVerProveedores={puedeVerProveedores}
         />
       </main>
     </>
