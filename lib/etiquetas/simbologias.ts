@@ -46,8 +46,11 @@ export const SIMBOLOGIAS: readonly Simbologia[] = [
     dimension: '2d',
     valor: 'qr_code',
     bcid: 'datamatrix',
-    minAnchoMm: 10,
-    minAltoMm: 10,
+    // Rollos de 11 mm de alto dejan 9 mm útiles tras el padding: con 10 mm de
+    // mínimo no se podía imprimir. A 203 dpi un DataMatrix de 8 mm con ~28
+    // caracteres sale con módulos de ~0,4 mm, que los lectores leen bien.
+    minAnchoMm: 8,
+    minAltoMm: 8,
   },
   {
     id: 'code128',

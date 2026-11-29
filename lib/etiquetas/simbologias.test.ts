@@ -29,8 +29,8 @@ describe('simbologias', () => {
       dimension: '2d',
       valor: 'qr_code',
       bcid: 'datamatrix',
-      minAnchoMm: 10,
-      minAltoMm: 10,
+      minAnchoMm: 8,
+      minAltoMm: 8,
     })
 
     const code128 = obtenerSimbologia('code128')

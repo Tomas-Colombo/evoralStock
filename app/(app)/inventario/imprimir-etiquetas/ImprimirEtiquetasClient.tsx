@@ -26,21 +26,42 @@ export interface PaginacionTandaClient {
  * que el día que alguien ponga un `grid` en el shell o en un modal, la
  * impresión se rompe sin que nadie sepa por qué.
  *
- * El `visibility: hidden` + `position: absolute` es el patrón conocido para
- * imprimir un subárbol que vive dentro de un shell: la hoja no es hija directa
- * de `body`, así que no se la puede aislar con `display: none` sobre sus
- * hermanos. Oculta todo, vuelve a mostrar la hoja, y la saca del offset que le
- * impone el sidebar.
+ * Antes se ocultaba el shell con `visibility: hidden`, pero eso conserva el
+ * espacio: en rollo, con páginas de 20 × 11 mm, la altura del sidebar y del
+ * header se partía en decenas de páginas en blanco (17 páginas para 3
+ * etiquetas). Ahora todo lo que no es la hoja ni un ancestro suyo va con
+ * `display: none`, y a los ancestros se les saca padding, alto y overflow
+ * para que el documento mida exactamente lo que miden las etiquetas.
  */
 const cssImpresion = (reglaPage: string, impresoraTipo: string) => `
 @media print {
-  body * { visibility: hidden; }
-  [data-hoja-etiquetas], [data-hoja-etiquetas] * { visibility: visible; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  body *:not(:has([data-hoja-etiquetas])):not([data-hoja-etiquetas]):not([data-hoja-etiquetas] *) {
+    display: none !important;
+  }
+  body *:has([data-hoja-etiquetas]) {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
   [data-hoja-etiquetas] {
-    position: absolute;
+    position: relative;
     left: 0;
     top: 0;
-    width: 100%;
+    margin: 0;
   }
   @page { ${reglaPage} }
   ${
@@ -49,6 +70,10 @@ const cssImpresion = (reglaPage: string, impresoraTipo: string) => `
     [data-etiqueta-wrap] {
       page-break-after: always;
       break-after: page;
+    }
+    [data-etiqueta-wrap]:last-child {
+      page-break-after: auto;
+      break-after: auto;
     }
   `
       : ''
