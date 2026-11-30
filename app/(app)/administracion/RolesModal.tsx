@@ -18,7 +18,6 @@ import {
   type RolRow,
 } from '@/lib/types/administracion'
 import { createRolAction, deleteRolAction, updateRolAction } from './actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TARJETA_ACCESO_CLASS, TarjetaAccesoContenido } from './TarjetaAcceso'
 
 /** El modal alterna entre el listado y el formulario (alta o edición). No
@@ -63,7 +62,9 @@ export function RolesModal({
     setConfirmar(null)
     start(async () => {
       const res = await deleteRolAction({ idRol: r.id_rol })
-      if (!res.ok) return toast.error('No se pudo eliminar', mensajeDeError(res.reason))
+      // El confirm ya se cerró pero el listado sigue abierto: un toast quedaría
+      // fuera del modal, así que el error va en el listado.
+      if (!res.ok) return aplicarFallo(res, { accion: 'eliminar roles' })
       toast.success('Rol eliminado')
       router.refresh()
     })
@@ -153,20 +154,26 @@ export function RolesModal({
             }}
           />
         ) : (
-          <ListaRoles
-            roles={roles}
-            modulosVisibles={modulosVisibles}
-            pending={pending}
-            onNuevo={() => {
-              limpiarErrores()
-              setVista({ kind: 'form', rol: null })
-            }}
-            onEditar={(rol) => {
-              limpiarErrores()
-              setVista({ kind: 'form', rol })
-            }}
-            onEliminar={setConfirmar}
-          />
+          <>
+            <FormError message={errorGeneral} className="mb-3" />
+            <ListaRoles
+              roles={roles}
+              modulosVisibles={modulosVisibles}
+              pending={pending}
+              onNuevo={() => {
+                limpiarErrores()
+                setVista({ kind: 'form', rol: null })
+              }}
+              onEditar={(rol) => {
+                limpiarErrores()
+                setVista({ kind: 'form', rol })
+              }}
+              onEliminar={(rol) => {
+                limpiarErrores()
+                setConfirmar(rol)
+              }}
+            />
+          </>
         )}
       </Modal>
 
