@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { marcarRendicionPagadaAction } from '../actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 
 export function RendicionActions({ idRendicion }: { idRendicion: string }) {
   const router = useRouter()
@@ -16,14 +17,16 @@ export function RendicionActions({ idRendicion }: { idRendicion: string }) {
   const [pending, start] = useTransition()
   const [open, setOpen] = useState(false)
   const [fecha, setFecha] = useState(() => new Date().toISOString().slice(0, 10))
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   function marcar() {
+    limpiarErrores()
     start(async () => {
       const res = await marcarRendicionPagadaAction({
         idRendicion,
         fechaPago: fecha ? new Date(fecha).toISOString() : null,
       })
-      if (!res.ok) return toast.error('No se pudo marcar como pagada', mensajeDeError(res.reason))
+      if (!res.ok) return aplicarFallo(res)
       toast.success('Rendición marcada como pagada')
       setOpen(false)
       router.refresh()
@@ -32,7 +35,14 @@ export function RendicionActions({ idRendicion }: { idRendicion: string }) {
 
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)} disabled={pending}>
+      <Button
+        size="sm"
+        onClick={() => {
+          limpiarErrores()
+          setOpen(true)
+        }}
+        disabled={pending}
+      >
         Marcar pagada
       </Button>
       <Modal
@@ -50,14 +60,17 @@ export function RendicionActions({ idRendicion }: { idRendicion: string }) {
           </>
         }
       >
-        <Field htmlFor="rp-fecha" label="Fecha de pago" required>
-          <DatePicker
-            id="rp-fecha"
-            required
-            value={fecha}
-            onChange={(v) => setFecha(v)}
-          />
-        </Field>
+        <div className="space-y-4">
+          <Field htmlFor="rp-fecha" label="Fecha de pago" required>
+            <DatePicker
+              id="rp-fecha"
+              required
+              value={fecha}
+              onChange={(v) => setFecha(v)}
+            />
+          </Field>
+          <FormError message={errorGeneral} />
+        </div>
       </Modal>
     </>
   )

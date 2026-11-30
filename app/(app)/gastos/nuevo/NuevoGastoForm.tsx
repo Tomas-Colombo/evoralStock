@@ -5,13 +5,14 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Input } from '@/components/ui/Input'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Textarea } from '@/components/ui/Textarea'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { registrarGastoAction } from '../actions'
 import { NuevaCategoriaGastoInline } from '../NuevaCategoriaGastoInline'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import { hoyISO } from '@/lib/utils/hoy'
 import { Select } from '@/components/ui/Select'
 
@@ -48,6 +49,7 @@ export function NuevoGastoForm({
   const [comprobante, setComprobante] = useState('')
   const [err, setErr] = useState<string | null>(null)
   const [inlineOpen, setInlineOpen] = useState(false)
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   function onCategoriaChange(v: string) {
     if (v === NUEVA_CAT) {
@@ -65,6 +67,7 @@ export function NuevoGastoForm({
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    limpiarErrores()
     const m = Number(monto || 0)
     if (m <= 0) return setErr('Monto inválido')
     if (!idCat || idCat === NUEVA_CAT) return setErr('Elegí una categoría')
@@ -77,7 +80,7 @@ export function NuevoGastoForm({
         fecha: fecha ? new Date(fecha).toISOString() : null,
         comprobanteRef: comprobante || null,
       })
-      if (!res.ok) return toast.error('No se pudo registrar', mensajeDeError(res.reason))
+      if (!res.ok) return aplicarFallo(res)
       toast.success('Gasto registrado')
       if (!onSuccess) {
         router.push('/gastos')
@@ -146,11 +149,7 @@ export function NuevoGastoForm({
         <Input id="g-comp" value={comprobante} onChange={(e) => setComprobante(e.target.value)} />
       </Field>
 
-      {err && (
-        <div role="alert" className="rounded-md border border-alerta-ink bg-alerta-bg px-3 py-2 text-sm text-alerta-ink">
-          {err}
-        </div>
-      )}
+      <FormError message={errorGeneral ?? err} />
 
       <div className="flex justify-end gap-2 pt-2">
         <Button

@@ -3,11 +3,12 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import type { ClienteRow } from '@/lib/types/ventas'
 import { updateClienteAction } from './actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import {
   ClienteFields,
   validarCliente,
@@ -65,9 +66,13 @@ function FormularioEditar({
     notas: cliente.notas ?? '',
   })
   const [errores, setErrores] = useState<ClienteErrores>({ apellido: null, nombre: null })
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario({
+    accion: 'editar clientes',
+  })
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    limpiarErrores()
     const errs = validarCliente(valores)
     setErrores(errs)
     if (errs.nombre || errs.apellido) return
@@ -85,10 +90,7 @@ function FormularioEditar({
         },
       })
       if (!res.ok) {
-        return toast.error(
-          'No se pudo guardar',
-          mensajeDeError(res.reason, { accion: 'editar clientes' }),
-        )
+        return aplicarFallo(res)
       }
       toast.success('Cliente actualizado')
       onClose()
@@ -111,6 +113,8 @@ function FormularioEditar({
         errors={errores}
         onChange={(patch) => setValores((v) => ({ ...v, ...patch }))}
       />
+
+      <FormError message={errorGeneral} />
 
       <div className="flex justify-end gap-2 pt-2">
         <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>

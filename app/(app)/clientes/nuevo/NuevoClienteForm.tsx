@@ -3,9 +3,10 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { FormError } from '@/components/ui/FormError'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { crearClienteAction } from '@/lib/clientes/actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import {
   CLIENTE_VACIO,
   ClienteFields,
@@ -26,9 +27,11 @@ export function NuevoClienteForm({ onSuccess }: { onSuccess?: () => void }) {
 
   const [valores, setValores] = useState<ClienteValores>(CLIENTE_VACIO)
   const [errores, setErrores] = useState<ClienteErrores>({ apellido: null, nombre: null })
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    limpiarErrores()
     const errs = validarCliente(valores)
     setErrores(errs)
     if (errs.nombre || errs.apellido) return
@@ -42,7 +45,7 @@ export function NuevoClienteForm({ onSuccess }: { onSuccess?: () => void }) {
         email: email || null,
         notas: notas || null,
       })
-      if (!res.ok) return toast.error('No se pudo crear', mensajeDeError(res.reason))
+      if (!res.ok) return aplicarFallo(res)
       toast.success('Cliente creado')
       if (onSuccess) onSuccess()
       else router.push('/clientes')
@@ -58,6 +61,7 @@ export function NuevoClienteForm({ onSuccess }: { onSuccess?: () => void }) {
         errors={errores}
         onChange={(patch) => setValores((v) => ({ ...v, ...patch }))}
       />
+      <FormError message={errorGeneral} />
       <div className="flex justify-end gap-2 pt-2">
         <Button
           type="button"

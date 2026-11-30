@@ -6,9 +6,11 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Textarea } from '@/components/ui/Textarea'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { formaPagoLabel } from '@/lib/types/precios'
 import {
@@ -112,6 +114,9 @@ export function VentaDetalleView({
       : `acredita el ${new Date(`${max}T00:00:00`).toLocaleDateString('es-AR')}`
   })()
 
+  const erroresCambio = useErroresDeFormulario()
+  const erroresComp = useErroresDeFormulario()
+
   function anular() {
     setAnularOpen(false)
     const motivo = motivoAnulacion.trim()
@@ -166,6 +171,7 @@ export function VentaDetalleView({
 
   async function buscarItemEntregado(e?: React.FormEvent) {
     if (e) e.preventDefault()
+    erroresCambio.limpiarErrores()
     const codigo = codigoBusqueda.trim()
     if (!codigo) return
     setBuscando(true)
@@ -190,7 +196,7 @@ export function VentaDetalleView({
           return
         }
         setTallesCandidatos(null)
-        toast.error('No se encontró el ítem', mensajeDeError(data.reason))
+        erroresCambio.fijarErrorGeneral(data.reason || 'item-not-found')
         setItemCandidato(null)
         return
       }
@@ -205,7 +211,7 @@ export function VentaDetalleView({
         precio,
       })
     } catch {
-      toast.error('Error al buscar el ítem', 'Verificá la conexión y probá de nuevo.')
+      erroresCambio.fijarErrorGeneral('error-desconocido')
     } finally {
       setBuscando(false)
     }
@@ -213,6 +219,7 @@ export function VentaDetalleView({
 
   async function elegirTalleCandidato(talle: string | null) {
     if (!tallesCandidatos || buscando) return
+    erroresCambio.limpiarErrores()
     setBuscando(true)
     try {
       const qs = new URLSearchParams({ id_producto: tallesCandidatos.idProducto })
@@ -229,7 +236,7 @@ export function VentaDetalleView({
       const res = await fetch(`${base}?${qs.toString()}`)
       const data = await res.json()
       if (!data.ok) {
-        toast.error('No se encontró el ítem', mensajeDeError(data.reason))
+        erroresCambio.fijarErrorGeneral(data.reason || 'item-not-found')
         return
       }
       const linea = data.linea || data.item
@@ -243,7 +250,7 @@ export function VentaDetalleView({
         precio,
       })
     } catch {
-      toast.error('Error al buscar el ítem', 'Verificá la conexión y probá de nuevo.')
+      erroresCambio.fijarErrorGeneral('error-desconocido')
     } finally {
       setBuscando(false)
     }
@@ -251,6 +258,7 @@ export function VentaDetalleView({
 
   function confirmarCambio() {
     if (!cambiarLinea || !itemCandidato) return
+    erroresCambio.limpiarErrores()
     start(async () => {
       const res = await cambiarItemVentaAction({
         idDetalleOriginal: cambiarLinea.id_detalle_venta,
@@ -263,7 +271,7 @@ export function VentaDetalleView({
         idCuentaDestino: (diferenciaCambio ?? 0) > 0 && venta.canal === 'local' ? cambioCuenta : undefined,
       })
       if (!res.ok) {
-        return toast.error('No se pudo registrar el cambio', mensajeDeError(res.reason))
+        return erroresCambio.aplicarFallo(res)
       }
       toast.success('Cambio de producto registrado correctamente.')
       setCambiarLinea(null)
@@ -275,14 +283,15 @@ export function VentaDetalleView({
 
   function emitir(e: React.FormEvent) {
     e.preventDefault()
-    if (!numeroComp.trim()) return toast.error('Falta número')
+    erroresComp.limpiarErrores()
+    if (!numeroComp.trim()) return erroresComp.fijarErrorGeneral('payload-invalido')
     start(async () => {
       const res = await emitirComprobanteAction({
         idVenta: venta.id_venta,
         tipo: tipoComp,
         numero: numeroComp,
       })
-      if (!res.ok) return toast.error('No se pudo emitir', mensajeDeError(res.reason))
+      if (!res.ok) return erroresComp.aplicarFallo(res)
       toast.success('Comprobante emitido')
       setComprobanteOpen(false)
       setNumeroComp('')
@@ -809,6 +818,7 @@ export function VentaDetalleView({
               rows={2}
             />
           </Field>
+          <FormError message={erroresCambio.errorGeneral} />
         </div>
       </Modal>
 
@@ -847,6 +857,7 @@ export function VentaDetalleView({
               autoFocus
             />
           </Field>
+          <FormError message={erroresComp.errorGeneral} />
         </form>
       </Modal>
     </div>
