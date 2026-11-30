@@ -5,9 +5,10 @@ import { useState } from 'react'
 import { useToast } from '@/components/ui/Toast'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
-import { mensajeDeError } from '@/lib/errores/mensajes'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { crearRevendedoraUnificadaAction } from '../actions'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { ClaveTemporalField } from '@/components/acceso/ClaveTemporalField'
@@ -45,8 +46,10 @@ export function NuevaRevendedoraForm({
     telefono: string | null
   } | null>(null)
   const [comisionPropiaCheck, setComisionPropiaCheck] = useState(false)
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   async function action(formData: FormData) {
+    limpiarErrores()
     setLoading(true)
 
     const payload: Record<string, unknown> = {
@@ -71,7 +74,7 @@ export function NuevaRevendedoraForm({
 
     const res = await crearRevendedoraUnificadaAction(payload)
     if (!res.ok) {
-      toast.error(mensajeDeError(res.reason))
+      aplicarFallo(res)
       setLoading(false)
       return
     }
@@ -189,6 +192,8 @@ export function NuevaRevendedoraForm({
           )}
         </div>
       )}
+
+      <FormError message={errorGeneral} />
 
       <div className="mt-4 flex justify-end gap-3">
         <Button

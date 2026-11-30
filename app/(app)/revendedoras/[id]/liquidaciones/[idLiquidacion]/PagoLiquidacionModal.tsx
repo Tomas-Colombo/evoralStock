@@ -7,8 +7,9 @@ import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
+import { FormError } from '@/components/ui/FormError'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import type { CuentaDestinoRow } from '@/lib/types/ventas'
 import { formatearMoneda } from '@/lib/utils/moneda'
 import { marcarLiquidacionPagadaAction } from '../actions'
@@ -37,10 +38,14 @@ export function PagoLiquidacionModal({
   const [metodo, setMetodo] = useState('transferencia')
   const [referencia, setReferencia] = useState('')
   const [fecha, setFecha] = useState(() => new Date().toISOString().slice(0, 10))
+  const { errorDe, errorGeneral, limpiarErrores, aplicarFallo, fijarErrorCampo } =
+    useErroresDeFormulario()
 
   function registrarPago() {
+    limpiarErrores()
     if (!idCuenta) {
-      return toast.error('Cuenta requerida', 'Seleccioná una cuenta destino para acreditar el cobro.')
+      fijarErrorCampo('id_cuenta', 'id-cuenta-invalido')
+      return
     }
 
     start(async () => {
@@ -54,7 +59,8 @@ export function PagoLiquidacionModal({
       })
 
       if (!res.ok) {
-        return toast.error('No se pudo registrar el pago', mensajeDeError(res.reason))
+        aplicarFallo(res)
+        return
       }
 
       toast.success('Pago registrado', 'La liquidación fue marcada como pagada.')
@@ -90,7 +96,7 @@ export function PagoLiquidacionModal({
           </span>
         </div>
 
-        <Field htmlFor="pago-cuenta" label="Cuenta de destino" required>
+        <Field htmlFor="pago-cuenta" label="Cuenta de destino" required error={errorDe('id_cuenta')}>
           {cuentas.length === 0 ? (
             <p className="text-xs text-destructive">
               No hay cuentas activas registradas en el negocio para recibir el pago.
@@ -137,6 +143,7 @@ export function PagoLiquidacionModal({
             onChange={(e) => setReferencia(e.target.value)}
           />
         </Field>
+        <FormError message={errorGeneral} />
       </div>
     </Modal>
   )

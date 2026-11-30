@@ -8,6 +8,8 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
+import { FormError } from '@/components/ui/FormError'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { Select } from '@/components/ui/Select'
 import { Table, type Column } from '@/components/ui/Table'
 import { useToast } from '@/components/ui/Toast'
@@ -69,6 +71,8 @@ export function ConsignacionRevendedoraDetalleView({
   const [selectedItems, setSelectedItems] = useState<string[]>([])
   const [estadoDestino, setEstadoDestino] = useState<'disponible' | 'devuelto' | 'baja'>('disponible')
   const [motivoDevolucion, setMotivoDevolucion] = useState('')
+  const { errorGeneral, limpiarErrores, aplicarFallo, fijarErrorGeneral } =
+    useErroresDeFormulario()
 
   const itemsEnPoder = cons.detalles.filter((d) => d.estado_detalle === 'en_poder')
   const itemsPendientes = cons.detalles.filter((d) => d.estado_detalle === 'pendiente')
@@ -122,8 +126,9 @@ export function ConsignacionRevendedoraDetalleView({
   }
 
   function handleRegistrarDevolucion() {
+    limpiarErrores()
     if (selectedItems.length === 0) {
-      toast.error('Seleccioná al menos un ítem para devolver.')
+      fijarErrorGeneral('items-vacios')
       return
     }
 
@@ -136,7 +141,7 @@ export function ConsignacionRevendedoraDetalleView({
       })
 
       if (!res.ok) {
-        toast.error(mensajeDeError(res.reason))
+        aplicarFallo(res)
         return
       }
 
@@ -457,6 +462,8 @@ export function ConsignacionRevendedoraDetalleView({
               placeholder="Ej: Baja rotación, artículo dañado..."
             />
           </Field>
+
+          <FormError message={errorGeneral} />
 
         </div>
       </Modal>

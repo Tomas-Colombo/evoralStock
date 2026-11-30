@@ -9,6 +9,8 @@ import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
 import { Modal } from '@/components/ui/Modal'
+import { FormError } from '@/components/ui/FormError'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { ClaveTemporalField } from '@/components/acceso/ClaveTemporalField'
 import { CompartirAccesoModal } from '@/components/acceso/CompartirAccesoModal'
 import { mensajeDeError } from '@/lib/errores/mensajes'
@@ -23,11 +25,13 @@ export function EditarRevendedoraForm({ revendedora }: { revendedora: Revendedor
   const [accesoOpen, setAccesoOpen] = useState(false)
   const [password, setPassword] = useState('')
   const [compartirOpen, setCompartirOpen] = useState(false)
+  const { errorDe, errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   const nombreCompleto = `${revendedora.nombre} ${revendedora.apellido}`.trim()
 
   async function darAcceso() {
     if (!revendedora.email) return
+    limpiarErrores()
     setLoading(true)
     const { darAccesoRevendedoraAction } = await import('@/lib/revendedoras/actions')
     const res = await darAccesoRevendedoraAction({
@@ -38,9 +42,8 @@ export function EditarRevendedoraForm({ revendedora }: { revendedora: Revendedor
     })
     setLoading(false)
     if (!res.ok) {
-      const rawR = (res as { reason?: unknown }).reason
-      const msg = typeof rawR === 'string' ? rawR : ((rawR as { reason?: string })?.reason || 'error-desconocido')
-      return toast.error('No se pudo dar acceso', mensajeDeError(msg))
+      aplicarFallo(res)
+      return
     }
     setAccesoOpen(false)
     setCompartirOpen(true)
@@ -166,7 +169,13 @@ export function EditarRevendedoraForm({ revendedora }: { revendedora: Revendedor
           <p className="text-sm text-muted">
             {nombreCompleto} va a ingresar con {revendedora.email}.
           </p>
-          <ClaveTemporalField id="er_password" value={password} onChange={setPassword} />
+          <ClaveTemporalField
+            id="er_password"
+            value={password}
+            onChange={setPassword}
+            error={errorDe('password')}
+          />
+          <FormError message={errorGeneral} />
         </div>
       </Modal>
 
