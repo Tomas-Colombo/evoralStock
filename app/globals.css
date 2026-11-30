@@ -458,12 +458,17 @@
     --control: var(--band-surface);
     --control-line: var(--band-line);
     --control-hover: color-mix(in oklab, var(--band-surface) 80%, var(--band-line));
+    /* Same alias trap as --text: on :root it mixes the light --control, so the
+       highlighted suggestion in a band combobox was cream behind cream text. */
+    --control-active: color-mix(in oklab, var(--accent) 24%, var(--band-surface));
     --block: var(--band-ink);
     --block-ink: var(--band);
     --alerta: #E58C78;
     --alerta-ink: #F2B3A5;
     --alerta-bg: #2A1A17;
     --ok: var(--band-ink);
+    --success: var(--ok);
+    --ok-bg: color-mix(in oklab, var(--ok) 10%, var(--band-surface));
   }
 
   /* Cards that ride over the bottom edge of the band carry this shadow. */
