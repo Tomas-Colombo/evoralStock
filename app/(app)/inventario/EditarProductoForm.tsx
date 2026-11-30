@@ -4,13 +4,14 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Input } from '@/components/ui/Input'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Textarea } from '@/components/ui/Textarea'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import type { CategoriaRow, ProductoRow } from '@/lib/types/inventario'
 import { updateProductoAction } from '@/app/(app)/inventario/actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Select } from '@/components/ui/Select'
 
 /** Campos mínimos que la UI toca para editar un producto. Toma `ProductoRow`
@@ -53,9 +54,11 @@ export function EditarProductoForm({
   const llevaPeso = categorias.find((c) => c.id_categoria === idCategoria)?.lleva_peso ?? false
 
   const [errors, setErrors] = useState<{ nombre?: string; categoria?: string }>({})
+  const { errorDe, errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    limpiarErrores()
     const errs: typeof errors = {}
     if (nombre.trim().length < 2) errs.nombre = 'Mínimo 2 caracteres'
     if (!idCategoria) errs.categoria = 'Elegí una categoría'
@@ -70,7 +73,7 @@ export function EditarProductoForm({
         descripcion: descripcion.trim() || null,
         ...(llevaPeso ? { peso_gramos: pesoGramos.trim() ? Number(pesoGramos) : null } : {}),
       })
-      if (!res.ok) return toast.error('No se pudo guardar', mensajeDeError(res.reason))
+      if (!res.ok) return aplicarFallo(res)
       toast.success('Producto actualizado')
       if (onSuccess) onSuccess()
       else router.push('/inventario')
@@ -135,6 +138,8 @@ export function EditarProductoForm({
           onChange={(e) => setDescripcion(e.target.value)}
         />
       </Field>
+
+      <FormError message={errorGeneral} />
 
       <div className="flex justify-end gap-2 pt-2">
         <Button

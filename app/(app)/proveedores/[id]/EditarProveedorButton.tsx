@@ -3,11 +3,12 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import type { ProveedorRow } from '@/lib/types/inventario'
 import { updateProveedorAction } from '../actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import {
   ProveedorFields,
   validarProveedor,
@@ -57,9 +58,13 @@ function FormularioEditar({
     notas: proveedor.notas ?? '',
   })
   const [errores, setErrores] = useState<ProveedorErrores>({ nombre: null })
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario({
+    accion: 'editar proveedores',
+  })
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    limpiarErrores()
     const errs = validarProveedor(valores)
     setErrores(errs)
     if (errs.nombre) return
@@ -75,10 +80,7 @@ function FormularioEditar({
         notas: notas.trim() || null,
       })
       if (!res.ok) {
-        return toast.error(
-          'No se pudo guardar',
-          mensajeDeError(res.reason, { accion: 'editar proveedores' }),
-        )
+        return aplicarFallo(res)
       }
       toast.success('Proveedor actualizado')
       onClose()
@@ -96,6 +98,8 @@ function FormularioEditar({
         tiposPermitidos={[proveedor.tipo]}
         tipoBloqueado
       />
+
+      <FormError message={errorGeneral} />
 
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="secondary" type="button" onClick={onClose} disabled={pending}>

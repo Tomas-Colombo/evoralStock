@@ -3,11 +3,12 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { StockTalleLoader, type LineaTalle } from '@/components/inventario/StockTalleLoader'
 import { asignarTallesProductoAction } from '../actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 
 /**
  * Reasigna retroactivamente talles a ítems que se cargaron sin talle y
@@ -32,6 +33,8 @@ export function AsignarTallesModal({
   const toast = useToast()
   const [pending, start] = useTransition()
   const [lineas, setLineas] = useState<LineaTalle[]>([])
+  const { errorGeneral, limpiarErrores, aplicarFallo, fijarErrorGeneral } =
+    useErroresDeFormulario()
 
   // Empty the draft every time the modal opens, so a cancelled distribution
   // never reappears on the next open. Adjusted during render instead of in an
@@ -40,7 +43,10 @@ export function AsignarTallesModal({
   const [wasOpen, setWasOpen] = useState(open)
   if (wasOpen !== open) {
     setWasOpen(open)
-    if (open) setLineas([])
+    if (open) {
+      setLineas([])
+      limpiarErrores()
+    }
   }
 
   const total = lineas.reduce((a, l) => a + l.cantidad, 0)
@@ -49,18 +55,19 @@ export function AsignarTallesModal({
   const puedeGuardar = lineas.length > 0 && total > 0 && total <= disponiblesSinTalle
 
   function guardar() {
+    limpiarErrores()
     // Filtro defensivo: nunca mandamos lineas con talle=null al server (la UI
     // ya evita agregarlas, pero StockTalleLoader es genérico y las permite).
     const distribucion = lineas
       .filter((l): l is { talle: string; cantidad: number } => l.talle !== null)
       .map((l) => ({ talle: l.talle, cantidad: l.cantidad }))
     if (distribucion.length === 0) {
-      toast.error('Elegí al menos un talle')
+      fijarErrorGeneral('elegir-talle')
       return
     }
     start(async () => {
       const res = await asignarTallesProductoAction({ idProducto, distribucion })
-      if (!res.ok) return toast.error('No se pudieron asignar los talles', mensajeDeError(res.reason))
+      if (!res.ok) return aplicarFallo(res)
       toast.success('Talles asignados', `${res.data?.actualizados ?? 0} unidad(es) actualizada(s)`)
       onClose()
       router.refresh()
@@ -100,6 +107,8 @@ export function AsignarTallesModal({
           max={disponiblesSinTalle}
           disabled={pending}
         />
+
+        <FormError message={errorGeneral} />
       </div>
     </Modal>
   )

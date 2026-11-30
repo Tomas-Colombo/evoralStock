@@ -3,10 +3,11 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { FormError } from '@/components/ui/FormError'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import type { ProveedorRow, TipoProveedor } from '@/lib/types/inventario'
 import { createProveedorAction } from '@/lib/proveedores/actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import {
   ProveedorFields,
   validarProveedor,
@@ -44,9 +45,12 @@ export function NuevoProveedorForm({
     notas: '',
   }))
   const [errors, setErrors] = useState<ProveedorErrores>({ nombre: null })
+  const { errorGeneral, limpiarErrores, aplicarFallo, fijarErrorGeneral } =
+    useErroresDeFormulario()
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    limpiarErrores()
     const err = validarProveedor(values)
     if (err.nombre) {
       setErrors(err)
@@ -63,8 +67,8 @@ export function NuevoProveedorForm({
         dias_rotacion: values.dias ? Number(values.dias) : null,
         notas: values.notas || null,
       })
-      if (!res.ok) return toast.error('No se pudo crear', mensajeDeError(res.reason))
-      if (!res.data) return toast.error('No se pudo crear')
+      if (!res.ok) return aplicarFallo(res)
+      if (!res.data) return fijarErrorGeneral('error-desconocido')
       toast.success('Proveedor creado')
       if (!onSuccess) {
         router.push('/proveedores')
@@ -97,6 +101,8 @@ export function NuevoProveedorForm({
         onChange={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
         tiposPermitidos={tiposPermitidos}
       />
+
+      <FormError message={errorGeneral} />
 
       <div className="flex justify-end gap-2 pt-2">
         <Button

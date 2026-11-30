@@ -4,12 +4,13 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Textarea } from '@/components/ui/Textarea'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { registrarAjusteInventarioAction } from '../../actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Checkbox } from '@/components/ui/Checkbox'
 
 /**
@@ -33,15 +34,24 @@ export function AjusteInventarioAction({
   const [cantContada, setCantContada] = useState('0')
   const [obs, setObs] = useState('')
   const [darDeBaja, setDarDeBaja] = useState(false)
+  const [errorLocal, setErrorLocal] = useState<string | null>(null)
+  const { errorDe, errorGeneral, limpiarErrores, aplicarFallo, fijarErrorCampo } =
+    useErroresDeFormulario()
 
   const puedeDarBaja = estadoItem === 'disponible' || estadoItem === 'devuelto_cliente'
 
   function submit() {
+    limpiarErrores()
+    setErrorLocal(null)
     const cs = Number(cantSistema || 0)
     const cc = Number(cantContada || 0)
-    if (!obs.trim()) return toast.error('Observaciones son obligatorias')
+    if (!obs.trim()) {
+      fijarErrorCampo('observaciones', 'observaciones-requeridas')
+      return
+    }
     if (cs === cc && !darDeBaja) {
-      return toast.error('Sin diferencia', 'No hay diferencia que registrar; o marcá "dar de baja"')
+      setErrorLocal('No hay diferencia que registrar; o marcá "dar de baja".')
+      return
     }
     start(async () => {
       const res = await registrarAjusteInventarioAction({
@@ -51,7 +61,7 @@ export function AjusteInventarioAction({
         observaciones: obs,
         darDeBaja,
       })
-      if (!res.ok) return toast.error('No se pudo registrar', mensajeDeError(res.reason))
+      if (!res.ok) return aplicarFallo(res)
       toast.success('Ajuste registrado')
       setOpen(false)
       setObs('')
@@ -62,7 +72,15 @@ export function AjusteInventarioAction({
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => {
+          limpiarErrores()
+          setErrorLocal(null)
+          setOpen(true)
+        }}
+      >
         Ajuste de inventario
       </Button>
       <Modal
@@ -120,12 +138,13 @@ export function AjusteInventarioAction({
             </div>
           </div>
 
-          <Field htmlFor="ai-obs" label="Observaciones" required>
+          <Field htmlFor="ai-obs" label="Observaciones" required error={errorDe('observaciones')}>
             <Textarea
               id="ai-obs"
               rows={3}
               value={obs}
               onChange={(e) => setObs(e.target.value)}
+              invalid={!!errorDe('observaciones')}
               placeholder="Qué pasó, dónde se contó, quién validó"
             />
           </Field>
@@ -139,6 +158,8 @@ export function AjusteInventarioAction({
               Dar de baja el ítem (perdido / robado / dañado)
             </label>
           )}
+
+          <FormError message={errorGeneral ?? errorLocal} />
         </div>
       </Modal>
     </>

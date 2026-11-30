@@ -7,6 +7,8 @@ import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Textarea } from '@/components/ui/Textarea'
+import { FormError } from '@/components/ui/FormError'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import {
   clampUnidades,
@@ -61,6 +63,7 @@ export function NuevoProductoForm({
     totalDeclaradoNum != null && totalDeclaradoNum > 0 && stockCargado > 0 && stockCargado < totalDeclaradoNum
 
   const [errors, setErrors] = useState<{ nombre?: string; categoria?: string }>({})
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   // Talles y flag de peso según la categoría elegida.
   const categoriaSeleccionada = categorias.find((c) => c.id_categoria === idCategoria)
@@ -115,6 +118,7 @@ export function NuevoProductoForm({
         : stock
 
     start(async () => {
+      limpiarErrores()
       const res = await createProductoAction({
         idCategoria,
         nombre,
@@ -127,7 +131,7 @@ export function NuevoProductoForm({
         idProveedor: idProveedor || null,
         stock: stockFinal,
       })
-      if (!res.ok) return toast.error('No se pudo crear', mensajeDeError(res.reason))
+      if (!res.ok) return aplicarFallo(res)
       const items = res.data?.itemsCreados ?? 0
       toast.success('Producto creado', items > 0 ? `${items} ítem(s) de stock generados` : undefined)
       if (res.data?.cotizacionDesactualizada) {
@@ -322,6 +326,8 @@ export function NuevoProductoForm({
           onChange={(e) => setDescripcion(e.target.value)}
         />
       </Field>
+
+      <FormError message={errorGeneral} />
 
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="secondary" onClick={onCancel ?? (() => router.back())} disabled={pending}>

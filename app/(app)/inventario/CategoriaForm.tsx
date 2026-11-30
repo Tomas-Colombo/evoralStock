@@ -4,13 +4,14 @@ import { useId, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { TallesEditor } from '@/components/inventario/TallesEditor'
 import type { CategoriaRow } from '@/lib/types/inventario'
 import { createCategoriaAction, updateCategoriaAction } from '@/app/(app)/inventario/actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 
 /**
  * Alta y edición de categoría. Un solo formulario para el ABM de
@@ -41,9 +42,12 @@ export function CategoriaForm({
   const [talles, setTalles] = useState<string[]>(categoria?.talles ?? [])
   const [llevaPeso, setLlevaPeso] = useState(categoria?.lleva_peso ?? false)
   const [errNombre, setErrNombre] = useState<string | null>(null)
+  const { errorDe, errorGeneral, limpiarErrores, aplicarFallo, fijarErrorGeneral } =
+    useErroresDeFormulario()
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    limpiarErrores()
     if (nombre.trim().length < 2) {
       setErrNombre('Mínimo 2 caracteres')
       return
@@ -63,7 +67,7 @@ export function CategoriaForm({
           talles,
           lleva_peso: llevaPeso,
         })
-        if (!res.ok) return toast.error('No se pudo guardar', mensajeDeError(res.reason))
+        if (!res.ok) return aplicarFallo(res)
         toast.success('Categoría actualizada')
         onSaved({ ...categoria, ...campos })
         return
@@ -75,8 +79,8 @@ export function CategoriaForm({
         talles,
         llevaPeso,
       })
-      if (!res.ok) return toast.error('No se pudo crear', mensajeDeError(res.reason))
-      if (!res.data) return toast.error('No se pudo crear')
+      if (!res.ok) return aplicarFallo(res)
+      if (!res.data) return fijarErrorGeneral('error-desconocido')
       toast.success('Categoría creada')
       const now = new Date().toISOString()
       onSaved({
@@ -92,13 +96,13 @@ export function CategoriaForm({
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <Field htmlFor={`${uid}-nombre`} label="Nombre" required error={errNombre ?? undefined}>
+      <Field htmlFor={`${uid}-nombre`} label="Nombre" required error={errorDe('nombre') ?? errNombre ?? undefined}>
         <Input
           id={`${uid}-nombre`}
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
           autoFocus
-          invalid={!!errNombre}
+          invalid={!!(errorDe('nombre') ?? errNombre)}
         />
       </Field>
       <Field htmlFor={`${uid}-desc`} label="Descripción">
@@ -131,6 +135,8 @@ export function CategoriaForm({
           </span>
         </span>
       </label>
+
+      <FormError message={errorGeneral} />
 
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="secondary" onClick={onCancel} disabled={pending}>
