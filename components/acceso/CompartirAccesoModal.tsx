@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { useToast } from '@/components/ui/Toast'
@@ -30,24 +31,29 @@ export function CompartirAccesoModal({
 }) {
   const toast = useToast()
   const [telefono, setTelefono] = useState(telefonoInicial ?? '')
+  const [errorCopia, setErrorCopia] = useState<string | null>(null)
   // Los llamadores montan este modal cerrado antes de tener los datos; useState
   // solo lee su valor inicial en el primer render y el teléfono recién cargado
   // se perdía. Se recarga cada vez que el modal se abre.
   const [abiertoAntes, setAbiertoAntes] = useState(open)
   if (open !== abiertoAntes) {
     setAbiertoAntes(open)
-    if (open) setTelefono(telefonoInicial ?? '')
+    if (open) {
+      setTelefono(telefonoInicial ?? '')
+      setErrorCopia(null)
+    }
   }
 
   const urlIngreso = typeof window === 'undefined' ? '' : `${window.location.origin}/login`
   const linkWhatsapp = linkWhatsappAcceso({ telefono, nombre, email, password, urlIngreso })
 
   async function copiar() {
+    setErrorCopia(null)
     try {
       await navigator.clipboard.writeText(`Email: ${email}\nContraseña temporal: ${password}`)
       toast.success('Datos de acceso copiados.')
     } catch {
-      toast.error('No se pudo copiar. Copialos a mano.')
+      setErrorCopia('No se pudo copiar. Copialos a mano.')
     }
   }
 
@@ -105,6 +111,7 @@ export function CompartirAccesoModal({
             autoComplete="off"
           />
         </Field>
+        <FormError message={errorCopia} />
       </div>
     </Modal>
   )

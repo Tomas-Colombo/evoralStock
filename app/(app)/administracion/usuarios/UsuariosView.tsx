@@ -15,6 +15,8 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Select } from '@/components/ui/Select'
 import { Modal } from '@/components/ui/Modal'
+import { FormError } from '@/components/ui/FormError'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { ClaveTemporalField } from '@/components/acceso/ClaveTemporalField'
 import { CompartirAccesoModal } from '@/components/acceso/CompartirAccesoModal'
@@ -51,8 +53,10 @@ export function UsuariosView({
   const [password, setPassword] = useState('')
   const [compartir, setCompartir] = useState<{ nombre: string; email: string } | null>(null)
   const [confirm, confirmDialog] = useConfirm()
+  const { errorDe, errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   function abrirRestablecer(u: UsuarioConRol) {
+    limpiarErrores()
     setPassword('')
     setRestablecer(u)
   }
@@ -60,9 +64,10 @@ export function UsuariosView({
   function confirmarRestablecer() {
     if (!restablecer) return
     const u = restablecer
+    limpiarErrores()
     start(async () => {
       const res = await restablecerClaveAction({ idUsuario: u.id_usuario, password })
-      if (!res.ok) return toast.error('No se pudo restablecer', mensajeDeError(res.reason))
+      if (!res.ok) return aplicarFallo(res)
       setRestablecer(null)
       setCompartir({ nombre: res.data.nombre || res.data.email, email: res.data.email })
     })
@@ -239,7 +244,13 @@ export function UsuariosView({
             {restablecer?.nombre_completo || restablecer?.email} va a entrar con esta contraseña
             temporal y la va a tener que cambiar apenas ingrese. La anterior deja de funcionar.
           </p>
-          <ClaveTemporalField id="rc_password" value={password} onChange={setPassword} />
+          <ClaveTemporalField
+            id="rc_password"
+            value={password}
+            onChange={setPassword}
+            error={errorDe('password')}
+          />
+          <FormError message={errorGeneral} />
         </div>
       </Modal>
 

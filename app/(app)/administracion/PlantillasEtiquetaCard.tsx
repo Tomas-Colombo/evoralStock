@@ -6,9 +6,11 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { NumberInput } from '@/components/ui/NumberInput'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { Etiqueta, type ItemEtiqueta } from '@/components/etiquetas/Etiqueta'
 import { calcularLayout } from '@/lib/etiquetas/layout'
@@ -86,6 +88,8 @@ export function PlantillasEtiquetaCard({
 
   const [form, setForm] = useState<FormState>(FORM_INICIAL)
   const [confirmarEliminar, setConfirmarEliminar] = useState<EtiquetaPlantilla | null>(null)
+  const { errorDe, errorGeneral, limpiarErrores, aplicarFallo, fijarErrorCampo, fijarErrorGeneral } =
+    useErroresDeFormulario()
 
   const plantillaActiva =
     plantillas.find((p) => p.id_plantilla === seleccionadaId) ?? plantillas[0] ?? null
@@ -100,6 +104,7 @@ export function PlantillasEtiquetaCard({
 
   function abrirCrear() {
     if (!canCreate || plantillas.length >= PLANTILLAS_MAX) return
+    limpiarErrores()
     setForm({
       open: true,
       modo: 'crear',
@@ -115,6 +120,7 @@ export function PlantillasEtiquetaCard({
 
   function abrirEditar(p: EtiquetaPlantilla) {
     if (!canEdit) return
+    limpiarErrores()
     setForm({
       open: true,
       modo: 'editar',
@@ -131,15 +137,17 @@ export function PlantillasEtiquetaCard({
 
   function cerrarForm() {
     if (pending) return
+    limpiarErrores()
     setForm((prev) => ({ ...prev, open: false }))
   }
 
   function handleGuardarForm(e: React.FormEvent) {
     e.preventDefault()
+    limpiarErrores()
 
     const nombreLimpio = form.nombre.trim()
     if (!nombreLimpio || nombreLimpio.length > PLANTILLA_NOMBRE_MAX) {
-      return toast.error('Nombre inválido', mensajeDeError('plantilla-nombre-invalido'))
+      return fijarErrorCampo('nombre', 'plantilla-nombre-invalido')
     }
 
     const ancho = Number(form.anchoMm)
@@ -152,7 +160,7 @@ export function PlantillasEtiquetaCard({
       alto < PLANTILLA_ALTO_MM_MIN ||
       alto > PLANTILLA_ALTO_MM_MAX
     ) {
-      return toast.error('Medidas fuera de rango', mensajeDeError('plantilla-medidas-invalidas'))
+      return fijarErrorGeneral('plantilla-medidas-invalidas')
     }
 
     start(async () => {
@@ -168,7 +176,7 @@ export function PlantillasEtiquetaCard({
         })
 
         if (!res.ok) {
-          return toast.error('No se pudo crear la plantilla', mensajeDeError(res.reason))
+          return aplicarFallo(res)
         }
 
         toast.success('Plantilla creada', `La plantilla "${nombreLimpio}" fue agregada.`)
@@ -188,7 +196,7 @@ export function PlantillasEtiquetaCard({
         })
 
         if (!res.ok) {
-          return toast.error('No se pudo actualizar la plantilla', mensajeDeError(res.reason))
+          return aplicarFallo(res)
         }
 
         toast.success('Plantilla actualizada', `Los cambios en "${nombreLimpio}" fueron guardados.`)
@@ -406,7 +414,7 @@ export function PlantillasEtiquetaCard({
         }
       >
         <form onSubmit={handleGuardarForm} className="space-y-4">
-          <Field htmlFor="form-nombre" label="Nombre de la plantilla">
+          <Field htmlFor="form-nombre" label="Nombre de la plantilla" error={errorDe('nombre')}>
             <Input
               id="form-nombre"
               value={form.nombre}
@@ -414,6 +422,7 @@ export function PlantillasEtiquetaCard({
               placeholder="Ej.: Remera 40x30, Bijou chica"
               maxLength={PLANTILLA_NOMBRE_MAX}
               disabled={pending}
+              invalid={!!errorDe('nombre')}
               required
             />
           </Field>
@@ -422,6 +431,7 @@ export function PlantillasEtiquetaCard({
             <Field
               htmlFor="form-ancho"
               label={`Ancho (${PLANTILLA_ANCHO_MM_MIN}–${PLANTILLA_ANCHO_MM_MAX} mm)`}
+              error={errorDe('ancho_mm')}
             >
               <NumberInput
                 id="form-ancho"
@@ -431,6 +441,7 @@ export function PlantillasEtiquetaCard({
                 value={form.anchoMm}
                 onChange={(e) => setForm((prev) => ({ ...prev, anchoMm: e.target.value }))}
                 disabled={pending}
+                invalid={!!errorDe('ancho_mm')}
                 required
               />
             </Field>
@@ -438,6 +449,7 @@ export function PlantillasEtiquetaCard({
             <Field
               htmlFor="form-alto"
               label={`Alto (${PLANTILLA_ALTO_MM_MIN}–${PLANTILLA_ALTO_MM_MAX} mm)`}
+              error={errorDe('alto_mm')}
             >
               <NumberInput
                 id="form-alto"
@@ -447,6 +459,7 @@ export function PlantillasEtiquetaCard({
                 value={form.altoMm}
                 onChange={(e) => setForm((prev) => ({ ...prev, altoMm: e.target.value }))}
                 disabled={pending}
+                invalid={!!errorDe('alto_mm')}
                 required
               />
             </Field>
@@ -506,6 +519,7 @@ export function PlantillasEtiquetaCard({
               </label>
             </div>
           </div>
+          <FormError message={errorGeneral} />
         </form>
       </Modal>
 

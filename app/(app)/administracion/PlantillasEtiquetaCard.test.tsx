@@ -172,10 +172,8 @@ describe('PlantillasEtiquetaCard', () => {
 
     await waitFor(() => {
       expect(mockCrearEtiquetaPlantillaAction).toHaveBeenCalled()
-      expect(mockToast.error).toHaveBeenCalledWith(
-        'No se pudo crear la plantilla',
-        'Ya existe una plantilla con ese nombre.',
-      )
+      expect(screen.getByRole('alert')).toHaveTextContent('Ya existe una plantilla con ese nombre.')
+      expect(mockToast.error).not.toHaveBeenCalled()
     })
   })
 

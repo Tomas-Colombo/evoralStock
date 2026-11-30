@@ -7,6 +7,8 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
+import { FormError } from '@/components/ui/FormError'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { PermisosEditor } from '@/components/administracion/PermisosEditor'
 import {
@@ -44,9 +46,12 @@ export function RolesModal({
   const [open, setOpen] = useState(false)
   const [vista, setVista] = useState<Vista>({ kind: 'lista' })
   const [confirmar, setConfirmar] = useState<RolRow | null>(null)
+  const { errorDe, errorGeneral, limpiarErrores, aplicarFallo, fijarErrorCampo } =
+    useErroresDeFormulario()
 
   function cerrar() {
     if (pending) return
+    limpiarErrores()
     setOpen(false)
     setConfirmar(null)
     setVista({ kind: 'lista' })
@@ -93,7 +98,10 @@ export function RolesModal({
             <>
               <Button
                 variant="secondary"
-                onClick={() => setVista({ kind: 'lista' })}
+                onClick={() => {
+                  limpiarErrores()
+                  setVista({ kind: 'lista' })
+                }}
                 disabled={pending}
               >
                 Volver
@@ -107,7 +115,13 @@ export function RolesModal({
               <Button variant="secondary" onClick={cerrar} disabled={pending}>
                 Cerrar
               </Button>
-              <Button onClick={() => setVista({ kind: 'form', rol: null })} disabled={pending}>
+              <Button
+                onClick={() => {
+                  limpiarErrores()
+                  setVista({ kind: 'form', rol: null })
+                }}
+                disabled={pending}
+              >
                 Nuevo rol
               </Button>
             </>
@@ -120,16 +134,17 @@ export function RolesModal({
             rol={vista.rol}
             modulosVisibles={modulosVisibles}
             pending={pending}
+            errorNombre={errorDe('nombre')}
+            errorGeneral={errorGeneral ?? errorDe('permisos')}
+            onNombreCorto={() => fijarErrorCampo('nombre', 'nombre-corto')}
             onSubmit={(nombre, permisos) => {
+              limpiarErrores()
               start(async () => {
                 const res = vista.rol
                   ? await updateRolAction({ idRol: vista.rol.id_rol, nombre, permisos })
                   : await createRolAction({ nombre, permisos })
                 if (!res.ok) {
-                  return toast.error(
-                    vista.rol ? 'No se pudo guardar' : 'No se pudo crear',
-                    mensajeDeError(res.reason),
-                  )
+                  return aplicarFallo(res)
                 }
                 toast.success(vista.rol ? 'Rol actualizado' : 'Rol creado')
                 setVista({ kind: 'lista' })
@@ -142,8 +157,14 @@ export function RolesModal({
             roles={roles}
             modulosVisibles={modulosVisibles}
             pending={pending}
-            onNuevo={() => setVista({ kind: 'form', rol: null })}
-            onEditar={(rol) => setVista({ kind: 'form', rol })}
+            onNuevo={() => {
+              limpiarErrores()
+              setVista({ kind: 'form', rol: null })
+            }}
+            onEditar={(rol) => {
+              limpiarErrores()
+              setVista({ kind: 'form', rol })
+            }}
             onEliminar={setConfirmar}
           />
         )}
@@ -243,21 +264,28 @@ function RolForm({
   rol,
   modulosVisibles,
   pending,
+  errorNombre,
+  errorGeneral,
+  onNombreCorto,
   onSubmit,
 }: {
   rol: RolRow | null
   modulosVisibles: string[]
   pending: boolean
+  errorNombre?: string
+  errorGeneral?: string | null
+  onNombreCorto: () => void
   onSubmit: (nombre: string, permisos: Record<string, string[]>) => void
 }) {
   const [nombre, setNombre] = useState(rol?.nombre ?? '')
   const [permisos, setPermisos] = useState<Record<string, string[]>>(rol?.permisos ?? {})
-  const [err, setErr] = useState<string | null>(null)
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (nombre.trim().length < 2) return setErr('Nombre muy corto')
-    setErr(null)
+    if (nombre.trim().length < 2) {
+      onNombreCorto()
+      return
+    }
     // Se mandan solo las claves de los módulos visibles para que el schema
     // las acepte; las claves de módulos apagados se preservan en updateRolAction (REQ-MODOP-09).
     const permisosVisibles: Record<string, string[]> = {}
@@ -271,13 +299,13 @@ function RolForm({
 
   return (
     <form id="rol-modal-form" onSubmit={submit} className="space-y-4">
-      <Field htmlFor="rol-modal-nombre" label="Nombre del rol" required error={err ?? undefined}>
+      <Field htmlFor="rol-modal-nombre" label="Nombre del rol" required error={errorNombre}>
         <Input
           id="rol-modal-nombre"
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
           autoFocus
-          invalid={!!err}
+          invalid={!!errorNombre}
           disabled={pending || rol?.nombre === 'Revendedora'}
           placeholder='Ej. "Vendedor", "Encargado", "Administrador"'
         />
@@ -292,6 +320,8 @@ function RolForm({
           modulosVisibles={modulosVisibles}
         />
       </div>
+
+      <FormError message={errorGeneral} />
     </form>
   )
 }
