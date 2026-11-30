@@ -9,7 +9,8 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
     alias: ['historial de operaciones', 'movimientos de venta', 'ventas del mes'],
     pasos: [
       'Ingresá a Ventas desde el menú principal.',
-      'Ajustá el filtro de período con las fechas desde y hasta para definir el rango a consultar.',
+      'Si tu rol tiene permiso para ver historial, ajustá el filtro de período con las fechas desde y hasta para definir el rango a consultar.',
+      'Sin permiso de historial, el listado muestra solo las ventas de hoy y podés usar el buscador puntual por número de venta o cliente (mínimo 3 caracteres) para encontrar una venta de cualquier fecha.',
       'Si tenés el módulo de revendedoras activo, podés filtrar además por canal local o revendedora.',
       'Revisá los indicadores de operaciones registradas y facturación del período en la cabecera.',
       'Hacé clic en "Ver" en la fila correspondiente para abrir el detalle completo de una venta.',

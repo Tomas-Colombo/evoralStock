@@ -85,6 +85,15 @@ export function puedeVerProveedores(session: Session): boolean {
 }
 
 /**
+ * Indica si la sesión puede ver el listado histórico y totales de ventas de
+ * días anteriores. Sin `ventas.ver_historial`, solo ve las ventas de hoy y
+ * puede buscar una venta puntual.
+ */
+export function puedeVerHistorialVentas(session: Session): boolean {
+  return hasModuleAccess(session, 'ventas', 'ver_historial')
+}
+
+/**
  * Maps `AuthorizationError` to a stable HTTP-ish shape for Server Action
  * results (`{ ok: false, reason }`) and for `redirect()` targets in Server
  * Components. Callers decide what to do with the reason — this only

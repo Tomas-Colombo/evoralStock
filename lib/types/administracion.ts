@@ -63,7 +63,7 @@ const _CATALOGO = {
   precios: ['ver', 'crear', 'editar', 'eliminar', 'editar_cotizacion', 'ver_margenes'],
   // `eliminar` = marcar una cuota como incobrable. Faltaba desde el primer
   // commit: la action lo exigía y ningún rol podía tenerlo, ni el admin.
-  ventas: ['ver', 'crear', 'editar', 'eliminar'],
+  ventas: ['ver', 'crear', 'editar', 'eliminar', 'ver_historial'],
   consignaciones: ['ver', 'crear', 'editar', 'eliminar'],
   rendiciones: ['ver', 'crear', 'editar'],
   gastos: ['ver', 'crear', 'editar'],
@@ -115,6 +115,7 @@ export const ACCION_LABEL: Record<string, string> = {
   cargar_costos: 'Cargar costos',
   ver_margenes: 'Ver márgenes',
   editar_cotizacion: 'Editar cotización',
+  ver_historial: 'Ver historial',
   liquidar: 'Liquidar',
   ver_propio: 'Ver propio',
   vender: 'Vender',
@@ -134,6 +135,8 @@ export const ACCION_AYUDA: Record<string, string> = {
     'Permite ver márgenes comerciales y reglas de precio en listados y reportes.',
   editar_cotizacion:
     'Permite modificar la cotización del dólar y alternar entre modo automático o manual.',
+  ver_historial:
+    'Permite ver ventas y totales de días anteriores. Sin este permiso solo se ven las ventas de hoy y se puede buscar una venta puntual.',
   liquidar: 'Permite generar liquidaciones de comisiones para revendedoras.',
   consultar: 'Permite consultar al asistente de ayuda.',
 }

@@ -1,44 +1,27 @@
 import { describe, expect, it } from 'vitest'
+import { puedeVerHistorialVentas } from './guard'
 import type { Session } from './session'
-import { puedeVerProveedores } from './guard'
 
-function makeSession(
-  permisos: Record<string, string[]>,
-  modulosHabilitados: string[] = ['inventario', 'consignaciones', 'rendiciones'],
-): Session {
+function mockSession(permisos: Record<string, string[]>, modulos = ['ventas']): Session {
   return {
-    user: { id: 'u-1', email: 'test@example.com' },
     tenantId: 't-1',
     rolId: 'r-1',
-    rolNombre: 'Empleado',
+    rolNombre: 'Vendedor',
+    modulosHabilitados: modulos,
     permisos,
-    modulosHabilitados,
-    subdominioOk: true,
-    idRevendedora: null,
-    marca: { nombre: 'Tienda', logoUrl: null },
-  }
+  } as unknown as Session
 }
 
-describe('puedeVerProveedores', () => {
-  it('devuelve false si solo tiene inventario.ver', () => {
-    expect(puedeVerProveedores(makeSession({ inventario: ['ver'] }))).toBe(false)
+describe('puedeVerHistorialVentas', () => {
+  it('retorna true si tiene módulo ventas habilitado y permiso ver_historial', () => {
+    expect(puedeVerHistorialVentas(mockSession({ ventas: ['ver', 'ver_historial'] }))).toBe(true)
   })
 
-  it('devuelve true si tiene inventario.ver_proveedores', () => {
-    expect(puedeVerProveedores(makeSession({ inventario: ['ver', 'ver_proveedores'] }))).toBe(true)
+  it('retorna false si solo tiene ventas.ver y ventas.crear sin ver_historial', () => {
+    expect(puedeVerHistorialVentas(mockSession({ ventas: ['ver', 'crear'] }))).toBe(false)
   })
 
-  it('devuelve true si tiene consignaciones.ver aunque no tenga inventario.ver_proveedores', () => {
-    expect(puedeVerProveedores(makeSession({ consignaciones: ['ver'] }))).toBe(true)
-  })
-
-  it('devuelve true si tiene rendiciones.ver aunque no tenga inventario.ver_proveedores', () => {
-    expect(puedeVerProveedores(makeSession({ rendiciones: ['ver'] }))).toBe(true)
-  })
-
-  it('devuelve false si el módulo del permiso no está habilitado para el tenant', () => {
-    expect(
-      puedeVerProveedores(makeSession({ consignaciones: ['ver'] }, ['inventario'])),
-    ).toBe(false)
+  it('retorna false si tiene el permiso pero el módulo ventas está deshabilitado', () => {
+    expect(puedeVerHistorialVentas(mockSession({ ventas: ['ver', 'ver_historial'] }, []))).toBe(false)
   })
 })
