@@ -2,12 +2,13 @@
 
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
+import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
 import { NumberInput } from '@/components/ui/NumberInput'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { CUOTAS_MAX, CUOTAS_MIN, type PlanCuotasRow } from '@/lib/types/precios'
 import { crearPlanCuotasAction, setPlanCuotasActivoAction } from './actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 
 export interface PlanesCuotasModalProps {
   open: boolean
@@ -33,8 +34,10 @@ export function PlanesCuotasModal({ open, onClose, planes, onChange }: PlanesCuo
   const [pending, start] = useTransition()
   const [nuevo, setNuevo] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   function agregar() {
+    limpiarErrores()
     const n = Number(nuevo)
     if (!Number.isInteger(n) || n < CUOTAS_MIN || n > CUOTAS_MAX) {
       return setError(`Poné un número entero entre ${CUOTAS_MIN} y ${CUOTAS_MAX}`)
@@ -42,7 +45,7 @@ export function PlanesCuotasModal({ open, onClose, planes, onChange }: PlanesCuo
     setError(null)
     start(async () => {
       const res = await crearPlanCuotasAction(n)
-      if (!res.ok) return toast.error('No se pudo agregar', mensajeDeError(res.reason))
+      if (!res.ok) return aplicarFallo(res)
       onChange(res.data!.planes)
       setNuevo('')
       toast.success(`${n} cuotas disponible`)
@@ -50,9 +53,10 @@ export function PlanesCuotasModal({ open, onClose, planes, onChange }: PlanesCuo
   }
 
   function alternar(plan: PlanCuotasRow) {
+    limpiarErrores()
     start(async () => {
       const res = await setPlanCuotasActivoAction(plan.cuotas, !plan.activo)
-      if (!res.ok) return toast.error('No se pudo actualizar', mensajeDeError(res.reason))
+      if (!res.ok) return aplicarFallo(res)
       onChange(res.data!.planes)
     })
   }
@@ -115,14 +119,7 @@ export function PlanesCuotasModal({ open, onClose, planes, onChange }: PlanesCuo
           </Button>
         </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="rounded-md border border-alerta-ink bg-alerta-bg px-3 py-2 text-sm text-alerta-ink"
-          >
-            {error}
-          </div>
-        )}
+        <FormError message={errorGeneral ?? error} />
       </div>
     </Modal>
   )

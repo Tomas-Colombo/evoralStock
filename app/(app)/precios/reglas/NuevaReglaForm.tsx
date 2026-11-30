@@ -7,6 +7,8 @@ import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { NumberInput } from '@/components/ui/NumberInput'
+import { FormError } from '@/components/ui/FormError'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import {
   ALCANCE_LABEL,
@@ -58,6 +60,7 @@ export function NuevaReglaForm({
   const [fechaInicio, setFechaInicio] = useState('')
   const [fechaHasta, setFechaHasta] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
 
   function handleTipoRegla(t: TipoRegla) {
@@ -98,6 +101,7 @@ export function NuevaReglaForm({
     if (alcance === 'proveedor' && !idProveedor) return setError('Elegí un proveedor')
 
     start(async () => {
+      limpiarErrores()
       const res = await createReglaAction({
         nombre: nombre.trim(),
         tipo_regla: tipoRegla,
@@ -114,7 +118,7 @@ export function NuevaReglaForm({
         fecha_inicio: fechaInicio || null,
         fecha_hasta: fechaHasta || null,
       })
-      if (!res.ok) return toast.error('No se pudo crear', mensajeDeError(res.reason))
+      if (!res.ok) return aplicarFallo(res)
       if (onSuccess) {
         await onSuccess({ id: res.data!.id, tipoRegla })
       } else {
@@ -303,14 +307,7 @@ export function NuevaReglaForm({
         </Field>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-md border border-alerta-ink bg-alerta-bg px-3 py-2 text-sm text-alerta-ink"
-        >
-          {error}
-        </div>
-      )}
+      <FormError message={errorGeneral ?? error} />
 
       <div className="rounded-md border border-border bg-card-2 p-3 text-xs text-muted">
         Recordatorio: los <b>valores</b> de una regla no se editan después

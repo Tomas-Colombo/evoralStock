@@ -71,12 +71,9 @@ describe('NuevaReglaModalButton — Caso N4', () => {
       expect(actions.impactoReglaAction).toHaveBeenCalledWith('regla-123')
     })
 
-    // Toasts
+    // Toasts: éxito al crear, sin toast.error porque el fallo se muestra dentro del modal
     expect(toastMock.success).toHaveBeenCalledWith('Regla creada')
-    expect(toastMock.error).toHaveBeenCalledWith(
-      'No se pudo calcular el impacto',
-      mensajeDeError('regla-not-found'),
-    )
+    expect(toastMock.error).not.toHaveBeenCalled()
 
     // Modal muestra el mensaje y el link a Control de precios
     expect(screen.getByText(mensajeDeError('regla-not-found'))).toBeInTheDocument()

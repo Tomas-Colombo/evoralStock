@@ -91,7 +91,6 @@ export function NuevaReglaModalButton({
     const res = await impactoReglaAction(id)
     if (!res.ok) {
       toast.success('Regla creada')
-      toast.error('No se pudo calcular el impacto', mensajeDeError(res.reason))
       setImpactoError({ id, reason: res.reason })
       return
     }

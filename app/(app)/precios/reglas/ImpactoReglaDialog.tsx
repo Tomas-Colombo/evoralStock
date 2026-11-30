@@ -3,9 +3,10 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Button, buttonClassName } from '@/components/ui/Button'
+import { FormError } from '@/components/ui/FormError'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { aplicarReglaAction, bajaReglaAction } from '@/app/(app)/precios/actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import type { ImpactoReglaCategoria } from '@/lib/types/precios'
 
 export interface ImpactoReglaDialogProps {
@@ -28,6 +29,7 @@ export function ImpactoReglaDialog({
   const toast = useToast()
   const [loading, setLoading] = useState(false)
   const [aplicada, setAplicada] = useState(false)
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   const totalProductos = impacto.reduce((sum, c) => sum + c.productos, 0)
   const totalCambian = impacto.reduce((sum, c) => sum + (c.cambian ?? 0), 0)
@@ -39,11 +41,12 @@ export function ImpactoReglaDialog({
 
   async function handleAplicar() {
     if (loading) return
+    limpiarErrores()
     setLoading(true)
     try {
       const res = await aplicarReglaAction(idRegla)
       if (!res.ok) {
-        toast.error('No se pudo aplicar', mensajeDeError(res.reason))
+        aplicarFallo(res)
         return
       }
       const n = res.data?.recalculados ?? 0
@@ -56,11 +59,12 @@ export function ImpactoReglaDialog({
 
   async function handleDeshacer() {
     if (loading) return
+    limpiarErrores()
     setLoading(true)
     try {
       const res = await bajaReglaAction(idRegla)
       if (!res.ok) {
-        toast.error('No se pudo deshacer la regla', mensajeDeError(res.reason))
+        aplicarFallo(res)
         return
       }
       toast.success('Regla deshecha')
@@ -119,6 +123,8 @@ export function ImpactoReglaDialog({
           La regla queda guardada y los precios sin aplicar.
         </p>
       )}
+
+      <FormError message={errorGeneral} />
 
       <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
         {puedeDeshacer && (
