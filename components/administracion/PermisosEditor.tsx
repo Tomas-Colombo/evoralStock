@@ -87,27 +87,29 @@ export function PermisosEditor({
                 </Tr>
                 {especiales.map((accion, i) => (
                   <Tr key={accion} className={i < especiales.length - 1 ? 'border-b-0!' : ''}>
-                    <Td colSpan={5} className="pb-3 pl-8 pr-4 pt-0">
-                      <label className="flex cursor-pointer select-none items-start gap-2.5">
-                        <Checkbox
-                          aria-label={`${mod} ${accion}`}
-                          checked={activas.includes(accion)}
-                          onChange={(e) => toggle(mod, accion, e.target.checked)}
-                          disabled={disabled}
-                          className="mt-0.5"
-                        />
-                        <div>
-                          <div className="text-sm font-medium text-ink">
-                            {ACCION_LABEL[accion] ?? accion}
-                          </div>
-                          {ACCION_AYUDA[accion] && (
-                            <p className="text-xs leading-tight text-muted">
-                              {ACCION_AYUDA[accion]}
-                            </p>
-                          )}
-                        </div>
+                    <Td className="pb-3 pl-8 pr-4 pt-0">
+                      <label htmlFor={`permiso-${mod}-${accion}`} className="block cursor-pointer select-none">
+                        <span className="block text-sm font-medium text-ink">
+                          {ACCION_LABEL[accion] ?? accion}
+                        </span>
+                        {ACCION_AYUDA[accion] && (
+                          <span className="block text-xs leading-tight text-muted">
+                            {ACCION_AYUDA[accion]}
+                          </span>
+                        )}
                       </label>
                     </Td>
+                    {/* En la columna de Ver: los permisos del módulo quedan en una sola línea vertical. */}
+                    <Td align="center" className="pb-3 pt-0">
+                      <Checkbox
+                        id={`permiso-${mod}-${accion}`}
+                        aria-label={`${mod} ${accion}`}
+                        checked={activas.includes(accion)}
+                        onChange={(e) => toggle(mod, accion, e.target.checked)}
+                        disabled={disabled}
+                      />
+                    </Td>
+                    <Td colSpan={3} className="pb-3 pt-0" />
                   </Tr>
                 ))}
               </Fragment>
