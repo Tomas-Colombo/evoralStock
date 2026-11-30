@@ -48,33 +48,13 @@ describe.skipIf(!hasTestDb)('buscarVentasPorProductoOItem', () => {
   })
 
   it('respeta el tope de 20 resultados', async () => {
-    const f = await ventaFixture('busq-prod-cap', 1)
-    const sr = f.serviceRole
-
-    const ventasInsert = Array.from({ length: 22 }, (_, i) => ({
-      id_tenant: f.tenantId,
-      fecha: new Date(Date.now() - i * 60_000).toISOString(),
-      forma_pago: 'efectivo' as const,
-      canal: 'local' as const,
-      total: f.precio,
-      estado_venta: 'registrada' as const,
-    }))
-    const ventasCreadas = unwrapFixture(
-      'ventas batch',
-      await sr.from('venta').insert(ventasInsert).select('id_venta'),
-    )
-    const detallesInsert = ventasCreadas.map((v) => ({
-      id_tenant: f.tenantId,
-      id_venta: v.id_venta,
-      id_item: f.items[0],
-      id_producto: f.idProducto,
-      precio_venta: f.precio,
-      costo_snapshot: 0,
-      monto_ganancia: f.precio,
-      tipo_ingreso_snapshot: 'compra' as const,
-    }))
-    const { error: detErr } = await sr.from('detalle_venta').insert(detallesInsert)
-    expect(detErr).toBeNull()
+    // Ventas reales vía sp_registrar_venta: un insert directo en venta sin
+    // pagos lo rechaza tg_venta_cuadre_pagos.
+    const cantidad = BUSQUEDA_VENTA_MAX_RESULTADOS + 2
+    const f = await ventaFixture('busq-prod-cap', cantidad)
+    for (const idItem of f.items) {
+      unwrapFixture('venta', await venderContado(f, { items: [idItem] }))
+    }
 
     currentClient = f.authenticated
     const res = await buscarVentasPorProductoOItem({ idProducto: f.idProducto })
