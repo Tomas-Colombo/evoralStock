@@ -149,4 +149,36 @@ export const buscarVentasPuntualSchema = z.strictObject(
   },
 )
 
+export const buscarVentasPorProductoSchema = z
+  .strictObject(
+    {
+      idItem: z.uuid('item-invalido').optional(),
+      idProducto: z.uuid('producto-invalido').optional(),
+      talle: z
+        .string('talle-invalido')
+        .trim()
+        .min(1, 'talle-invalido')
+        .max(20, 'talle-invalido')
+        .optional(),
+      canal: z.enum(['local', 'revendedora']).optional(),
+      limite: z
+        .number()
+        .int()
+        .min(1)
+        .max(BUSQUEDA_VENTA_MAX_RESULTADOS)
+        .optional()
+        .default(BUSQUEDA_VENTA_MAX_RESULTADOS),
+    },
+    {
+      error: (issue: z.core.$ZodRawIssue) =>
+        issue.code === 'unrecognized_keys' ? 'campo-desconocido' : 'payload-invalido',
+    },
+  )
+  .refine((d) => Boolean(d.idItem) !== Boolean(d.idProducto), {
+    message: 'busqueda-producto-invalida',
+  })
+  .refine((d) => !(d.idItem && d.talle), {
+    message: 'busqueda-producto-invalida',
+  })
+
 

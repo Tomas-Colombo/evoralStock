@@ -1,0 +1,78 @@
+import Link from 'next/link'
+import { StatusDot } from '@/components/ui/StatusMark'
+import { DataTable, TBody, Td, Th, THead, Tr } from '@/components/ui/TableParts'
+import type { VentaListada } from '@/lib/dal/ventas/venta'
+import { nombreCliente } from '@/lib/types/ventas'
+
+/**
+ * Tabla compartida del módulo Ventas: usada tanto por el listado del período
+ * como por la tarjeta de búsqueda puntual (por N°/cliente o por producto/QR).
+ */
+export function TablaVentas({
+  ventas,
+  mostrarCanal,
+}: {
+  ventas: VentaListada[]
+  mostrarCanal: boolean
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <DataTable>
+        <THead>
+          <Th>Fecha</Th>
+          {mostrarCanal && <Th>Canal</Th>}
+          <Th>Cliente</Th>
+          <Th>Forma pago</Th>
+          <Th align="right">Líneas</Th>
+          <Th align="right">Total</Th>
+          <Th>Estado</Th>
+          <Th align="right">
+            <span className="sr-only">Acciones</span>
+          </Th>
+        </THead>
+        <TBody>
+          {ventas.map((v) => (
+            <Tr key={v.id_venta}>
+              <Td>{new Date(v.fecha).toLocaleString('es-AR')}</Td>
+              {mostrarCanal && (
+                <Td>
+                  <span
+                    className={`text-xs font-mono uppercase ${
+                      v.canal === 'revendedora' ? 'text-ink' : 'text-petrol'
+                    }`}
+                  >
+                    {v.canal === 'revendedora' ? 'Revendedora' : 'Local'}
+                  </span>
+                </Td>
+              )}
+              <Td>{nombreCliente(v.cliente)}</Td>
+              <Td className="capitalize">{v.forma_pago.replace('_', ' ')}</Td>
+              <Td align="right" className="font-mono">{v.lineas_count}</Td>
+              <Td align="right" className="font-mono">
+                $ {Number(v.total).toLocaleString('es-AR', { maximumFractionDigits: 0 })}
+              </Td>
+              <Td>
+                {/* La fila no trae estado de cobro: sólo registrada o
+                    anulada. Punto en tinta / punto de alerta, siempre
+                    con la palabra al lado. */}
+                {v.estado_venta === 'anulada' ? (
+                  <StatusDot tone="alerta">Anulada</StatusDot>
+                ) : (
+                  <StatusDot tone="ok">Registrada</StatusDot>
+                )}
+              </Td>
+              <Td align="right">
+                <Link
+                  href={`/ventas/${v.id_venta}`}
+                  className="-mx-2 rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                >
+                  Ver
+                </Link>
+              </Td>
+            </Tr>
+          ))}
+        </TBody>
+      </DataTable>
+    </div>
+  )
+}

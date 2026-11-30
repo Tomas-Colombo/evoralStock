@@ -1,6 +1,9 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
-import { buscarVentasPuntualSchema } from '@/lib/validation/ventas'
+import {
+  buscarVentasPorProductoSchema,
+  buscarVentasPuntualSchema,
+} from '@/lib/validation/ventas'
 import { escaparPatronIlike } from '@/lib/ventas/busqueda'
 import type { FormaPago } from '@/lib/types/precios'
 import type {
@@ -198,6 +201,62 @@ export async function buscarVentasPuntual(input: {
 
   const { data, error } = await query
   if (error) throw new Error(`buscarVentasPuntual: ${error.message}`)
+  return ((data ?? []) as unknown as VentaCruda[]).map(aListada)
+}
+
+/**
+ * Búsqueda puntual de ventas de cualquier fecha por ítem exacto (`idItem`) o
+ * por producto (`idProducto` y `talle` opcional). Batch de 2 queries sin
+ * `await` en bucle, mismo `SELECT_LISTADO`, ordenado por `fecha desc`, tope 20
+ * y sin totales.
+ */
+export async function buscarVentasPorProductoOItem(input: {
+  idItem?: string
+  idProducto?: string
+  talle?: string
+  canal?: 'local' | 'revendedora'
+  limite?: number
+}): Promise<VentaListada[]> {
+  const { idItem, idProducto, talle, canal, limite } = buscarVentasPorProductoSchema.parse(input)
+  const supabase = await createServerClient()
+
+  const selectParts = ['id_venta']
+  if (talle) selectParts.push('item_producto!inner(talle)')
+  if (canal) selectParts.push('venta!inner(canal)')
+
+  let detQuery = supabase
+    .from('detalle_venta')
+    .select(selectParts.join(', '))
+    .order('created_at', { ascending: false })
+    .limit(200)
+
+  if (idItem) detQuery = detQuery.eq('id_item', idItem)
+  if (idProducto) detQuery = detQuery.eq('id_producto', idProducto)
+  if (talle) detQuery = detQuery.eq('item_producto.talle', talle)
+  if (canal) detQuery = detQuery.eq('venta.canal', canal)
+
+  const detRes = await detQuery
+  if (detRes.error) throw new Error(`buscarVentasPorProductoOItem: ${detRes.error.message}`)
+
+  const idsVenta = [
+    ...new Set(
+      ((detRes.data ?? []) as unknown as Array<{ id_venta: string }>).map((d) => d.id_venta),
+    ),
+  ]
+
+  if (idsVenta.length === 0) return []
+
+  let query = supabase
+    .from('venta')
+    .select(SELECT_LISTADO)
+    .in('id_venta', idsVenta)
+    .order('fecha', { ascending: false })
+    .limit(limite)
+
+  if (canal) query = query.eq('canal', canal)
+
+  const { data, error } = await query
+  if (error) throw new Error(`buscarVentasPorProductoOItem: ${error.message}`)
   return ((data ?? []) as unknown as VentaCruda[]).map(aListada)
 }
 

@@ -3,27 +3,35 @@ import { redirect } from 'next/navigation'
 import { BandAction } from '@/components/shell/BandAction'
 import { PageBand } from '@/components/shell/PageBand'
 import { Button } from '@/components/ui/Button'
-import { StatusDot } from '@/components/ui/StatusMark'
 import { verifySession } from '@/lib/dal/session'
 import { hasModuleAccess, puedeVerHistorialVentas } from '@/lib/dal/guard'
 import {
+  buscarVentasPorProductoOItem,
   buscarVentasPuntual,
   listVentasPaginado,
   resumenVentasPeriodo,
   type VentaListada,
 } from '@/lib/dal/ventas/venta'
+import { resolverCodigo } from '@/lib/dal/inventario/codigo'
+import { listProductosParaBuscador } from '@/lib/dal/inventario/producto'
 import { listReservas } from '@/lib/dal/reservas/reserva'
 import { listAlertasCuotasVencidas } from '@/lib/dal/reportes/reportes'
 import { waMeLink } from '@/lib/utils/waMeLink'
-import { nombreCliente, type CanalVenta } from '@/lib/types/ventas'
+import type { CanalVenta } from '@/lib/types/ventas'
+import { codigoResueltoAFiltroVenta } from '@/lib/ventas/busqueda'
 import { resolverPeriodoVentas } from '@/lib/ventas/periodo'
-import { buscarVentasPuntualSchema } from '@/lib/validation/ventas'
+import {
+  buscarVentasPorProductoSchema,
+  buscarVentasPuntualSchema,
+} from '@/lib/validation/ventas'
+import { mensajeDeError } from '@/lib/errores/mensajes'
 import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { hoyISO } from '@/lib/utils/hoy'
-import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
+import { BuscadorVentasProducto } from './BuscadorVentasProducto'
+import { TablaVentas } from './TablaVentas'
 
 const PAGE_SIZE = 50
 
@@ -45,7 +53,17 @@ const PAGE_SIZE = 50
  * lo que un KPI tiene que hacer.
  */
 export default async function VentasHome(props: {
-  searchParams: Promise<{ desde?: string; hasta?: string; pagina?: string; canal?: string; q?: string }>
+  searchParams: Promise<{
+    desde?: string
+    hasta?: string
+    pagina?: string
+    canal?: string
+    q?: string
+    item?: string
+    producto?: string
+    talle?: string
+    codigo?: string
+  }>
 }) {
   const session = await verifySession()
   const searchParams = await props.searchParams
@@ -80,23 +98,91 @@ export default async function VentasHome(props: {
     hastaExclusivo: hastaExclusivoIso,
   }
 
+  const canalBusqueda =
+    canalFiltro === 'local' || canalFiltro === 'revendedora' ? canalFiltro : undefined
+
   const busquedaRaw = searchParams.q?.trim() ?? ''
-  const esBusqueda = busquedaRaw.length > 0
+  const esBusquedaTexto = busquedaRaw.length > 0
   const busquedaParsed = buscarVentasPuntualSchema.safeParse({
     q: busquedaRaw,
-    canal: canalFiltro === 'local' || canalFiltro === 'revendedora' ? canalFiltro : undefined,
+    canal: canalBusqueda,
   })
 
-  const [{ rows: ventas, total }, resumen, reservasActivas, alertasCuotas, resultadosBusqueda] =
-    await Promise.all([
-      listVentasPaginado({ ...periodo, page: pagina, pageSize: PAGE_SIZE, canal: canalFiltro }),
-      resumenVentasPeriodo({ ...periodo, canal: canalFiltro }),
-      listReservas({ estado: 'activa' }),
-      listAlertasCuotasVencidas(hoy),
-      esBusqueda && busquedaParsed.success
-        ? buscarVentasPuntual(busquedaParsed.data)
-        : Promise.resolve([] as VentaListada[]),
-    ])
+  const codigoRaw = searchParams.codigo?.trim() ?? ''
+  const itemRaw = searchParams.item?.trim() ?? ''
+  const productoRaw = searchParams.producto?.trim() ?? ''
+  const talleRaw = searchParams.talle?.trim() ?? ''
+  const esBusquedaProducto = !esBusquedaTexto && Boolean(codigoRaw || itemRaw || productoRaw)
+  const esBusqueda = esBusquedaTexto || esBusquedaProducto
+
+  async function ejecutarBusquedaProducto(): Promise<{
+    ventas: VentaListada[]
+    error: string | null
+  }> {
+    if (codigoRaw) {
+      const resuelto = await resolverCodigo(codigoRaw, { sku: true, nombre: true })
+      const traducido = codigoResueltoAFiltroVenta(resuelto)
+      if (!traducido.ok) {
+        return { ventas: [], error: mensajeDeError(traducido.reason) }
+      }
+      const filtro =
+        traducido.filtro.tipo === 'item'
+          ? { idItem: traducido.filtro.idItem, canal: canalBusqueda }
+          : {
+              idProducto: traducido.filtro.idProducto,
+              talle: traducido.filtro.talle,
+              canal: canalBusqueda,
+            }
+      const parsed = buscarVentasPorProductoSchema.safeParse(filtro)
+      if (!parsed.success) {
+        return { ventas: [], error: mensajeDeError('payload-invalido') }
+      }
+      return { ventas: await buscarVentasPorProductoOItem(parsed.data), error: null }
+    }
+
+    const parsed = buscarVentasPorProductoSchema.safeParse({
+      idItem: itemRaw || undefined,
+      idProducto: productoRaw || undefined,
+      talle: talleRaw || undefined,
+      canal: canalBusqueda,
+    })
+    if (!parsed.success) {
+      return { ventas: [], error: mensajeDeError('payload-invalido') }
+    }
+    return { ventas: await buscarVentasPorProductoOItem(parsed.data), error: null }
+  }
+
+  const [
+    { rows: ventas, total },
+    resumen,
+    reservasActivas,
+    alertasCuotas,
+    productosBuscador,
+    resultadosBusquedaTexto,
+    resultadoBusquedaProducto,
+  ] = await Promise.all([
+    listVentasPaginado({ ...periodo, page: pagina, pageSize: PAGE_SIZE, canal: canalFiltro }),
+    resumenVentasPeriodo({ ...periodo, canal: canalFiltro }),
+    listReservas({ estado: 'activa' }),
+    listAlertasCuotasVencidas(hoy),
+    listProductosParaBuscador(),
+    esBusquedaTexto && busquedaParsed.success
+      ? buscarVentasPuntual(busquedaParsed.data)
+      : Promise.resolve([] as VentaListada[]),
+    esBusquedaProducto
+      ? ejecutarBusquedaProducto()
+      : Promise.resolve({ ventas: [] as VentaListada[], error: null }),
+  ])
+
+  const resultadosBusqueda = esBusquedaTexto
+    ? resultadosBusquedaTexto
+    : resultadoBusquedaProducto.ventas
+  const errorBusquedaProducto = resultadoBusquedaProducto.error
+  const valorInicialProducto = codigoRaw
+    ? codigoRaw
+    : productoRaw
+      ? productosBuscador.find((p) => p.id_producto === productoRaw)?.nombre ?? ''
+      : itemRaw
 
   const totalVencido = alertasCuotas.reduce((a, x) => a + x.monto_vencido, 0)
 
@@ -157,6 +243,13 @@ export default async function VentasHome(props: {
                 placeholder="Buscar por N° de venta o cliente (mín. 3)"
               />
             </div>
+            <div className="w-full sm:w-80">
+              <BuscadorVentasProducto
+                productos={productosBuscador}
+                valorInicial={valorInicialProducto}
+                hayFiltroProducto={esBusquedaProducto}
+              />
+            </div>
           </div>
         }
         kpis={[
@@ -195,7 +288,7 @@ export default async function VentasHome(props: {
       <main className="flex-1 p-4 sm:p-6 space-y-6">
         {!puedeVerHistorial && (
           <div className="rounded-lg border border-border bg-card px-4 py-2.5 text-xs text-muted">
-            Solo ves las ventas de hoy. Podés buscar una venta puntual por número o cliente para hacer un cambio.
+            Solo ves las ventas de hoy. Podés buscar una venta puntual por número, cliente o producto para hacer un cambio.
           </div>
         )}
 
@@ -205,70 +298,20 @@ export default async function VentasHome(props: {
               <h3 className="font-display text-lg">Búsqueda puntual</h3>
               <span className="text-xs text-muted">Máximo 20 resultados · cualquier fecha</span>
             </div>
-            {!busquedaParsed.success ? (
+            {esBusquedaTexto && !busquedaParsed.success ? (
               <div className="p-6 text-center text-sm text-muted">
                 Ingresá al menos 3 caracteres para buscar por número de venta o cliente.
+              </div>
+            ) : esBusquedaProducto && errorBusquedaProducto ? (
+              <div className="p-6 text-center text-sm text-muted">
+                {errorBusquedaProducto}
               </div>
             ) : resultadosBusqueda.length === 0 ? (
               <div className="p-6 text-center text-sm text-muted">
                 No se encontraron ventas para esa búsqueda.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <DataTable>
-                  <THead>
-                    <Th>Fecha</Th>
-                    {tieneModuloRevendedoras && <Th>Canal</Th>}
-                    <Th>Cliente</Th>
-                    <Th>Forma pago</Th>
-                    <Th align="right">Líneas</Th>
-                    <Th align="right">Total</Th>
-                    <Th>Estado</Th>
-                    <Th align="right">
-                      <span className="sr-only">Acciones</span>
-                    </Th>
-                  </THead>
-                  <TBody>
-                    {resultadosBusqueda.map((v) => (
-                      <Tr key={v.id_venta}>
-                        <Td>{new Date(v.fecha).toLocaleString('es-AR')}</Td>
-                        {tieneModuloRevendedoras && (
-                          <Td>
-                            <span
-                              className={`text-xs font-mono uppercase ${
-                                v.canal === 'revendedora' ? 'text-ink' : 'text-petrol'
-                              }`}
-                            >
-                              {v.canal === 'revendedora' ? 'Revendedora' : 'Local'}
-                            </span>
-                          </Td>
-                        )}
-                        <Td>{nombreCliente(v.cliente)}</Td>
-                        <Td className="capitalize">{v.forma_pago.replace('_', ' ')}</Td>
-                        <Td align="right" className="font-mono">{v.lineas_count}</Td>
-                        <Td align="right" className="font-mono">
-                          $ {Number(v.total).toLocaleString('es-AR', { maximumFractionDigits: 0 })}
-                        </Td>
-                        <Td>
-                          {v.estado_venta === 'anulada' ? (
-                            <StatusDot tone="alerta">Anulada</StatusDot>
-                          ) : (
-                            <StatusDot tone="ok">Registrada</StatusDot>
-                          )}
-                        </Td>
-                        <Td align="right">
-                          <Link
-                            href={`/ventas/${v.id_venta}`}
-                            className="-mx-2 rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-                          >
-                            Ver
-                          </Link>
-                        </Td>
-                      </Tr>
-                    ))}
-                  </TBody>
-                </DataTable>
-              </div>
+              <TablaVentas ventas={resultadosBusqueda} mostrarCanal={tieneModuloRevendedoras} />
             )}
           </Card>
         )}
@@ -370,64 +413,7 @@ export default async function VentasHome(props: {
               No hay ventas en el período seleccionado.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <DataTable>
-                <THead>
-                  <Th>Fecha</Th>
-                  {tieneModuloRevendedoras && <Th>Canal</Th>}
-                  <Th>Cliente</Th>
-                  <Th>Forma pago</Th>
-                  <Th align="right">Líneas</Th>
-                  <Th align="right">Total</Th>
-                  <Th>Estado</Th>
-                  <Th align="right">
-                    <span className="sr-only">Acciones</span>
-                  </Th>
-                </THead>
-                <TBody>
-                  {ventas.map((v) => (
-                    <Tr key={v.id_venta}>
-                      <Td>{new Date(v.fecha).toLocaleString('es-AR')}</Td>
-                      {tieneModuloRevendedoras && (
-                        <Td>
-                          <span
-                            className={`text-xs font-mono uppercase ${
-                              v.canal === 'revendedora' ? 'text-ink' : 'text-petrol'
-                            }`}
-                          >
-                            {v.canal === 'revendedora' ? 'Revendedora' : 'Local'}
-                          </span>
-                        </Td>
-                      )}
-                      <Td>{nombreCliente(v.cliente)}</Td>
-                      <Td className="capitalize">{v.forma_pago.replace('_', ' ')}</Td>
-                      <Td align="right" className="font-mono">{v.lineas_count}</Td>
-                      <Td align="right" className="font-mono">
-                        $ {Number(v.total).toLocaleString('es-AR', { maximumFractionDigits: 0 })}
-                      </Td>
-                      <Td>
-                        {/* La fila no trae estado de cobro: sólo registrada o
-                            anulada. Punto en tinta / punto de alerta, siempre
-                            con la palabra al lado. */}
-                        {v.estado_venta === 'anulada' ? (
-                          <StatusDot tone="alerta">Anulada</StatusDot>
-                        ) : (
-                          <StatusDot tone="ok">Registrada</StatusDot>
-                        )}
-                      </Td>
-                      <Td align="right">
-                        <Link
-                          href={`/ventas/${v.id_venta}`}
-                          className="-mx-2 rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-                        >
-                          Ver
-                        </Link>
-                      </Td>
-                    </Tr>
-                  ))}
-                </TBody>
-              </DataTable>
-            </div>
+            <TablaVentas ventas={ventas} mostrarCanal={tieneModuloRevendedoras} />
           )}
           {total > PAGE_SIZE && (
             <div className="border-t border-border px-3">

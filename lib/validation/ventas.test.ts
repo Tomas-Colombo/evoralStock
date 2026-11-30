@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   anularVentaSchema,
+  buscarVentasPorProductoSchema,
   buscarVentasPuntualSchema,
   registrarVentaSchema,
 } from './ventas'
@@ -114,5 +115,41 @@ describe('buscarVentasPuntualSchema', () => {
 
   it('rechaza límite mayor a 20', () => {
     expect(buscarVentasPuntualSchema.safeParse({ q: 'Ana', limite: 21 }).success).toBe(false)
+  })
+})
+
+describe('buscarVentasPorProductoSchema', () => {
+  it('acepta idItem uuid válido y aplica tope 20 por defecto', () => {
+    const r = buscarVentasPorProductoSchema.safeParse({ idItem: UUID })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.idItem).toBe(UUID)
+      expect(r.data.limite).toBe(20)
+    }
+  })
+
+  it('acepta idProducto con o sin talle y recorta talle', () => {
+    const r1 = buscarVentasPorProductoSchema.safeParse({ idProducto: UUID })
+    expect(r1.success).toBe(true)
+
+    const r2 = buscarVentasPorProductoSchema.safeParse({ idProducto: UUID, talle: ' M ', canal: 'local' })
+    expect(r2.success).toBe(true)
+    if (r2.success) {
+      expect(r2.data.talle).toBe('M')
+      expect(r2.data.canal).toBe('local')
+    }
+  })
+
+  it('rechaza si faltan ambos, si vienen ambos o si viene talle con idItem', () => {
+    expect(buscarVentasPorProductoSchema.safeParse({}).success).toBe(false)
+    expect(buscarVentasPorProductoSchema.safeParse({ idItem: UUID, idProducto: UUID }).success).toBe(false)
+    expect(buscarVentasPorProductoSchema.safeParse({ idItem: UUID, talle: 'M' }).success).toBe(false)
+  })
+
+  it('rechaza uuids inválidos, campos extra (strictObject) y límite mayor a 20', () => {
+    expect(buscarVentasPorProductoSchema.safeParse({ idItem: 'no-uuid' }).success).toBe(false)
+    expect(buscarVentasPorProductoSchema.safeParse({ idProducto: 'no-uuid' }).success).toBe(false)
+    expect(buscarVentasPorProductoSchema.safeParse({ idProducto: UUID, extra: 1 }).success).toBe(false)
+    expect(buscarVentasPorProductoSchema.safeParse({ idProducto: UUID, limite: 21 }).success).toBe(false)
   })
 })
