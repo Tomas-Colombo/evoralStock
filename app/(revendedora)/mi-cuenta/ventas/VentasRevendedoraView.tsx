@@ -6,12 +6,13 @@ import { useRouter } from 'next/navigation'
 import type { RvpMisVentasRow } from '@/lib/types/revendedoras'
 import { formatearFecha } from '@/lib/fechas'
 import { formatearMoneda } from '@/lib/utils/moneda'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
 import { Textarea } from '@/components/ui/Textarea'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
@@ -81,18 +82,21 @@ export function VentasRevendedoraView({
   const [isPending, startTransition] = useTransition()
   const [ventaAnular, setVentaAnular] = useState<VentaAgrupada | null>(null)
   const [motivo, setMotivo] = useState('')
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   const hayFiltros = Boolean(desde || hasta || estado || q)
   const ventasAgrupadas = useMemo(() => agruparVentas(ventas), [ventas])
 
   function cerrarModal() {
     if (isPending) return
+    limpiarErrores()
     setVentaAnular(null)
     setMotivo('')
   }
 
   function confirmarAnulacion() {
     if (!ventaAnular || isPending) return
+    limpiarErrores()
     startTransition(async () => {
       const res = await anularVentaRevendedoraAction({
         id_venta: ventaAnular.id_venta,
@@ -104,7 +108,7 @@ export function VentasRevendedoraView({
         setMotivo('')
         router.refresh()
       } else {
-        toast.error('No se pudo anular la venta', mensajeDeError(res.reason))
+        aplicarFallo(res)
       }
     })
   }
@@ -285,6 +289,7 @@ export function VentasRevendedoraView({
                 disabled={isPending}
               />
             </div>
+            <FormError message={errorGeneral} />
           </div>
         )}
       </Modal>

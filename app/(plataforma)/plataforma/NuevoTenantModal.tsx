@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { altaTenantAction } from '@/app/(plataforma)/plataforma/actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import {
   CLAVES_PAQUETES_OPCIONALES,
   PAQUETES_INFO,
@@ -28,6 +29,8 @@ export function NuevoTenantModal({
   const toast = useToast()
   const [isPending, setIsPending] = useState(false)
   const [copiado, setCopiado] = useState(false)
+  const { errorGeneral, limpiarErrores, aplicarFallo, fijarErrorGeneral } =
+    useErroresDeFormulario()
 
   // Campos del formulario
   const [nombre, setNombre] = useState('')
@@ -49,6 +52,7 @@ export function NuevoTenantModal({
   }
 
   function handleClose() {
+    limpiarErrores()
     setNombre('')
     setSubdominio('')
     setEmailAdmin('')
@@ -61,6 +65,7 @@ export function NuevoTenantModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    limpiarErrores()
     if (!nombre.trim() || !subdominio.trim() || !emailAdmin.trim() || !nombreAdmin.trim()) {
       return
     }
@@ -80,10 +85,10 @@ export function NuevoTenantModal({
         setResultadoExito(res.data)
         onSuccess?.()
       } else {
-        toast.error(mensajeDeError(res.reason))
+        aplicarFallo(res)
       }
     } catch {
-      toast.error('Ocurrió un error inesperado al crear el tenant.')
+      fijarErrorGeneral('error-desconocido')
     } finally {
       setIsPending(false)
     }
@@ -297,6 +302,7 @@ export function NuevoTenantModal({
             })}
           </div>
         </div>
+        <FormError message={errorGeneral} />
       </form>
     </Modal>
   )

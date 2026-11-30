@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { hoyISO } from '@/lib/utils/hoy'
@@ -11,6 +12,7 @@ import { hoyISO } from '@/lib/utils/hoy'
 interface NuevoCargoModalProps {
   open: boolean
   isPending: boolean
+  error?: string | null
   onClose: () => void
   onSubmit: (datos: { periodo: string; monto: number; concepto: string }) => void
 }
@@ -18,6 +20,7 @@ interface NuevoCargoModalProps {
 export function NuevoCargoModal({
   open,
   isPending,
+  error,
   onClose,
   onSubmit,
 }: NuevoCargoModalProps) {
@@ -110,6 +113,7 @@ export function NuevoCargoModal({
             className="w-full rounded-md border border-control-line bg-control px-3 py-2 text-[13.5px] text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
           />
         </Field>
+        <FormError message={error} />
       </form>
     </Modal>
   )

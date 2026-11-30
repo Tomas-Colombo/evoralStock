@@ -8,6 +8,8 @@ import { CameraIcon } from '@/components/ui/CameraIcon'
 import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
+import { FormError } from '@/components/ui/FormError'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { agregarSinDuplicados, calcularTotalCarrito } from '@/components/ventas/carrito'
 import { mensajeDeError } from '@/lib/errores/mensajes'
@@ -48,6 +50,7 @@ function VenderModalContenido({
   const toast = useToast()
   const [isPending, startTransition] = useTransition()
   const [buscando, setBuscando] = useState(false)
+  const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   const [carrito, setCarrito] = useState<ItemCarritoPortal[]>(() => itemsIniciales ?? [])
   const [codigo, setCodigo] = useState('')
@@ -181,6 +184,7 @@ function VenderModalContenido({
   function handleConfirmar() {
     if (carrito.length === 0 || isPending) return
     startTransition(async () => {
+      limpiarErrores()
       const res = await registrarVentaRevendedoraAction({
         id_items: carrito.map((i) => i.id_item),
         contacto_nombre: contactoNombre,
@@ -201,7 +205,7 @@ function VenderModalContenido({
         onClose()
         router.refresh()
       } else {
-        toast.error('No se pudo registrar la venta', mensajeDeError(res.reason))
+        aplicarFallo(res)
       }
     })
   }
@@ -414,6 +418,7 @@ function VenderModalContenido({
             </div>
           )}
         </div>
+        <FormError message={errorGeneral} />
       </div>
     </Modal>
   )

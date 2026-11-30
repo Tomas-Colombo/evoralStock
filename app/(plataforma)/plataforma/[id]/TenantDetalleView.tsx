@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Kpi } from '@/components/ui/Kpi'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import {
   anularMovimientoTenantAction,
@@ -73,17 +74,21 @@ export function TenantDetalleView({ detalle }: TenantDetalleViewProps) {
     }
   }
 
+  const erroresCargo = useErroresDeFormulario()
+  const erroresPago = useErroresDeFormulario()
+
   function handleCargoSubmit(datos: {
     periodo: string
     monto: number
     concepto: string
   }) {
+    erroresCargo.limpiarErrores()
     if (!datos.monto || isNaN(datos.monto) || datos.monto <= 0) {
-      toast.error(mensajeDeError('monto-invalido'))
+      erroresCargo.fijarErrorGeneral('monto-invalido')
       return
     }
     if (!datos.concepto.trim()) {
-      toast.error(mensajeDeError('concepto-invalido'))
+      erroresCargo.fijarErrorGeneral('concepto-invalido')
       return
     }
 
@@ -99,7 +104,7 @@ export function TenantDetalleView({ detalle }: TenantDetalleViewProps) {
         setModalCargoOpen(false)
         router.refresh()
       } else {
-        toast.error(mensajeDeError(res.reason))
+        erroresCargo.aplicarFallo(res)
       }
     })
   }
@@ -110,8 +115,9 @@ export function TenantDetalleView({ detalle }: TenantDetalleViewProps) {
     medio: MedioPagoTenant
     nota: string | null
   }) {
+    erroresPago.limpiarErrores()
     if (!datos.monto || isNaN(datos.monto) || datos.monto <= 0) {
-      toast.error(mensajeDeError('monto-invalido'))
+      erroresPago.fijarErrorGeneral('monto-invalido')
       return
     }
 
@@ -128,7 +134,7 @@ export function TenantDetalleView({ detalle }: TenantDetalleViewProps) {
         setModalPagoOpen(false)
         router.refresh()
       } else {
-        toast.error(mensajeDeError(res.reason))
+        erroresPago.aplicarFallo(res)
       }
     })
   }
@@ -263,14 +269,21 @@ export function TenantDetalleView({ detalle }: TenantDetalleViewProps) {
         hpage={detalle.hpage}
         hpageSize={detalle.hpageSize}
         onSolicitarAnular={setMovimientoAAnular}
-        onAbrirNuevoCargo={() => setModalCargoOpen(true)}
-        onAbrirNuevoPago={() => setModalPagoOpen(true)}
+        onAbrirNuevoCargo={() => {
+          erroresCargo.limpiarErrores()
+          setModalCargoOpen(true)
+        }}
+        onAbrirNuevoPago={() => {
+          erroresPago.limpiarErrores()
+          setModalPagoOpen(true)
+        }}
       />
 
       {/* Modal Nuevo Cargo */}
       <NuevoCargoModal
         open={modalCargoOpen}
         isPending={isPending}
+        error={erroresCargo.errorGeneral}
         onClose={() => setModalCargoOpen(false)}
         onSubmit={handleCargoSubmit}
       />
@@ -279,6 +292,7 @@ export function TenantDetalleView({ detalle }: TenantDetalleViewProps) {
       <NuevoPagoModal
         open={modalPagoOpen}
         isPending={isPending}
+        error={erroresPago.errorGeneral}
         onClose={() => setModalPagoOpen(false)}
         onSubmit={handlePagoSubmit}
       />
