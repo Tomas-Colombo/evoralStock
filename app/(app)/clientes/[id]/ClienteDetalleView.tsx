@@ -38,10 +38,12 @@ export function ClienteDetalleView({
   cliente,
   ventas,
   reservas,
+  mostrarHistorial = true,
 }: {
   cliente: ClienteRow
   ventas: VentaRow[]
   reservas: ReservaRow[]
+  mostrarHistorial?: boolean
 }) {
   const [editando, setEditando] = useState(false)
 
@@ -128,17 +130,19 @@ export function ClienteDetalleView({
         </div>
       </Card>
 
-      <section className="space-y-3">
-        <h2 className="font-display text-lg">Historial de compras</h2>
-        <TableFrame>
-          <Table
-            columns={columnasVentas}
-            data={ventas}
-            getRowId={(v) => v.id_venta}
-            emptyState="Sin compras registradas."
-          />
-        </TableFrame>
-      </section>
+      {mostrarHistorial && (
+        <section className="space-y-3">
+          <h2 className="font-display text-lg">Historial de compras</h2>
+          <TableFrame>
+            <Table
+              columns={columnasVentas}
+              data={ventas}
+              getRowId={(v) => v.id_venta}
+              emptyState="Sin compras registradas."
+            />
+          </TableFrame>
+        </section>
+      )}
 
       {reservas.length > 0 && (
         <section className="space-y-3">

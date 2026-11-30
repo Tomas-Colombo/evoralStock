@@ -1,5 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
+import { buscarVentasPuntualSchema } from '@/lib/validation/ventas'
+import { escaparPatronIlike } from '@/lib/ventas/busqueda'
 import type { FormaPago } from '@/lib/types/precios'
 import type {
   CanalVenta,
@@ -128,6 +130,75 @@ export async function resumenVentasPeriodo(
 export async function listVentasPeriodo(opts: PeriodoVentas): Promise<VentaListada[]> {
   const filas = await recorrerPeriodo<VentaCruda>(SELECT_LISTADO, opts)
   return filas.map(aListada)
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Búsqueda puntual de ventas de cualquier fecha: por número exacto
+ * (`id_venta` o `comprobante.numero`) o por cliente (`nombre`, `apellido`,
+ * `nombre_completo`). Valida mínimo 3 caracteres y tope de 20 resultados con
+ * Zod. No devuelve totales ni resumen.
+ */
+export async function buscarVentasPuntual(input: {
+  q: string
+  canal?: 'local' | 'revendedora'
+  limite?: number
+}): Promise<VentaListada[]> {
+  const { q, canal, limite } = buscarVentasPuntualSchema.parse(input)
+  const supabase = await createServerClient()
+
+  const qOrSafe = q.replace(/[,()]/g, ' ').trim()
+  const pat = `%${escaparPatronIlike(qOrSafe)}%`
+
+  const [compRes, cliRes] = await Promise.all([
+    supabase
+      .from('comprobante')
+      .select('id_venta')
+      .eq('numero', q)
+      .limit(limite),
+    qOrSafe.length >= 3
+      ? supabase
+          .from('cliente')
+          .select('id_cliente')
+          .or(`nombre.ilike.${pat},apellido.ilike.${pat},nombre_completo.ilike.${pat}`)
+          .limit(50)
+      : Promise.resolve({ data: [] as Array<{ id_cliente: string }>, error: null }),
+  ])
+
+  if (compRes.error) throw new Error(`buscarVentasPuntual: ${compRes.error.message}`)
+  if (cliRes.error) throw new Error(`buscarVentasPuntual: ${cliRes.error.message}`)
+
+  const idsVenta = new Set<string>(
+    ((compRes.data ?? []) as Array<{ id_venta: string }>).map((c) => c.id_venta),
+  )
+  if (UUID_REGEX.test(q)) {
+    idsVenta.add(q)
+  }
+  const idsCliente = ((cliRes.data ?? []) as Array<{ id_cliente: string }>).map(
+    (c) => c.id_cliente,
+  )
+
+  if (idsVenta.size === 0 && idsCliente.length === 0) {
+    return []
+  }
+
+  const orParts: string[] = []
+  if (idsVenta.size > 0) orParts.push(`id_venta.in.(${[...idsVenta].join(',')})`)
+  if (idsCliente.length > 0) orParts.push(`id_cliente.in.(${idsCliente.join(',')})`)
+
+  let query = supabase
+    .from('venta')
+    .select(SELECT_LISTADO)
+    .or(orParts.join(','))
+    .order('fecha', { ascending: false })
+    .limit(limite)
+
+  if (canal) query = query.eq('canal', canal)
+
+  const { data, error } = await query
+  if (error) throw new Error(`buscarVentasPuntual: ${error.message}`)
+  return ((data ?? []) as unknown as VentaCruda[]).map(aListada)
 }
 
 // Lista explícita, no '*': la Fase 3E de costos-por-columna mueve

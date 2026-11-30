@@ -3,7 +3,7 @@ import { Topbar } from '@/components/shell/Topbar'
 import { Badge } from '@/components/ui/Badge'
 import { Kpi } from '@/components/ui/Kpi'
 import { verifySession } from '@/lib/dal/session'
-import { hasPermission } from '@/lib/dal/guard'
+import { hasPermission, puedeVerHistorialVentas } from '@/lib/dal/guard'
 import { getCliente } from '@/lib/dal/clientes/cliente'
 import { listVentasPorCliente } from '@/lib/dal/ventas/venta'
 import { listReservasPorCliente } from '@/lib/dal/reservas/reserva'
@@ -33,10 +33,11 @@ export default async function ClienteDetallePage(props: {
   // `hoy` una sola vez: "vencida" tiene que significar lo mismo en el KPI y
   // en cada fila de la tabla de abajo.
   const hoy = hoyISO()
+  const puedeVerHistorial = puedeVerHistorialVentas(session)
 
   const [cliente, ventas, reservas, cuotas, cuentas] = await Promise.all([
     getCliente(id),
-    listVentasPorCliente(id),
+    puedeVerHistorial ? listVentasPorCliente(id) : Promise.resolve([]),
     listReservasPorCliente(id),
     listCuotasPorCliente(id, { estado: 'todas', hoy }),
     listCuentasDestino({ soloActivas: true }),
@@ -68,8 +69,12 @@ export default async function ClienteDetallePage(props: {
       />
       <main className="flex-1 space-y-6 p-4 sm:p-6">
         <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <Kpi label="Compras" value={String(registradas.length)} variant="nested" />
-          <Kpi label="Total comprado" value={money(totalComprado)} variant="nested" />
+          {puedeVerHistorial && (
+            <>
+              <Kpi label="Compras" value={String(registradas.length)} variant="nested" />
+              <Kpi label="Total comprado" value={money(totalComprado)} variant="nested" />
+            </>
+          )}
           <Kpi
             label="Adeuda"
             value={money(adeudado)}
@@ -86,7 +91,12 @@ export default async function ClienteDetallePage(props: {
           />
         </section>
 
-        <ClienteDetalleView cliente={cliente} ventas={ventas} reservas={reservas} />
+        <ClienteDetalleView
+          cliente={cliente}
+          ventas={ventas}
+          reservas={reservas}
+          mostrarHistorial={puedeVerHistorial}
+        />
 
         {/* Sólo si alguna vez compró financiado: en una cartera donde casi
             nadie usa cuotas, una sección vacía en cada ficha es ruido. */}

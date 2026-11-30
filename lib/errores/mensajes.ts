@@ -256,6 +256,9 @@ const MENSAJES: Record<string, string> = {
   'forma-pago-invalida': 'La forma de pago no es válida.',
   'cliente-invalido': 'El cliente seleccionado no es válido.',
   'reserva-invalida': 'La reserva asociada no es válida.',
+  'busqueda-invalida': 'El texto de búsqueda no es válido.',
+  'busqueda-muy-corta': 'Ingresá al menos 3 caracteres para buscar.',
+  'busqueda-muy-larga': 'La búsqueda es demasiado larga (máximo 120 caracteres).',
 
   // ─── Ventas: cobro ─────────────────────────────────────────────────
   'monto-invalido': 'El monto tiene que ser mayor a cero.',

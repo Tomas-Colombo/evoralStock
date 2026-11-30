@@ -1,15 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { AuthorizationError } from '@/lib/dal/errors'
-import { requireModuleRole } from '@/lib/dal/guard'
+import { puedeVerHistorialVentas, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listVentasPeriodo } from '@/lib/dal/ventas/venta'
 import { nombreCliente, type CanalVenta } from '@/lib/types/ventas'
-import {
-  esFechaValida,
-  inicioDelDia,
-  inicioDelDiaSiguiente,
-  mesActual,
-} from '@/lib/fechas'
+import { resolverPeriodoVentas } from '@/lib/ventas/periodo'
 import { formaPagoLabel } from '@/lib/types/precios'
 import { construirLibroExcel } from '@/lib/export/excel'
 
@@ -19,10 +14,12 @@ import { construirLibroExcel } from '@/lib/export/excel'
  * Excel (.xlsx) del período COMPLETO (no de la página visible del listado).
  * El rango es el mismo que el de `/ventas`: días calendario inclusivos, con el
  * mismo default (mes en curso) y la misma tolerancia a params inválidos.
+ * Sin `ventas.ver_historial`, se fuerza al día de hoy.
  */
 export async function GET(req: NextRequest) {
+  let session: Awaited<ReturnType<typeof verifySession>>
   try {
-    const session = await verifySession()
+    session = await verifySession()
     if (session.idRevendedora) {
       throw new AuthorizationError('no-permission')
     }
@@ -35,12 +32,11 @@ export async function GET(req: NextRequest) {
   }
 
   const params = req.nextUrl.searchParams
-  const crudoDesde = params.get('desde') ?? undefined
-  const crudoHasta = params.get('hasta') ?? undefined
-  const porDefecto = mesActual()
-  const desde = esFechaValida(crudoDesde) ? crudoDesde : porDefecto.desde
-  const hastaCrudo = esFechaValida(crudoHasta) ? crudoHasta : porDefecto.hasta
-  const hasta = hastaCrudo < desde ? desde : hastaCrudo
+  const { desde, hasta, desdeIso, hastaExclusivoIso } = resolverPeriodoVentas({
+    puedeVerHistorial: puedeVerHistorialVentas(session),
+    desde: params.get('desde') ?? undefined,
+    hasta: params.get('hasta') ?? undefined,
+  })
 
   const canalParam = params.get('canal')?.trim()
   const canal =
@@ -49,8 +45,8 @@ export async function GET(req: NextRequest) {
       : undefined
 
   const ventas = await listVentasPeriodo({
-    desde: inicioDelDia(desde),
-    hastaExclusivo: inicioDelDiaSiguiente(hasta),
+    desde: desdeIso,
+    hastaExclusivo: hastaExclusivoIso,
     canal,
   })
 

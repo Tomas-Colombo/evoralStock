@@ -5,18 +5,20 @@ import { PageBand } from '@/components/shell/PageBand'
 import { Button } from '@/components/ui/Button'
 import { StatusDot } from '@/components/ui/StatusMark'
 import { verifySession } from '@/lib/dal/session'
-import { hasModuleAccess } from '@/lib/dal/guard'
-import { listVentasPaginado, resumenVentasPeriodo } from '@/lib/dal/ventas/venta'
+import { hasModuleAccess, puedeVerHistorialVentas } from '@/lib/dal/guard'
+import {
+  buscarVentasPuntual,
+  listVentasPaginado,
+  resumenVentasPeriodo,
+  type VentaListada,
+} from '@/lib/dal/ventas/venta'
 import { listReservas } from '@/lib/dal/reservas/reserva'
 import { listAlertasCuotasVencidas } from '@/lib/dal/reportes/reportes'
 import { waMeLink } from '@/lib/utils/waMeLink'
 import { nombreCliente, type CanalVenta } from '@/lib/types/ventas'
-import {
-  esFechaValida,
-  inicioDelDia,
-  inicioDelDiaSiguiente,
-  mesActual,
-} from '@/lib/fechas'
+import { resolverPeriodoVentas } from '@/lib/ventas/periodo'
+import { buscarVentasPuntualSchema } from '@/lib/validation/ventas'
+import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { hoyISO } from '@/lib/utils/hoy'
@@ -43,11 +45,12 @@ const PAGE_SIZE = 50
  * lo que un KPI tiene que hacer.
  */
 export default async function VentasHome(props: {
-  searchParams: Promise<{ desde?: string; hasta?: string; pagina?: string; canal?: string }>
+  searchParams: Promise<{ desde?: string; hasta?: string; pagina?: string; canal?: string; q?: string }>
 }) {
   const session = await verifySession()
   const searchParams = await props.searchParams
   const tieneModuloRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
+  const puedeVerHistorial = puedeVerHistorialVentas(session)
 
   let canalFiltro: CanalVenta | undefined = undefined
   if (tieneModuloRevendedoras && searchParams.canal) {
@@ -56,31 +59,43 @@ export default async function VentasHome(props: {
     }
   }
 
-  // Params inválidos o incompletos → mes en curso. Nunca reventar por una URL
-  // tipeada a mano.
-  const porDefecto = mesActual()
-  const desde = esFechaValida(searchParams.desde) ? searchParams.desde : porDefecto.desde
-  const hastaCrudo = esFechaValida(searchParams.hasta) ? searchParams.hasta : porDefecto.hasta
-  const hasta = hastaCrudo < desde ? desde : hastaCrudo
+  // La alerta de deuda NO se recorta por el período del filtro: una cuota
+  // vencida en julio sigue vencida aunque estés mirando agosto.
+  const hoy = hoyISO()
+
+  // Sin `ventas.ver_historial`, el período se fuerza a hoy en el servidor
+  // ignorando `desde`/`hasta` de la URL.
+  const { desde, hasta, desdeIso, hastaExclusivoIso } = resolverPeriodoVentas({
+    puedeVerHistorial,
+    desde: searchParams.desde,
+    hasta: searchParams.hasta,
+    hoy,
+  })
 
   const paginaPedida = Number(searchParams.pagina)
   const pagina = Number.isFinite(paginaPedida) && paginaPedida > 1 ? Math.floor(paginaPedida) : 1
 
   const periodo = {
-    desde: inicioDelDia(desde),
-    hastaExclusivo: inicioDelDiaSiguiente(hasta),
+    desde: desdeIso,
+    hastaExclusivo: hastaExclusivoIso,
   }
 
-  // La alerta de deuda NO se recorta por el período del filtro: una cuota
-  // vencida en julio sigue vencida aunque estés mirando agosto.
-  const hoy = hoyISO()
+  const busquedaRaw = searchParams.q?.trim() ?? ''
+  const esBusqueda = busquedaRaw.length > 0
+  const busquedaParsed = buscarVentasPuntualSchema.safeParse({
+    q: busquedaRaw,
+    canal: canalFiltro === 'local' || canalFiltro === 'revendedora' ? canalFiltro : undefined,
+  })
 
-  const [{ rows: ventas, total }, resumen, reservasActivas, alertasCuotas] =
+  const [{ rows: ventas, total }, resumen, reservasActivas, alertasCuotas, resultadosBusqueda] =
     await Promise.all([
       listVentasPaginado({ ...periodo, page: pagina, pageSize: PAGE_SIZE, canal: canalFiltro }),
       resumenVentasPeriodo({ ...periodo, canal: canalFiltro }),
       listReservas({ estado: 'activa' }),
       listAlertasCuotasVencidas(hoy),
+      esBusqueda && busquedaParsed.success
+        ? buscarVentasPuntual(busquedaParsed.data)
+        : Promise.resolve([] as VentaListada[]),
     ])
 
   const totalVencido = alertasCuotas.reduce((a, x) => a + x.monto_vencido, 0)
@@ -104,36 +119,53 @@ export default async function VentasHome(props: {
       <PageBand
         breadcrumb={['Ventas']}
         title="Ventas"
-        subtitle={`${resumen.registradas} operaciones registradas`}
+        subtitle={
+          puedeVerHistorial
+            ? `${resumen.registradas} operaciones registradas`
+            : `${resumen.registradas} operaciones registradas hoy`
+        }
         filters={
-          <FiltroPeriodo
-            ariaLabel="Filtrar ventas por período"
-            idPrefix="ventas"
-            desde={desde}
-            hasta={hasta}
-            extras={
-              tieneModuloRevendedoras
-                ? [
-                    {
-                      param: 'canal',
-                      label: 'Canal',
-                      value: canalFiltro ?? '',
-                      ancho: 'w-36',
-                      options: [
-                        { value: '', label: 'Todos' },
-                        { value: 'local', label: 'Local' },
-                        { value: 'revendedora', label: 'Revendedora' },
-                      ],
-                    },
-                  ]
-                : []
-            }
-          />
+          <div className="flex flex-wrap items-end gap-3">
+            {puedeVerHistorial && (
+              <FiltroPeriodo
+                ariaLabel="Filtrar ventas por período"
+                idPrefix="ventas"
+                desde={desde}
+                hasta={hasta}
+                extras={
+                  tieneModuloRevendedoras
+                    ? [
+                        {
+                          param: 'canal',
+                          label: 'Canal',
+                          value: canalFiltro ?? '',
+                          ancho: 'w-36',
+                          options: [
+                            { value: '', label: 'Todos' },
+                            { value: 'local', label: 'Local' },
+                            { value: 'revendedora', label: 'Revendedora' },
+                          ],
+                        },
+                      ]
+                    : []
+                }
+              />
+            )}
+            <div className="w-full sm:w-72">
+              <BusquedaUrl
+                valor={busquedaRaw}
+                placeholder="Buscar por N° de venta o cliente (mín. 3)"
+              />
+            </div>
+          </div>
         }
         kpis={[
-          { label: 'Ventas del período', value: resumen.registradas.toString() },
           {
-            label: 'Facturado en el período',
+            label: puedeVerHistorial ? 'Ventas del período' : 'Ventas de hoy',
+            value: resumen.registradas.toString(),
+          },
+          {
+            label: puedeVerHistorial ? 'Facturado en el período' : 'Facturado hoy',
             value: `$ ${resumen.facturado.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`,
           },
           { label: 'Reservas activas', value: reservasActivas.length.toString() },
@@ -161,6 +193,85 @@ export default async function VentasHome(props: {
         }
       />
       <main className="flex-1 p-4 sm:p-6 space-y-6">
+        {!puedeVerHistorial && (
+          <div className="rounded-lg border border-border bg-card px-4 py-2.5 text-xs text-muted">
+            Solo ves las ventas de hoy. Podés buscar una venta puntual por número o cliente para hacer un cambio.
+          </div>
+        )}
+
+        {esBusqueda && (
+          <Card as="section" padding="none">
+            <div className="border-b border-border px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-lg">Búsqueda puntual</h3>
+              <span className="text-xs text-muted">Máximo 20 resultados · cualquier fecha</span>
+            </div>
+            {!busquedaParsed.success ? (
+              <div className="p-6 text-center text-sm text-muted">
+                Ingresá al menos 3 caracteres para buscar por número de venta o cliente.
+              </div>
+            ) : resultadosBusqueda.length === 0 ? (
+              <div className="p-6 text-center text-sm text-muted">
+                No se encontraron ventas para esa búsqueda.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <DataTable>
+                  <THead>
+                    <Th>Fecha</Th>
+                    {tieneModuloRevendedoras && <Th>Canal</Th>}
+                    <Th>Cliente</Th>
+                    <Th>Forma pago</Th>
+                    <Th align="right">Líneas</Th>
+                    <Th align="right">Total</Th>
+                    <Th>Estado</Th>
+                    <Th align="right">
+                      <span className="sr-only">Acciones</span>
+                    </Th>
+                  </THead>
+                  <TBody>
+                    {resultadosBusqueda.map((v) => (
+                      <Tr key={v.id_venta}>
+                        <Td>{new Date(v.fecha).toLocaleString('es-AR')}</Td>
+                        {tieneModuloRevendedoras && (
+                          <Td>
+                            <span
+                              className={`text-xs font-mono uppercase ${
+                                v.canal === 'revendedora' ? 'text-ink' : 'text-petrol'
+                              }`}
+                            >
+                              {v.canal === 'revendedora' ? 'Revendedora' : 'Local'}
+                            </span>
+                          </Td>
+                        )}
+                        <Td>{nombreCliente(v.cliente)}</Td>
+                        <Td className="capitalize">{v.forma_pago.replace('_', ' ')}</Td>
+                        <Td align="right" className="font-mono">{v.lineas_count}</Td>
+                        <Td align="right" className="font-mono">
+                          $ {Number(v.total).toLocaleString('es-AR', { maximumFractionDigits: 0 })}
+                        </Td>
+                        <Td>
+                          {v.estado_venta === 'anulada' ? (
+                            <StatusDot tone="alerta">Anulada</StatusDot>
+                          ) : (
+                            <StatusDot tone="ok">Registrada</StatusDot>
+                          )}
+                        </Td>
+                        <Td align="right">
+                          <Link
+                            href={`/ventas/${v.id_venta}`}
+                            className="-mx-2 rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                          >
+                            Ver
+                          </Link>
+                        </Td>
+                      </Tr>
+                    ))}
+                  </TBody>
+                </DataTable>
+              </div>
+            )}
+          </Card>
+        )}
 
         {/* Alerta de deuda vencida. Vive acá y no sólo en /cuotas porque es
             la pantalla que se mira todos los días: una deuda vencida que hay
@@ -233,7 +344,9 @@ export default async function VentasHome(props: {
 
         <Card as="section" padding="none">
           <div className="border-b border-border px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-lg">Ventas del período</h3>
+            <h3 className="font-display text-lg">
+              {puedeVerHistorial ? 'Ventas del período' : 'Ventas de hoy'}
+            </h3>
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-xs text-muted">
                 {fmtDia(desde)} → {fmtDia(hasta)}

@@ -124,3 +124,29 @@ export const cambiarItemVentaSchema = z.strictObject(
   },
 )
 
+export const BUSQUEDA_VENTA_MIN_LEN = 3
+export const BUSQUEDA_VENTA_MAX_RESULTADOS = 20
+
+export const buscarVentasPuntualSchema = z.strictObject(
+  {
+    q: z
+      .string('busqueda-invalida')
+      .trim()
+      .min(BUSQUEDA_VENTA_MIN_LEN, 'busqueda-muy-corta')
+      .max(120, 'busqueda-muy-larga'),
+    canal: z.enum(['local', 'revendedora']).optional(),
+    limite: z
+      .number()
+      .int()
+      .min(1)
+      .max(BUSQUEDA_VENTA_MAX_RESULTADOS)
+      .optional()
+      .default(BUSQUEDA_VENTA_MAX_RESULTADOS),
+  },
+  {
+    error: (issue: z.core.$ZodRawIssue) =>
+      issue.code === 'unrecognized_keys' ? 'campo-desconocido' : 'payload-invalido',
+  },
+)
+
+

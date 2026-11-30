@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { anularVentaSchema, registrarVentaSchema } from './ventas'
+import {
+  anularVentaSchema,
+  buscarVentasPuntualSchema,
+  registrarVentaSchema,
+} from './ventas'
 import { primerReason } from './administracion'
 
 const UUID = '3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
@@ -92,3 +96,23 @@ describe('registrarVentaSchema', () => {
   })
 })
 
+
+describe('buscarVentasPuntualSchema', () => {
+  it('rechaza menos de 3 caracteres', () => {
+    expect(buscarVentasPuntualSchema.safeParse({ q: 'ab' }).success).toBe(false)
+    expect(buscarVentasPuntualSchema.safeParse({ q: '  a  ' }).success).toBe(false)
+  })
+
+  it('acepta 3 o más caracteres y aplica cap por defecto de 20', () => {
+    const r = buscarVentasPuntualSchema.safeParse({ q: '  Ana  ' })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.q).toBe('Ana')
+      expect(r.data.limite).toBe(20)
+    }
+  })
+
+  it('rechaza límite mayor a 20', () => {
+    expect(buscarVentasPuntualSchema.safeParse({ q: 'Ana', limite: 21 }).success).toBe(false)
+  })
+})
