@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CodigoResuelto } from '@/lib/dal/inventario/codigo'
 import type { ItemProductoRow } from '@/lib/types/inventario'
 import type { ProductoRowConCategoria } from '@/lib/dal/inventario/producto'
-import { codigoResueltoAFiltroVenta, escaparPatronIlike } from './busqueda'
+import { codigoResueltoAFiltroVenta, escaparPatronIlike, combinarResultadosBusqueda } from './busqueda'
 
 describe('escaparPatronIlike', () => {
   it('escapa porcentajes para que %%% no matchee todo', () => {
@@ -62,5 +62,22 @@ describe('codigoResueltoAFiltroVenta', () => {
       filtro: { tipo: 'producto', idProducto: prodStub.id_producto },
       etiqueta: 'Remera básica',
     })
+  })
+})
+
+describe('combinarResultadosBusqueda', () => {
+  const v = (id_venta: string, fecha: string) => ({ id_venta, fecha })
+
+  it('no repite una venta que aparece en las dos búsquedas', () => {
+    const r = combinarResultadosBusqueda([[v('a', '2026-11-02')], [v('a', '2026-11-02'), v('b', '2026-11-01')]], 20)
+    expect(r.map((x) => x.id_venta)).toEqual(['a', 'b'])
+  })
+
+  it('ordena por fecha descendente y respeta el tope', () => {
+    const r = combinarResultadosBusqueda(
+      [[v('vieja', '2026-01-01'), v('media', '2026-06-01')], [v('nueva', '2026-11-01')]],
+      2,
+    )
+    expect(r.map((x) => x.id_venta)).toEqual(['nueva', 'media'])
   })
 })

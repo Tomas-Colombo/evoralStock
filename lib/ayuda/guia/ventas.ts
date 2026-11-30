@@ -16,7 +16,7 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá a Ventas desde el menú principal.',
       'Si tu rol tiene permiso para ver historial, ajustá el filtro de período con las fechas desde y hasta para definir el rango a consultar.',
-      'Sin permiso de historial, el listado muestra solo las ventas de hoy, pero con o sin ese permiso podés usar la búsqueda puntual por número de venta, cliente (mínimo 3 caracteres) o por producto, SKU o QR (escribiendo o escaneando con la cámara) para encontrar ventas de cualquier fecha.',
+      'Sin permiso de historial, el listado muestra solo las ventas de hoy, pero con o sin ese permiso podés usar el buscador de ventas: escribí un número de venta, un cliente (mínimo 3 caracteres), un SKU o un QR, o elegí un producto de las sugerencias; también podés escanear con la cámara. Mientras buscás, la pantalla muestra solo las ventas encontradas, de cualquier fecha.',
       'Si tenés el módulo de revendedoras activo, podés filtrar además por canal local o revendedora.',
       'Revisá los indicadores de operaciones registradas y facturación del período en la cabecera.',
       'Hacé clic en "Ver" en la fila correspondiente para abrir el detalle completo de una venta.',

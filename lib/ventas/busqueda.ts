@@ -52,3 +52,21 @@ export function codigoResueltoAFiltroVenta(
     etiqueta: talle ? `${resuelto.producto.nombre} (talle ${talle})` : resuelto.producto.nombre,
   }
 }
+
+/**
+ * Une los resultados de las búsquedas que corren en paralelo para un mismo
+ * texto (N°/cliente y código): sin repetir ventas, más nuevas primero y con el
+ * mismo tope que cada búsqueda por separado.
+ */
+export function combinarResultadosBusqueda<T extends { id_venta: string; fecha: string }>(
+  grupos: T[][],
+  limite: number,
+): T[] {
+  const porId = new Map<string, T>()
+  for (const venta of grupos.flat()) {
+    if (!porId.has(venta.id_venta)) porId.set(venta.id_venta, venta)
+  }
+  return [...porId.values()]
+    .sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0))
+    .slice(0, limite)
+}

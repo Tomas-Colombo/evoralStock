@@ -18,19 +18,19 @@ import { listReservas } from '@/lib/dal/reservas/reserva'
 import { listAlertasCuotasVencidas } from '@/lib/dal/reportes/reportes'
 import { waMeLink } from '@/lib/utils/waMeLink'
 import type { CanalVenta } from '@/lib/types/ventas'
-import { codigoResueltoAFiltroVenta } from '@/lib/ventas/busqueda'
+import { codigoResueltoAFiltroVenta, combinarResultadosBusqueda } from '@/lib/ventas/busqueda'
 import { resolverPeriodoVentas } from '@/lib/ventas/periodo'
 import {
+  BUSQUEDA_VENTA_MAX_RESULTADOS,
   buscarVentasPorProductoSchema,
   buscarVentasPuntualSchema,
 } from '@/lib/validation/ventas'
 import { mensajeDeError } from '@/lib/errores/mensajes'
-import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { hoyISO } from '@/lib/utils/hoy'
 import { Card } from '@/components/ui/Card'
-import { BuscadorVentasProducto } from './BuscadorVentasProducto'
+import { BuscadorVentas } from './BuscadorVentas'
 import { TablaVentas } from './TablaVentas'
 
 const PAGE_SIZE = 50
@@ -59,10 +59,8 @@ export default async function VentasHome(props: {
     pagina?: string
     canal?: string
     q?: string
-    item?: string
     producto?: string
     talle?: string
-    codigo?: string
   }>
 }) {
   const session = await verifySession()
@@ -101,48 +99,44 @@ export default async function VentasHome(props: {
   const canalBusqueda =
     canalFiltro === 'local' || canalFiltro === 'revendedora' ? canalFiltro : undefined
 
+  // Un solo campo: texto libre (`q`) busca a la vez por N° de venta, cliente
+  // y código (QR/SKU/nombre exacto); elegir una sugerencia busca por producto.
   const busquedaRaw = searchParams.q?.trim() ?? ''
-  const esBusquedaTexto = busquedaRaw.length > 0
-  const busquedaParsed = buscarVentasPuntualSchema.safeParse({
-    q: busquedaRaw,
-    canal: canalBusqueda,
-  })
-
-  const codigoRaw = searchParams.codigo?.trim() ?? ''
-  const itemRaw = searchParams.item?.trim() ?? ''
   const productoRaw = searchParams.producto?.trim() ?? ''
   const talleRaw = searchParams.talle?.trim() ?? ''
-  const esBusquedaProducto = !esBusquedaTexto && Boolean(codigoRaw || itemRaw || productoRaw)
-  const esBusqueda = esBusquedaTexto || esBusquedaProducto
+  const esBusqueda = Boolean(busquedaRaw || productoRaw)
 
-  async function ejecutarBusquedaProducto(): Promise<{
-    ventas: VentaListada[]
-    error: string | null
-  }> {
-    if (codigoRaw) {
-      const resuelto = await resolverCodigo(codigoRaw, { sku: true, nombre: true })
-      const traducido = codigoResueltoAFiltroVenta(resuelto)
-      if (!traducido.ok) {
-        return { ventas: [], error: mensajeDeError(traducido.reason) }
+  async function buscarPorCodigo(codigo: string): Promise<VentaListada[]> {
+    const traducido = codigoResueltoAFiltroVenta(
+      await resolverCodigo(codigo, { sku: true, nombre: true }),
+    )
+    if (!traducido.ok) return []
+    const parsed = buscarVentasPorProductoSchema.safeParse(
+      traducido.filtro.tipo === 'item'
+        ? { idItem: traducido.filtro.idItem, canal: canalBusqueda }
+        : { idProducto: traducido.filtro.idProducto, talle: traducido.filtro.talle, canal: canalBusqueda },
+    )
+    return parsed.success ? buscarVentasPorProductoOItem(parsed.data) : []
+  }
+
+  async function ejecutarBusqueda(): Promise<{ ventas: VentaListada[]; error: string | null }> {
+    if (busquedaRaw) {
+      const texto = buscarVentasPuntualSchema.safeParse({ q: busquedaRaw, canal: canalBusqueda })
+      const [porTexto, porCodigo] = await Promise.all([
+        texto.success ? buscarVentasPuntual(texto.data) : Promise.resolve([] as VentaListada[]),
+        buscarPorCodigo(busquedaRaw),
+      ])
+      if (!texto.success && porCodigo.length === 0) {
+        return { ventas: [], error: mensajeDeError(texto.error.issues[0]?.message ?? 'busqueda-invalida') }
       }
-      const filtro =
-        traducido.filtro.tipo === 'item'
-          ? { idItem: traducido.filtro.idItem, canal: canalBusqueda }
-          : {
-              idProducto: traducido.filtro.idProducto,
-              talle: traducido.filtro.talle,
-              canal: canalBusqueda,
-            }
-      const parsed = buscarVentasPorProductoSchema.safeParse(filtro)
-      if (!parsed.success) {
-        return { ventas: [], error: mensajeDeError('payload-invalido') }
+      return {
+        ventas: combinarResultadosBusqueda([porTexto, porCodigo], BUSQUEDA_VENTA_MAX_RESULTADOS),
+        error: null,
       }
-      return { ventas: await buscarVentasPorProductoOItem(parsed.data), error: null }
     }
 
     const parsed = buscarVentasPorProductoSchema.safeParse({
-      idItem: itemRaw || undefined,
-      idProducto: productoRaw || undefined,
+      idProducto: productoRaw,
       talle: talleRaw || undefined,
       canal: canalBusqueda,
     })
@@ -158,31 +152,21 @@ export default async function VentasHome(props: {
     reservasActivas,
     alertasCuotas,
     productosBuscador,
-    resultadosBusquedaTexto,
-    resultadoBusquedaProducto,
+    resultadoBusqueda,
   ] = await Promise.all([
     listVentasPaginado({ ...periodo, page: pagina, pageSize: PAGE_SIZE, canal: canalFiltro }),
     resumenVentasPeriodo({ ...periodo, canal: canalFiltro }),
     listReservas({ estado: 'activa' }),
     listAlertasCuotasVencidas(hoy),
     listProductosParaBuscador(),
-    esBusquedaTexto && busquedaParsed.success
-      ? buscarVentasPuntual(busquedaParsed.data)
-      : Promise.resolve([] as VentaListada[]),
-    esBusquedaProducto
-      ? ejecutarBusquedaProducto()
+    esBusqueda
+      ? ejecutarBusqueda()
       : Promise.resolve({ ventas: [] as VentaListada[], error: null }),
   ])
 
-  const resultadosBusqueda = esBusquedaTexto
-    ? resultadosBusquedaTexto
-    : resultadoBusquedaProducto.ventas
-  const errorBusquedaProducto = resultadoBusquedaProducto.error
-  const valorInicialProducto = codigoRaw
-    ? codigoRaw
-    : productoRaw
-      ? productosBuscador.find((p) => p.id_producto === productoRaw)?.nombre ?? ''
-      : itemRaw
+  const valorInicialBusqueda =
+    busquedaRaw ||
+    (productoRaw ? productosBuscador.find((p) => p.id_producto === productoRaw)?.nombre ?? '' : '')
 
   const totalVencido = alertasCuotas.reduce((a, x) => a + x.monto_vencido, 0)
 
@@ -237,22 +221,16 @@ export default async function VentasHome(props: {
                 }
               />
             )}
-            <div className="w-full sm:w-72">
-              <BusquedaUrl
-                valor={busquedaRaw}
-                placeholder="Buscar por N° de venta o cliente (mín. 3)"
-              />
-            </div>
-            <div className="w-full sm:w-80">
-              <BuscadorVentasProducto
+            <div className="w-full sm:w-96">
+              <BuscadorVentas
                 productos={productosBuscador}
-                valorInicial={valorInicialProducto}
-                hayFiltroProducto={esBusquedaProducto}
+                valorInicial={valorInicialBusqueda}
+                hayBusqueda={esBusqueda}
               />
             </div>
           </div>
         }
-        kpis={[
+        kpis={esBusqueda ? undefined : [
           {
             label: puedeVerHistorial ? 'Ventas del período' : 'Ventas de hoy',
             value: resumen.registradas.toString(),
@@ -286,141 +264,137 @@ export default async function VentasHome(props: {
         }
       />
       <main className="flex-1 p-4 sm:p-6 space-y-6">
-        {!puedeVerHistorial && (
-          <div className="rounded-lg border border-border bg-card px-4 py-2.5 text-xs text-muted">
-            Solo ves las ventas de hoy. Podés buscar una venta puntual por número, cliente o producto para hacer un cambio.
-          </div>
-        )}
-
-        {esBusqueda && (
+        {esBusqueda ? (
           <Card as="section" padding="none">
             <div className="border-b border-border px-4 py-3 flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-lg">Búsqueda puntual</h3>
               <span className="text-xs text-muted">Máximo 20 resultados · cualquier fecha</span>
             </div>
-            {esBusquedaTexto && !busquedaParsed.success ? (
-              <div className="p-6 text-center text-sm text-muted">
-                Ingresá al menos 3 caracteres para buscar por número de venta o cliente.
-              </div>
-            ) : esBusquedaProducto && errorBusquedaProducto ? (
-              <div className="p-6 text-center text-sm text-muted">
-                {errorBusquedaProducto}
-              </div>
-            ) : resultadosBusqueda.length === 0 ? (
+            {resultadoBusqueda.error ? (
+              <div className="p-6 text-center text-sm text-muted">{resultadoBusqueda.error}</div>
+            ) : resultadoBusqueda.ventas.length === 0 ? (
               <div className="p-6 text-center text-sm text-muted">
                 No se encontraron ventas para esa búsqueda.
               </div>
             ) : (
-              <TablaVentas ventas={resultadosBusqueda} mostrarCanal={tieneModuloRevendedoras} />
+              <TablaVentas ventas={resultadoBusqueda.ventas} mostrarCanal={tieneModuloRevendedoras} />
             )}
           </Card>
-        )}
+        ) : (
+          <>
+            {!puedeVerHistorial && (
+              <div className="rounded-lg border border-border bg-card px-4 py-2.5 text-xs text-muted">
+                Solo ves las ventas de hoy. Podés buscar una venta puntual por número, cliente o producto para hacer un cambio.
+              </div>
+            )}
 
-        {/* Alerta de deuda vencida. Vive acá y no sólo en /cuotas porque es
-            la pantalla que se mira todos los días: una deuda vencida que hay
-            que ir a buscar a otra sección no se cobra.
+            {/* Alerta de deuda vencida. Vive acá y no sólo en /cuotas porque es
+                la pantalla que se mira todos los días: una deuda vencida que hay
+                que ir a buscar a otra sección no se cobra.
 
-            Una fila por CLIENTE, no por cuota: a la persona se la llama una
-            vez por todo lo que debe. Con el link de WhatsApp al lado, que es
-            lo que se hace efectivamente con esta información. */}
-        {alertasCuotas.length > 0 && (
-          <section className="rounded-lg border border-alerta-line bg-card p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-lg text-alerta-ink">Cuotas vencidas</h3>
-              <span className="text-xs text-muted">
-                {alertasCuotas.length} cliente{alertasCuotas.length === 1 ? '' : 's'} ·{' '}
-                <span className="font-mono">
-                  $ {totalVencido.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
-                </span>
-              </span>
-            </div>
-            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              {alertasCuotas.slice(0, 6).map((a) => {
-                const wa = waMeLink(a.cliente_telefono)
-                return (
-                  <div
-                    key={a.id_cliente}
-                    className="flex items-center justify-between gap-2 rounded-md bg-alerta-bg px-3 py-2 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <Link
-                        href={`/clientes/${a.id_cliente}?from=cuotas`}
-                        className="block truncate font-medium hover:underline"
-                      >
-                        {a.cliente_nombre}
-                      </Link>
-                      <div className="truncate text-xs text-muted">
-                        {a.cuotas_vencidas} cuota{a.cuotas_vencidas === 1 ? '' : 's'} ·
-                        hace {a.dias_vencido} día{a.dias_vencido === 1 ? '' : 's'}
-                        {wa && (
-                          <>
-                            {' · '}
-                            <a
-                              href={wa}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-ink underline decoration-line-2 underline-offset-2 hover:decoration-ink"
-                            >
-                              WhatsApp
-                            </a>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <span className="shrink-0 font-mono font-semibold text-alerta-ink">
-                      $ {a.monto_vencido.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
+                Una fila por CLIENTE, no por cuota: a la persona se la llama una
+                vez por todo lo que debe. Con el link de WhatsApp al lado, que es
+                lo que se hace efectivamente con esta información. */}
+            {alertasCuotas.length > 0 && (
+              <section className="rounded-lg border border-alerta-line bg-card p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-lg text-alerta-ink">Cuotas vencidas</h3>
+                  <span className="text-xs text-muted">
+                    {alertasCuotas.length} cliente{alertasCuotas.length === 1 ? '' : 's'} ·{' '}
+                    <span className="font-mono">
+                      $ {totalVencido.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
                     </span>
-                  </div>
-                )
-              })}
-              {alertasCuotas.length > 6 && (
-                <Link
-                  href="/cuotas?estado=vencidas"
-                  className="pt-1 text-center text-xs text-muted hover:underline md:col-span-2"
-                >
-                  +{alertasCuotas.length - 6} más — ver todas
-                </Link>
-              )}
-            </div>
-          </section>
-        )}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                  {alertasCuotas.slice(0, 6).map((a) => {
+                    const wa = waMeLink(a.cliente_telefono)
+                    return (
+                      <div
+                        key={a.id_cliente}
+                        className="flex items-center justify-between gap-2 rounded-md bg-alerta-bg px-3 py-2 text-sm"
+                      >
+                        <div className="min-w-0">
+                          <Link
+                            href={`/clientes/${a.id_cliente}?from=cuotas`}
+                            className="block truncate font-medium hover:underline"
+                          >
+                            {a.cliente_nombre}
+                          </Link>
+                          <div className="truncate text-xs text-muted">
+                            {a.cuotas_vencidas} cuota{a.cuotas_vencidas === 1 ? '' : 's'} ·
+                            hace {a.dias_vencido} día{a.dias_vencido === 1 ? '' : 's'}
+                            {wa && (
+                              <>
+                                {' · '}
+                                <a
+                                  href={wa}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-ink underline decoration-line-2 underline-offset-2 hover:decoration-ink"
+                                >
+                                  WhatsApp
+                                </a>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        <span className="shrink-0 font-mono font-semibold text-alerta-ink">
+                          $ {a.monto_vencido.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
+                        </span>
+                      </div>
+                    )
+                  })}
+                  {alertasCuotas.length > 6 && (
+                    <Link
+                      href="/cuotas?estado=vencidas"
+                      className="pt-1 text-center text-xs text-muted hover:underline md:col-span-2"
+                    >
+                      +{alertasCuotas.length - 6} más — ver todas
+                    </Link>
+                  )}
+                </div>
+              </section>
+            )}
 
-        <Card as="section" padding="none">
-          <div className="border-b border-border px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-lg">
-              {puedeVerHistorial ? 'Ventas del período' : 'Ventas de hoy'}
-            </h3>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs text-muted">
-                {fmtDia(desde)} → {fmtDia(hasta)}
-                {resumen.anuladas > 0 &&
-                  ` · ${resumen.anuladas} anulada${resumen.anuladas === 1 ? '' : 's'}`}
-              </span>
-              {/* Exporta el período completo, no la página visible. */}
-              <a
-                href={`/api/ventas/export?desde=${desde}&hasta=${hasta}${canalFiltro ? `&canal=${canalFiltro}` : ''}`}
-                download
-                aria-disabled={total === 0}
-              >
-                <Button size="sm" variant="secondary" disabled={total === 0}>
-                  Exportar Excel
-                </Button>
-              </a>
-            </div>
-          </div>
-          {ventas.length === 0 ? (
-            <div className="p-6 text-center text-sm text-muted">
-              No hay ventas en el período seleccionado.
-            </div>
-          ) : (
-            <TablaVentas ventas={ventas} mostrarCanal={tieneModuloRevendedoras} />
-          )}
-          {total > PAGE_SIZE && (
-            <div className="border-t border-border px-3">
-              <PaginacionUrl page={pagina} pageSize={PAGE_SIZE} total={total} />
-            </div>
-          )}
-        </Card>
+            <Card as="section" padding="none">
+              <div className="border-b border-border px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-lg">
+                  {puedeVerHistorial ? 'Ventas del período' : 'Ventas de hoy'}
+                </h3>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-xs text-muted">
+                    {fmtDia(desde)} → {fmtDia(hasta)}
+                    {resumen.anuladas > 0 &&
+                      ` · ${resumen.anuladas} anulada${resumen.anuladas === 1 ? '' : 's'}`}
+                  </span>
+                  {/* Exporta el período completo, no la página visible. */}
+                  <a
+                    href={`/api/ventas/export?desde=${desde}&hasta=${hasta}${canalFiltro ? `&canal=${canalFiltro}` : ''}`}
+                    download
+                    aria-disabled={total === 0}
+                  >
+                    <Button size="sm" variant="secondary" disabled={total === 0}>
+                      Exportar Excel
+                    </Button>
+                  </a>
+                </div>
+              </div>
+              {ventas.length === 0 ? (
+                <div className="p-6 text-center text-sm text-muted">
+                  No hay ventas en el período seleccionado.
+                </div>
+              ) : (
+                <TablaVentas ventas={ventas} mostrarCanal={tieneModuloRevendedoras} />
+              )}
+              {total > PAGE_SIZE && (
+                <div className="border-t border-border px-3">
+                  <PaginacionUrl page={pagina} pageSize={PAGE_SIZE} total={total} />
+                </div>
+              )}
+            </Card>
+          </>
+        )}
       </main>
     </>
   )
