@@ -78,7 +78,7 @@ describe('Actions de etiquetas en administracion/actions.ts', () => {
       })
 
       expect(etiquetasDal.spSetEtiquetaConfig).not.toHaveBeenCalled()
-      expect(res).toEqual({ ok: false, reason: 'etiqueta-config-invalida' })
+      expect(res).toEqual({ ok: false, reason: 'etiqueta-config-invalida', campo: 'metodo' })
     })
 
     it('payload con claves extra: devuelve campo-desconocido y no llama al DAL', async () => {
@@ -135,7 +135,7 @@ describe('Actions de etiquetas en administracion/actions.ts', () => {
       })
 
       expect(etiquetasDal.spCrearEtiquetaPlantilla).not.toHaveBeenCalled()
-      expect(res).toEqual({ ok: false, reason: 'plantilla-nombre-invalido' })
+      expect(res).toEqual({ ok: false, reason: 'plantilla-nombre-invalido', campo: 'nombre' })
     })
 
     it('payload con claves extra: devuelve campo-desconocido y no llama al DAL', async () => {
@@ -193,7 +193,7 @@ describe('Actions de etiquetas en administracion/actions.ts', () => {
       })
 
       expect(etiquetasDal.spEditarEtiquetaPlantilla).not.toHaveBeenCalled()
-      expect(res).toEqual({ ok: false, reason: 'plantilla-no-encontrada' })
+      expect(res).toEqual({ ok: false, reason: 'plantilla-no-encontrada', campo: 'id' })
     })
 
     it('payload con claves extra: devuelve campo-desconocido y no llama al DAL', async () => {
@@ -239,7 +239,7 @@ describe('Actions de etiquetas en administracion/actions.ts', () => {
       const res = await marcarEtiquetaPlantillaPredeterminadaAction({ id: 'invalido' })
 
       expect(etiquetasDal.spMarcarEtiquetaPlantillaPredeterminada).not.toHaveBeenCalled()
-      expect(res).toEqual({ ok: false, reason: 'plantilla-no-encontrada' })
+      expect(res).toEqual({ ok: false, reason: 'plantilla-no-encontrada', campo: 'id' })
     })
 
     it('payload con claves extra: devuelve campo-desconocido y no llama al DAL', async () => {
@@ -285,7 +285,7 @@ describe('Actions de etiquetas en administracion/actions.ts', () => {
       const res = await eliminarEtiquetaPlantillaAction({ id: 'invalido' })
 
       expect(etiquetasDal.spEliminarEtiquetaPlantilla).not.toHaveBeenCalled()
-      expect(res).toEqual({ ok: false, reason: 'plantilla-no-encontrada' })
+      expect(res).toEqual({ ok: false, reason: 'plantilla-no-encontrada', campo: 'id' })
     })
 
     it('payload con claves extra: devuelve campo-desconocido y no llama al DAL', async () => {

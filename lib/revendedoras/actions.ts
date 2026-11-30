@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { verifySession } from '@/lib/dal/session'
 import { classifyAuthError, requireModuleRole } from '@/lib/dal/guard'
 import * as dal from '@/lib/dal/revendedoras'
+import { falloDeValidacion } from '@/lib/validation/fallo'
 import { z } from 'zod'
 
 export async function darAccesoRevendedoraAction(input: unknown) {
@@ -13,15 +14,15 @@ export async function darAccesoRevendedoraAction(input: unknown) {
     await requireModuleRole(session, 'administracion', 'crear')
 
     const schema = z.object({
-      idRevendedora: z.string().uuid(),
-      email: z.string().email().max(255),
-      nombreCompleto: z.string().max(200),
-      password: z.string().min(8)
+      idRevendedora: z.string().uuid('revendedora-sin-acceso-requerida'),
+      email: z.string().email('email-invalido').max(255, 'email-invalido'),
+      nombreCompleto: z.string().trim().min(2, 'nombre-corto').max(200, 'nombre-largo'),
+      password: z.string().min(8, 'password-corto')
     }).strict()
 
     const parsed = schema.safeParse(input)
     if (!parsed.success) {
-      return { ok: false as const, reason: 'payload-invalido' }
+      return falloDeValidacion(parsed.error)
     }
 
     const res = await dal.inviteRevendedora(session, parsed.data)

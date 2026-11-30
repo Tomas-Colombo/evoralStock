@@ -4,10 +4,10 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
+import { FormError } from '@/components/ui/FormError'
 import { Input } from '@/components/ui/Input'
-import { useToast } from '@/components/ui/Toast'
+import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { invitarUsuarioAction } from '../../actions'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Select } from '@/components/ui/Select'
 import { ClaveTemporalField } from '@/components/acceso/ClaveTemporalField'
 import { CompartirAccesoModal } from '@/components/acceso/CompartirAccesoModal'
@@ -36,7 +36,6 @@ export function InvitarUsuarioForm({
   onCancel?: () => void
 }) {
   const router = useRouter()
-  const toast = useToast()
   const [pending, start] = useTransition()
 
   const [email, setEmail] = useState('')
@@ -44,7 +43,8 @@ export function InvitarUsuarioForm({
   const [idRol, setIdRol] = useState('')
   const [idRevendedora, setIdRevendedora] = useState('')
   const [password, setPassword] = useState('')
-  const [err, setErr] = useState<string | null>(null)
+  const { errorDe, errorGeneral, limpiarErrores, aplicarFallo, fijarErrorCampo } =
+    useErroresDeFormulario({ accion: 'invitar usuarios' })
   const [creado, setCreado] = useState(false)
 
   const isRevendedoraRole = roles.find((r) => r.id === idRol)?.nombre === 'Revendedora'
@@ -52,11 +52,14 @@ export function InvitarUsuarioForm({
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    setErr(null)
+    limpiarErrores()
     start(async () => {
       let res
       if (isRevendedoraRole) {
-        if (!idRevendedora) return setErr('Debe elegir una revendedora sin acceso')
+        if (!idRevendedora) {
+          fijarErrorCampo('idRevendedora', 'revendedora-sin-acceso-requerida')
+          return
+        }
         const { darAccesoRevendedoraAction } = await import('@/lib/revendedoras/actions')
         res = await darAccesoRevendedoraAction({
           idRevendedora,
@@ -73,11 +76,8 @@ export function InvitarUsuarioForm({
         })
       }
       if (!res.ok) {
-        const rawReason = (res as { reason?: unknown }).reason
-        const msg = typeof rawReason === 'string' ? rawReason : ((rawReason as { reason?: string })?.reason || 'error-desconocido')
-        const finalMsg = mensajeDeError(msg, { accion: 'invitar usuarios' })
-        setErr(finalMsg)
-        return toast.error('No se pudo invitar', finalMsg)
+        aplicarFallo(res)
+        return
       }
       if (onSuccess) {
         onSuccess({
@@ -104,26 +104,38 @@ export function InvitarUsuarioForm({
         persona: al ingresar por primera vez se le pide cambiarla.
       </div>
 
-      <Field htmlFor="ue" label="Email" required error={err ?? undefined}>
+      <Field htmlFor="ue" label="Email" required error={errorDe('email')}>
         <Input
           id="ue"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoFocus
-          invalid={!!err}
+          invalid={!!errorDe('email')}
         />
       </Field>
 
-      <Field htmlFor="un" label="Nombre completo" required>
-        <Input id="un" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      <Field htmlFor="un" label="Nombre completo" required error={errorDe('nombreCompleto')}>
+        <Input
+          id="un"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          invalid={!!errorDe('nombreCompleto')}
+        />
       </Field>
 
-      <Field htmlFor="ur" label="Rol" required hint="Define qué módulos podrá ver y usar">
+      <Field
+        htmlFor="ur"
+        label="Rol"
+        required
+        hint="Define qué módulos podrá ver y usar"
+        error={errorDe('idRol')}
+      >
         <Select
           id="ur"
           value={idRol}
           onChange={(e) => setIdRol(e.target.value)}
+          invalid={!!errorDe('idRol')}
         >
           <option value="">— Elegí un rol —</option>
           {roles.map((r) => (
@@ -135,12 +147,19 @@ export function InvitarUsuarioForm({
       </Field>
 
       {isRevendedoraRole && revendedorasLibres && (
-        <Field htmlFor="idRev" label="Revendedora a enlazar" required hint="Solo se muestran revendedoras activas sin usuario">
+        <Field
+          htmlFor="idRev"
+          label="Revendedora a enlazar"
+          required
+          hint="Solo se muestran revendedoras activas sin usuario"
+          error={errorDe('idRevendedora')}
+        >
           {revendedorasLibres.length > 0 ? (
             <Select
               id="idRev"
               value={idRevendedora}
               onChange={(e) => setIdRevendedora(e.target.value)}
+              invalid={!!errorDe('idRevendedora')}
               className="px-2 py-1"
             >
               <option value="">— Elegí la revendedora —</option>
@@ -156,7 +175,14 @@ export function InvitarUsuarioForm({
         </Field>
       )}
 
-      <ClaveTemporalField id="up" value={password} onChange={setPassword} />
+      <ClaveTemporalField
+        id="up"
+        value={password}
+        onChange={setPassword}
+        error={errorDe('password')}
+      />
+
+      <FormError message={errorGeneral} />
 
       <div className="flex justify-end gap-2 pt-2">
         <Button

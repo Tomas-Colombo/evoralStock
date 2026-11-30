@@ -32,6 +32,7 @@ import {
   spUpdateRol,
   subirLogoTenant,
 } from '@/lib/dal/administracion/administracion'
+import { falloDeValidacion } from '@/lib/validation/fallo'
 import {
   compactarPermisos,
   createRolSchema,
@@ -46,7 +47,7 @@ import type { UsuarioEstado } from '@/lib/types/administracion'
 import { Session } from '@/lib/dal/session'
 import { capacidades, modulosDePermisoVisibles } from '@/lib/modulos/capacidades'
 
-type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; reason: string }
+type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; reason: string; campo?: string }
 type Guarded =
   | { ok: true; session: Session; tenantId: string; userId: string }
   | { ok: false; error: string }
@@ -82,7 +83,7 @@ export async function eliminarUsuarioAction(input: unknown): Promise<ActionResul
   if (!g.ok) return { ok: false, reason: g.error }
   const parsed = eliminarUsuarioSchema.safeParse(input)
   if (!parsed.success) {
-    return { ok: false, reason: parsed.error.issues[0]?.message ?? 'payload-invalido' }
+    return falloDeValidacion(parsed.error)
   }
   try {
     await spEliminarUsuario(parsed.data.idUsuario)
@@ -103,10 +104,10 @@ export async function invitarUsuarioAction(input: {
   if (!g.ok) return { ok: false, reason: g.error }
 
   const email = input.email.trim().toLowerCase()
-  if (!email.includes('@') || email.length < 5) return { ok: false, reason: 'email-invalido' }
-  if (input.nombreCompleto.trim().length < 2) return { ok: false, reason: 'nombre-corto' }
-  if (!input.idRol) return { ok: false, reason: 'rol-requerido' }
-  if (input.password.length < 8) return { ok: false, reason: 'password-corto' }
+  if (!email.includes('@') || email.length < 5) return { ok: false, reason: 'email-invalido', campo: 'email' }
+  if (input.nombreCompleto.trim().length < 2) return { ok: false, reason: 'nombre-corto', campo: 'nombreCompleto' }
+  if (!input.idRol) return { ok: false, reason: 'rol-requerido', campo: 'idRol' }
+  if (input.password.length < 8) return { ok: false, reason: 'password-corto', campo: 'password' }
 
   try {
     const res = await inviteUsuario({
@@ -228,7 +229,7 @@ export async function setEtiquetaConfigAction(raw: unknown): Promise<ActionResul
   if (!g.ok) return { ok: false, reason: g.error }
 
   const parsed = etiquetaConfigSchema.safeParse(raw)
-  if (!parsed.success) return { ok: false, reason: parsed.error.issues[0]?.message ?? 'payload-invalido' }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     await spSetEtiquetaConfig(parsed.data)
@@ -247,7 +248,7 @@ export async function crearEtiquetaPlantillaAction(
   if (!g.ok) return { ok: false, reason: g.error }
 
   const parsed = crearEtiquetaPlantillaSchema.safeParse(raw)
-  if (!parsed.success) return { ok: false, reason: parsed.error.issues[0]?.message ?? 'payload-invalido' }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     const id = await spCrearEtiquetaPlantilla(parsed.data)
@@ -264,7 +265,7 @@ export async function editarEtiquetaPlantillaAction(raw: unknown): Promise<Actio
   if (!g.ok) return { ok: false, reason: g.error }
 
   const parsed = editarEtiquetaPlantillaSchema.safeParse(raw)
-  if (!parsed.success) return { ok: false, reason: parsed.error.issues[0]?.message ?? 'payload-invalido' }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     await spEditarEtiquetaPlantilla(parsed.data)
@@ -281,7 +282,7 @@ export async function marcarEtiquetaPlantillaPredeterminadaAction(raw: unknown):
   if (!g.ok) return { ok: false, reason: g.error }
 
   const parsed = marcarEtiquetaPlantillaPredeterminadaSchema.safeParse(raw)
-  if (!parsed.success) return { ok: false, reason: parsed.error.issues[0]?.message ?? 'payload-invalido' }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     await spMarcarEtiquetaPlantillaPredeterminada(parsed.data.id)
@@ -298,7 +299,7 @@ export async function eliminarEtiquetaPlantillaAction(raw: unknown): Promise<Act
   if (!g.ok) return { ok: false, reason: g.error }
 
   const parsed = eliminarEtiquetaPlantillaSchema.safeParse(raw)
-  if (!parsed.success) return { ok: false, reason: parsed.error.issues[0]?.message ?? 'payload-invalido' }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     await spEliminarEtiquetaPlantilla(parsed.data.id)

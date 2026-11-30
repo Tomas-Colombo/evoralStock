@@ -4,6 +4,7 @@ import { verifySession } from '@/lib/dal/session'
 import { classifyAuthError, requireModuleRole } from '@/lib/dal/guard'
 import { restablecerClaveUsuario } from '@/lib/dal/administracion/acceso'
 import { restablecerClaveSchema } from '@/lib/validation/acceso'
+import { falloDeValidacion } from '@/lib/validation/fallo'
 
 export async function restablecerClaveAction(input: unknown) {
   try {
@@ -12,7 +13,7 @@ export async function restablecerClaveAction(input: unknown) {
 
     const parsed = restablecerClaveSchema.safeParse(input)
     if (!parsed.success) {
-      return { ok: false as const, reason: parsed.error.issues[0]?.message ?? 'payload-invalido' }
+      return falloDeValidacion(parsed.error)
     }
 
     return await restablecerClaveUsuario(session.tenantId, parsed.data.idUsuario, parsed.data.password)
