@@ -28,7 +28,7 @@ export function Field({ htmlFor, label, hint, error, required, children }: Field
       <label htmlFor={htmlFor} className="text-[13px] font-semibold text-text">
         {label}
         {required && (
-          <span aria-label="required" className="ml-0.5 text-alerta-ink">
+          <span aria-label="obligatorio" className="ml-0.5 text-alerta-ink">
             *
           </span>
         )}

@@ -27,10 +27,10 @@ describe('FilterBar', () => {
 
   it('shows the Clear button only when the input is non-empty', () => {
     const { rerender } = render(<FilterBar value="" onChange={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: 'Clear filter' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Limpiar filtro' })).not.toBeInTheDocument()
 
     rerender(<FilterBar value="abc" onChange={vi.fn()} />)
-    expect(screen.getByRole('button', { name: 'Clear filter' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Limpiar filtro' })).toBeInTheDocument()
   })
 
   it('clicking Clear empties the input and fires onChange("")', async () => {
@@ -38,7 +38,7 @@ describe('FilterBar', () => {
     const user = userEvent.setup()
     render(<FilterBar value="abc" onChange={onChange} />)
 
-    await user.click(screen.getByRole('button', { name: 'Clear filter' }))
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtro' }))
     expect(onChange).toHaveBeenCalledWith('')
   })
 
@@ -58,12 +58,12 @@ describe('FilterBar', () => {
     expect(screen.getByRole('searchbox')).not.toHaveFocus()
   })
 
-  it('exposes ARIA: input role=searchbox, clear button aria-label="Clear filter"', () => {
+  it('exposes ARIA: input role=searchbox, clear button aria-label="Limpiar filtro"', () => {
     render(<FilterBar value="abc" onChange={vi.fn()} />)
     expect(screen.getByRole('searchbox')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Clear filter' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Limpiar filtro' })).toHaveAttribute(
       'aria-label',
-      'Clear filter',
+      'Limpiar filtro',
     )
   })
 })

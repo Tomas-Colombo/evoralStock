@@ -26,7 +26,7 @@ export function SearchableSelect({
   options,
   value,
   onChange,
-  placeholder = 'Select an option',
+  placeholder = 'Elegí una opción',
   ariaLabel,
 }: SearchableSelectProps) {
   const baseId = useId()
@@ -125,7 +125,7 @@ export function SearchableSelect({
             ref={searchInputRef}
             type="text"
             role="searchbox"
-            aria-label="Search options"
+            aria-label="Buscar opciones"
             aria-controls={listboxId}
             aria-activedescendant={highlightedOption ? `${baseId}-option-${highlightIndex}` : undefined}
             value={search}
@@ -137,7 +137,7 @@ export function SearchableSelect({
           <ul id={listboxId} role="listbox" className="max-h-72 overflow-auto p-1">
             {filteredOptions.length === 0 ? (
               <li className="px-3 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-                No results
+                Sin resultados
               </li>
             ) : (
               filteredOptions.map((option, index) => (

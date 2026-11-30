@@ -4,6 +4,7 @@ import { useActionState } from 'react'
 import { loginAction, type LoginActionState } from './actions'
 import { Button } from '@/components/ui/Button'
 import { PasswordInput } from '@/components/ui/PasswordInput'
+import { mensajeDeError } from '@/lib/errores/mensajes'
 
 const initialState: LoginActionState = { ok: false }
 
@@ -61,7 +62,7 @@ export function LoginForm() {
       </div>
       {state.error && (
         <p role="alert" className="text-sm text-alerta-ink">
-          {state.error}
+          {mensajeDeError(state.error)}
         </p>
       )}
       <Button type="submit" disabled={pending} className="mt-1 h-11 w-full text-[15px]!">

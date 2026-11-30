@@ -4,6 +4,7 @@ import { useActionState, useState, type FormEvent } from 'react'
 import { changePasswordAction, type ChangePasswordActionState } from './settings/password-actions'
 import { Button } from '@/components/ui/Button'
 import { PasswordInput } from '@/components/ui/PasswordInput'
+import { mensajeDeError } from '@/lib/errores/mensajes'
 
 const initialState: ChangePasswordActionState = { ok: false }
 const MIN_PASSWORD_LENGTH = 8
@@ -28,26 +29,27 @@ export function PasswordChangeForm() {
 
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
       event.preventDefault()
-      setClientError(`New password must be at least ${MIN_PASSWORD_LENGTH} characters`)
+      setClientError('password-corto')
       return
     }
 
     if (newPassword !== confirmPassword) {
       event.preventDefault()
-      setClientError('New password and confirmation do not match')
+      setClientError('passwords-no-coinciden')
       return
     }
 
     setClientError(null)
   }
 
-  const error = clientError ?? state.error
+  const errorSlug = clientError ?? state.error
+  const error = errorSlug ? mensajeDeError(errorSlug) : null
 
   return (
     <form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="current_password" className="text-sm font-medium text-text">
-          Current password
+          Contraseña actual
         </label>
         <PasswordInput
           id="current_password"
@@ -58,7 +60,7 @@ export function PasswordChangeForm() {
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="new_password" className="text-sm font-medium text-text">
-          New password
+          Nueva contraseña
         </label>
         <PasswordInput
           id="new_password"
@@ -70,7 +72,7 @@ export function PasswordChangeForm() {
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="confirm_new_password" className="text-sm font-medium text-text">
-          Confirm new password
+          Confirmar nueva contraseña
         </label>
         <PasswordInput
           id="confirm_new_password"
@@ -87,7 +89,7 @@ export function PasswordChangeForm() {
       )}
       {!error && state.ok && (
         <p role="status" className="text-sm text-success">
-          Password updated successfully.
+          Contraseña actualizada.
         </p>
       )}
       <Button
@@ -95,7 +97,7 @@ export function PasswordChangeForm() {
         disabled={pending}
         className="self-start"
       >
-        {pending ? 'Updating…' : 'Update password'}
+        {pending ? 'Actualizando…' : 'Actualizar contraseña'}
       </Button>
     </form>
   )

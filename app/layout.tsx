@@ -39,7 +39,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="es-AR"
       // Server-rendered default. The inline script below replaces it with the
       // stored preference before the first paint, so this is only what a
       // first-time visitor (or a browser with localStorage blocked) gets.

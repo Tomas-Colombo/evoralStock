@@ -199,7 +199,7 @@ export async function crearPlanCuotasAction(cuotas: number): Promise<PlanesResul
   const g = await guarded('crear')
   if (!g.ok) return { ok: false, reason: g.error }
   if (!Number.isInteger(cuotas) || cuotas < CUOTAS_MIN || cuotas > CUOTAS_MAX) {
-    return { ok: false, reason: `cuotas-fuera-de-rango (${CUOTAS_MIN}-${CUOTAS_MAX})` }
+    return { ok: false, reason: `cuotas-fuera-de-rango: ${CUOTAS_MIN}-${CUOTAS_MAX}` }
   }
   try {
     await upsertPlanCuotas(g.tenantId, cuotas)

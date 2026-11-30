@@ -75,6 +75,8 @@ const MENSAJES: Record<string, string> = {
   'no-session': 'Se cerró tu sesión. Volvé a iniciar sesión.',
   'no-tenant': 'Tu sesión no está asociada a ningún negocio. Volvé a iniciar sesión.',
   'usuario-sin-rol': 'Tu usuario todavía no tiene un rol asignado. Pedile a un administrador que configure tu acceso.',
+  'credenciales-requeridas': 'Ingresá tu correo electrónico y tu contraseña.',
+  'credenciales-invalidas': 'El correo electrónico o la contraseña no son correctos.',
   'zona-horaria-invalida': 'La zona horaria elegida no es válida.',
   'logo-invalido': 'Elegí una imagen para el logo.',
   'logo-muy-grande': 'La imagen del logo es demasiado pesada. Probá con una más simple o de menor resolución.',
@@ -160,6 +162,7 @@ const MENSAJES: Record<string, string> = {
   'usuario-not-found': 'Ese usuario ya no existe. Recargá la página.',
   'no-podes-eliminarte': 'No podés eliminar tu propio usuario.',
   'usuario-es-revendedora': 'Ese usuario es de una revendedora. Quitale el acceso desde Revendedoras.',
+  'revendedora-sin-acceso-requerida': 'Elegí una revendedora sin acceso.',
 
   // ─── Inventario: ítems ─────────────────────────────────────────────
   'item-not-found': 'No se encontró ningún ítem con ese código.',
@@ -212,6 +215,7 @@ const MENSAJES: Record<string, string> = {
   'peso-invalido': 'El peso en gramos debe ser mayor a cero.',
   'detalle-not-found': 'Esa línea del ingreso ya no existe. Recargá la página.',
   'no-es-pdf': 'El archivo tiene que ser un PDF.',
+  'archivo-vacio': 'El archivo está vacío.',
   'archivo-invalido': 'No se pudo leer el archivo. Revisá que no esté dañado.',
   'tipo-ingreso-invalido': 'Elegí un tipo de ingreso válido.',
 
@@ -312,6 +316,7 @@ const MENSAJES: Record<string, string> = {
   'consignacion-con-items-en-poder': 'No podés cerrar la consignación mientras queden ítems en manos de la revendedora.',
   'detalle-no-pendiente':
     'Esa línea de la consignación ya se resolvió. Recargá la página para ver cómo quedó.',
+  'error-carga-consignacion': 'No se pudieron cargar los ítems elegibles. Probá de nuevo.',
 
   // ─── Rendiciones ───────────────────────────────────────────────────
   'rendicion-not-found': 'Esa rendición ya no existe. Recargá la página.',
@@ -473,6 +478,60 @@ const PREFIJOS: ReadonlyArray<{
       ctx?.extra?.id_reserva
         ? 'Las unidades que quedan están tomadas por otra reserva. Desvinculá la reserva actual o cobrá esa reserva aparte.'
         : 'No quedan unidades libres: están reservadas o ya las cargaste.',
+  },
+  {
+    slug: 'pdf-muy-grande',
+    mensaje: (reason) => {
+      const m = reason.match(/^pdf-muy-grande:\s*([^/]+)\/(.+)$/)
+      return m
+        ? `El PDF pesa ${m[1]} MB y el máximo es ${m[2]} MB.`
+        : 'El PDF supera el tamaño máximo permitido.'
+    },
+  },
+  {
+    slug: 'falta-categoria-producto',
+    mensaje: (reason) => {
+      const nombre = reason.slice('falta-categoria-producto:'.length).trim()
+      return nombre
+        ? `Falta elegir la categoría para "${nombre}".`
+        : 'Falta elegir la categoría del producto.'
+    },
+  },
+  {
+    slug: 'falta-producto-linea',
+    mensaje: (reason) => {
+      const nombre = reason.slice('falta-producto-linea:'.length).trim()
+      return nombre
+        ? `Falta elegir el producto para "${nombre}".`
+        : 'Elegí un producto.'
+    },
+  },
+  {
+    slug: 'talles-superan-cantidad',
+    mensaje: (reason) => {
+      const nombre = reason.slice('talles-superan-cantidad:'.length).trim()
+      return nombre
+        ? `Los talles superan la cantidad en "${nombre}".`
+        : 'Los talles superan la cantidad total.'
+    },
+  },
+  {
+    slug: 'remito-duplicado',
+    mensaje: (reason) => {
+      const remito = reason.slice('remito-duplicado:'.length).trim()
+      return remito
+        ? `Ya existe un ingreso con el remito "${remito}" para este proveedor.`
+        : 'Ya existe un ingreso con ese número de remito para este proveedor.'
+    },
+  },
+  {
+    slug: 'cuotas-fuera-de-rango',
+    mensaje: (reason) => {
+      const m = reason.match(/^cuotas-fuera-de-rango:\s*(\d+)-(\d+)/)
+      return m
+        ? `La cantidad de cuotas tiene que estar entre ${m[1]} y ${m[2]}.`
+        : 'La cantidad de cuotas está fuera del rango permitido.'
+    },
   },
 ]
 

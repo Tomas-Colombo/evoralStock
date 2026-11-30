@@ -87,7 +87,7 @@ describe('changePasswordAction (SECURITY-CRITICAL, REQ-AUTH-05/06/07, spec 3.3/3
       }),
     )
 
-    expect(result).toEqual({ ok: false, error: 'Current password is incorrect' })
+    expect(result).toEqual({ ok: false, error: 'password-actual-incorrecta' })
     expect(updateUserMock).not.toHaveBeenCalled()
     expect(rpcMock).not.toHaveBeenCalled()
   })
@@ -104,8 +104,7 @@ describe('changePasswordAction (SECURITY-CRITICAL, REQ-AUTH-05/06/07, spec 3.3/3
       }),
     )
 
-    expect(result.ok).toBe(false)
-    expect(result.error).toMatch(/do not match/i)
+    expect(result).toEqual({ ok: false, error: 'passwords-no-coinciden' })
     expect(verifySessionMock).not.toHaveBeenCalled()
     expect(signInWithPasswordMock).not.toHaveBeenCalled()
     expect(updateUserMock).not.toHaveBeenCalled()
@@ -123,8 +122,7 @@ describe('changePasswordAction (SECURITY-CRITICAL, REQ-AUTH-05/06/07, spec 3.3/3
       }),
     )
 
-    expect(result.ok).toBe(false)
-    expect(result.error).toMatch(/at least 8 characters/i)
+    expect(result).toEqual({ ok: false, error: 'password-corto' })
     expect(signInWithPasswordMock).not.toHaveBeenCalled()
   })
 

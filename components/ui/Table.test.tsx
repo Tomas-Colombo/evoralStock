@@ -51,9 +51,9 @@ describe('Table', () => {
     expect(screen.getByText('Nothing to show')).toBeInTheDocument()
   })
 
-  it('falls back to a "No data" message when data is empty and no emptyState is given', () => {
+  it('falls back to a "Sin datos" message when data is empty and no emptyState is given', () => {
     render(<Table columns={columns} data={[]} />)
-    expect(screen.getByText('No data')).toBeInTheDocument()
+    expect(screen.getByText('Sin datos')).toBeInTheDocument()
   })
 
   it('renders Skeleton loading rows instead of data rows when loading is true', () => {

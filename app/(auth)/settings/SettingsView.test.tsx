@@ -8,9 +8,9 @@ describe('SettingsView (smoke)', () => {
 
     expect(screen.getByText('user@example.com')).toBeInTheDocument()
     expect(screen.getByText('Owner')).toBeInTheDocument()
-    expect(screen.getByLabelText('Current password')).toBeInTheDocument()
-    expect(screen.getByLabelText('New password')).toBeInTheDocument()
-    expect(screen.getByLabelText('Confirm new password')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /update password/i })).toBeInTheDocument()
+    expect(screen.getByLabelText('Contraseña actual')).toBeInTheDocument()
+    expect(screen.getByLabelText('Nueva contraseña')).toBeInTheDocument()
+    expect(screen.getByLabelText('Confirmar nueva contraseña')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /actualizar contraseña/i })).toBeInTheDocument()
   })
 })

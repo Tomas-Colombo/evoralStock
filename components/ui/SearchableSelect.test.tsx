@@ -97,14 +97,14 @@ describe('SearchableSelect', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument()
   })
 
-  it('shows a "No results" message when the search yields no matches', async () => {
+  it('shows a "Sin resultados" message when the search yields no matches', async () => {
     const user = userEvent.setup()
     render(<SearchableSelect options={options} onChange={vi.fn()} placeholder="Select a module" />)
     await user.click(screen.getByRole('combobox'))
 
     await user.type(screen.getByRole('searchbox'), 'zzzzz')
 
-    expect(screen.getByText('No results')).toBeInTheDocument()
+    expect(screen.getByText('Sin resultados')).toBeInTheDocument()
     expect(screen.queryAllByRole('option')).toHaveLength(0)
   })
 

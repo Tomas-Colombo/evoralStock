@@ -31,14 +31,14 @@ export async function loginAction(
   const password = String(formData.get('password') ?? '')
 
   if (!email || !password) {
-    return { ok: false, error: 'El correo electrónico y la contraseña son obligatorios' }
+    return { ok: false, error: 'credenciales-requeridas' }
   }
 
   const supabase = await createServerClient()
   const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password })
 
   if (error || !signInData.user) {
-    return { ok: false, error: 'Credenciales inválidas' }
+    return { ok: false, error: 'credenciales-invalidas' }
   }
 
   // Comprobar claim tenant_id (DR-SA-02)
@@ -71,5 +71,5 @@ export async function loginAction(
 
   // Sin tenant_id ni super admin: cerrar sesión y fallar cerrado con error genérico
   await supabase.auth.signOut()
-  return { ok: false, error: 'Credenciales inválidas' }
+  return { ok: false, error: 'credenciales-invalidas' }
 }

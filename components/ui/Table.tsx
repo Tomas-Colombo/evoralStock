@@ -61,7 +61,7 @@ export function Table<T extends object>({
         ) : data.length === 0 ? (
           <Tr>
             <Td colSpan={columns.length} className="px-4 py-12 text-center text-sm text-muted">
-              {emptyState ?? 'No data'}
+              {emptyState ?? 'Sin datos'}
             </Td>
           </Tr>
         ) : (

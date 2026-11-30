@@ -545,12 +545,12 @@ export async function parseRemitoPdfAction(
   try {
     const file = form.get('file')
     if (!(file instanceof File)) return { ok: false, reason: 'archivo-invalido' }
-    if (file.size === 0) return { ok: false, reason: 'El archivo está vacío.' }
+    if (file.size === 0) return { ok: false, reason: 'archivo-vacio' }
     // Antes de `arrayBuffer()`: el tamaño se conoce sin materializar los bytes.
     if (file.size > MAX_PDF_BYTES) {
       return {
         ok: false,
-        reason: `El PDF pesa ${(file.size / 1024 / 1024).toFixed(1)} MB y el máximo es ${MAX_PDF_BYTES / 1024 / 1024} MB.`,
+        reason: `pdf-muy-grande: ${(file.size / 1024 / 1024).toFixed(1)}/${MAX_PDF_BYTES / 1024 / 1024}`,
       }
     }
     if (file.type && file.type !== 'application/pdf') return { ok: false, reason: 'no-es-pdf' }
@@ -615,15 +615,15 @@ function normalizarLineasRemito(
   let totalUnidades = 0
   for (const l of lineas) {
     const nombre = l.nombre.trim()
-    if (!nombre) return { ok: false, reason: 'hay una línea sin nombre de producto' }
+    if (!nombre) return { ok: false, reason: 'linea-sin-nombre' }
     const errCantidad = unidadesInvalidas(l.cantidad, nombre)
     if (errCantidad) return { ok: false, reason: errCantidad }
     if (l.costoUnitario != null) {
       const errCosto = montoInvalido(l.costoUnitario, nombre)
       if (errCosto) return { ok: false, reason: errCosto }
     }
-    if (l.esNuevo && !l.idCategoria) return { ok: false, reason: `falta categoría para "${nombre}"` }
-    if (!l.esNuevo && !l.idProducto) return { ok: false, reason: `falta elegir producto para "${nombre}"` }
+    if (l.esNuevo && !l.idCategoria) return { ok: false, reason: `falta-categoria-producto: ${nombre}` }
+    if (!l.esNuevo && !l.idProducto) return { ok: false, reason: `falta-producto-linea: ${nombre}` }
 
     // Las partes en cero son filas vacías del formulario y se descartan;
     // cualquier otro valor raro (negativo, fraccionario, gigante) corta.
@@ -634,7 +634,7 @@ function normalizarLineasRemito(
     }
     const asignado = breakdown.reduce((a, t) => a + t.cantidad, 0)
     if (asignado > l.cantidad) {
-      return { ok: false, reason: `los talles superan la cantidad en "${nombre}"` }
+      return { ok: false, reason: `talles-superan-cantidad: ${nombre}` }
     }
 
     totalUnidades += l.cantidad
@@ -765,7 +765,7 @@ export async function crearIngresoCompletoAction(input: {
       if (dup) {
         return {
           ok: false,
-          reason: `Ya existe un ingreso con el remito "${numeroRemito}" para este proveedor.`,
+          reason: `remito-duplicado: ${numeroRemito}`,
         }
       }
     } catch (e) {
@@ -791,7 +791,7 @@ export async function crearIngresoCompletoAction(input: {
     if (/ingreso_mercaderia_remito_uniq|duplicate key/i.test(msg)) {
       return {
         ok: false,
-        reason: `Ya existe un ingreso con el remito "${numeroRemito}" para este proveedor.`,
+        reason: `remito-duplicado: ${numeroRemito}`,
       }
     }
     return { ok: false, reason: msg }

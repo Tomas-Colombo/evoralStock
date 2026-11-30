@@ -56,13 +56,13 @@ describe('loginAction (DR-SA-02, REQ-SA-01)', () => {
     const res1 = await loginAction({ ok: false }, buildFormData({ email: '', password: '123' }))
     expect(res1).toEqual({
       ok: false,
-      error: 'El correo electrónico y la contraseña son obligatorios',
+      error: 'credenciales-requeridas',
     })
 
     const res2 = await loginAction({ ok: false }, buildFormData({ email: 'a@b.com', password: '' }))
     expect(res2).toEqual({
       ok: false,
-      error: 'El correo electrónico y la contraseña son obligatorios',
+      error: 'credenciales-requeridas',
     })
 
     expect(signInWithPasswordMock).not.toHaveBeenCalled()
@@ -80,7 +80,7 @@ describe('loginAction (DR-SA-02, REQ-SA-01)', () => {
       buildFormData({ email: 'a@b.com', password: 'wrong' }),
     )
 
-    expect(res).toEqual({ ok: false, error: 'Credenciales inválidas' })
+    expect(res).toEqual({ ok: false, error: 'credenciales-invalidas' })
     expect(redirectMock).not.toHaveBeenCalled()
   })
 
@@ -199,6 +199,6 @@ describe('loginAction (DR-SA-02, REQ-SA-01)', () => {
     expect(esSuperAdminMock).toHaveBeenCalledWith('orphan-user-1')
     expect(signOutMock).toHaveBeenCalledTimes(1)
     expect(redirectMock).not.toHaveBeenCalled()
-    expect(res).toEqual({ ok: false, error: 'Credenciales inválidas' })
+    expect(res).toEqual({ ok: false, error: 'credenciales-invalidas' })
   })
 })

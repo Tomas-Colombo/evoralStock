@@ -71,7 +71,7 @@ export function FilterBar({
       {value !== '' && (
         <button
           type="button"
-          aria-label="Clear filter"
+          aria-label="Limpiar filtro"
           onClick={handleClear}
           className="inline-flex h-5 w-5 items-center justify-center rounded-full text-muted transition-colors hover:bg-hover hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
         >

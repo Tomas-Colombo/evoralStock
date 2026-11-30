@@ -116,7 +116,7 @@ export function NuevaConsignacionForm({
         }
         setElegibles(data.items ?? [])
       })
-      .catch((e: Error) => vigente && setErrorCarga(e.message))
+      .catch(() => vigente && setErrorCarga(mensajeDeError('error-carga-consignacion')))
       .finally(() => vigente && setCargando(false))
     return () => {
       vigente = false

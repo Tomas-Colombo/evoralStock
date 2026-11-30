@@ -34,14 +34,11 @@ export async function changePasswordAction(
   const confirmNewPassword = String(formData.get('confirm_new_password') ?? '')
 
   if (newPassword.length < MIN_PASSWORD_LENGTH) {
-    return {
-      ok: false,
-      error: `New password must be at least ${MIN_PASSWORD_LENGTH} characters`,
-    }
+    return { ok: false, error: 'password-corto' }
   }
 
   if (newPassword !== confirmNewPassword) {
-    return { ok: false, error: 'New password and confirmation do not match' }
+    return { ok: false, error: 'passwords-no-coinciden' }
   }
 
   let session: Awaited<ReturnType<typeof verifySession>>
@@ -49,7 +46,7 @@ export async function changePasswordAction(
     session = await verifySession()
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      return { ok: false, error: 'You must be signed in to change your password' }
+      return { ok: false, error: 'no-session' }
     }
     throw error
   }
@@ -64,13 +61,13 @@ export async function changePasswordAction(
   })
 
   if (reverifyError) {
-    return { ok: false, error: 'Current password is incorrect' }
+    return { ok: false, error: 'password-actual-incorrecta' }
   }
 
   const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
 
   if (updateError) {
-    return { ok: false, error: 'Failed to update password' }
+    return { ok: false, error: 'error-actualizar-password' }
   }
 
   try {
@@ -85,7 +82,7 @@ export async function changePasswordAction(
   // JWT para que proxy.ts deje pasar y se entra a la app como tras el login.
   if (await debeCambiarClave()) {
     if (!(await marcarClaveCambiada(session.user.id))) {
-      return { ok: false, error: 'Failed to update password' }
+      return { ok: false, error: 'error-actualizar-password' }
     }
     await supabase.auth.refreshSession()
     redirect('/ventas')
