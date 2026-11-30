@@ -13,6 +13,20 @@ import { Checkbox } from '@/components/ui/Checkbox'
 
 const ACCIONES_BASICAS = ['ver', 'crear', 'editar', 'eliminar'] as const
 
+// Columna en la que va cada permiso específico, según qué tipo de acción es.
+// Uno nuevo sin entrada cae en Ver.
+const COLUMNA_ESPECIAL: Record<string, (typeof ACCIONES_BASICAS)[number]> = {
+  ver_ingresos: 'ver',
+  ver_proveedores: 'ver',
+  ver_costos: 'ver',
+  ver_margenes: 'ver',
+  ver_historial: 'ver',
+  consultar: 'ver',
+  liquidar: 'crear',
+  cargar_costos: 'editar',
+  editar_cotizacion: 'editar',
+}
+
 function esAccionEspecial(modulo: string, accion: string): boolean {
   if (ACCIONES_BASICAS.includes(accion as (typeof ACCIONES_BASICAS)[number])) return false
   return !esAccionPortal(modulo, accion)
@@ -99,17 +113,19 @@ export function PermisosEditor({
                         )}
                       </label>
                     </Td>
-                    {/* En la columna de Ver: los permisos del módulo quedan en una sola línea vertical. */}
-                    <Td align="center" className="pb-3 pt-0">
-                      <Checkbox
-                        id={`permiso-${mod}-${accion}`}
-                        aria-label={`${mod} ${accion}`}
-                        checked={activas.includes(accion)}
-                        onChange={(e) => toggle(mod, accion, e.target.checked)}
-                        disabled={disabled}
-                      />
-                    </Td>
-                    <Td colSpan={3} className="pb-3 pt-0" />
+                    {ACCIONES_BASICAS.map((columna) => (
+                      <Td align="center" key={columna} className="pb-3 pt-0">
+                        {(COLUMNA_ESPECIAL[accion] ?? 'ver') === columna && (
+                          <Checkbox
+                            id={`permiso-${mod}-${accion}`}
+                            aria-label={`${mod} ${accion}`}
+                            checked={activas.includes(accion)}
+                            onChange={(e) => toggle(mod, accion, e.target.checked)}
+                            disabled={disabled}
+                          />
+                        )}
+                      </Td>
+                    ))}
                   </Tr>
                 ))}
               </Fragment>
