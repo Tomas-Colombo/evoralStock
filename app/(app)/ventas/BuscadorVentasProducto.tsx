@@ -5,6 +5,7 @@ import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventa
 import { QrScanner } from '@/components/inventario/QrScanner'
 import { useFiltrosUrl, useValorSincronizado } from '@/components/filtros/useFiltrosUrl'
 import { Button } from '@/components/ui/Button'
+import { CameraIcon } from '@/components/ui/CameraIcon'
 import { Modal } from '@/components/ui/Modal'
 import type { ProductoBuscadorItem } from '@/lib/dal/inventario/producto'
 import { rankearProductos } from '@/lib/inventario/producto-match'
@@ -92,15 +93,7 @@ export function BuscadorVentasProducto({
               aria-label="Escanear código con cámara"
               title="Escanear código con cámara"
             >
-              <svg aria-hidden viewBox="0 0 16 16" fill="none" className="h-4 w-4">
-                <path
-                  d="M2 5.5A1.5 1.5 0 0 1 3.5 4h1.3l1-1.5h4.4l1 1.5h1.3A1.5 1.5 0 0 1 14 5.5v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-6Z"
-                  stroke="currentColor"
-                  strokeWidth="1.3"
-                  strokeLinejoin="round"
-                />
-                <circle cx="8" cy="8.5" r="2.25" stroke="currentColor" strokeWidth="1.3" />
-              </svg>
+              <CameraIcon />
             </Button>
             {hayFiltroProducto && (
               <Button type="button" variant="ghost" onClick={limpiar} disabled={pendiente}>
