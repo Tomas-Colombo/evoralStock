@@ -108,6 +108,8 @@ const MENSAJES: Record<string, string> = {
     'Para cargar costos tenés que habilitar también ver costos.',
   'reportes-requiere-ver-costos':
     'Para ver reportes tenés que habilitar también ver costos en Inventario.',
+  'accion-requiere-ver':
+    'Para dar otro permiso en un módulo, el rol también tiene que poder verlo.',
   'id-rol-invalido': 'No se pudo identificar el rol. Recargá la página y probá de nuevo.',
   'id-venta-invalido': 'No se pudo identificar la venta. Recargá la página y probá de nuevo.',
   'id-detalle-invalido': 'No se pudo identificar la línea de la venta. Recargá la página y probá de nuevo.',

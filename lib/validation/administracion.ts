@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { CATALOGO_PERMISOS } from '@/lib/types/administracion'
+import { requisitosFaltantes, type PermisosRol } from '@/lib/permisos/dependencias'
 import { LOGO_MAX_BYTES, LOGO_MIME } from '@/lib/tenant/logo'
 
 /**
@@ -72,6 +73,17 @@ export function createPermisosSchema(modulosVisibles: readonly string[]) {
       if (!p.reportes?.includes('ver')) return
       if (p.inventario?.includes('ver_costos')) return
       ctx.addIssue({ code: 'custom', path: ['reportes'], message: 'reportes-requiere-ver-costos' })
+    })
+    // Crear, editar o un permiso específico sin `ver`: el layout del módulo
+    // no deja entrar, así que el rol quedaba con un permiso que no podía usar.
+    // Las otras dos dependencias tienen su propio slug arriba.
+    .superRefine((permisos, ctx) => {
+      const sinVer = requisitosFaltantes(permisos as PermisosRol, modulosVisibles).find(
+        (f) => f.falta.accion === 'ver' && f.falta.modulo === f.si.modulo,
+      )
+      if (sinVer) {
+        ctx.addIssue({ code: 'custom', path: [sinVer.si.modulo], message: 'accion-requiere-ver' })
+      }
     })
 }
 

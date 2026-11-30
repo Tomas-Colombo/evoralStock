@@ -37,7 +37,16 @@ describe('createPermisosSchema', () => {
     // `reportes` no declara `eliminar`: un `record` con un único esquema de
     // valor dejaría pasar esto.
     expect(permisosSchema.safeParse({ reportes: ['eliminar'] }).success).toBe(false)
-    expect(permisosSchema.safeParse({ inventario: ['eliminar'] }).success).toBe(true)
+    expect(permisosSchema.safeParse({ inventario: ['ver', 'eliminar'] }).success).toBe(true)
+  })
+
+  it('rechaza una acción sin ver del mismo módulo (el layout no deja entrar)', () => {
+    const r = permisosSchema.safeParse({ gastos: ['crear'] })
+    expect(r.success).toBe(false)
+    expect(r.error?.issues[0]?.message).toBe('accion-requiere-ver')
+    expect(permisosSchema.safeParse({ ventas: ['ver_historial'] }).success).toBe(false)
+    expect(permisosSchema.safeParse({ ayuda: ['consultar'] }).success).toBe(true)
+    expect(permisosSchema.safeParse({ revendedoras: ['ver_propio', 'vender'] }).success).toBe(true)
   })
 
   it('rechaza acciones inventadas', () => {
