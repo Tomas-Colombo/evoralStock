@@ -3403,3 +3403,190 @@ describe.skipIf(!hasTestDb)('Fase 5b-M7 - Chequeo de permisos en sp_* de Ayuda',
     expect(errCalif).toBeNull()
   })
 })
+
+describe.skipIf(!hasTestDb)('00175 - RLS permisos finos (proveedor, cuentas, precios, cotizacion)', () => {
+  it('con solo inventario.ver: proveedor y cotizacion_config devuelven 0 filas', async () => {
+    const fixture = await createTenantWithUser('rlsp_00175_inv_ver')
+    const sr = fixture.serviceRole
+
+    await sr.from('proveedor').insert({
+      id_tenant: fixture.tenantId,
+      nombre: withScopedTenant('prov_oculto'),
+      tipo: 'mayorista',
+    })
+    await sr.from('cotizacion_config').upsert({
+      id_tenant: fixture.tenantId,
+      modo: 'manual',
+    })
+
+    const { error: errRol } = await sr
+      .from('rol')
+      .update({ permisos: { inventario: ['ver'] } })
+      .eq('id_rol', fixture.rolId)
+    expect(errRol).toBeNull()
+
+    const client = await signInAs(fixture)
+
+    const { data: provs, error: errProv } = await client.from('proveedor').select('id_proveedor')
+    expect(errProv).toBeNull()
+    expect(provs).toEqual([])
+
+    const { data: cotiz, error: errCotiz } = await client
+      .from('cotizacion_config')
+      .select('id_tenant')
+    expect(errCotiz).toBeNull()
+    expect(cotiz).toEqual([])
+  })
+
+  it('con ventas.crear sin precios.ver: cuenta_destino y regla_precio se leen y registrar una venta completa funciona', async () => {
+    const vf = await ventaFixture('rlsp_00175_venta')
+    const sr = vf.serviceRole
+
+    const { error: errReglaInsert } = await sr.from('regla_precio').insert({
+      id_tenant: vf.tenantId,
+      nombre: withScopedTenant('desc_10'),
+      tipo_regla: 'descuento',
+      tipo_valor: 'porcentaje',
+      valor: 0.1,
+      alcance: 'global',
+    })
+    expect(errReglaInsert).toBeNull()
+
+    const { error: errRol } = await sr
+      .from('rol')
+      .update({ permisos: { ventas: ['crear'] } })
+      .eq('id_rol', vf.rolId)
+    expect(errRol).toBeNull()
+
+    const { data: cuentas, error: errCta } = await vf.authenticated
+      .from('cuenta_destino')
+      .select('id_cuenta_destino')
+    expect(errCta).toBeNull()
+    expect((cuentas ?? []).length).toBeGreaterThan(0)
+
+    const { data: reglas, error: errRegla } = await vf.authenticated
+      .from('regla_precio')
+      .select('id_regla')
+    expect(errRegla).toBeNull()
+    expect((reglas ?? []).length).toBeGreaterThan(0)
+
+    const idVenta = await venderContado(vf, { items: [vf.items[0]] })
+    expect(idVenta).toBeDefined()
+  })
+
+  it('con consignaciones.crear sin inventario.ver_proveedores: crear una consignación funciona', async () => {
+    const vf = await ventaFixture('rlsp_00175_consig', 1, { tipoIngreso: 'consignacion' })
+    const sr = vf.serviceRole
+
+    const { data: prov, error: errProv } = await sr
+      .from('proveedor')
+      .insert({
+        id_tenant: vf.tenantId,
+        nombre: withScopedTenant('prov_consig'),
+        tipo: 'consignatario',
+      })
+      .select('id_proveedor')
+      .single()
+    expect(errProv).toBeNull()
+
+    const { data: ingreso, error: errIng } = await sr
+      .from('ingreso_mercaderia')
+      .insert({
+        id_tenant: vf.tenantId,
+        id_proveedor: prov!.id_proveedor,
+        tipo_ingreso: 'consignacion',
+        confirmado: true,
+      })
+      .select('id_ingreso')
+      .single()
+    expect(errIng).toBeNull()
+
+    await sr
+      .from('item_producto')
+      .update({ id_ingreso: ingreso!.id_ingreso })
+      .eq('id_item', vf.items[0])
+
+    const { error: errRol } = await sr
+      .from('rol')
+      .update({ permisos: { consignaciones: ['crear'] } })
+      .eq('id_rol', vf.rolId)
+    expect(errRol).toBeNull()
+
+    const { data: idConsig, error: errConsig } = await vf.authenticated.rpc(
+      'sp_crear_consignacion_con_items',
+      {
+        p_id_proveedor: prov!.id_proveedor,
+        p_items: [vf.items[0]],
+        p_observaciones: 'Test RLS 00175',
+      },
+    )
+    expect(errConsig).toBeNull()
+    expect(idConsig).toBeDefined()
+  })
+
+  it('con inventario.crear sin precios.ver: confirmar un ingreso en USD funciona', async () => {
+    const fixture = await createTenantWithUser('rlsp_00175_ing_usd')
+    const sr = fixture.serviceRole
+
+    await sr.from('cotizacion_config').upsert({
+      id_tenant: fixture.tenantId,
+      modo: 'manual',
+    })
+    await sr.from('cotizacion_dolar').insert({
+      id_tenant: fixture.tenantId,
+      valor: 1200,
+      fecha: '2026-11-29',
+      fecha_valor: '2026-11-29',
+      origen: 'manual',
+      desactualizada: false,
+    })
+
+    const { data: cat } = await sr
+      .from('categoria')
+      .insert({ id_tenant: fixture.tenantId, nombre: withScopedTenant('cat_usd') })
+      .select('id_categoria')
+      .single()
+    const { data: prod } = await sr
+      .from('producto')
+      .insert({
+        id_tenant: fixture.tenantId,
+        id_categoria: cat!.id_categoria,
+        nombre: withScopedTenant('prod_usd'),
+        precio_venta: 50000,
+      })
+      .select('id_producto')
+      .single()
+    const { data: ing } = await sr
+      .from('ingreso_mercaderia')
+      .insert({
+        id_tenant: fixture.tenantId,
+        tipo_ingreso: 'compra',
+        confirmado: false,
+      })
+      .select('id_ingreso')
+      .single()
+    await sr.from('ingreso_mercaderia_detalle').insert({
+      id_ingreso: ing!.id_ingreso,
+      id_tenant: fixture.tenantId,
+      id_producto: prod!.id_producto,
+      cantidad: 1,
+    })
+
+    const { error: errRol } = await sr
+      .from('rol')
+      .update({ permisos: { inventario: ['crear', 'ver_costos', 'cargar_costos'] } })
+      .eq('id_rol', fixture.rolId)
+    expect(errRol).toBeNull()
+
+    const client = await signInAs(fixture)
+
+    const { data: cotiz, error: errCotiz } = await client.rpc('sp_get_cotizacion_vigente')
+    expect(errCotiz).toBeNull()
+    expect((cotiz as { modo?: string })?.modo).toBe('manual')
+
+    const { error: errConf } = await client.rpc('sp_confirmar_ingreso', {
+      p_id_ingreso: ing!.id_ingreso,
+    })
+    expect(errConf).toBeNull()
+  })
+})
