@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
+import { hoyISO } from '@/lib/utils/hoy'
 import {
   createTenantWithUser,
   hasTestDb,
@@ -232,7 +233,7 @@ describe.skipIf(!hasTestDb)('CPC Fase 3E.1 — segregación RLS, sellador de her
     const { error: errReval } = await sinCostos.rpc('sp_revaluar_costos_usd_vigentes')
     expect(errReval?.code).toBe('42501')
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const desde = `${hoy.slice(0, 8)}01`
 
     const { data: resAdminRaw } = await t.authAdmin

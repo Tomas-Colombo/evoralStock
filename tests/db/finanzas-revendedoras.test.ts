@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { createTenantWithUser, signInAs, unwrapFixture, withScopedTenant, hasTestDb } from './_helpers'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
+import { hoyISO } from '@/lib/utils/hoy'
 
 async function habilitarModulo(tenantId: string, codigo: string) {
   const sr = createServiceRoleTestClient()
@@ -128,7 +129,7 @@ describe.skipIf(!hasTestDb)('Finanzas de revendedoras — Slice 6b (REQ-RV-DB-08
     const idRevendedora = rId as string
 
     // Fechas dinámicas para el mes M (actual) y mes M+1
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const pDesdeM = hoy.slice(0, 8) + '01'
     const pHastaM = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)
       .toISOString()
@@ -493,7 +494,7 @@ describe.skipIf(!hasTestDb)('Finanzas de revendedoras — Slice 6b (REQ-RV-DB-08
     expect(vErr).toBeNull()
     expect(idVenta).toBeTruthy()
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const pDesde = hoy.slice(0, 8) + '01'
     const pHasta = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)
       .toISOString()

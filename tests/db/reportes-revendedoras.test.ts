@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
+import { hoyISO } from '@/lib/utils/hoy'
 import { hasTestDb, signInAs } from './_helpers'
 import { ventaFixture } from './_fixtures-ventas'
 
@@ -157,7 +158,7 @@ describe.skipIf(!hasTestDb)('Slice 9 — Reportes de Revendedoras (REQ-RV-DB-08)
     })
     expect(errV3).toBeNull()
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const mesDesde = '2026-10-01'
 
     // ─────────────────────────────────────────────────────────────────────────────
@@ -256,7 +257,7 @@ describe.skipIf(!hasTestDb)('Slice 9 — Reportes de Revendedoras (REQ-RV-DB-08)
       p_apellido: 'TenantA',
     })
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const { data: perfilB } = await fB.authenticated.rpc('rf_perfil_revendedora', {
       p_desde: '2026-10-01',
       p_hasta: hoy,
@@ -276,7 +277,7 @@ describe.skipIf(!hasTestDb)('Slice 9 — Reportes de Revendedoras (REQ-RV-DB-08)
     const f = await ventaFixture('RepModOff', 1, { tipoIngreso: 'compra' })
     // Módulo revendedoras NO habilitado
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const { error: err1 } = await f.authenticated.rpc('rf_perfil_revendedora', {
       p_desde: '2026-10-01',
       p_hasta: hoy,
@@ -332,7 +333,7 @@ describe.skipIf(!hasTestDb)('Slice 9 — Reportes de Revendedoras (REQ-RV-DB-08)
       password: 'Password123!',
     })
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const { error: err1 } = await authRev.rpc('rf_perfil_revendedora', {
       p_desde: '2026-10-01',
       p_hasta: hoy,

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
+import { hoyISO } from '@/lib/utils/hoy'
 import { hasTestDb } from './_helpers'
 import { ventaFixture, PRECIO, COSTO } from './_fixtures-ventas'
 
@@ -115,7 +116,7 @@ describe.skipIf(!hasTestDb)('Slice 8 — Cambios de Producto en Canal Revendedor
     expect(consigDetNuevo?.estado_detalle).toBe('vendido')
 
     // Comisión invariante en preview_liquidacion: 10% sobre PRECIO
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const { data: preview } = await f.authenticated.rpc('preview_liquidacion', {
       p_id_revendedora: idRev,
       p_desde: '2026-10-01',
@@ -227,7 +228,7 @@ describe.skipIf(!hasTestDb)('Slice 8 — Cambios de Producto en Canal Revendedor
     expect(Number(cc[0].adeudado)).toBe(PRECIO + 2000)
 
     // Caja directa del local = 0 (no entra a cobrado en flujo)
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const { data: flujo } = await f.authenticated.rpc('rf_finanzas_flujo', {
       p_desde: hoy,
       p_hasta: hoy,

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { createTenantWithUser, signInAs, hasTestDb } from './_helpers'
 import { ventaFixture } from './_fixtures-ventas'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
+import { hoyISO } from '@/lib/utils/hoy'
 
 interface PreviewLiquidacion {
   cantidad_lineas?: number
@@ -222,7 +223,7 @@ describe.skipIf(!hasTestDb)('Liquidación de revendedoras — Seguridad y aislam
     }).select('id_revendedora').single()
     const idRev = rev!.id_revendedora
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const pDesde = hoy.slice(0, 8) + '01'
     const pHasta = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)
       .toISOString()

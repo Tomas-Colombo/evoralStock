@@ -2,6 +2,7 @@ import { describe, expect, test, afterAll } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
+import { hoyISO } from '@/lib/utils/hoy'
 import { hasTestDb, signInAsWithToken, unwrapFixture, withScopedTenant } from './_helpers'
 import { ventaFixture } from './_fixtures-ventas'
 
@@ -69,7 +70,7 @@ describe.skipIf(!hasTestDb)('Portal venta directa — sp_registrar_venta_revende
     expect(errEnlazar, `sp_enlazar_revendedora_usuario (${nombre})`).toBeNull()
 
     if (items.length > 0) {
-      const hoy = new Date().toISOString().slice(0, 10)
+      const hoy = hoyISO()
       const idCons = unwrapFixture(
         `sp_crear_consignacion_revendedora_con_items (${nombre})`,
         await fixture.authenticated.rpc('sp_crear_consignacion_revendedora_con_items', {
@@ -116,7 +117,7 @@ describe.skipIf(!hasTestDb)('Portal venta directa — sp_registrar_venta_revende
     const itemSinCosto = fA.items[6]
 
     // Consignar itemSinCosto a Ana y eliminar su item_costo para probar N6
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const idConsSinCosto = unwrapFixture(
       'sp_crear_consignacion_revendedora_con_items (sinCosto)',
       await fA.authenticated.rpc('sp_crear_consignacion_revendedora_con_items', {
@@ -630,7 +631,7 @@ describe.skipIf(!hasTestDb)('Portal venta directa — sp_registrar_venta_revende
     })
     expect(errVta2).toBeNull()
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const { error: errLiq } = await ctx.fA.authenticated.rpc('sp_generar_liquidacion', {
       p_id_revendedora: ctx.ana.idRev,
       p_desde: hoy,

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
+import { hoyISO } from '@/lib/utils/hoy'
 import { hasTestDb, signInAs } from './_helpers'
 import { ventaFixture, venderContado, venderFinanciado, PRECIO, COSTO } from './_fixtures-ventas'
 
@@ -107,7 +108,7 @@ describe.skipIf(!hasTestDb)('Slice 8 — Cambios de Producto: Matriz de Rechazos
       .eq('id_venta', idVentaRev)
       .single()
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     await f.authenticated.rpc('sp_generar_liquidacion', {
       p_id_revendedora: idRev,
       p_desde: '2026-10-01',

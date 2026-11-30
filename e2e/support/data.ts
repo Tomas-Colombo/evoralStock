@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { hoyISO } from '../../lib/utils/hoy'
 
 /**
  * Collision-safe display name for anything a spec creates.
@@ -21,5 +22,5 @@ export function uniqueEmail(prefix: string): string {
 export function isoDate(offsetDays = 0): string {
   const d = new Date()
   d.setDate(d.getDate() + offsetDays)
-  return d.toISOString().slice(0, 10)
+  return hoyISO(d)
 }

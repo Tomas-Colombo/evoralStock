@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { createTenantWithUser, signInAs } from './_helpers'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
+import { hoyISO } from '@/lib/utils/hoy'
 
 interface PanelRevendedoraRow {
   id_revendedora: string
@@ -267,7 +268,7 @@ describe('Panel de gestión del local — Slice 4b (REQ-RV-ADM)', () => {
         id_tenant: tenantId,
         id_revendedora: rev!.id_revendedora,
         id_item: item!.id_item,
-        fecha: new Date().toISOString().slice(0, 10),
+        fecha: hoyISO(),
         estado: 'pendiente',
         nota: 'Prueba',
       })

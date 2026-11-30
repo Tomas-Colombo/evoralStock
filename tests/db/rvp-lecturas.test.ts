@@ -1,5 +1,6 @@
 import { describe, expect, test, afterAll } from 'vitest'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
+import { hoyISO } from '@/lib/utils/hoy'
 import { hasTestDb, signInAs, createTenantWithUser, runPsql } from './_helpers'
 import { ventaFixture } from './_fixtures-ventas'
 
@@ -100,7 +101,7 @@ describe.skipIf(!hasTestDb)('Slice 9c — Funciones de lectura rvp_* (REQ-RV-ACC
     const itemsBerta = [fA.items[3], fA.items[4]]
     const itemDisponible = fA.items[5]
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
 
     // Consignación para Ana
     const { data: idConsAna } = await fA.authenticated.rpc('sp_crear_consignacion_revendedora_con_items', {
@@ -388,7 +389,7 @@ describe.skipIf(!hasTestDb)('Slice 9c — Funciones de lectura rvp_* (REQ-RV-ACC
     await ctx.authAna.rpc('sp_registrar_venta_revendedora', {
       p_items: [ctx.itemsAna[0]],
     })
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const { data: idLiq } = await ctx.fA.authenticated.rpc('sp_generar_liquidacion', {
       p_id_revendedora: ctx.idRevA,
       p_desde: hoy,

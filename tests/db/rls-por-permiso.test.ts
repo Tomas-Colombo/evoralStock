@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { CATALOGO_PERMISOS } from '@/lib/types/administracion'
+import { hoyISO } from '@/lib/utils/hoy'
 import type { FinanzasFlujoRow } from '@/lib/types/reportes'
 import {
   anonClient,
@@ -1527,7 +1528,7 @@ describe.skipIf(!hasTestDb)('Fase 5b-M1 - Chequeo de permisos en sp_* de Ventas,
     })
 
     // Entregar 1 ítem a la revendedora
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const { data: idCons, error: errCons } = await fA.authenticated.rpc('sp_crear_consignacion_revendedora_con_items', {
       p_id_revendedora: idRev,
       p_items: [fA.items[0]],

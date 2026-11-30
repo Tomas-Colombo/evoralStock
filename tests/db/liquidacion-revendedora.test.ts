@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { createTenantWithUser, signInAs, unwrapFixture, withScopedTenant, hasTestDb } from './_helpers'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
+import { hoyISO } from '@/lib/utils/hoy'
 
 interface PreviewLiquidacion {
   cantidad_lineas?: number
@@ -125,7 +126,7 @@ describe.skipIf(!hasTestDb)('Liquidación de revendedoras — Slice 7a (REQ-RV-D
     const idRev = rev!.id_revendedora
 
     // Fechas dinámicas para el mes actual
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const pDesde = hoy.slice(0, 8) + '01'
     const pHasta = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)
       .toISOString()
@@ -461,7 +462,7 @@ describe.skipIf(!hasTestDb)('Liquidación de revendedoras — Slice 7a (REQ-RV-D
       .select('id_revendedora')
       .single()
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     const { data: liq } = await sr
       .from('liquidacion_revendedora')
       .insert({
