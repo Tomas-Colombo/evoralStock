@@ -16,7 +16,7 @@ import {
   spCrearReserva,
   spVencerReservas,
 } from '@/lib/dal/reservas/reserva'
-import { primerReason } from '@/lib/validation/administracion'
+import { falloDeValidacion } from '@/lib/validation/fallo'
 import {
   anularVentaSchema,
   cambiarItemVentaSchema,
@@ -29,7 +29,7 @@ import type {
   TipoComprobante,
 } from '@/lib/types/ventas'
 
-type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; reason: string }
+type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; reason: string; campo?: string }
 type Guarded =
   | { ok: true; tenantId: string; userId: string }
   | { ok: false; error: string }
@@ -55,7 +55,7 @@ export async function registrarVentaAction(
 
   const parsed = registrarVentaSchema.safeParse(rawInput)
   if (!parsed.success) {
-    return { ok: false, reason: primerReason(parsed.error) }
+    return falloDeValidacion(parsed.error)
   }
   const input = parsed.data
 
@@ -97,7 +97,7 @@ export async function anularVentaAction(input: {
   if (!g.ok) return { ok: false, reason: g.error }
 
   const parsed = anularVentaSchema.safeParse(input)
-  if (!parsed.success) return { ok: false, reason: primerReason(parsed.error) }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     const res = await spAnularVenta(
@@ -124,7 +124,7 @@ export async function devolverItemVentaAction(input: {
   if (!g.ok) return { ok: false, reason: g.error }
 
   const parsed = devolverItemVentaSchema.safeParse(input)
-  if (!parsed.success) return { ok: false, reason: primerReason(parsed.error) }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     const res = await spRegistrarDevolucionCliente(
@@ -147,7 +147,7 @@ export async function cambiarItemVentaAction(
   if (!gVentas.ok) return { ok: false, reason: gVentas.error }
 
   const parsed = cambiarItemVentaSchema.safeParse(rawInput)
-  if (!parsed.success) return { ok: false, reason: primerReason(parsed.error) }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   if (parsed.data.canal === 'revendedora') {
     const gRev = await guarded('revendedoras', 'crear')

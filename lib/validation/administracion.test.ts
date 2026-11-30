@@ -4,11 +4,11 @@ import {
   createPermisosSchema,
   createRolSchema,
   deleteRolSchema,
-  primerReason,
   updateRolSchema,
   updateTenantLogoSchema,
   cambiarPasswordSchema,
 } from './administracion'
+import { falloDeValidacion } from './fallo'
 import { CATALOGO_PERMISOS } from '@/lib/types/administracion'
 import { LOGO_MAX_BYTES } from '@/lib/tenant/logo'
 import { MODULOS_NUCLEO } from '@/lib/modulos/catalogo'
@@ -135,34 +135,61 @@ describe('updateRolSchema / deleteRolSchema', () => {
 
 describe('updateTenantLogoSchema', () => {
   const archivo = (bytes: number, type: string) => new File([new Uint8Array(bytes)], 'logo', { type })
-  const reason = (input: unknown) => {
+  const fallo = (input: unknown) => {
     const r = updateTenantLogoSchema.safeParse(input)
-    return r.success ? null : primerReason(r.error)
+    return r.success ? null : falloDeValidacion(r.error)
   }
 
   it('acepta un PNG, JPEG o WebP dentro del tope', () => {
-    expect(reason({ logo: archivo(1000, 'image/png') })).toBeNull()
-    expect(reason({ logo: archivo(1000, 'image/jpeg') })).toBeNull()
-    expect(reason({ logo: archivo(LOGO_MAX_BYTES, 'image/webp') })).toBeNull()
+    expect(fallo({ logo: archivo(1000, 'image/png') })).toBeNull()
+    expect(fallo({ logo: archivo(1000, 'image/jpeg') })).toBeNull()
+    expect(fallo({ logo: archivo(LOGO_MAX_BYTES, 'image/webp') })).toBeNull()
   })
 
   it('rechaza un archivo por encima del tope', () => {
-    expect(reason({ logo: archivo(LOGO_MAX_BYTES + 1, 'image/webp') })).toBe('logo-muy-grande (logo)')
+    expect(fallo({ logo: archivo(LOGO_MAX_BYTES + 1, 'image/webp') })).toEqual({
+      ok: false,
+      reason: 'logo-muy-grande',
+      campo: 'logo',
+    })
   })
 
   it('rechaza SVG y tipos que no son imagen', () => {
-    expect(reason({ logo: archivo(100, 'image/svg+xml') })).toBe('logo-formato-invalido (logo)')
-    expect(reason({ logo: archivo(100, 'text/html') })).toBe('logo-formato-invalido (logo)')
+    expect(fallo({ logo: archivo(100, 'image/svg+xml') })).toEqual({
+      ok: false,
+      reason: 'logo-formato-invalido',
+      campo: 'logo',
+    })
+    expect(fallo({ logo: archivo(100, 'text/html') })).toEqual({
+      ok: false,
+      reason: 'logo-formato-invalido',
+      campo: 'logo',
+    })
   })
 
   it('rechaza un archivo vacío, un string (data URL) o null', () => {
-    expect(reason({ logo: archivo(0, 'image/png') })).toBe('logo-invalido (logo)')
-    expect(reason({ logo: 'data:image/png;base64,abc' })).toBe('logo-invalido (logo)')
-    expect(reason({ logo: null })).toBe('logo-invalido (logo)')
+    expect(fallo({ logo: archivo(0, 'image/png') })).toEqual({
+      ok: false,
+      reason: 'logo-invalido',
+      campo: 'logo',
+    })
+    expect(fallo({ logo: 'data:image/png;base64,abc' })).toEqual({
+      ok: false,
+      reason: 'logo-invalido',
+      campo: 'logo',
+    })
+    expect(fallo({ logo: null })).toEqual({
+      ok: false,
+      reason: 'logo-invalido',
+      campo: 'logo',
+    })
   })
 
   it('rechaza campos desconocidos', () => {
-    expect(reason({ logo: archivo(100, 'image/png'), extra: true })).toBe('campo-desconocido')
+    expect(fallo({ logo: archivo(100, 'image/png'), extra: true })).toEqual({
+      ok: false,
+      reason: 'campo-desconocido',
+    })
   })
 })
 
@@ -183,7 +210,13 @@ describe('cambiarPasswordSchema', () => {
       passwordConfirmacion: 'short',
     })
     expect(r.success).toBe(false)
-    if (!r.success) expect(primerReason(r.error)).toBe('password-corto (passwordNuevo)')
+    if (!r.success) {
+      expect(falloDeValidacion(r.error)).toEqual({
+        ok: false,
+        reason: 'password-corto',
+        campo: 'passwordNuevo',
+      })
+    }
   })
 
   it('rechaza cuando las contraseñas no coinciden', () => {
@@ -193,7 +226,13 @@ describe('cambiarPasswordSchema', () => {
       passwordConfirmacion: 'DifferentPass123!',
     })
     expect(r.success).toBe(false)
-    if (!r.success) expect(primerReason(r.error)).toBe('passwords-no-coinciden (passwordConfirmacion)')
+    if (!r.success) {
+      expect(falloDeValidacion(r.error)).toEqual({
+        ok: false,
+        reason: 'passwords-no-coinciden',
+        campo: 'passwordConfirmacion',
+      })
+    }
   })
 })
 
@@ -210,25 +249,25 @@ describe('compactarPermisos', () => {
   })
 })
 
-describe('primerReason', () => {
+describe('falloDeValidacion con permisos', () => {
   const permisosSchema = createPermisosSchema(MODULOS_TODOS)
-  it('devuelve el mensaje con la ruta del campo', () => {
+  it('devuelve el campo de primer nivel cuando hay ruta', () => {
     const r = permisosSchema.safeParse({ reportes: ['eliminar'] })
     expect(r.success).toBe(false)
-    if (!r.success) expect(primerReason(r.error)).toContain('reportes')
+    if (!r.success) expect(falloDeValidacion(r.error).campo).toBe('reportes')
   })
 
-  it('devuelve el mensaje sin ruta cuando el error es de la raíz', () => {
+  it('omite campo cuando el error es de la raíz', () => {
     const r = permisosSchema.safeParse(null)
     expect(r.success).toBe(false)
-    if (!r.success) expect(primerReason(r.error)).not.toContain('(')
+    if (!r.success) expect(falloDeValidacion(r.error).campo).toBeUndefined()
   })
 })
 
 describe('reasons estables', () => {
   const permisosSchema = createPermisosSchema(MODULOS_TODOS)
-  // El `reason` viaja al cliente y `RolesModal` lo traduce por prefijo: si zod
-  // devolviera su prosa en inglés, el toast la mostraría cruda.
+  // El `reason` viaja al cliente y se traduce con `mensajeDeError`: si zod
+  // devolviera su prosa en inglés, la UI la mostraría cruda.
   const casos: Array<[string, unknown, string]> = [
     ['módulo inexistente', { contabilidad: ['ver'] }, 'modulo-desconocido'],
     ['acción inexistente', { reportes: ['eliminar'] }, 'accion-invalida'],
@@ -241,21 +280,21 @@ describe('reasons estables', () => {
   it.each(casos)('%s → %s', (_nombre, payload, esperado) => {
     const r = permisosSchema.safeParse(payload)
     expect(r.success).toBe(false)
-    if (!r.success) expect(primerReason(r.error)).toMatch(new RegExp(`^${esperado}`))
+    if (!r.success) expect(falloDeValidacion(r.error).reason).toBe(esperado)
   })
 
   it('los errores del payload también son slugs', () => {
     const extra = createRolSchema(MODULOS_TODOS).safeParse({ nombre: 'Vendedora', permisos: {}, x: 1 })
     expect(extra.success).toBe(false)
-    if (!extra.success) expect(primerReason(extra.error)).toBe('campo-desconocido')
+    if (!extra.success) expect(falloDeValidacion(extra.error)).toEqual({ ok: false, reason: 'campo-desconocido' })
 
     const corto = createRolSchema(MODULOS_TODOS).safeParse({ nombre: 'a', permisos: {} })
     expect(corto.success).toBe(false)
-    if (!corto.success) expect(primerReason(corto.error)).toBe('nombre-corto (nombre)')
+    if (!corto.success) expect(falloDeValidacion(corto.error)).toEqual({ ok: false, reason: 'nombre-corto', campo: 'nombre' })
 
     const uuid = deleteRolSchema.safeParse({ idRol: 'x' })
     expect(uuid.success).toBe(false)
-    if (!uuid.success) expect(primerReason(uuid.error)).toBe('id-rol-invalido (idRol)')
+    if (!uuid.success) expect(falloDeValidacion(uuid.error)).toEqual({ ok: false, reason: 'id-rol-invalido', campo: 'idRol' })
   })
 })
 
@@ -264,7 +303,7 @@ describe('payloads que no son objetos', () => {
     for (const schema of [createRolSchema(MODULOS_TODOS), updateRolSchema(MODULOS_TODOS), deleteRolSchema, updateTenantLogoSchema, cambiarPasswordSchema]) {
       const r = schema.safeParse(null)
       expect(r.success).toBe(false)
-      if (!r.success) expect(primerReason(r.error)).toBe('payload-invalido')
+      if (!r.success) expect(falloDeValidacion(r.error)).toEqual({ ok: false, reason: 'payload-invalido' })
     }
   })
 })
@@ -287,7 +326,11 @@ describe('REQ-MODOP-09: schemas de rol con módulos visibles', () => {
     })
     expect(res.success).toBe(false)
     if (!res.success) {
-      expect(primerReason(res.error)).toBe('modulo-desconocido (permisos)')
+      expect(falloDeValidacion(res.error)).toEqual({
+        ok: false,
+        reason: 'modulo-desconocido',
+        campo: 'permisos',
+      })
     }
   })
 })
@@ -322,7 +365,11 @@ describe('D-CPC-05: cargar_costos implica ver_costos', () => {
     })
     expect(r.success).toBe(false)
     if (!r.success) {
-      expect(primerReason(r.error)).toBe('cargar-costos-requiere-ver-costos (inventario)')
+      expect(falloDeValidacion(r.error)).toEqual({
+        ok: false,
+        reason: 'cargar-costos-requiere-ver-costos',
+        campo: 'inventario',
+      })
     }
   })
 
@@ -333,7 +380,11 @@ describe('D-CPC-05: cargar_costos implica ver_costos', () => {
     })
     expect(r.success).toBe(false)
     if (!r.success) {
-      expect(primerReason(r.error)).toBe('cargar-costos-requiere-ver-costos (permisos.inventario)')
+      expect(falloDeValidacion(r.error)).toEqual({
+        ok: false,
+        reason: 'cargar-costos-requiere-ver-costos',
+        campo: 'permisos',
+      })
     }
   })
 })
@@ -356,7 +407,11 @@ describe('Reportes exige ver costos', () => {
     })
     expect(r.success).toBe(false)
     if (!r.success) {
-      expect(primerReason(r.error)).toBe('reportes-requiere-ver-costos (reportes)')
+      expect(falloDeValidacion(r.error)).toEqual({
+        ok: false,
+        reason: 'reportes-requiere-ver-costos',
+        campo: 'reportes',
+      })
     }
   })
 

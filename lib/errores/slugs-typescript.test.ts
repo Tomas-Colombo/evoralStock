@@ -13,7 +13,7 @@ import { MENSAJE_GENERICO, SLUGS_CON_MENSAJE, mensajeDeError } from './mensajes'
  *  - `reason: '<slug>'` en `app/**` y `lib/dal/**`;
  *  - `slug: '<slug>'` de las reglas de `extractErrorSlug` (lib/dal/revendedoras);
  *  - literales kebab-case de `lib/validation/**` (mensajes de zod que
- *    `primerReason` devuelve tal cual).
+ *    `falloDeValidacion` devuelve tal cual).
  */
 
 const RAIZ = process.cwd()

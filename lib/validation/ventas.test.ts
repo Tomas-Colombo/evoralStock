@@ -5,7 +5,7 @@ import {
   buscarVentasPuntualSchema,
   registrarVentaSchema,
 } from './ventas'
-import { primerReason } from './administracion'
+import { falloDeValidacion } from './fallo'
 
 const UUID = '3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
 
@@ -29,7 +29,7 @@ describe('anularVentaSchema', () => {
     // El `maxLength` del textarea es de la UI; el límite real vive acá.
     const r = anularVentaSchema.safeParse({ idVenta: UUID, motivo: 'x'.repeat(301) })
     expect(r.success).toBe(false)
-    if (!r.success) expect(primerReason(r.error)).toBe('motivo-largo (motivo)')
+    if (!r.success) expect(falloDeValidacion(r.error)).toEqual({ ok: false, reason: 'motivo-largo', campo: 'motivo' })
   })
 
   it('rechaza un id que no es uuid y campos de más', () => {
@@ -48,7 +48,7 @@ describe('anularVentaSchema — payload no objeto', () => {
   it('cae en payload-invalido', () => {
     const r = anularVentaSchema.safeParse('x')
     expect(r.success).toBe(false)
-    if (!r.success) expect(primerReason(r.error)).toBe('payload-invalido')
+    if (!r.success) expect(falloDeValidacion(r.error)).toEqual({ ok: false, reason: 'payload-invalido' })
   })
 })
 
@@ -69,7 +69,7 @@ describe('registrarVentaSchema', () => {
     })
     expect(r.success).toBe(false)
     if (!r.success) {
-      expect(primerReason(r.error)).toBe('campo-desconocido')
+      expect(falloDeValidacion(r.error)).toEqual({ ok: false, reason: 'campo-desconocido' })
     }
   })
 
@@ -80,7 +80,7 @@ describe('registrarVentaSchema', () => {
     })
     expect(r.success).toBe(false)
     if (!r.success) {
-      expect(primerReason(r.error)).toMatch(/lineas-vacias/)
+      expect(falloDeValidacion(r.error)).toEqual({ ok: false, reason: 'lineas-vacias', campo: 'lineas' })
     }
   })
 
@@ -92,7 +92,7 @@ describe('registrarVentaSchema', () => {
     })
     expect(r.success).toBe(false)
     if (!r.success) {
-      expect(primerReason(r.error)).toBe('campo-desconocido')
+      expect(falloDeValidacion(r.error)).toEqual({ ok: false, reason: 'campo-desconocido' })
     }
   })
 })

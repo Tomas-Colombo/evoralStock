@@ -154,18 +154,6 @@ export const cambiarPasswordSchema = z
     path: ['passwordConfirmacion'],
   })
 
-/**
- * Aplana el `ZodError` a un `reason` corto y estable, en el mismo formato
- * kebab que ya devuelven los demás actions. Incluye la ruta del campo para que
- * el toast diga algo útil cuando el error viene de un permiso anidado.
- */
-export function primerReason(error: z.ZodError): string {
-  const issue = error.issues[0]
-  if (!issue) return 'payload-invalido'
-  const ruta = issue.path.join('.')
-  return ruta ? `${issue.message} (${ruta})` : issue.message
-}
-
 /** Permisos ya validados: sin claves desconocidas y sin acciones inventadas. */
 export type PermisosValidados = z.infer<ReturnType<typeof createPermisosSchema>>
 

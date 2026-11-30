@@ -37,12 +37,11 @@ import {
   compactarPermisos,
   createRolSchema,
   deleteRolSchema,
-  primerReason,
   updateRolSchema,
   updateTenantLogoSchema,
   cambiarPasswordSchema,
 } from '@/lib/validation/administracion'
-import { eliminarUsuarioSchema } from '@/lib/validation/acceso'
+import { eliminarUsuarioSchema, invitarUsuarioSchema } from '@/lib/validation/acceso'
 import type { UsuarioEstado } from '@/lib/types/administracion'
 import { Session } from '@/lib/dal/session'
 import { capacidades, modulosDePermisoVisibles } from '@/lib/modulos/capacidades'
@@ -94,28 +93,22 @@ export async function eliminarUsuarioAction(input: unknown): Promise<ActionResul
   }
 }
 
-export async function invitarUsuarioAction(input: {
-  email: string
-  nombreCompleto: string
-  idRol: string
-  password: string
-}): Promise<ActionResult<{ id: string }>> {
+export async function invitarUsuarioAction(
+  raw: unknown,
+): Promise<ActionResult<{ id: string }>> {
   const g = await guarded('crear')
   if (!g.ok) return { ok: false, reason: g.error }
 
-  const email = input.email.trim().toLowerCase()
-  if (!email.includes('@') || email.length < 5) return { ok: false, reason: 'email-invalido', campo: 'email' }
-  if (input.nombreCompleto.trim().length < 2) return { ok: false, reason: 'nombre-corto', campo: 'nombreCompleto' }
-  if (!input.idRol) return { ok: false, reason: 'rol-requerido', campo: 'idRol' }
-  if (input.password.length < 8) return { ok: false, reason: 'password-corto', campo: 'password' }
+  const parsed = invitarUsuarioSchema.safeParse(raw)
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     const res = await inviteUsuario({
       tenantId: g.tenantId,
-      email,
-      nombreCompleto: input.nombreCompleto.trim(),
-      idRol: input.idRol,
-      password: input.password,
+      email: parsed.data.email,
+      nombreCompleto: parsed.data.nombreCompleto,
+      idRol: parsed.data.idRol,
+      password: parsed.data.password,
     })
     revalidatePath('/administracion/usuarios')
     return { ok: true, data: res }
@@ -150,7 +143,7 @@ export async function createRolAction(input: {
   const cap = capacidades(g.session.modulosHabilitados)
   const modulosVisibles = modulosDePermisoVisibles(cap)
   const parsed = createRolSchema(modulosVisibles).safeParse(input)
-  if (!parsed.success) return { ok: false, reason: primerReason(parsed.error) }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     const id = await spCreateRol({
@@ -175,7 +168,7 @@ export async function updateRolAction(input: {
   const cap = capacidades(g.session.modulosHabilitados)
   const modulosVisibles = modulosDePermisoVisibles(cap)
   const parsed = updateRolSchema(modulosVisibles).safeParse(input)
-  if (!parsed.success) return { ok: false, reason: primerReason(parsed.error) }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     // Si el rol ya tenía permisos guardados de módulos hoy apagados (no visibles),
@@ -213,7 +206,7 @@ export async function deleteRolAction(input: { idRol: string }): Promise<ActionR
   if (!g.ok) return { ok: false, reason: g.error }
 
   const parsed = deleteRolSchema.safeParse(input)
-  if (!parsed.success) return { ok: false, reason: primerReason(parsed.error) }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     await spDeleteRol(parsed.data.idRol)
@@ -321,7 +314,7 @@ export async function updateTenantLogoAction(
   // schema recibe `undefined` y responde `logo-invalido`.
   const logo = raw instanceof FormData ? raw.get('logo') : undefined
   const parsed = updateTenantLogoSchema.safeParse({ logo })
-  if (!parsed.success) return { ok: false, reason: primerReason(parsed.error) }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   try {
     const logoUrl = await subirLogoTenant(g.tenantId, parsed.data.logo)
@@ -354,7 +347,7 @@ export async function cambiarMiPasswordAction(
   const session = await verifySession()
 
   const parsed = cambiarPasswordSchema.safeParse(raw)
-  if (!parsed.success) return { ok: false, reason: primerReason(parsed.error) }
+  if (!parsed.success) return falloDeValidacion(parsed.error)
 
   const supabase = await createServerClient()
 
