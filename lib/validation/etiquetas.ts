@@ -11,6 +11,7 @@ import {
   IMPRESORA_TIPOS,
   PLANTILLA_ALTO_MM_MAX,
   PLANTILLA_ALTO_MM_MIN,
+  PLANTILLA_ANCHO_IMPRESION_MM_MIN,
   PLANTILLA_ANCHO_MM_MAX,
   PLANTILLA_ANCHO_MM_MIN,
   PLANTILLA_NOMBRE_MAX,
@@ -84,6 +85,20 @@ const altoPlantillaSchema = z
   .min(PLANTILLA_ALTO_MM_MIN, 'plantilla-medidas-invalidas')
   .max(PLANTILLA_ALTO_MM_MAX, 'plantilla-medidas-invalidas')
 
+/** `null` = el contenido usa todo el ancho de la etiqueta. */
+const anchoImpresionPlantillaSchema = z
+  .number('plantilla-ancho-impresion-invalido')
+  .min(PLANTILLA_ANCHO_IMPRESION_MM_MIN, 'plantilla-ancho-impresion-invalido')
+  .nullable()
+
+const entraEnLaEtiqueta = (p: { ancho_mm: number; ancho_impresion_mm: number | null }) =>
+  p.ancho_impresion_mm === null || p.ancho_impresion_mm <= p.ancho_mm
+
+const entraEnLaEtiquetaParams = {
+  error: 'plantilla-ancho-impresion-invalido',
+  path: ['ancho_impresion_mm'],
+}
+
 /**
  * Esquema para crear una plantilla de etiqueta (REQ-ETQ-03).
  */
@@ -92,13 +107,14 @@ export const crearEtiquetaPlantillaSchema = z.strictObject(
     nombre: nombrePlantillaSchema,
     ancho_mm: anchoPlantillaSchema,
     alto_mm: altoPlantillaSchema,
+    ancho_impresion_mm: anchoImpresionPlantillaSchema,
     mostrar_nombre: z.boolean('payload-invalido'),
     mostrar_talle: z.boolean('payload-invalido'),
     mostrar_sku: z.boolean('payload-invalido'),
     mostrar_texto_codigo: z.boolean('payload-invalido'),
   },
   payloadParams,
-)
+).refine(entraEnLaEtiqueta, entraEnLaEtiquetaParams)
 
 /**
  * Esquema para editar una plantilla de etiqueta (REQ-ETQ-03).
@@ -109,13 +125,14 @@ export const editarEtiquetaPlantillaSchema = z.strictObject(
     nombre: nombrePlantillaSchema,
     ancho_mm: anchoPlantillaSchema,
     alto_mm: altoPlantillaSchema,
+    ancho_impresion_mm: anchoImpresionPlantillaSchema,
     mostrar_nombre: z.boolean('payload-invalido'),
     mostrar_talle: z.boolean('payload-invalido'),
     mostrar_sku: z.boolean('payload-invalido'),
     mostrar_texto_codigo: z.boolean('payload-invalido'),
   },
   payloadParams,
-)
+).refine(entraEnLaEtiqueta, entraEnLaEtiquetaParams)
 
 /**
  * Esquema para eliminar una plantilla de etiqueta (REQ-ETQ-03).

@@ -17,6 +17,7 @@ import { calcularLayout } from '@/lib/etiquetas/layout'
 import {
   PLANTILLA_ALTO_MM_MAX,
   PLANTILLA_ALTO_MM_MIN,
+  PLANTILLA_ANCHO_IMPRESION_MM_MIN,
   PLANTILLA_ANCHO_MM_MAX,
   PLANTILLA_ANCHO_MM_MIN,
   PLANTILLA_NOMBRE_MAX,
@@ -46,6 +47,8 @@ interface FormState {
   nombre: string
   anchoMm: string
   altoMm: string
+  /** Vacío = todo el ancho de la etiqueta. */
+  anchoImpresionMm: string
   mostrarNombre: boolean
   mostrarTalle: boolean
   mostrarSku: boolean
@@ -58,6 +61,7 @@ const FORM_INICIAL: FormState = {
   nombre: '',
   anchoMm: '40',
   altoMm: '30',
+  anchoImpresionMm: '',
   mostrarNombre: true,
   mostrarTalle: true,
   mostrarSku: false,
@@ -111,6 +115,7 @@ export function PlantillasEtiquetaCard({
       nombre: '',
       anchoMm: '40',
       altoMm: '30',
+      anchoImpresionMm: '',
       mostrarNombre: true,
       mostrarTalle: true,
       mostrarSku: false,
@@ -128,6 +133,7 @@ export function PlantillasEtiquetaCard({
       nombre: p.nombre,
       anchoMm: String(p.ancho_mm),
       altoMm: String(p.alto_mm),
+      anchoImpresionMm: p.ancho_impresion_mm === null ? '' : String(p.ancho_impresion_mm),
       mostrarNombre: p.mostrar_nombre,
       mostrarTalle: p.mostrar_talle,
       mostrarSku: p.mostrar_sku,
@@ -163,12 +169,26 @@ export function PlantillasEtiquetaCard({
       return fijarErrorGeneral('plantilla-medidas-invalidas')
     }
 
+    const anchoImpresion =
+      form.anchoImpresionMm.trim() === ''
+        ? null
+        : Math.round(Number(form.anchoImpresionMm) * 100) / 100
+    if (
+      anchoImpresion !== null &&
+      (!Number.isFinite(anchoImpresion) ||
+        anchoImpresion < PLANTILLA_ANCHO_IMPRESION_MM_MIN ||
+        anchoImpresion > ancho)
+    ) {
+      return fijarErrorCampo('ancho_impresion_mm', 'plantilla-ancho-impresion-invalido')
+    }
+
     start(async () => {
       if (form.modo === 'crear') {
         const res = await crearEtiquetaPlantillaAction({
           nombre: nombreLimpio,
           ancho_mm: Math.round(ancho * 100) / 100,
           alto_mm: Math.round(alto * 100) / 100,
+          ancho_impresion_mm: anchoImpresion,
           mostrar_nombre: form.mostrarNombre,
           mostrar_talle: form.mostrarTalle,
           mostrar_sku: form.mostrarSku,
@@ -189,6 +209,7 @@ export function PlantillasEtiquetaCard({
           nombre: nombreLimpio,
           ancho_mm: Math.round(ancho * 100) / 100,
           alto_mm: Math.round(alto * 100) / 100,
+          ancho_impresion_mm: anchoImpresion,
           mostrar_nombre: form.mostrarNombre,
           mostrar_talle: form.mostrarTalle,
           mostrar_sku: form.mostrarSku,
@@ -289,6 +310,12 @@ export function PlantillasEtiquetaCard({
                         <span className="font-mono">
                           {p.ancho_mm} × {p.alto_mm} mm
                         </span>
+                        {p.ancho_impresion_mm !== null && (
+                          <>
+                            <span>·</span>
+                            <span>Imprime en {p.ancho_impresion_mm} mm</span>
+                          </>
+                        )}
                         <span>·</span>
                         <span className="truncate">
                           {[
@@ -464,6 +491,24 @@ export function PlantillasEtiquetaCard({
               />
             </Field>
           </div>
+
+          <Field
+            htmlFor="form-ancho-impresion"
+            label="Ancho de impresión desde la izquierda (mm, opcional)"
+            hint="El contenido sale centrado en esos milímetros y el resto queda en blanco. Dejalo vacío para usar toda la etiqueta."
+            error={errorDe('ancho_impresion_mm')}
+          >
+            <NumberInput
+              id="form-ancho-impresion"
+              min={PLANTILLA_ANCHO_IMPRESION_MM_MIN}
+              max={PLANTILLA_ANCHO_MM_MAX}
+              step={0.5}
+              value={form.anchoImpresionMm}
+              onChange={(e) => setForm((prev) => ({ ...prev, anchoImpresionMm: e.target.value }))}
+              disabled={pending}
+              invalid={!!errorDe('ancho_impresion_mm')}
+            />
+          </Field>
 
           <div className="border-t border-border pt-3">
             <span className="block text-xs font-semibold text-ink">Campos visibles en la etiqueta</span>

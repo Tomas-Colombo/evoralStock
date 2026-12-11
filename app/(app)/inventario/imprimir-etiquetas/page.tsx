@@ -26,6 +26,7 @@ const PLANTILLA_FALLBACK: EtiquetaPlantilla = {
   nombre: 'Predeterminada',
   ancho_mm: 50,
   alto_mm: 30,
+  ancho_impresion_mm: null,
   mostrar_nombre: true,
   mostrar_talle: true,
   mostrar_sku: false,

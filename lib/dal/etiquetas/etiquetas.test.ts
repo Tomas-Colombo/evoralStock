@@ -111,6 +111,7 @@ describe('lib/dal/etiquetas/etiquetas', () => {
           nombre: 'Predeterminada',
           ancho_mm: '50.00',
           alto_mm: '30.00',
+          ancho_impresion_mm: null,
           mostrar_nombre: true,
           mostrar_talle: true,
           mostrar_sku: false,
@@ -160,6 +161,7 @@ describe('lib/dal/etiquetas/etiquetas', () => {
         nombre: 'Predeterminada',
         ancho_mm: 50,
         alto_mm: 30,
+        ancho_impresion_mm: null,
         mostrar_nombre: true,
         mostrar_talle: true,
         mostrar_sku: false,
@@ -243,6 +245,7 @@ describe('lib/dal/etiquetas/etiquetas', () => {
         nombre: 'Plantilla Test',
         ancho_mm: 40,
         alto_mm: 25,
+        ancho_impresion_mm: null,
         mostrar_nombre: true,
         mostrar_talle: false,
         mostrar_sku: true,
@@ -258,6 +261,7 @@ describe('lib/dal/etiquetas/etiquetas', () => {
         p_mostrar_talle: false,
         p_mostrar_sku: true,
         p_mostrar_texto_codigo: false,
+        p_ancho_impresion_mm: null,
         p_ip: null,
       })
     })
@@ -274,6 +278,7 @@ describe('lib/dal/etiquetas/etiquetas', () => {
         nombre: 'Editada',
         ancho_mm: 45,
         alto_mm: 30,
+        ancho_impresion_mm: null,
         mostrar_nombre: true,
         mostrar_talle: true,
         mostrar_sku: false,
@@ -289,6 +294,7 @@ describe('lib/dal/etiquetas/etiquetas', () => {
         p_mostrar_talle: true,
         p_mostrar_sku: false,
         p_mostrar_texto_codigo: true,
+        p_ancho_impresion_mm: null,
         p_ip: null,
       })
     })

@@ -46,7 +46,9 @@ exige `^20[0-9]{11}$`. Es inmutable: un `update` que lo cambie MUST fallar.
 El tenant MUST poder tener de 1 a `PLANTILLAS_MAX` (20) plantillas. Cada una
 tiene: nombre (1–40 caracteres, sin espacios al borde, único por tenant sin
 distinguir mayúsculas), `ancho_mm` (15–300), `alto_mm` (10–300) y campos visibles
-(`mostrar_nombre`, `mostrar_talle`, `mostrar_sku`, `mostrar_texto_codigo`). Hay
+(`mostrar_nombre`, `mostrar_talle`, `mostrar_sku`, `mostrar_texto_codigo`), más
+`ancho_impresion_mm` opcional (10…`ancho_mm`, 00177): el contenido se centra en esos
+milímetros desde la izquierda y el resto sale en blanco; null = todo el ancho. Hay
 exactamente una predeterminada por tenant, asegurada con un índice único parcial.
 La primera plantilla creada es la predeterminada.
 
@@ -55,7 +57,8 @@ La primera plantilla creada es la predeterminada.
   borrar otra (`administracion.eliminar`).
 - **N1**: actor sin el permiso de cada operación → `no-permission`.
 - **N2**: nombre repetido, ignorando mayúsculas → `plantilla-nombre-duplicado`.
-- **N3**: medidas fuera de rango → `plantilla-medidas-invalidas`.
+- **N3**: medidas fuera de rango → `plantilla-medidas-invalidas`; ancho de impresión
+  menor a 10 o mayor que la etiqueta → `plantilla-ancho-impresion-invalido`.
 - **N4**: borrar la predeterminada → `plantilla-predeterminada-no-se-borra`.
 - **N5**: id de otro tenant o inexistente → `plantilla-no-encontrada`, sin
   distinguir entre los dos casos.

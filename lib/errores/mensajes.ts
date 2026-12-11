@@ -408,6 +408,8 @@ const MENSAJES: Record<string, string> = {
   'plantilla-nombre-duplicado': 'Ya existe una plantilla con ese nombre.',
   'plantilla-nombre-invalido': 'El nombre de la plantilla debe tener entre 1 y 40 caracteres y no contener espacios al inicio o al final.',
   'plantilla-medidas-invalidas': 'Las medidas de la plantilla están fuera del rango permitido.',
+  'plantilla-ancho-impresion-invalido':
+    'El ancho de impresión tiene que ser de 10 mm o más y no puede superar el ancho de la etiqueta.',
   'plantilla-predeterminada-no-se-borra': 'No podés eliminar la plantilla predeterminada.',
   'plantilla-no-encontrada': 'La plantilla solicitada no existe o pertenece a otro negocio.',
   'plantillas-limite': 'Alcanzaste el límite de 20 plantillas de etiquetas.',

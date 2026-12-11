@@ -20,6 +20,8 @@ import {
 export interface PlantillaLayout {
   ancho_mm: number
   alto_mm: number
+  /** Milímetros desde el borde izquierdo que ocupa el contenido; null = todo el ancho. */
+  ancho_impresion_mm?: number | null
   mostrar_nombre?: boolean
   mostrar_talle?: boolean
   mostrar_sku?: boolean
@@ -66,6 +68,16 @@ export interface CalcularLayoutOpciones {
 }
 
 /**
+ * Ancho que ocupa el contenido, medido desde el borde izquierdo de la etiqueta.
+ * Sin `ancho_impresion_mm` es la etiqueta entera.
+ */
+export function anchoImpresionMm(
+  plantilla: Pick<PlantillaLayout, 'ancho_mm' | 'ancho_impresion_mm'>,
+): number {
+  return Math.min(plantilla.ancho_impresion_mm ?? plantilla.ancho_mm, plantilla.ancho_mm)
+}
+
+/**
  * Calcula el layout de impresión para una plantilla de etiquetas dada la configuración
  * del tenant y la simbología activa.
  */
@@ -95,7 +107,7 @@ export function calcularLayout({
   if (plantilla.mostrar_sku) altoTextoMm += 3
   if (plantilla.mostrar_texto_codigo) altoTextoMm += 3
 
-  const anchoDisponible = Math.max(0, anchoEtiquetaMm - 2 * PADDING_ETIQUETA_MM)
+  const anchoDisponible = Math.max(0, anchoImpresionMm(plantilla) - 2 * PADDING_ETIQUETA_MM)
   const altoDisponible = Math.max(0, altoEtiquetaMm - 2 * PADDING_ETIQUETA_MM - altoTextoMm)
 
   // Cálculo del tamaño del código según dimensión (2D es cuadrado; 1D es rectangular)

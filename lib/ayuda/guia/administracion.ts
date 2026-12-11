@@ -137,6 +137,11 @@ export const GUIA_ADMINISTRACION: readonly EntradaGuia[] = [
         tema: 'Plantilla predeterminada',
         texto: 'Siempre debe existir una plantilla predeterminada en el negocio y no puede ser eliminada.',
       },
+      {
+        tema: 'Ancho de impresión',
+        texto:
+          'Si solo querés imprimir en una parte de la etiqueta, completá "Ancho de impresión desde la izquierda" en la plantilla. Por ejemplo, en una etiqueta de 60 mm con ancho de impresión 20, el código sale centrado en los primeros 20 mm y el resto queda en blanco. Si lo dejás vacío, usa toda la etiqueta.',
+      },
     ],
   },
   {

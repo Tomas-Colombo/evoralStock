@@ -20,6 +20,8 @@ export interface EtiquetaPlantilla {
   nombre: string
   ancho_mm: number
   alto_mm: number
+  /** Milímetros desde la izquierda que ocupa el contenido; null = todo el ancho. */
+  ancho_impresion_mm: number | null
   mostrar_nombre: boolean
   mostrar_talle: boolean
   mostrar_sku: boolean
@@ -43,6 +45,8 @@ export interface CrearEtiquetaPlantillaInput {
   nombre: string
   ancho_mm: number
   alto_mm: number
+  /** Milímetros desde la izquierda que ocupa el contenido; null = todo el ancho. */
+  ancho_impresion_mm: number | null
   mostrar_nombre: boolean
   mostrar_talle: boolean
   mostrar_sku: boolean
@@ -54,6 +58,8 @@ export interface EditarEtiquetaPlantillaInput {
   nombre: string
   ancho_mm: number
   alto_mm: number
+  /** Milímetros desde la izquierda que ocupa el contenido; null = todo el ancho. */
+  ancho_impresion_mm: number | null
   mostrar_nombre: boolean
   mostrar_talle: boolean
   mostrar_sku: boolean
@@ -109,7 +115,7 @@ export async function listEtiquetaPlantillas(): Promise<EtiquetaPlantilla[]> {
   const { data, error } = await supabase
     .from('etiqueta_plantilla')
     .select(
-      'id_plantilla, id_tenant, nombre, ancho_mm, alto_mm, mostrar_nombre, mostrar_talle, mostrar_sku, mostrar_texto_codigo, predeterminada, created_at, updated_at',
+      'id_plantilla, id_tenant, nombre, ancho_mm, alto_mm, ancho_impresion_mm, mostrar_nombre, mostrar_talle, mostrar_sku, mostrar_texto_codigo, predeterminada, created_at, updated_at',
     )
     .order('predeterminada', { ascending: false })
     .order('nombre', { ascending: true })
@@ -127,6 +133,7 @@ export async function listEtiquetaPlantillas(): Promise<EtiquetaPlantilla[]> {
     nombre: r.nombre as string,
     ancho_mm: Number(r.ancho_mm),
     alto_mm: Number(r.alto_mm),
+    ancho_impresion_mm: r.ancho_impresion_mm == null ? null : Number(r.ancho_impresion_mm),
     mostrar_nombre: Boolean(r.mostrar_nombre),
     mostrar_talle: Boolean(r.mostrar_talle),
     mostrar_sku: Boolean(r.mostrar_sku),
@@ -168,6 +175,7 @@ export async function spCrearEtiquetaPlantilla(
     p_mostrar_talle: input.mostrar_talle,
     p_mostrar_sku: input.mostrar_sku,
     p_mostrar_texto_codigo: input.mostrar_texto_codigo,
+    p_ancho_impresion_mm: input.ancho_impresion_mm,
     p_ip: ip ?? null,
   })
   if (error) throw new Error(errorDeRpc('sp_crear_etiqueta_plantilla', error))
@@ -188,6 +196,7 @@ export async function spEditarEtiquetaPlantilla(
     p_mostrar_talle: input.mostrar_talle,
     p_mostrar_sku: input.mostrar_sku,
     p_mostrar_texto_codigo: input.mostrar_texto_codigo,
+    p_ancho_impresion_mm: input.ancho_impresion_mm,
     p_ip: ip ?? null,
   })
   if (error) throw new Error(errorDeRpc('sp_editar_etiqueta_plantilla', error))

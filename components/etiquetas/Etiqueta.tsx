@@ -1,5 +1,5 @@
 import { PADDING_ETIQUETA_MM } from '@/lib/etiquetas/limites'
-import { calcularLayout, type TamanoCodigo } from '@/lib/etiquetas/layout'
+import { anchoImpresionMm, calcularLayout, type TamanoCodigo } from '@/lib/etiquetas/layout'
 import {
   obtenerSimbologia,
   resolverValorSimbologia,
@@ -18,6 +18,7 @@ export interface ItemEtiqueta {
 export interface PlantillaEtiqueta {
   ancho_mm: number
   alto_mm: number
+  ancho_impresion_mm?: number | null
   mostrar_nombre: boolean
   mostrar_talle: boolean
   mostrar_sku: boolean
@@ -55,6 +56,10 @@ export function Etiqueta({
       simbologia: sim.id,
     }).tamanoCodigo
 
+  // La etiqueta conserva su medida real (es la del papel); lo que queda a la
+  // derecha del ancho de impresión se reserva como padding y sale en blanco.
+  const anchoEnBlancoMm = plantilla.ancho_mm - anchoImpresionMm(plantilla)
+
   const textoCodigo = resolverValorSimbologia(sim.id, item)
 
   return (
@@ -64,7 +69,7 @@ export function Etiqueta({
       style={{
         width: `${plantilla.ancho_mm}mm`,
         height: `${plantilla.alto_mm}mm`,
-        padding: `${PADDING_ETIQUETA_MM}mm`,
+        padding: `${PADDING_ETIQUETA_MM}mm ${PADDING_ETIQUETA_MM + anchoEnBlancoMm}mm ${PADDING_ETIQUETA_MM}mm ${PADDING_ETIQUETA_MM}mm`,
         ...style,
       }}
     >

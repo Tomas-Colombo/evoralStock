@@ -19,6 +19,12 @@ export const PLANTILLA_ANCHO_MM_MAX = 300
 export const PLANTILLA_ALTO_MM_MIN = 10
 export const PLANTILLA_ALTO_MM_MAX = 300
 
+/**
+ * Mínimo del ancho de impresión en milímetros. El máximo es el ancho de la
+ * propia plantilla. Debajo de 10 mm no entra ningún código legible.
+ */
+export const PLANTILLA_ANCHO_IMPRESION_MM_MIN = 10
+
 /** Tipos de impresora soportados para etiquetas. */
 export const IMPRESORA_TIPOS = ['hoja', 'rollo'] as const
 export type ImpresoraTipo = (typeof IMPRESORA_TIPOS)[number]
