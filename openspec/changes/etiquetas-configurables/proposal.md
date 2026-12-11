@@ -74,10 +74,11 @@ Pertinente en cuatro puntos, todos resueltos en la spec:
 
 ## Decisiones
 
-- **D-ETQ-01 — Valor ≠ simbología.** Las 2D (QR, DataMatrix) codifican `qr_code`.
-  Las 1D (Code128, EAN-13) codifican `codigo_ean`. Por qué: 24 hex en Code128B son
-  ~320 módulos, ~80 mm a 0,25 mm de módulo; los 13 dígitos en Code128C entran en
-  ~30 mm.
+- **D-ETQ-01 — Valor ≠ simbología.** QR codifica `qr_code`; DataMatrix,
+  Code 128 y EAN-13 codifican `codigo_ean`. Por qué: 24 hex en Code128B son
+  ~320 módulos (~80 mm a 0,25 mm de módulo) y en DataMatrix 18×18 módulos;
+  con 13 dígitos, Code128C entra en ~30 mm y DataMatrix baja a 14×14 módulos
+  (~0,57 mm por módulo a 8 mm).
 - **D-ETQ-02 — EAN interno siempre generado.** `'20'` + contador de 10 dígitos por
   tenant + dígito verificador GS1. Se asigna a toda unidad nueva sin importar el
   método, y se completa para las existentes. Cambiar de método es instantáneo. Lo

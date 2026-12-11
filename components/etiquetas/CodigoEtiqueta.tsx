@@ -8,11 +8,11 @@ import {
 export interface CodigoEtiquetaProps {
   /** Simbología a utilizar ('qr', 'datamatrix', 'code128', 'ean13'). Default: 'qr'. */
   simbologia?: SimbologiaId
-  /** Valor explícito a codificar. Si se omite, se usa qrCode (para 2D) o codigoEan (para 1D). */
+  /** Valor explícito a codificar. Si se omite, se usa qrCode (para QR) o codigoEan (para DataMatrix, Code128 y EAN-13). */
   valor?: string
-  /** Código QR del ítem (24 hex). Se usa para simbologías 2D. */
+  /** Código QR del ítem (24 hex). Se usa para QR. */
   qrCode?: string
-  /** Código EAN del ítem (13 dígitos). Se usa para simbologías 1D. */
+  /** Código EAN del ítem (13 dígitos). Se usa para DataMatrix, Code128 y EAN-13. */
   codigoEan?: string
   /** Ancho en milímetros asignado al código SVG. */
   anchoMm?: number
@@ -28,7 +28,7 @@ export interface CodigoEtiquetaProps {
  * Renderiza el código de barras o bidimensional como SVG puro con `bwip-js`.
  *
  * Funciona offline, en servidor y en cliente, sin llamadas de red ni Canvas (D-ETQ-04).
- * D-ETQ-01: Simbologías 2D codifican `qrCode`; simbologías 1D codifican `codigoEan`.
+ * D-ETQ-01: QR codifica `qrCode`; DataMatrix, Code128 y EAN-13 codifican `codigoEan`.
  */
 export function CodigoEtiqueta({
   simbologia = 'qr',

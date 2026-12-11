@@ -27,7 +27,7 @@ describe('simbologias', () => {
     expect(datamatrix).toMatchObject({
       id: 'datamatrix',
       dimension: '2d',
-      valor: 'qr_code',
+      valor: 'codigo_ean',
       bcid: 'datamatrix',
       minAnchoMm: 8,
       minAltoMm: 8,
@@ -72,7 +72,7 @@ describe('simbologias', () => {
 
   it('campoValorSimbologia extrae el campo del catálogo SIMBOLOGIAS o recurre a qr', () => {
     expect(campoValorSimbologia('qr')).toBe('qr_code')
-    expect(campoValorSimbologia('datamatrix')).toBe('qr_code')
+    expect(campoValorSimbologia('datamatrix')).toBe('codigo_ean')
     expect(campoValorSimbologia('code128')).toBe('codigo_ean')
     expect(campoValorSimbologia('ean13')).toBe('codigo_ean')
 
@@ -88,7 +88,7 @@ describe('simbologias', () => {
     }
 
     expect(resolverValorSimbologia('qr', item)).toBe('abcdef1234567890abcdef12')
-    expect(resolverValorSimbologia('datamatrix', item)).toBe('abcdef1234567890abcdef12')
+    expect(resolverValorSimbologia('datamatrix', item)).toBe('2000000000015')
     expect(resolverValorSimbologia('code128', item)).toBe('2000000000015')
     expect(resolverValorSimbologia('ean13', item)).toBe('2000000000015')
   })

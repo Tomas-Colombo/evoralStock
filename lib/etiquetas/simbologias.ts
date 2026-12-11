@@ -23,8 +23,8 @@ export interface Simbologia {
  * Catálogo autoritativo de simbologías soportadas por el sistema.
  *
  * D-ETQ-01:
- * - 2D (qr, datamatrix) codifican `qr_code` (24 hex).
- * - 1D (code128, ean13) codifican `codigo_ean` (13 dígitos numéricos).
+ * - qr codifica `qr_code` (24 hex).
+ * - datamatrix, code128 y ean13 codifican `codigo_ean` (13 dígitos numéricos).
  *
  * Mínimos en mm:
  * - qr: 15×15 mm (piso para lectura confiable con cámara de smartphone).
@@ -44,11 +44,11 @@ export const SIMBOLOGIAS: readonly Simbologia[] = [
   {
     id: 'datamatrix',
     dimension: '2d',
-    valor: 'qr_code',
+    valor: 'codigo_ean',
     bcid: 'datamatrix',
     // Rollos de 11 mm de alto dejan 9 mm útiles tras el padding: con 10 mm de
-    // mínimo no se podía imprimir. A 203 dpi un DataMatrix de 8 mm con ~28
-    // caracteres sale con módulos de ~0,4 mm, que los lectores leen bien.
+    // mínimo no se podía imprimir. Con 13 dígitos (codigo_ean) el símbolo
+    // ocupa 14×14 módulos (~0,57 mm por módulo a 8 mm), legible a 203 dpi.
     minAnchoMm: 8,
     minAltoMm: 8,
   },
@@ -104,8 +104,8 @@ export interface CodigosItemSimbologia {
  * Resuelve el texto o código del ítem a codificar o mostrar según la simbología activa.
  *
  * D-ETQ-01:
- * - Simbologías con valor 'qr_code' (2D: qr, datamatrix) obtienen `qr_code` (o `qrCode`).
- * - Simbologías con valor 'codigo_ean' (1D: code128, ean13) obtienen `codigo_ean` (o `codigoEan`).
+ * - Simbologías con valor 'qr_code' (qr) obtienen `qr_code` (o `qrCode`).
+ * - Simbologías con valor 'codigo_ean' (datamatrix, code128, ean13) obtienen `codigo_ean` (o `codigoEan`).
  */
 export function resolverValorSimbologia(
   simbologia: SimbologiaId | string | undefined,

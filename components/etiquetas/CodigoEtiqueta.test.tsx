@@ -24,7 +24,7 @@ describe('CodigoEtiqueta', () => {
     expect(svg?.querySelector('path')).toBeInTheDocument()
   })
 
-  it('renderiza DataMatrix (2D) codificando qr_code', () => {
+  it('renderiza DataMatrix (2D) codificando codigo_ean (D-ETQ-01)', () => {
     const { container } = render(
       <CodigoEtiqueta
         simbologia="datamatrix"
@@ -38,6 +38,7 @@ describe('CodigoEtiqueta', () => {
     const svg = container.querySelector('svg')
     expect(svg).toBeInTheDocument()
     expect(svg?.querySelector('path')).toBeInTheDocument()
+    expect(screen.getByLabelText(`datamatrix ${EAN_13_VALIDO}`)).toBeInTheDocument()
   })
 
   it('renderiza Code128 (1D) codificando codigo_ean (D-ETQ-01)', () => {
