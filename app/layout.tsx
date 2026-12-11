@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { InlineScript } from "@/components/theming/InlineScript";
 import { ThemeProvider } from "@/components/theming/ThemeProvider";
 import {
@@ -8,22 +8,28 @@ import {
 } from "@/components/theming/themeStorage";
 import "./globals.css";
 
-// One family for everything: Archivo is variable on weight AND width. Omitting
-// `weight` loads the whole variable file; `axes: ["wdth"]` adds the width axis
-// that `.font-display` / `.font-figure` drive through `font-stretch`
-// (globals.css). Verified in node_modules/next/dist/docs (font.md, `axes`).
-const archivo = Archivo({
+// Fonts ship with the repo, not `next/font/google`: that one asks Google during
+// the build, and Google intermittently answers with JetBrains Mono URLs that
+// Turbopack cannot parse, which fails the whole deploy.
+//
+// One family for everything: Archivo is variable on weight AND width. Without
+// the `font-stretch` range the browser ignores the width axis that
+// `.font-display` / `.font-figure` drive (globals.css).
+const archivo = localFont({
+  src: "./fonts/archivo-latin.woff2",
   variable: "--font-archivo",
-  subsets: ["latin"],
-  axes: ["wdth"],
+  weight: "100 900",
+  display: "swap",
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
   fallback: ["Inter", "system-ui", "sans-serif"],
 });
 
 // Mono/eyebrow — small uppercase labels, timestamps, amounts.
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
   variable: "--font-jetbrains",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: "400 500",
+  display: "swap",
   fallback: ["ui-monospace", "SFMono-Regular", "monospace"],
 });
 
