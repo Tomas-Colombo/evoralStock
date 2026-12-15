@@ -185,6 +185,21 @@ export async function listItemsElegiblesConsignacion(
     }))
 }
 
+/**
+ * Indica si un ítem tiene un detalle de consignación en estado `'pendiente'`.
+ */
+export async function itemEnConsignacionPendiente(idItem: string): Promise<boolean> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .from('consignacion_detalle')
+    .select('id_consignacion_detalle')
+    .eq('id_item', idItem)
+    .eq('estado', 'pendiente')
+    .maybeSingle()
+  if (error) throw new Error(`itemEnConsignacionPendiente: ${error.message}`)
+  return Boolean(data)
+}
+
 // ─── RPCs ────────────────────────────────────────────────────────────
 
 /**

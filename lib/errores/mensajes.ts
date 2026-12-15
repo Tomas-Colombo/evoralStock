@@ -130,6 +130,7 @@ const MENSAJES: Record<string, string> = {
   'metodo-largo': 'El medio de pago no puede pasar de 50 caracteres.',
   'referencia-larga': 'La referencia no puede pasar de 100 caracteres.',
   'error-desconocido': 'No pudimos completar la operación. Probá de nuevo en un momento.',
+  'error-consulta': 'No pudimos consultar los datos del artículo. Probá de nuevo en un momento.',
 
   // ─── Nombres y textos ──────────────────────────────────────────────
   'nombre-corto': 'El nombre necesita al menos 2 caracteres.',

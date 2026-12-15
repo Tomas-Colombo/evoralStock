@@ -4,7 +4,10 @@ import { hasModuleAccess, requireModuleRole } from '@/lib/dal/guard'
 import { proyectarLookupConsignacionItem } from '@/lib/inventario/proyeccion-costos'
 import { verifySession } from '@/lib/dal/session'
 import { resolverCodigo } from '@/lib/dal/inventario/codigo'
-import { createServerClient } from '@/lib/dal/supabase'
+import { getProveedorDeIngreso } from '@/lib/dal/inventario/ingreso'
+import { getProductoConCategoria } from '@/lib/dal/inventario/producto'
+import { itemEnConsignacionPendiente } from '@/lib/dal/consignaciones/consignacion'
+import { getReservasActivasDeItems } from '@/lib/dal/reservas'
 
 /**
  * GET /api/consignaciones/lookup-item?qr=<code>&id_proveedor=<uuid>
@@ -58,70 +61,50 @@ export async function GET(req: NextRequest) {
     })
   }
 
-  const supabase = await createServerClient()
+  try {
+    // Verificar proveedor del item vía último ingreso.
+    const idProveedorIngreso = item.id_ingreso
+      ? await getProveedorDeIngreso(item.id_ingreso)
+      : null
 
-  // Verificar proveedor del item vía último ingreso.
-  const { data: ingreso } = await supabase
-    .from('ingreso_mercaderia')
-    .select('id_proveedor')
-    .eq('id_ingreso', item.id_ingreso ?? '')
-    .maybeSingle<{ id_proveedor: string }>()
+    if (!idProveedorIngreso || idProveedorIngreso !== idProveedor) {
+      return NextResponse.json({ ok: false, reason: 'item-otro-proveedor' })
+    }
 
-  if (!ingreso || ingreso.id_proveedor !== idProveedor) {
-    return NextResponse.json({ ok: false, reason: 'item-otro-proveedor' })
-  }
+    // Chequeo consignación pendiente
+    if (await itemEnConsignacionPendiente(item.id_item)) {
+      return NextResponse.json({
+        ok: false,
+        reason: 'item-ya-en-consignacion-pendiente',
+      })
+    }
 
-  // Chequeo consignación pendiente
-  const { data: pendiente } = await supabase
-    .from('consignacion_detalle')
-    .select('id_consignacion_detalle')
-    .eq('id_item', item.id_item)
-    .eq('estado', 'pendiente')
-    .maybeSingle()
-  if (pendiente) {
+    // Chequeo reserva activa
+    const reservas = await getReservasActivasDeItems([item.id_item])
+    if (reservas.has(item.id_item)) {
+      return NextResponse.json({ ok: false, reason: 'item-en-reserva' })
+    }
+
+    // Producto para mostrar
+    const producto = await getProductoConCategoria(item.id_producto)
+
+    const puedeVerCostos = session ? hasModuleAccess(session, 'inventario', 'ver_costos') : false
     return NextResponse.json({
-      ok: false,
-      reason: 'item-ya-en-consignacion-pendiente',
+      ok: true,
+      item: proyectarLookupConsignacionItem(
+        {
+          id_item: item.id_item,
+          qr_code: item.qr_code,
+          producto_nombre: producto?.nombre ?? '(sin nombre)',
+          sku: producto?.sku ?? null,
+          categoria_nombre: producto?.categoria?.nombre ?? null,
+          costo_ingreso: item.costo_ingreso != null ? Number(item.costo_ingreso) : null,
+          fecha_ingreso: item.fecha_ingreso,
+        },
+        puedeVerCostos,
+      ),
     })
+  } catch {
+    return NextResponse.json({ ok: false, reason: 'error-consulta' }, { status: 500 })
   }
-
-  // Chequeo reserva activa
-  const { data: reserva } = await supabase
-    .from('detalle_reserva')
-    .select('id_detalle_reserva')
-    .eq('id_item', item.id_item)
-    .eq('estado', 'activa')
-    .maybeSingle()
-  if (reserva) {
-    return NextResponse.json({ ok: false, reason: 'item-en-reserva' })
-  }
-
-  // Producto para mostrar
-  const { data: producto } = await supabase
-    .from('producto')
-    .select('id_producto, nombre, sku, categoria:categoria(id_categoria, nombre)')
-    .eq('id_producto', item.id_producto)
-    .maybeSingle<{
-      id_producto: string
-      nombre: string
-      sku: string | null
-      categoria: { id_categoria: string; nombre: string } | null
-    }>()
-
-  const puedeVerCostos = session ? hasModuleAccess(session, 'inventario', 'ver_costos') : false
-  return NextResponse.json({
-    ok: true,
-    item: proyectarLookupConsignacionItem(
-      {
-        id_item: item.id_item,
-        qr_code: item.qr_code,
-        producto_nombre: producto?.nombre ?? '(sin nombre)',
-        sku: producto?.sku ?? null,
-        categoria_nombre: producto?.categoria?.nombre ?? null,
-        costo_ingreso: item.costo_ingreso != null ? Number(item.costo_ingreso) : null,
-        fecha_ingreso: item.fecha_ingreso,
-      },
-      puedeVerCostos,
-    ),
-  })
 }

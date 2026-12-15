@@ -206,6 +206,20 @@ export async function getIngreso(id: string): Promise<
 }
 
 /**
+ * Devuelve el `id_proveedor` de un ingreso, o `null` si no existe.
+ */
+export async function getProveedorDeIngreso(idIngreso: string): Promise<string | null> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .from('ingreso_mercaderia')
+    .select('id_proveedor')
+    .eq('id_ingreso', idIngreso)
+    .maybeSingle<{ id_proveedor: string }>()
+  if (error) throw new Error(`getProveedorDeIngreso: ${error.message}`)
+  return data?.id_proveedor ?? null
+}
+
+/**
  * Crea un ingreso "borrador" (confirmado=false) sin líneas todavía.
  * Devuelve el id_ingreso. Las líneas se agregan con `addIngresoDetalle`.
  * La confirmación (que genera los items físicos) usa `spConfirmarIngreso`.

@@ -5,12 +5,18 @@ const {
   verifySessionMock,
   requireModuleRoleMock,
   resolverCodigoMock,
-  createServerClientMock,
+  getProveedorDeIngresoMock,
+  itemEnConsignacionPendienteMock,
+  getReservasActivasDeItemsMock,
+  getProductoConCategoriaMock,
 } = vi.hoisted(() => ({
   verifySessionMock: vi.fn(),
   requireModuleRoleMock: vi.fn(),
   resolverCodigoMock: vi.fn(),
-  createServerClientMock: vi.fn(),
+  getProveedorDeIngresoMock: vi.fn(),
+  itemEnConsignacionPendienteMock: vi.fn(),
+  getReservasActivasDeItemsMock: vi.fn(),
+  getProductoConCategoriaMock: vi.fn(),
 }))
 
 vi.mock('@/lib/dal/session', () => ({
@@ -26,9 +32,33 @@ vi.mock('@/lib/dal/inventario/codigo', () => ({
   resolverCodigo: resolverCodigoMock,
 }))
 
-vi.mock('@/lib/dal/supabase', () => ({
-  createServerClient: createServerClientMock,
+vi.mock('@/lib/dal/inventario/ingreso', () => ({
+  getProveedorDeIngreso: getProveedorDeIngresoMock,
 }))
+
+vi.mock('@/lib/dal/consignaciones/consignacion', () => ({
+  itemEnConsignacionPendiente: itemEnConsignacionPendienteMock,
+}))
+
+vi.mock('@/lib/dal/reservas', () => ({
+  getReservasActivasDeItems: getReservasActivasDeItemsMock,
+}))
+
+vi.mock('@/lib/dal/inventario/producto', () => ({
+  getProductoConCategoria: getProductoConCategoriaMock,
+}))
+
+const ITEM_BASE = {
+  id_item: 'item-1',
+  id_producto: 'prod-1',
+  id_ingreso: 'ing-1',
+  qr_code: 'QR-1',
+  codigo_ean: '2000000000015',
+  estado_item: 'disponible',
+  tipo_ingreso: 'consignacion',
+  costo_ingreso: 5000,
+  fecha_ingreso: '2026-10-01',
+}
 
 describe('GET /api/consignaciones/lookup-item', () => {
   beforeEach(() => {
@@ -58,71 +88,15 @@ describe('GET /api/consignaciones/lookup-item', () => {
   })
 
   it('resuelve item por EAN a través de resolverCodigo', async () => {
-    resolverCodigoMock.mockResolvedValue({
-      tipo: 'item',
-      item: {
-        id_item: 'item-1',
-        id_producto: 'prod-1',
-        id_ingreso: 'ing-1',
-        qr_code: 'QR-1',
-        codigo_ean: '2000000000015',
-        estado_item: 'disponible',
-        tipo_ingreso: 'consignacion',
-        costo_ingreso: 5000,
-        fecha_ingreso: '2026-10-01',
-      },
-    })
-
-    const builder = {
-      select: () => builder,
-      eq: () => builder,
-      maybeSingle: async () => ({
-        data: { id_proveedor: 'prov-1' },
-        error: null,
-      }),
-    }
-
-    createServerClientMock.mockResolvedValue({
-      from: (table: string) => {
-        if (table === 'ingreso_mercaderia') {
-          return {
-            select: () => ({
-              eq: () => ({
-                maybeSingle: async () => ({ data: { id_proveedor: 'prov-1' }, error: null }),
-              }),
-            }),
-          }
-        }
-        if (table === 'consignacion_detalle' || table === 'detalle_reserva') {
-          return {
-            select: () => ({
-              eq: () => ({
-                eq: () => ({
-                  maybeSingle: async () => ({ data: null, error: null }),
-                }),
-              }),
-            }),
-          }
-        }
-        if (table === 'producto') {
-          return {
-            select: () => ({
-              eq: () => ({
-                maybeSingle: async () => ({
-                  data: {
-                    id_producto: 'prod-1',
-                    nombre: 'Camisa Lino',
-                    sku: 'CAM-1',
-                    categoria: { id_categoria: 'c-1', nombre: 'Camisas' },
-                  },
-                  error: null,
-                }),
-              }),
-            }),
-          }
-        }
-        return builder
-      },
+    resolverCodigoMock.mockResolvedValue({ tipo: 'item', item: ITEM_BASE })
+    getProveedorDeIngresoMock.mockResolvedValue('prov-1')
+    itemEnConsignacionPendienteMock.mockResolvedValue(false)
+    getReservasActivasDeItemsMock.mockResolvedValue(new Map())
+    getProductoConCategoriaMock.mockResolvedValue({
+      id_producto: 'prod-1',
+      nombre: 'Camisa Lino',
+      sku: 'CAM-1',
+      categoria: { id_categoria: 'c-1', nombre: 'Camisas', talles: [] },
     })
 
     const { GET } = await import('./route')
@@ -150,5 +124,21 @@ describe('GET /api/consignaciones/lookup-item', () => {
 
     expect(json.ok).toBe(false)
     expect(json.reason).toBe('item-not-found')
+  })
+
+  it('devuelve error-consulta (500) si falla la consulta a la base, nunca item-otro-proveedor', async () => {
+    resolverCodigoMock.mockResolvedValue({ tipo: 'item', item: ITEM_BASE })
+    getProveedorDeIngresoMock.mockRejectedValue(new Error('getProveedorDeIngreso: connection lost'))
+
+    const { GET } = await import('./route')
+    const req = new NextRequest(
+      'http://localhost:3000/api/consignaciones/lookup-item?code=2000000000015&id_proveedor=prov-1',
+    )
+    const res = await GET(req)
+    const json = await res.json()
+
+    expect(res.status).toBe(500)
+    expect(json.ok).toBe(false)
+    expect(json.reason).toBe('error-consulta')
   })
 })
