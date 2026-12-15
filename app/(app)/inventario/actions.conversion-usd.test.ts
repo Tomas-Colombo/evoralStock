@@ -31,7 +31,7 @@ vi.mock('@/lib/dal/inventario/producto', () => ({
 
 vi.mock('@/lib/dal/inventario/ingreso', () => ({
   createIngresoBorrador: vi.fn(),
-  addIngresoDetalle: vi.fn(),
+  spCrearIngresoConStock: vi.fn(),
   spConfirmarIngreso: vi.fn(),
   spImportarRemito: vi.fn(),
   spCancelarIngreso: vi.fn(),

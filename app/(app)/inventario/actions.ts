@@ -40,7 +40,7 @@ import {
 } from '@/lib/dal/inventario/item'
 import { spRegistrarAjusteInventario } from '@/lib/dal/consignaciones/consignacion'
 import {
-  addIngresoDetalle,
+  spCrearIngresoConStock,
   createIngresoBorrador,
   removeIngresoDetalle,
   remitoDuplicado,
@@ -329,30 +329,19 @@ export async function createProductoAction(input: {
         : null
 
       if (parsed.data.idProveedor) {
-        // Ingreso "compra" dinámico: crea el borrador, agrega una línea por
-        // talle y lo confirma para generar los ítems físicos vinculados al
-        // proveedor. Mismo circuito que /inventario/ingresos.
-        const idIngreso = await createIngresoBorrador({
-          tenantId: g.tenantId,
+        // Ingreso "compra" dinámico: crea borrador, inserta todos los talles y
+        // confirma en una sola transacción. Mismo circuito que /inventario/ingresos.
+        itemsCreados = await spCrearIngresoConStock({
           idProveedor: parsed.data.idProveedor,
+          idProducto: id,
           tipoIngreso: 'compra',
           observaciones: 'Ingreso automático al alta del producto',
-          idUsuarioAlta: g.userId,
+          items: stock,
+          costoUnitario: costoParaStock,
+          costoOriginalUsd,
+          cotizacionAplicada,
+          cotizacionFechaValor,
         })
-        for (const s of stock) {
-          await addIngresoDetalle({
-            tenantId: g.tenantId,
-            idIngreso,
-            idProducto: id,
-            cantidad: s.cantidad,
-            costoUnitario: costoParaStock,
-            talle: s.talle,
-            costoOriginalUsd,
-            cotizacionAplicada,
-            cotizacionFechaValor,
-          })
-        }
-        itemsCreados = await spConfirmarIngreso(idIngreso)
         revalidatePath('/inventario/ingresos')
       } else {
         itemsCreados = await spCrearStockDirecto({
@@ -460,8 +449,8 @@ export async function transicionItemAction(input: {
 
 // `addIngresoDetalleAction` se eliminó: no la llamaba nadie. El alta manual de
 // una línea en IngresoDetalleView usa `importarRemitoAction`, que es la que
-// resuelve el vínculo producto-nuevo/existente. El DAL `addIngresoDetalle`
-// sigue vivo, lo usa `createProductoAction` para el stock inicial.
+// resuelve el vínculo producto-nuevo/existente. Para crear un ingreso completo
+// al alta del producto se usa `spCrearIngresoConStock`.
 
 export async function removeIngresoDetalleAction(input: {
   idIngreso: string

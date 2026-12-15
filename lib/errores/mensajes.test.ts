@@ -53,7 +53,7 @@ const SLUGS_DE_LA_APP = [
   'item-ya-en-consignacion-pendiente', 'item-ya-reservado', 'linea-sin-id-item',
   'linea-sin-nombre', 'monto-excede-saldo', 'no-se-pudo-generar-sku',
   'nombre-requerido', 'orden-invalido', 'pago-credito-sin-cuotas', 'pago-cuotas-medio-invalido',
-  'pago-monto-invalido', 'pagos-no-cuadran', 'periodo-invalido', 'producto-not-found',
+  'pago-monto-invalido', 'pagos-no-cuadran', 'periodo-invalido', 'producto-not-found', 'proveedor-not-found',
   'proveedor-con-items', 'quedan-pendientes', 'regla-not-found', 'regla-no-es-margen',
   'concepto-invalido', 'medio-pago-invalido', 'movimiento-inexistente',
   'movimiento-ya-anulado', 'tipo-movimiento-invalido', 'tenant-inexistente', 'paquete-invalido',

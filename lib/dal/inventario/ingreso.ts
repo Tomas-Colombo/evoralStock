@@ -221,7 +221,7 @@ export async function getProveedorDeIngreso(idIngreso: string): Promise<string |
 
 /**
  * Crea un ingreso "borrador" (confirmado=false) sin líneas todavía.
- * Devuelve el id_ingreso. Las líneas se agregan con `addIngresoDetalle`.
+ * Devuelve el id_ingreso. Las líneas se agregan con `spImportarRemito`.
  * La confirmación (que genera los items físicos) usa `spConfirmarIngreso`.
  */
 export async function createIngresoBorrador(input: {
@@ -274,47 +274,36 @@ export async function remitoDuplicado(input: {
   return (count ?? 0) > 0
 }
 
-export async function addIngresoDetalle(input: {
-  tenantId: string
-  idIngreso: string
+/**
+ * Crea el borrador de ingreso, inserta todos los detalles (con su costo en
+ * `ingreso_detalle_costo` cuando corresponde) y confirma vía
+ * `sp_confirmar_ingreso` en una sola transacción.
+ */
+export async function spCrearIngresoConStock(input: {
+  idProveedor: string
   idProducto: string
-  cantidad: number
+  tipoIngreso?: TipoIngreso
+  observaciones?: string | null
+  items: Array<{ talle: string | null; cantidad: number }>
   costoUnitario?: number | null
-  talle?: string | null
   costoOriginalUsd?: number | null
   cotizacionAplicada?: number | null
   cotizacionFechaValor?: string | null
-}): Promise<string> {
+}): Promise<number> {
   const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('ingreso_mercaderia_detalle')
-    .insert({
-      id_tenant: input.tenantId,
-      id_ingreso: input.idIngreso,
-      id_producto: input.idProducto,
-      cantidad: input.cantidad,
-      talle: input.talle ?? null,
-    })
-    .select('id_detalle')
-    .single()
-  if (error) throw new Error(`addIngresoDetalle: ${error.message}`)
-  const idDetalle = (data as { id_detalle: string }).id_detalle
-
-  if (input.costoUnitario != null) {
-    const { error: errCosto } = await supabase
-      .from('ingreso_detalle_costo')
-      .insert({
-        id_detalle: idDetalle,
-        id_tenant: input.tenantId,
-        costo_unitario: input.costoUnitario,
-        costo_original_usd: input.costoOriginalUsd ?? null,
-        cotizacion_aplicada: input.cotizacionAplicada ?? null,
-        cotizacion_fecha_valor: input.cotizacionFechaValor ?? null,
-      })
-    if (errCosto) throw new Error(`addIngresoDetalle (costo): ${errCosto.message}`)
-  }
-
-  return idDetalle
+  const { data, error } = await supabase.rpc('sp_crear_ingreso_con_stock', {
+    p_id_proveedor: input.idProveedor,
+    p_id_producto: input.idProducto,
+    p_tipo_ingreso: input.tipoIngreso ?? 'compra',
+    p_observaciones: input.observaciones ?? null,
+    p_items: input.items,
+    p_costo_unitario: input.costoUnitario ?? null,
+    p_costo_original_usd: input.costoOriginalUsd ?? null,
+    p_cotizacion_aplicada: input.cotizacionAplicada ?? null,
+    p_cotizacion_fecha_valor: input.cotizacionFechaValor ?? null,
+  })
+  if (error) throw new Error(errorDeRpc('sp_crear_ingreso_con_stock', error))
+  return (data as number) ?? 0
 }
 
 export type DetalleImportado = {

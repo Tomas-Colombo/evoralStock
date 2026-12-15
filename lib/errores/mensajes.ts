@@ -191,6 +191,7 @@ const MENSAJES: Record<string, string> = {
   'costos-distintos-mismo-producto':
     'Un producto no puede tener costos distintos dentro del mismo ingreso.',
   'producto-not-found': 'Ese producto ya no existe. Recargá la página.',
+  'proveedor-not-found': 'Ese proveedor ya no existe. Recargá la página.',
   'falta-producto': 'Elegí un producto.',
   'falta-categoria': 'Elegí una categoría.',
   'categoria-not-found': 'Esa categoría ya no existe. Recargá la página.',
