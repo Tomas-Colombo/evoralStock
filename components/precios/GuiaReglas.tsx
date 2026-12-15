@@ -93,13 +93,10 @@ export function GuiaReglas() {
         </p>
       </Seccion>
 
-      {/* 3. Prioridad */}
-      <Seccion
-        id="prioridad"
-        titulo="3. La prioridad: solo desempata dentro del mismo alcance"
-      >
+      {/* 3. Mismo alcance */}
+      <Seccion id="desempate" titulo="3. Mismo alcance: gana la más nueva">
         <p className="mb-4 text-sm text-muted">
-          El orden completo con el que el sistema elige una regla es:
+          El orden completo con el que el sistema elige una regla de margen es:
         </p>
         <ol className="mb-4 space-y-2 text-sm">
           <li className="rounded-lg border border-border bg-card px-4 py-3">
@@ -108,29 +105,16 @@ export function GuiaReglas() {
             proveedor &gt; global).
           </li>
           <li className="rounded-lg border border-border bg-card px-4 py-3">
-            <span className="font-mono text-xs text-muted">2º</span>{' '}
-            <strong>Prioridad</strong> (el número más alto gana).
-          </li>
-          <li className="rounded-lg border border-border bg-card px-4 py-3">
-            <span className="font-mono text-xs text-muted">3º</span> La regla{' '}
-            <strong>más reciente</strong>.
+            <span className="font-mono text-xs text-muted">2º</span> Entre reglas del mismo
+            alcance, la <strong>última creada</strong>.
           </li>
         </ol>
         <p className="text-sm text-muted">
-          Entonces, dos reglas <strong>global</strong>, una con prioridad 2 y otra con
-          prioridad 1: están empatadas en especificidad, así que se pasa al segundo
-          criterio y <strong>gana la de prioridad 2</strong>.
+          Si cargás una regla nueva para una categoría que ya tenía una, la nueva reemplaza a
+          la anterior. Pero los productos de esa categoría que tienen su propia regla siguen
+          usando la del producto: al crear la regla, el formulario te muestra a cuáles
+          reemplaza y cuáles le siguen ganando.
         </p>
-        <div className="mt-4 rounded-lg border border-alerta-ink bg-alerta-bg p-4">
-          <div className="mb-2 text-sm font-medium text-text">
-            Atención: la prioridad no cruza niveles de alcance
-          </div>
-          <p className="text-sm text-muted">
-            Una regla <strong>global</strong> con prioridad 99 pierde contra una regla de{' '}
-            <strong>categoría</strong> con prioridad 0, porque la especificidad se evalúa
-            primero. La prioridad solo sirve para elegir entre reglas del mismo alcance.
-          </p>
-        </div>
       </Seccion>
 
       {/* 4. Ejemplo */}

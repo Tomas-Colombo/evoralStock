@@ -10,6 +10,7 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { impactoReglaAction } from '@/app/(app)/precios/actions'
 import type { ImpactoReglaCategoria, TipoRegla } from '@/lib/types/precios'
 import { NuevaReglaForm, type Ref } from './NuevaReglaForm'
+import type { ReglaVigente } from '@/lib/precios/conflictosRegla'
 import { ImpactoReglaDialog } from './ImpactoReglaDialog'
 import { leerImpactoDeUrl, marcarImpactoEnUrl } from './impactoEnUrl'
 
@@ -17,6 +18,7 @@ export function NuevaReglaModalButton({
   categorias,
   proveedores,
   productos,
+  reglasMargen = [],
   puedeVerMargenes,
   puedeAplicar,
   puedeDeshacer,
@@ -26,6 +28,7 @@ export function NuevaReglaModalButton({
   categorias: Ref[]
   proveedores: Ref[]
   productos: Ref[]
+  reglasMargen?: ReglaVigente[]
   puedeVerMargenes: boolean
   puedeAplicar: boolean
   puedeDeshacer: boolean
@@ -151,17 +154,17 @@ export function NuevaReglaModalButton({
                 <summary className="cursor-pointer list-none px-4 py-3 font-medium text-text marker:content-none hover:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ink">
                   <span className="text-ink">¿Cómo funcionan las reglas de precios?</span>
                   <span className="mt-1 block text-sm font-normal text-muted">
-                    La cascada de prioridad decide qué regla aplica sobre cada producto.
+                    La cascada por alcance decide qué regla aplica sobre cada producto.
                   </span>
                 </summary>
                 <div className="space-y-2 border-t border-border px-4 py-3 text-xs leading-relaxed text-muted">
                   <p>
-                    <strong className="text-ink">1. Alcance:</strong> producto mata proveedor,
-                    proveedor mata categoría, categoría mata global.
+                    <strong className="text-ink">1. Alcance:</strong> producto le gana a categoría,
+                    categoría a proveedor y proveedor a global.
                   </p>
                   <p>
-                    <strong className="text-ink">2. Prioridad:</strong> si dos reglas empatan en
-                    alcance, gana la de mayor prioridad.
+                    <strong className="text-ink">2. La más nueva:</strong> si dos reglas empatan en
+                    alcance, gana la última creada.
                   </p>
                   <p>
                     <strong className="text-ink">3. Fecha:</strong> podés programar reglas con
@@ -178,6 +181,7 @@ export function NuevaReglaModalButton({
                 categorias={categorias}
                 proveedores={proveedores}
                 productos={productos}
+                reglasMargen={reglasMargen}
                 puedeVerMargenes={puedeVerMargenes}
                 puedeVerProveedores={puedeVerProveedores}
                 onSuccess={handleSuccess}

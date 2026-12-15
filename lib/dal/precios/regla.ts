@@ -28,8 +28,7 @@ export async function listReglasPrecio(opts?: {
   let q = supabase.from('regla_precio').select(COLUMNAS_REGLA)
     .order('tipo_regla', { ascending: true })
     .order('alcance', { ascending: false }) // producto (más específico) primero
-    .order('prioridad', { ascending: false })
-    .order('updated_at', { ascending: false })
+    .order('created_at', { ascending: false }) // mismo desempate que resolver_regla_margen (00178)
 
   if (!opts?.incluirBaja) q = q.is('fecha_baja', null)
   if (opts?.tipoRegla) q = q.eq('tipo_regla', opts.tipoRegla)

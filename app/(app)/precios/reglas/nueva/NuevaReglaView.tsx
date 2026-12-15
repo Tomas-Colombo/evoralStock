@@ -11,6 +11,7 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { impactoReglaAction } from '@/app/(app)/precios/actions'
 import type { ImpactoReglaCategoria, TipoRegla } from '@/lib/types/precios'
 import { NuevaReglaForm, type Ref } from '../NuevaReglaForm'
+import type { ReglaVigente } from '@/lib/precios/conflictosRegla'
 import { ImpactoReglaDialog } from '../ImpactoReglaDialog'
 import { leerImpactoDeUrl, marcarImpactoEnUrl } from '../impactoEnUrl'
 
@@ -18,6 +19,7 @@ export function NuevaReglaView({
   categorias,
   proveedores,
   productos,
+  reglasMargen = [],
   puedeVerMargenes,
   puedeAplicar,
   puedeDeshacer,
@@ -27,6 +29,7 @@ export function NuevaReglaView({
   categorias: Ref[]
   proveedores: Ref[]
   productos: Ref[]
+  reglasMargen?: ReglaVigente[]
   puedeVerMargenes: boolean
   puedeAplicar: boolean
   puedeDeshacer: boolean
@@ -111,6 +114,7 @@ export function NuevaReglaView({
             categorias={categorias}
             proveedores={proveedores}
             productos={productos}
+            reglasMargen={reglasMargen}
             puedeVerMargenes={puedeVerMargenes}
             puedeVerProveedores={puedeVerProveedores}
             onSuccess={handleSuccess}

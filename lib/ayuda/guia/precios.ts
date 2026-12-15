@@ -186,7 +186,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá a Precios y hacé clic en la tarjeta "Reglas de precios".',
       'Revisá las reglas agrupadas por tipo: Margen, Descuento y Recargo.',
-      'Cambiá el orden de prioridad entre mayor a menor o menor a mayor si necesitás analizar la cascada.',
+      'Las reglas aparecen de la más nueva a la más vieja: entre dos reglas de margen del mismo alcance gana la más nueva.',
       'Consultá el alcance, forma de pago aplicable, valor y período de vigencia de cada regla.',
     ],
   },
@@ -201,7 +201,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
       'Escribí un nombre descriptivo para identificar la regla.',
       'Elegí el tipo de regla entre Margen sobre costo, Descuento o Recargo.',
       'Definí el alcance (Global, Por categoría, Por proveedor o Por producto) y seleccioná el ítem correspondiente.',
-      'Ingresá el valor en porcentaje o monto fijo, la prioridad y opcionalmente el rango de vigencia.',
+      'Ingresá el valor en porcentaje, monto fijo o precio final, y opcionalmente el rango de vigencia.',
       'Hacé clic en "Crear regla" para guardar la configuración.',
       'Si creaste una regla de margen sobre costo, se abrirá el pop-up de confirmación mostrando el impacto de productos que suben o bajan de precio por categoría.',
       'Desde el pop-up disponés de tres opciones: "Aplicar a N productos" para actualizar los precios en el momento, "Ver detalle" para examinar los artículos alcanzados en Control de precios, o "Deshacer regla" para cancelarla de inmediato.',
@@ -220,8 +220,8 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
         texto: 'Al elegir el alcance Por producto, el formulario muestra el costo vigente (si tenés permiso para ver costos), el precio actual y en cuánto queda el producto con la regla. En Tipo de valor aparece además la opción "Precio final": escribís a cuánto querés vender y el sistema guarda la diferencia como monto fijo (sobre el costo en un margen, sobre el precio actual en un descuento).',
       },
       {
-        tema: 'Cascada de prioridad',
-        texto: 'Ante dos reglas del mismo tipo y alcance, se aplica la que tenga mayor número de prioridad.',
+        tema: 'Qué regla gana',
+        texto: 'Primero gana la más específica (producto, después categoría, proveedor y global). Ante dos reglas de margen del mismo alcance gana la última creada. Al crear una regla de margen, el formulario muestra a qué reglas reemplaza y cuáles le siguen ganando.',
       },
     ],
   },

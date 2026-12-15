@@ -8,6 +8,7 @@ import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { listControlDePrecios } from '@/lib/dal/precios/resolucion'
 import { ReglasView } from './ReglasView'
 import { NuevaReglaModalButton } from './NuevaReglaModalButton'
+import { reglasMargenVigentes } from './reglasMargenVigentes'
 
 export default async function ReglasPage() {
   const session = await verifySession()
@@ -43,7 +44,10 @@ export default async function ReglasPage() {
               // RLS ya devuelve null sin ver_costos; el mask evita depender solo de eso.
               costo: puedeVerCostos ? p.costo_vigente : null,
               precio: p.precio_venta,
+              idCategoria: p.id_categoria ?? null,
+              idReglaMargen: puedeVerMargenes ? p.id_regla_margen_resuelta ?? null : null,
             }))}
+            reglasMargen={puedeVerMargenes ? reglasMargenVigentes(rows) : []}
             puedeVerMargenes={puedeVerMargenes}
             puedeAplicar={puedeAplicar}
             puedeDeshacer={puedeDeshacer}

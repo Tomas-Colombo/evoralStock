@@ -18,7 +18,6 @@ import { bajaReglaAction } from '../actions'
 import { PlanesCuotasModal } from '../PlanesCuotasModal'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
-import { Select } from '@/components/ui/Select'
 import { Card } from '@/components/ui/Card'
 
 const TIPO_VARIANT: Record<TipoRegla, 'success' | 'info' | 'warning'> = {
@@ -27,22 +26,12 @@ const TIPO_VARIANT: Record<TipoRegla, 'success' | 'info' | 'warning'> = {
   recargo: 'warning',
 }
 
-type OrdenPrioridad = 'desc' | 'asc'
-
 /**
- * Ordena por prioridad según la dirección elegida. Desempate estable por
- * updated_at DESC (la más reciente primero), igual que el motor de precios.
+ * La más nueva primero: entre reglas de margen del mismo alcance es la que
+ * gana (00178). La prioridad ya no decide nada y no se muestra.
  */
-function ordenarPorPrioridad(
-  grupo: ReglaPrecioRow[],
-  orden: OrdenPrioridad,
-): ReglaPrecioRow[] {
-  return [...grupo].sort((a, b) => {
-    if (a.prioridad !== b.prioridad) {
-      return orden === 'desc' ? b.prioridad - a.prioridad : a.prioridad - b.prioridad
-    }
-    return b.updated_at.localeCompare(a.updated_at)
-  })
+function ordenarPorCreacion(grupo: ReglaPrecioRow[]): ReglaPrecioRow[] {
+  return [...grupo].sort((a, b) => b.created_at.localeCompare(a.created_at))
 }
 
 export function ReglasView({
@@ -56,7 +45,6 @@ export function ReglasView({
   const toast = useToast()
   const [rows, setRows] = useState(initial)
   const [confirm, setConfirm] = useState<ReglaPrecioRow | null>(null)
-  const [orden, setOrden] = useState<OrdenPrioridad>('desc')
   const [pending, start] = useTransition()
   const [planes, setPlanes] = useState(planesCuotas)
   const [cuotasOpen, setCuotasOpen] = useState(false)
@@ -122,29 +110,16 @@ export function ReglasView({
       )}
 
       {rows.length > 0 && (
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted">
-            Ordenadas por prioridad dentro de cada tipo. La primera de cada grupo es la de
-            mayor prioridad — la que gana ante reglas del mismo alcance.
-          </p>
-          <label className="flex items-center gap-2 text-sm">
-            <span className="text-muted">Prioridad</span>
-            <Select
-              value={orden}
-              onChange={(e) => setOrden(e.target.value as OrdenPrioridad)}
-              className="w-auto"
-            >
-              <option value="desc">Mayor a menor</option>
-              <option value="asc">Menor a mayor</option>
-            </Select>
-          </label>
-        </div>
+        <p className="text-sm text-muted">
+          Ordenadas de la más nueva a la más vieja dentro de cada tipo. Entre dos reglas de
+          margen del mismo alcance gana la más nueva.
+        </p>
       )}
 
       {(['margen', 'descuento', 'recargo'] as TipoRegla[]).map((tipo) => {
         const grupo = grupos.get(tipo) ?? []
         if (grupo.length === 0) return null
-        const ordenado = ordenarPorPrioridad(grupo, orden)
+        const ordenado = ordenarPorCreacion(grupo)
         return (
           <section key={tipo}>
             <div className="mb-3 flex items-center gap-2">
@@ -156,20 +131,18 @@ export function ReglasView({
             <TableFrame>
               <DataTable className="min-w-[900px] table-fixed">
                 <colgroup>
-                  <col className="w-[24%]" />
+                  <col className="w-[28%]" />
+                  <col className="w-[14%]" />
+                  <col className="w-[14%]" />
                   <col className="w-[13%]" />
-                  <col className="w-[13%]" />
+                  <col className="w-[19%]" />
                   <col className="w-[12%]" />
-                  <col className="w-[11%]" />
-                  <col className="w-[16%]" />
-                  <col className="w-[11%]" />
                 </colgroup>
                 <THead>
                   <Th>Nombre</Th>
                   <Th>Alcance</Th>
                   <Th>Forma pago</Th>
                   <Th align="right">Valor</Th>
-                  <Th align="right">Prioridad</Th>
                   <Th>Vigencia</Th>
                   <Th></Th>
                 </THead>
@@ -186,7 +159,6 @@ export function ReglasView({
                         {r.forma_pago ? formaPagoLabel(r.forma_pago) : <span className="text-muted">—</span>}
                       </Td>
                       <Td align="right" className="font-mono">{fmtValor(r)}</Td>
-                      <Td align="right" className="font-mono">{r.prioridad}</Td>
                       <Td className="text-xs text-muted">{fmtVigencia(r)}</Td>
                       <Td align="right">
                         <Button

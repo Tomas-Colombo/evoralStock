@@ -23,6 +23,8 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
 import { formatearMoneda, formatearPorcentaje } from '@/lib/utils/moneda'
 import { precioConRegla, valorDesdePrecioFinal } from '@/lib/precios/vistaPreviaRegla'
+import { conflictosDeReglaMargen, type ReglaVigente } from '@/lib/precios/conflictosRegla'
+import { ReglasEnConflicto } from './ReglasEnConflicto'
 
 /** `costo`/`precio` solo vienen en productos: alimentan la vista previa de la regla. */
 export interface Ref {
@@ -31,12 +33,15 @@ export interface Ref {
   sku?: string | null
   costo?: number | null
   precio?: number | null
+  idCategoria?: string | null
+  idReglaMargen?: string | null
 }
 
 export function NuevaReglaForm({
   categorias,
   proveedores,
   productos,
+  reglasMargen = [],
   puedeVerMargenes = true,
   puedeVerProveedores = true,
   onSuccess,
@@ -45,6 +50,8 @@ export function NuevaReglaForm({
   categorias: Ref[]
   proveedores: Ref[]
   productos: Ref[]
+  /** Reglas de margen vigentes, para mostrar cuáles pisa la nueva y cuáles la pisan. */
+  reglasMargen?: ReglaVigente[]
   puedeVerMargenes?: boolean
   puedeVerProveedores?: boolean
   /** Set when the form runs inside a modal: closes it instead of navigating. */
@@ -67,7 +74,6 @@ export function NuevaReglaForm({
   const [idCategoria, setIdCategoria] = useState('')
   const [idProveedor, setIdProveedor] = useState('')
   const [acumulable, setAcumulable] = useState(false)
-  const [prioridad, setPrioridad] = useState('0')
   const [fechaInicio, setFechaInicio] = useState('')
   const [fechaHasta, setFechaHasta] = useState('')
   const [precioFinal, setPrecioFinal] = useState('')
@@ -106,6 +112,22 @@ export function NuevaReglaForm({
   const precioResultante = producto
     ? precioConRegla({ tipoRegla, tipoValor, valor: valorNum, costo, precio: precioActual })
     : null
+
+  const idObjetivo =
+    alcance === 'producto' ? idProducto : alcance === 'categoria' ? idCategoria : idProveedor
+  const conflictos =
+    tipoRegla === 'margen' && (alcance === 'global' || idObjetivo !== '')
+      ? conflictosDeReglaMargen({
+          alcance,
+          idObjetivo,
+          productos: productos.map((p) => ({
+            id: p.id,
+            idCategoria: p.idCategoria ?? null,
+            idReglaMargen: p.idReglaMargen ?? null,
+          })),
+          reglas: reglasMargen,
+        })
+      : undefined
 
   function handleTipoRegla(t: TipoRegla) {
     setTipoRegla(t)
@@ -159,7 +181,7 @@ export function NuevaReglaForm({
         id_proveedor: alcance === 'proveedor' ? idProveedor : null,
         // Margen y descuento nunca dependieron de la forma de pago.
         forma_pago: null,
-        prioridad: Number(prioridad || 0),
+        // Sin prioridad: entre reglas del mismo alcance gana la última creada (00178).
         acumulable: tipoRegla === 'descuento' ? acumulable : false,
         fecha_inicio: fechaInicio || null,
         fecha_hasta: fechaHasta || null,
@@ -272,6 +294,8 @@ export function NuevaReglaForm({
         </Field>
       )}
 
+      {conflictos !== undefined && <ReglasEnConflicto conflictos={conflictos} />}
+
       {tipoRegla === 'descuento' && (
         <div className="rounded-md border border-border bg-card-2 p-3">
           <label className="flex items-center gap-2 text-sm">
@@ -376,14 +400,7 @@ export function NuevaReglaForm({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field htmlFor="r-prio" label="Prioridad" hint="Mayor = gana">
-          <NumberInput
-            id="r-prio"
-            value={prioridad}
-            onChange={(e) => setPrioridad(e.target.value)}
-          />
-        </Field>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field htmlFor="r-fi" label="Vigente desde">
           <DatePicker
             id="r-fi"
