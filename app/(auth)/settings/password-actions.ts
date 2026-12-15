@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { cambiarPasswordUsuario } from '@/lib/auth/password'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { debeCambiarClave, marcarClaveCambiada, verifySession } from '@/lib/dal/session'
 import { createServerClient } from '@/lib/dal/supabase'
@@ -51,31 +52,15 @@ export async function changePasswordAction(
     throw error
   }
 
-  const supabase = await createServerClient()
-
-  // Re-verify identity with the CURRENT password first (REQ-AUTH-05/06,
-  // spec 3.4) — MUST NOT proceed to updateUser if this fails.
-  const { error: reverifyError } = await supabase.auth.signInWithPassword({
+  const res = await cambiarPasswordUsuario({
+    idUsuario: session.user.id,
     email: session.user.email,
-    password: currentPassword,
+    passwordActual: currentPassword,
+    passwordNuevo: newPassword,
   })
 
-  if (reverifyError) {
-    return { ok: false, error: 'password-actual-incorrecta' }
-  }
-
-  const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
-
-  if (updateError) {
-    return { ok: false, error: 'error-actualizar-password' }
-  }
-
-  try {
-    await supabase.rpc('sp_change_password_user', { p_id_usuario: session.user.id })
-  } catch {
-    // Best-effort audit trail (this slice's explicit instructions) — the
-    // password change already succeeded above and must not be reported as
-    // a failure just because the audit RPC round-trip errored.
+  if (!res.ok) {
+    return { ok: false, error: res.reason }
   }
 
   // Primer ingreso con contraseña temporal: se quita la marca, se refresca el
@@ -84,6 +69,7 @@ export async function changePasswordAction(
     if (!(await marcarClaveCambiada(session.user.id))) {
       return { ok: false, error: 'error-actualizar-password' }
     }
+    const supabase = await createServerClient()
     await supabase.auth.refreshSession()
     redirect('/ventas')
   }

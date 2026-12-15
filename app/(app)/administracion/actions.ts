@@ -19,7 +19,7 @@ import { revalidatePath } from 'next/cache'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
-import { createServerClient } from '@/lib/dal/supabase'
+import { cambiarPasswordUsuario } from '@/lib/auth/password'
 import {
   getRol,
   inviteUsuario,
@@ -349,30 +349,10 @@ export async function cambiarMiPasswordAction(
   const parsed = cambiarPasswordSchema.safeParse(raw)
   if (!parsed.success) return falloDeValidacion(parsed.error)
 
-  const supabase = await createServerClient()
-
-  const { error: reverifyError } = await supabase.auth.signInWithPassword({
+  return cambiarPasswordUsuario({
+    idUsuario: session.user.id,
     email: session.user.email,
-    password: parsed.data.passwordActual,
+    passwordActual: parsed.data.passwordActual,
+    passwordNuevo: parsed.data.passwordNuevo,
   })
-
-  if (reverifyError) {
-    return { ok: false, reason: 'password-actual-incorrecta' }
-  }
-
-  const { error: updateError } = await supabase.auth.updateUser({
-    password: parsed.data.passwordNuevo,
-  })
-
-  if (updateError) {
-    return { ok: false, reason: 'error-actualizar-password' }
-  }
-
-  try {
-    await supabase.rpc('sp_change_password_user', { p_id_usuario: session.user.id })
-  } catch {
-    // Auditoría best-effort
-  }
-
-  return { ok: true }
 }

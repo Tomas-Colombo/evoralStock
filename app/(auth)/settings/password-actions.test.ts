@@ -126,6 +126,23 @@ describe('changePasswordAction (SECURITY-CRITICAL, REQ-AUTH-05/06/07, spec 3.3/3
     expect(signInWithPasswordMock).not.toHaveBeenCalled()
   })
 
+  it('does not fail when the audit RPC returns an error (audit is best-effort)', async () => {
+    rpcMock.mockResolvedValue({ error: { message: 'audit failed' } })
+    const { changePasswordAction } = await import('./password-actions')
+
+    const result = await changePasswordAction(
+      { ok: false },
+      buildFormData({
+        current_password: 'old-password',
+        new_password: 'new-password-123',
+        confirm_new_password: 'new-password-123',
+      }),
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(updateUserMock).toHaveBeenCalledWith({ password: 'new-password-123' })
+  })
+
   it('does not call updateUser when the audit RPC throws (audit is best-effort)', async () => {
     rpcMock.mockRejectedValue(new Error('network error'))
     const { changePasswordAction } = await import('./password-actions')
