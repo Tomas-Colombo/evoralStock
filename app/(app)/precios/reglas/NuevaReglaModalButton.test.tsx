@@ -61,6 +61,7 @@ describe('NuevaReglaModalButton — Caso N4', () => {
     // Completar formulario
     fireEvent.change(screen.getByLabelText(/nombre/i), { target: { value: 'Margen N4' } })
     fireEvent.change(screen.getByLabelText(/tipo de regla/i), { target: { value: 'margen' } })
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'global' } })
     fireEvent.change(screen.getByLabelText(/porcentaje/i), { target: { value: '25' } })
 
     // Enviar

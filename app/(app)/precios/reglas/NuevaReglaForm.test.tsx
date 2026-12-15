@@ -57,6 +57,9 @@ describe('NuevaReglaForm', () => {
     const selectTipo = screen.getByLabelText(/tipo de regla/i)
     fireEvent.change(selectTipo, { target: { value: 'margen' } })
 
+    // El alcance arranca vacío: hay que elegirlo
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'global' } })
+
     // Completar valor porcentaje (ej. 30%)
     const inputValor = screen.getByLabelText(/porcentaje/i)
     fireEvent.change(inputValor, { target: { value: '30' } })

@@ -69,7 +69,9 @@ export function NuevaReglaForm({
   const [tipoValorForm, setTipoValorForm] = useState<TipoValorRegla | 'precio_final'>('porcentaje')
   const [valorPct, setValorPct] = useState('')      // input en %, ej 15 → 0.15
   const [valorMonto, setValorMonto] = useState('')  // input directo en $
-  const [alcance, setAlcance] = useState<AlcanceRegla>('global')
+  // Vacío al abrir: con 'global' preseleccionado el recuadro de conflictos
+  // aparecía antes de que la clienta eligiera nada.
+  const [alcance, setAlcance] = useState<AlcanceRegla | ''>('')
   const [idProducto, setIdProducto] = useState('')
   const [idCategoria, setIdCategoria] = useState('')
   const [idProveedor, setIdProveedor] = useState('')
@@ -116,7 +118,7 @@ export function NuevaReglaForm({
   const idObjetivo =
     alcance === 'producto' ? idProducto : alcance === 'categoria' ? idCategoria : idProveedor
   const conflictos =
-    tipoRegla === 'margen' && (alcance === 'global' || idObjetivo !== '')
+    tipoRegla === 'margen' && alcance !== '' && (alcance === 'global' || idObjetivo !== '')
       ? conflictosDeReglaMargen({
           alcance,
           idObjetivo,
@@ -133,7 +135,7 @@ export function NuevaReglaForm({
     setTipoRegla(t)
     if (t !== 'descuento') setAcumulable(false)
   }
-  function handleAlcance(a: AlcanceRegla) {
+  function handleAlcance(a: AlcanceRegla | '') {
     setAlcance(a)
     // Limpia refs que dejan de aplicar
     if (a !== 'producto') setIdProducto('')
@@ -163,6 +165,7 @@ export function NuevaReglaForm({
       return setError('El porcentaje parece muy alto — verificalo')
     }
 
+    if (!alcance) return setError('Elegí un alcance')
     // Validar referencia según alcance
     if (alcance === 'producto' && !idProducto) return setError('Elegí un producto')
     if (alcance === 'categoria' && !idCategoria) return setError('Elegí una categoría')
@@ -232,8 +235,9 @@ export function NuevaReglaForm({
           <Select
             id="r-alcance"
             value={alcance}
-            onChange={(e) => handleAlcance(e.target.value as AlcanceRegla)}
+            onChange={(e) => handleAlcance(e.target.value as AlcanceRegla | '')}
           >
+            <option value="">— Elegí un alcance —</option>
             {(['producto', 'categoria', ...(puedeVerProveedores ? ['proveedor'] : []), 'global'] as AlcanceRegla[]).map((a) => (
               <option key={a} value={a}>
                 {ALCANCE_LABEL[a]}

@@ -46,12 +46,16 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }: M
   }, [])
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    // A nested modal is a React child of its parent's dialog, so its key events
+    // bubble there through the portal: Escape used to close both at once.
     if (event.key === 'Escape') {
       event.preventDefault()
+      event.stopPropagation()
       onClose()
       return
     }
     if (event.key !== 'Tab' || !dialogRef.current) return
+    event.stopPropagation()
 
     const focusable = Array.from(
       dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
