@@ -19,7 +19,7 @@ import { revalidatePath } from 'next/cache'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
-import { cambiarPasswordUsuario } from '@/lib/auth/password'
+import { cambiarPasswordUsuario } from '@/lib/dal/auth/password'
 import {
   getRol,
   inviteUsuario,

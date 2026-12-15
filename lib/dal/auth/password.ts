@@ -40,10 +40,13 @@ export async function cambiarPasswordUsuario(input: {
       p_id_usuario: input.idUsuario,
     })
     if (auditError) {
-      // Auditoría best-effort: el cambio ya quedó aplicado en Auth.
+      console.error('[auth] error en auditoría de cambio de contraseña:', auditError.message)
     }
-  } catch {
-    // Red de seguridad ante rechazo inesperado del cliente/mock.
+  } catch (err) {
+    console.error(
+      '[auth] excepción en auditoría de cambio de contraseña:',
+      err instanceof Error ? err.message : String(err),
+    )
   }
 
   return { ok: true }

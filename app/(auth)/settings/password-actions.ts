@@ -1,7 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { cambiarPasswordUsuario } from '@/lib/auth/password'
+import { cambiarPasswordUsuario } from '@/lib/dal/auth/password'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { debeCambiarClave, marcarClaveCambiada, verifySession } from '@/lib/dal/session'
 import { createServerClient } from '@/lib/dal/supabase'
