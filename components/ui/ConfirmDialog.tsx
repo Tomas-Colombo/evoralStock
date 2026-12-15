@@ -67,13 +67,16 @@ export function ConfirmDialog({
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    // Same as Modal: when this opens over a modal, the key would also reach it.
     if (event.key === 'Escape') {
       event.preventDefault()
+      event.stopPropagation()
       onCancel()
       return
     }
 
     if (event.key !== 'Tab') return
+    event.stopPropagation()
 
     const focusable = getFocusableElements()
     if (focusable.length === 0) return

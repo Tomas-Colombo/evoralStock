@@ -70,6 +70,7 @@ describe('ControlDePreciosPage (Server Component)', () => {
     vi.spyOn(guardModule, 'hasModuleAccess').mockReturnValue(true)
     vi.spyOn(resolucionDal, 'listControlDePrecios').mockResolvedValue(mockRows)
     vi.spyOn(cotizacionDal, 'countProductosCostoUsdVigentes').mockResolvedValue(null)
+    vi.spyOn(reglaDal, 'listReglasPrecio').mockResolvedValue([])
     vi.spyOn(reglaDal, 'getReglaPrecio').mockResolvedValue({
       id_regla: validUuid,
       nombre: 'Regla Test',

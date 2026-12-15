@@ -1,13 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button, buttonClassName } from '@/components/ui/Button'
 import { FormError } from '@/components/ui/FormError'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
+import { useConfirm } from '@/components/ui/useConfirm'
 import { aplicarReglaAction, bajaReglaAction } from '@/app/(app)/precios/actions'
 import type { ImpactoReglaCategoria } from '@/lib/types/precios'
+import { PARAM_IMPACTO } from './impactoEnUrl'
 
 export interface ImpactoReglaDialogProps {
   idRegla: string
@@ -15,7 +17,61 @@ export interface ImpactoReglaDialogProps {
   puedeAplicar: boolean
   puedeDeshacer: boolean
   puedeVerCostos: boolean
+  /** Cerrar desde el botón: el padre pasa `pedirCierre` de `useCierreImpacto`. */
   onClose: () => void
+  /** Avisa al padre que los precios se aplicaron, para no advertir al cerrar. */
+  onAplicada?: () => void
+  /** Cierre sin advertencia tras deshacer: la regla ya no existe. Default `onClose`. */
+  onDeshecha?: () => void
+  /**
+   * Ruta de la pantalla que abrió el cuadro. Viaja a Control como `?from` para
+   * que su flecha de volver reabra el cuadro (vía `?impacto=`), igual que "atrás".
+   */
+  volverA?: string
+}
+
+/** Hay precios que la regla cambiaría y nadie aplicó todavía. */
+function hayPreciosSinAplicar(impacto: ImpactoReglaCategoria[], puedeVerCostos: boolean) {
+  const productos = impacto.reduce((sum, c) => sum + c.productos, 0)
+  if (productos === 0) return false
+  // Sin ver_costos no se sabe cuántos cambian: se advierte igual.
+  return puedeVerCostos ? impacto.reduce((sum, c) => sum + (c.cambian ?? 0), 0) > 0 : true
+}
+
+/**
+ * Cerrar el cuadro de impacto sin aplicar deja la regla guardada y los precios
+ * viejos: antes se cerraba sin avisar y la clienta creía que ya estaba. Lo usan
+ * los dos padres (modal y página) para cubrir también la ×, Escape y el fondo.
+ */
+export function useCierreImpacto(input: {
+  idRegla: string | null
+  impacto: ImpactoReglaCategoria[]
+  puedeVerCostos: boolean
+  onClose: () => void
+}): { pedirCierre: () => Promise<void>; marcarAplicada: () => void; dialogo: ReactNode } {
+  const { idRegla, impacto, puedeVerCostos, onClose } = input
+  const [confirm, dialogo] = useConfirm()
+  const [aplicadaId, setAplicadaId] = useState<string | null>(null)
+
+  async function pedirCierre() {
+    const sinAplicar =
+      idRegla != null && aplicadaId !== idRegla && hayPreciosSinAplicar(impacto, puedeVerCostos)
+    if (
+      sinAplicar &&
+      !(await confirm({
+        title: '¿Seguro que querés cerrar?',
+        description:
+          'La regla no se va a aplicar, pero queda guardada. Para aplicarla, andá a Precios y Cuentas > Control de precios y actualizá los precios ahí.',
+        confirmLabel: 'Cerrar',
+        cancelLabel: 'Volver',
+      }))
+    ) {
+      return
+    }
+    onClose()
+  }
+
+  return { pedirCierre, marcarAplicada: () => setAplicadaId(idRegla), dialogo }
 }
 
 export function ImpactoReglaDialog({
@@ -25,8 +81,12 @@ export function ImpactoReglaDialog({
   puedeDeshacer,
   puedeVerCostos,
   onClose,
+  onAplicada,
+  onDeshecha,
+  volverA,
 }: ImpactoReglaDialogProps) {
   const toast = useToast()
+  const [confirm, confirmDialog] = useConfirm()
   const [loading, setLoading] = useState(false)
   const [aplicada, setAplicada] = useState(false)
   const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
@@ -52,6 +112,7 @@ export function ImpactoReglaDialog({
       const n = res.data?.recalculados ?? 0
       toast.success(`${n} ${n === 1 ? 'producto recalculado' : 'productos recalculados'}`)
       setAplicada(true)
+      onAplicada?.()
     } finally {
       setLoading(false)
     }
@@ -59,6 +120,14 @@ export function ImpactoReglaDialog({
 
   async function handleDeshacer() {
     if (loading) return
+    const ok = await confirm({
+      title: '¿Deshacer la regla?',
+      description: 'La regla se borra y deja de aplicarse. Los precios ya guardados no cambian.',
+      confirmLabel: 'Deshacer regla',
+      cancelLabel: 'Volver',
+      variant: 'danger',
+    })
+    if (!ok) return
     limpiarErrores()
     setLoading(true)
     try {
@@ -68,7 +137,7 @@ export function ImpactoReglaDialog({
         return
       }
       toast.success('Regla deshecha')
-      onClose()
+      ;(onDeshecha ?? onClose)()
     } finally {
       setLoading(false)
     }
@@ -145,7 +214,13 @@ export function ImpactoReglaDialog({
           </Button>
         ) : (
           <Link
-            href={`/precios/control?regla=${idRegla}`}
+            // Con costos visibles abre solo lo que falta aplicar; sin ellos el
+            // filtro no existe y Control muestra todos los productos de la regla.
+            href={`/precios/control?regla=${idRegla}${
+              puedeVerCostos ? '&filtro=regla-no-aplicada' : ''
+            }${
+              volverA ? `&from=${encodeURIComponent(`${volverA}?${PARAM_IMPACTO}=${idRegla}`)}` : ''
+            }`}
             className={buttonClassName('secondary', 'sm')}
           >
             Ver detalle
@@ -173,6 +248,7 @@ export function ImpactoReglaDialog({
           </Button>
         )}
       </div>
+      {confirmDialog}
     </div>
   )
 }

@@ -4,8 +4,9 @@ import { hasModuleAccess, hasPermission } from '@/lib/dal/guard'
 import { proyectarControlDePrecios } from '@/lib/precios/proyeccion'
 import { listControlDePrecios } from '@/lib/dal/precios/resolucion'
 import { countProductosCostoUsdVigentes } from '@/lib/dal/precios/cotizacion'
-import { getReglaPrecio } from '@/lib/dal/precios/regla'
+import { getReglaPrecio, listReglasPrecio } from '@/lib/dal/precios/regla'
 import { reglaIdSchema } from '@/lib/validation/precios'
+import { safeBackHref } from '@/lib/utils/safeBackHref'
 import { ControlDePreciosView } from './ControlDePreciosView'
 
 interface PageProps {
@@ -24,11 +25,17 @@ export default async function ControlDePreciosPage(props: PageProps) {
   const puedeEditarPrecios = hasPermission(session, 'precios', 'editar')
   const puedeAplicar = puedeEditarPrecios && puedeVerCostos && puedeVerMargenes
 
+  const from = typeof searchParams.from === 'string' ? searchParams.from : undefined
   const rawRegla = typeof searchParams.regla === 'string' ? searchParams.regla : undefined
   const parsedRegla = rawRegla ? reglaIdSchema.safeParse({ idRegla: rawRegla }) : null
   const idReglaValido = parsedRegla?.success ? parsedRegla.data.idRegla : null
+  // Sin costos o márgenes la proyección viene en null y el filtro no tendría qué comparar.
+  const filtroInicial =
+    searchParams.filtro === 'regla-no-aplicada' && puedeVerCostos && puedeVerMargenes
+      ? ('regla-no-aplicada' as const)
+      : undefined
 
-  const [rows, cantidadUsd, reglaObj] = await Promise.all([
+  const [rows, cantidadUsd, reglaObj, reglasVigentes] = await Promise.all([
     listControlDePrecios(),
     canRevaluar && puedeVerCostos
       ? countProductosCostoUsdVigentes(undefined, { puedeVerCostos })
@@ -36,7 +43,13 @@ export default async function ControlDePreciosPage(props: PageProps) {
     idReglaValido && puedeVerMargenes
       ? getReglaPrecio(idReglaValido)
       : Promise.resolve(null),
+    // Nombres para el selector de "Regla no aplicada": la fila trae el de la regla
+    // aplicada, no el de la que falta aplicar. Con ?regla= ya hay una sola.
+    !idReglaValido && puedeVerCostos && puedeVerMargenes
+      ? listReglasPrecio({ incluirBaja: false })
+      : Promise.resolve([]),
   ])
+  const nombresRegla = Object.fromEntries(reglasVigentes.map((r) => [r.id_regla, r.nombre]))
 
   const proyectadas = proyectarControlDePrecios(rows, { puedeVerCostos, puedeVerMargenes })
 
@@ -59,10 +72,10 @@ export default async function ControlDePreciosPage(props: PageProps) {
 
   return (
     <>
-      <Topbar title="Control de precios" session={session} backHref="/precios" />
+      <Topbar title="Control de precios" session={session} backHref={safeBackHref(from, '/precios')} />
       <main className="flex-1 p-4 sm:p-6">
         <ControlDePreciosView
-          key={idReglaValido ?? 'todos'}
+          key={`${idReglaValido ?? 'todos'}:${filtroInicial ?? ''}`}
           initial={initial}
           canRevaluar={canRevaluar}
           cantidadUsd={cantidadUsd}
@@ -71,6 +84,8 @@ export default async function ControlDePreciosPage(props: PageProps) {
           puedeAplicar={puedeAplicar}
           regla={regla}
           aviso={aviso}
+          filtroInicial={filtroInicial}
+          nombresRegla={nombresRegla}
         />
       </main>
     </>

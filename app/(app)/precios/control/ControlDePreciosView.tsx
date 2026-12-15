@@ -16,7 +16,15 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
 import { agruparPorCategoria } from '@/lib/precios/agrupar'
 
-type Filter = 'todos' | 'desactualizados' | 'sin-precio' | 'sin-regla'
+type Filter = 'todos' | 'desactualizados' | 'sin-precio' | 'sin-regla' | 'regla-no-aplicada'
+
+/**
+ * El precio de venta no es el que da hoy su regla de margen. Es lo que sigue
+ * pendiente después de crear una regla y cerrar sin aplicar; necesita costo y
+ * margen visibles porque compara contra `precio_proyectado`.
+ */
+const reglaNoAplicada = (r: ProductoConPrecioStatus) =>
+  r.precio_proyectado != null && r.precio_venta !== r.precio_proyectado
 
 export type CantidadUsdProp = number | { revaluables: number; omitidas: number } | null
 
@@ -29,6 +37,8 @@ export function ControlDePreciosView({
   puedeAplicar = false,
   regla,
   aviso,
+  filtroInicial,
+  nombresRegla = {},
 }: {
   initial: ProductoConPrecioStatus[]
   canRevaluar?: boolean
@@ -38,6 +48,10 @@ export function ControlDePreciosView({
   puedeAplicar?: boolean
   regla?: { id: string; nombre: string }
   aviso?: string
+  /** Llega de "Ver detalle" en el cuadro de impacto de una regla. */
+  filtroInicial?: 'regla-no-aplicada'
+  /** id → nombre de las reglas vigentes, para el selector de regla pendiente. */
+  nombresRegla?: Record<string, string>
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -50,8 +64,11 @@ export function ControlDePreciosView({
   }
 
   const [q, setQ] = useState('')
-  const [filter, setFilter] = useState<Filter>(regla ? 'todos' : 'desactualizados')
+  const [filter, setFilter] = useState<Filter>(
+    filtroInicial ?? (regla ? 'todos' : 'desactualizados'),
+  )
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [reglaPendiente, setReglaPendiente] = useState('')
   const [pending, start] = useTransition()
   const [confirmRevaluarOpen, setConfirmRevaluarOpen] = useState(false)
   const [resultadoRevaluacion, setResultadoRevaluacion] = useState<{
@@ -60,19 +77,41 @@ export function ControlDePreciosView({
     omitidos_sin_original: number
   } | null>(null)
 
+  // Reglas con productos sin aplicar, para revisarlas de a una. Con ?regla= ya
+  // se ve una sola y el selector sobra.
+  const reglasPendientes = useMemo(() => {
+    if (regla) return []
+    const cuenta = new Map<string, number>()
+    for (const r of rows) {
+      if (!reglaNoAplicada(r) || !r.id_regla_margen_resuelta) continue
+      cuenta.set(r.id_regla_margen_resuelta, (cuenta.get(r.id_regla_margen_resuelta) ?? 0) + 1)
+    }
+    return [...cuenta]
+      .map(([id, productos]) => ({ id, nombre: nombresRegla[id] ?? 'Regla sin nombre', productos }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre))
+  }, [rows, regla, nombresRegla])
+  // Si la elegida ya no tiene pendientes (se aplicó), vuelve a "todas" sin un efecto.
+  const reglaPendienteEfectiva = reglasPendientes.some((r) => r.id === reglaPendiente)
+    ? reglaPendiente
+    : ''
+
   const filtered = useMemo(() => {
     const qLower = q.trim().toLowerCase()
     return rows.filter((r) => {
       if (filter === 'desactualizados' && !r.precio_venta_desactualizado) return false
       if (filter === 'sin-precio' && r.precio_venta != null) return false
       if (filter === 'sin-regla' && r.regla_margen_nombre != null) return false
+      if (filter === 'regla-no-aplicada') {
+        if (!reglaNoAplicada(r)) return false
+        if (reglaPendienteEfectiva && r.id_regla_margen_resuelta !== reglaPendienteEfectiva) return false
+      }
       if (qLower) {
         const hay = `${r.nombre} ${r.sku ?? ''} ${r.categoria_nombre ?? ''}`.toLowerCase()
         if (!hay.includes(qLower)) return false
       }
       return true
     })
-  }, [rows, q, filter])
+  }, [rows, q, filter, reglaPendienteEfectiva])
 
   const grupos = useMemo(() => agruparPorCategoria(filtered), [filtered])
 
@@ -263,7 +302,25 @@ export function ControlDePreciosView({
             <option value="desactualizados">Solo desactualizados</option>
             <option value="sin-precio">Sin precio de venta</option>
             {puedeVerMargenes && <option value="sin-regla">Sin regla de margen</option>}
+            {puedeVerMargenes && puedeVerCostos && (
+              <option value="regla-no-aplicada">Regla no aplicada</option>
+            )}
           </Select>
+          {filter === 'regla-no-aplicada' && reglasPendientes.length > 0 && (
+            <Select
+              value={reglaPendienteEfectiva}
+              onChange={(e) => setReglaPendiente(e.target.value)}
+              aria-label="Regla pendiente"
+              className="w-auto"
+            >
+              <option value="">Todas las reglas</option>
+              {reglasPendientes.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.nombre} ({r.productos})
+                </option>
+              ))}
+            </Select>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canRevaluar && (

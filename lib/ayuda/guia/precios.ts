@@ -28,7 +28,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
     alias: ['precios desactualizados', 'revisar precios'],
     pasos: [
       'Ingresá a Precios y hacé clic en "Control de precios" en la barra de cabecera.',
-      'Filtrá los productos por estado: solo desactualizados, sin precio de venta, sin regla de margen o todos.',
+      'Filtrá los productos por estado: solo desactualizados, sin precio de venta, sin regla de margen, regla no aplicada (el precio no es el que da su regla) o todos. Con "Regla no aplicada" aparece un segundo selector para revisar los productos pendientes de una regla por vez.',
       'Utilizá la barra de búsqueda para filtrar por nombre, SKU o categoría.',
       'Compará el costo vigente con el precio actual, el precio proyectado y la variación porcentual.',
     ],
@@ -123,7 +123,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
       },
       {
         tema: 'Filtro automático',
-        texto: 'Al ingresar a la vista de una regla, el filtro comienza en "Todos" para que puedas revisar tanto los productos desactualizados como los que ya están al día.',
+        texto: 'Si llegás desde "Ver detalle" y podés ver costos, el filtro comienza en "Regla no aplicada": solo los productos que todavía no tienen el precio de la regla. Cambialo a "Todos" para ver también los que ya están al día. Con "atrás" volvés al pop-up de la regla.',
       },
     ],
   },
@@ -204,7 +204,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
       'Ingresá el valor en porcentaje, monto fijo o precio final, y opcionalmente el rango de vigencia.',
       'Hacé clic en "Crear regla" para guardar la configuración.',
       'Si creaste una regla de margen sobre costo, se abrirá el pop-up de confirmación mostrando el impacto de productos que suben o bajan de precio por categoría.',
-      'Desde el pop-up disponés de tres opciones: "Aplicar a N productos" para actualizar los precios en el momento, "Ver detalle" para examinar los artículos alcanzados en Control de precios, o "Deshacer regla" para cancelarla de inmediato.',
+      'Desde el pop-up disponés de tres opciones: "Aplicar a N productos" para actualizar los precios en el momento, "Ver detalle" para examinar los artículos alcanzados en Control de precios, o "Deshacer regla" para cancelarla de inmediato (pide confirmación). Si cerrás sin aplicar, te avisa que la regla queda guardada y que los precios se aplican desde Control de precios.',
     ],
     detalles: [
       {

@@ -12,7 +12,7 @@ import { impactoReglaAction } from '@/app/(app)/precios/actions'
 import type { ImpactoReglaCategoria, TipoRegla } from '@/lib/types/precios'
 import { NuevaReglaForm, type Ref } from '../NuevaReglaForm'
 import type { ReglaVigente } from '@/lib/precios/conflictosRegla'
-import { ImpactoReglaDialog } from '../ImpactoReglaDialog'
+import { ImpactoReglaDialog, useCierreImpacto } from '../ImpactoReglaDialog'
 import { leerImpactoDeUrl, marcarImpactoEnUrl } from '../impactoEnUrl'
 
 export function NuevaReglaView({
@@ -90,6 +90,14 @@ export function NuevaReglaView({
     router.push('/precios/reglas')
   }
 
+  // ×, Escape, el fondo y "Cerrar" pasan por la misma advertencia.
+  const cierre = useCierreImpacto({
+    idRegla: dialogData?.id ?? null,
+    impacto: dialogData?.impacto ?? [],
+    puedeVerCostos,
+    onClose: handleCloseDialog,
+  })
+
   return (
     <>
       <Card padding="none" className="max-w-2xl p-6">
@@ -127,7 +135,7 @@ export function NuevaReglaView({
         open={!!dialogData}
         title="¿Aplicar esta regla?"
         size="lg"
-        onClose={handleCloseDialog}
+        onClose={dialogData ? cierre.pedirCierre : handleCloseDialog}
       >
         {dialogData && (
           <ImpactoReglaDialog
@@ -136,10 +144,14 @@ export function NuevaReglaView({
             puedeAplicar={puedeAplicar}
             puedeDeshacer={puedeDeshacer}
             puedeVerCostos={puedeVerCostos}
-            onClose={handleCloseDialog}
+            onClose={cierre.pedirCierre}
+            onAplicada={cierre.marcarAplicada}
+            onDeshecha={handleCloseDialog}
+            volverA="/precios/reglas/nueva"
           />
         )}
       </Modal>
+      {cierre.dialogo}
     </>
   )
 }

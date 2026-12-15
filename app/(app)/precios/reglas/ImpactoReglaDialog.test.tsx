@@ -155,7 +155,7 @@ describe('ImpactoReglaDialog', () => {
     const btnCerrar = screen.getByRole('button', { name: 'Cerrar' })
     expect(screen.getByRole('link', { name: 'Ver detalle' })).toHaveAttribute(
       'href',
-      `/precios/control?regla=${idRegla}`,
+      `/precios/control?regla=${idRegla}&filtro=regla-no-aplicada`,
     )
 
     await user.click(btnAplicar)
@@ -210,7 +210,7 @@ describe('ImpactoReglaDialog', () => {
     expect(screen.queryByRole('button', { name: 'Deshacer regla' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver detalle' })).toHaveAttribute(
       'href',
-      `/precios/control?regla=${idRegla}`,
+      `/precios/control?regla=${idRegla}&filtro=regla-no-aplicada`,
     )
     expect(screen.getByRole('button', { name: 'Cerrar' })).toBeInTheDocument()
     expect(

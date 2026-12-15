@@ -11,7 +11,7 @@ import { impactoReglaAction } from '@/app/(app)/precios/actions'
 import type { ImpactoReglaCategoria, TipoRegla } from '@/lib/types/precios'
 import { NuevaReglaForm, type Ref } from './NuevaReglaForm'
 import type { ReglaVigente } from '@/lib/precios/conflictosRegla'
-import { ImpactoReglaDialog } from './ImpactoReglaDialog'
+import { ImpactoReglaDialog, useCierreImpacto } from './ImpactoReglaDialog'
 import { leerImpactoDeUrl, marcarImpactoEnUrl } from './impactoEnUrl'
 
 export function NuevaReglaModalButton({
@@ -102,6 +102,14 @@ export function NuevaReglaModalButton({
     marcarImpactoEnUrl(id)
   }
 
+  // ×, Escape, el fondo y "Cerrar" pasan por la misma advertencia.
+  const cierre = useCierreImpacto({
+    idRegla: dialogData?.id ?? null,
+    impacto: dialogData?.impacto ?? [],
+    puedeVerCostos,
+    onClose: handleCloseModal,
+  })
+
   return (
     <>
       <Button size="sm" onClick={handleOpen}>
@@ -118,7 +126,7 @@ export function NuevaReglaModalButton({
               : 'Nueva regla de precio'
         }
         size="lg"
-        onClose={handleCloseModal}
+        onClose={dialogData ? cierre.pedirCierre : handleCloseModal}
       >
         {/* El formulario es largo: scrollea adentro del modal para que los
             botones de acción queden siempre alcanzables. */}
@@ -146,7 +154,10 @@ export function NuevaReglaModalButton({
               puedeAplicar={puedeAplicar}
               puedeDeshacer={puedeDeshacer}
               puedeVerCostos={puedeVerCostos}
-              onClose={handleCloseModal}
+              onClose={cierre.pedirCierre}
+              onAplicada={cierre.marcarAplicada}
+              onDeshecha={handleCloseModal}
+              volverA="/precios/reglas"
             />
           ) : (
             <>
@@ -191,6 +202,7 @@ export function NuevaReglaModalButton({
           )}
         </div>
       </Modal>
+      {cierre.dialogo}
     </>
   )
 }
