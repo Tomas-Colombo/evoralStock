@@ -216,6 +216,10 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
         texto: 'Si no contás con permiso para ver costos no vas a poder aplicar los precios desde el pop-up; la regla queda guardada y otra persona con dicho permiso podrá aplicar los precios desde Control de precios.',
       },
       {
+        tema: 'Regla para un solo producto',
+        texto: 'Al elegir el alcance Por producto, el formulario muestra el costo vigente (si tenés permiso para ver costos), el precio actual y en cuánto queda el producto con la regla. En Tipo de valor aparece además la opción "Precio final": escribís a cuánto querés vender y el sistema guarda la diferencia como monto fijo (sobre el costo en un margen, sobre el precio actual en un descuento).',
+      },
+      {
         tema: 'Cascada de prioridad',
         texto: 'Ante dos reglas del mismo tipo y alcance, se aplica la que tenga mayor número de prioridad.',
       },

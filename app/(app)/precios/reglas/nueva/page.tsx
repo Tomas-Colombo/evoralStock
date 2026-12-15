@@ -4,7 +4,7 @@ import { verifySession } from '@/lib/dal/session'
 import { hasModuleAccess, hasPermission, puedeVerProveedores } from '@/lib/dal/guard'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
-import { listProductosSinCosto } from '@/lib/dal/inventario/producto'
+import { listControlDePrecios } from '@/lib/dal/precios/resolucion'
 import { NuevaReglaView } from './NuevaReglaView'
 
 export default async function NuevaReglaPage() {
@@ -19,7 +19,7 @@ export default async function NuevaReglaPage() {
   const [categorias, proveedores, productos] = await Promise.all([
     listCategoriasActivas(),
     verProveedores ? listProveedoresActivos() : Promise.resolve([]),
-    listProductosSinCosto({ soloActivos: true }),
+    listControlDePrecios(),
   ])
   return (
     <>
@@ -44,6 +44,8 @@ export default async function NuevaReglaPage() {
             id: p.id_producto,
             nombre: p.nombre,
             sku: p.sku,
+            costo: puedeVerCostos ? p.costo_vigente : null,
+            precio: p.precio_venta,
           }))}
           puedeVerMargenes={puedeVerMargenes}
           puedeAplicar={puedeAplicar}

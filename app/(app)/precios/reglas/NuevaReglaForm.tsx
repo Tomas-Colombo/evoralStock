@@ -21,8 +21,17 @@ import { createReglaAction } from '@/app/(app)/precios/actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
+import { formatearMoneda, formatearPorcentaje } from '@/lib/utils/moneda'
+import { precioConRegla, valorDesdePrecioFinal } from '@/lib/precios/vistaPreviaRegla'
 
-export interface Ref { id: string; nombre: string; sku?: string | null }
+/** `costo`/`precio` solo vienen en productos: alimentan la vista previa de la regla. */
+export interface Ref {
+  id: string
+  nombre: string
+  sku?: string | null
+  costo?: number | null
+  precio?: number | null
+}
 
 export function NuevaReglaForm({
   categorias,
@@ -47,8 +56,10 @@ export function NuevaReglaForm({
   const [pending, start] = useTransition()
 
   const [nombre, setNombre] = useState('')
-  const [tipoRegla, setTipoRegla] = useState<TipoRegla>('descuento')
-  const [tipoValor, setTipoValor] = useState<TipoValorRegla>('porcentaje')
+  // Margen es lo que más se carga; sin ver_margenes no se ofrece.
+  const [tipoRegla, setTipoRegla] = useState<TipoRegla>(puedeVerMargenes ? 'margen' : 'descuento')
+  // 'precio_final' no existe en la DB: se guarda como monto_fijo calculado.
+  const [tipoValorForm, setTipoValorForm] = useState<TipoValorRegla | 'precio_final'>('porcentaje')
   const [valorPct, setValorPct] = useState('')      // input en %, ej 15 → 0.15
   const [valorMonto, setValorMonto] = useState('')  // input directo en $
   const [alcance, setAlcance] = useState<AlcanceRegla>('global')
@@ -59,9 +70,42 @@ export function NuevaReglaForm({
   const [prioridad, setPrioridad] = useState('0')
   const [fechaInicio, setFechaInicio] = useState('')
   const [fechaHasta, setFechaHasta] = useState('')
+  const [precioFinal, setPrecioFinal] = useState('')
   const [error, setError] = useState<string | null>(null)
   const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
+
+  const producto =
+    alcance === 'producto' ? productos.find((p) => p.id === idProducto) ?? null : null
+  const costo = producto?.costo ?? null
+  const precioActual = producto?.precio ?? null
+  // La clienta suele saber a cuánto quiere vender, no cuánto ganar. Solo
+  // por producto: con varios productos no hay un costo/precio único de base.
+  const baseDePrecioFinal = tipoRegla === 'margen' ? costo : precioActual
+  const precioFinalDisponible = producto != null && baseDePrecioFinal != null
+  // Si cambia el alcance, el producto o el tipo y ya no hay base, vuelve a
+  // porcentaje sin un efecto que resetee el estado.
+  const modoPrecioFinal = tipoValorForm === 'precio_final' && precioFinalDisponible
+  const tipoValor: TipoValorRegla = modoPrecioFinal
+    ? 'monto_fijo'
+    : tipoValorForm === 'precio_final'
+      ? 'porcentaje'
+      : tipoValorForm
+
+  // Valor tal como se guarda: fracción en porcentaje (0.15 = 15%), pesos en monto fijo.
+  const valorNum = modoPrecioFinal
+    ? valorDesdePrecioFinal({
+        tipoRegla,
+        costo,
+        precio: precioActual,
+        precioFinal: Number(precioFinal || 0),
+      }) ?? 0
+    : tipoValor === 'porcentaje'
+      ? Number(valorPct || 0) / 100
+      : Number(valorMonto || 0)
+  const precioResultante = producto
+    ? precioConRegla({ tipoRegla, tipoValor, valor: valorNum, costo, precio: precioActual })
+    : null
 
   function handleTipoRegla(t: TipoRegla) {
     setTipoRegla(t)
@@ -82,11 +126,13 @@ export function NuevaReglaForm({
 
     if (nombre.trim().length < 2) return setError('Ponele un nombre descriptivo (min 2 chars)')
 
-    // Validar valor
-    const valorNum =
-      tipoValor === 'porcentaje'
-        ? Number(valorPct || 0) / 100
-        : Number(valorMonto || 0)
+    if (modoPrecioFinal && valorNum <= 0) {
+      return setError(
+        tipoRegla === 'margen'
+          ? 'El precio final tiene que ser mayor al costo'
+          : 'El precio final tiene que ser menor al precio actual',
+      )
+    }
     if (!isFinite(valorNum) || valorNum <= 0) {
       return setError('El valor tiene que ser mayor a 0')
     }
@@ -247,15 +293,25 @@ export function NuevaReglaForm({
         <Field htmlFor="r-tv" label="Tipo de valor" required>
           <Select
             id="r-tv"
-            value={tipoValor}
-            onChange={(e) => setTipoValor(e.target.value as TipoValorRegla)}
+            value={modoPrecioFinal ? 'precio_final' : tipoValor}
+            onChange={(e) => setTipoValorForm(e.target.value as TipoValorRegla | 'precio_final')}
           >
             <option value="porcentaje">Porcentaje</option>
             <option value="monto_fijo">Monto fijo</option>
+            {precioFinalDisponible && <option value="precio_final">Precio final</option>}
           </Select>
         </Field>
 
-        {tipoValor === 'porcentaje' ? (
+        {modoPrecioFinal ? (
+          <Field htmlFor="r-pf" label="Precio final (ARS)" required>
+            <NumberInput
+              id="r-pf"
+              thousands
+              value={precioFinal}
+              onChange={(e) => setPrecioFinal(e.target.value)}
+            />
+          </Field>
+        ) : tipoValor === 'porcentaje' ? (
           <Field htmlFor="r-vpct" label="Porcentaje" required hint="Ej. 15 → 15%">
             <div className="flex items-center gap-2">
               <NumberInput
@@ -280,6 +336,45 @@ export function NuevaReglaForm({
           </Field>
         )}
       </div>
+
+      {producto && (
+        <div className="space-y-2 rounded-md border border-border bg-card-2 p-3 text-sm">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
+            {costo != null && (
+              <div>
+                <dt className="text-xs text-muted">Costo vigente</dt>
+                <dd className="tabular-nums">{formatearMoneda(costo)}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-xs text-muted">Precio actual</dt>
+              <dd className="tabular-nums">
+                {precioActual != null ? formatearMoneda(precioActual) : 'Sin precio'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Con esta regla queda en</dt>
+              <dd className="font-medium tabular-nums">
+                {precioResultante != null ? formatearMoneda(precioResultante) : '—'}
+              </dd>
+            </div>
+            {tipoRegla === 'margen' && costo != null && costo > 0 && precioResultante != null && (
+              <div>
+                <dt className="text-xs text-muted">Ganancia</dt>
+                <dd className="tabular-nums">
+                  {formatearMoneda(precioResultante - costo)} (
+                  {formatearPorcentaje(((precioResultante - costo) / costo) * 100)} sobre costo)
+                </dd>
+              </div>
+            )}
+          </dl>
+          {tipoRegla === 'margen' && costo == null && (
+            <p className="text-xs text-muted">
+              Este producto no tiene costo vigente a la vista: no se puede calcular cuánto va a quedar.
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Field htmlFor="r-prio" label="Prioridad" hint="Mayor = gana">

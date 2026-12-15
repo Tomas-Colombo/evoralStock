@@ -5,7 +5,7 @@ import { listReglasPrecio } from '@/lib/dal/precios/regla'
 import { listPlanesCuotas } from '@/lib/dal/precios/cuotas'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
-import { listProductosSinCosto } from '@/lib/dal/inventario/producto'
+import { listControlDePrecios } from '@/lib/dal/precios/resolucion'
 import { ReglasView } from './ReglasView'
 import { NuevaReglaModalButton } from './NuevaReglaModalButton'
 
@@ -23,7 +23,7 @@ export default async function ReglasPage() {
     listPlanesCuotas(),
     listCategoriasActivas(),
     verProveedores ? listProveedoresActivos() : Promise.resolve([]),
-    listProductosSinCosto({ soloActivos: true }),
+    listControlDePrecios(),
   ])
 
   return (
@@ -40,6 +40,9 @@ export default async function ReglasPage() {
               id: p.id_producto,
               nombre: p.nombre,
               sku: p.sku,
+              // RLS ya devuelve null sin ver_costos; el mask evita depender solo de eso.
+              costo: puedeVerCostos ? p.costo_vigente : null,
+              precio: p.precio_venta,
             }))}
             puedeVerMargenes={puedeVerMargenes}
             puedeAplicar={puedeAplicar}
