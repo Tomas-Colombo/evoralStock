@@ -1,4 +1,5 @@
 import { createServerClient } from '../supabase'
+import { errorDeRpc } from '../errors'
 import type { Session } from '../session'
 import { requireModuleRole } from '../guard'
 import type { RevendedoraPayload } from '../../validation/revendedoras'
@@ -210,40 +211,26 @@ async function reactivarAccesoRevendedora(
   return { ok: true as const, data: { id: previo.id_usuario } }
 }
 
-export async function revocarAccesoRevendedora(session: Session, input: { idRevendedora: string }) {
-  const admin = createServiceClient()
+export async function revocarAccesoRevendedora(input: { idRevendedora: string }) {
+  const supabase = await createServerClient()
+  const { error } = await supabase.rpc('sp_revocar_acceso_revendedora', {
+    p_id_revendedora: input.idRevendedora,
+  })
 
-  const { data: revData, error: revError } = await admin
-    .from('revendedora')
-    .select('id_usuario')
-    .eq('id_tenant', session.tenantId)
-    .eq('id_revendedora', input.idRevendedora)
-    .single()
-  
-  if (revError || !revData) {
-    return { ok: false as const, reason: 'revendedora-not-found' }
-  }
-
-  if (!revData.id_usuario) {
-    return { ok: false as const, reason: 'sin-acceso' }
-  }
-
-  const authId = revData.id_usuario
-
-  const { error: unlinkError } = await admin.from('revendedora').update({
-    id_usuario: null,
-  }).eq('id_revendedora', input.idRevendedora)
-
-  if (unlinkError) {
-    return { ok: false as const, reason: 'error-desvincular' }
-  }
-
-  const { error: userError } = await admin.from('usuario').update({
-    estado_usuario: 'inactivo',
-  }).eq('id_usuario', authId)
-
-  if (userError) {
-    return { ok: false as const, reason: 'error-desactivar' }
+  if (error) {
+    if (error.message.includes('revendedora-not-found')) {
+      return { ok: false as const, reason: 'revendedora-not-found' }
+    }
+    if (error.message.includes('sin-acceso')) {
+      return { ok: false as const, reason: 'sin-acceso' }
+    }
+    if (error.message.includes('usuario-not-found')) {
+      return { ok: false as const, reason: 'usuario-not-found' }
+    }
+    if (error.message.includes('no-permission')) {
+      return { ok: false as const, reason: 'no-permission' }
+    }
+    return { ok: false as const, reason: errorDeRpc('sp_revocar_acceso_revendedora', error) }
   }
 
   return { ok: true as const }

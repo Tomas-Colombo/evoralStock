@@ -100,8 +100,6 @@ const MENSAJES: Record<string, string> = {
   'error-invitacion': 'No se pudo crear el acceso.',
   'error-enlazar': 'No se pudo enlazar el usuario a la revendedora.',
   'sin-acceso': 'Esta revendedora no tiene acceso configurado.',
-  'error-desvincular': 'No se pudo desvincular el acceso.',
-  'error-desactivar': 'No se pudo desactivar el acceso.',
   'error-rol-no-encontrado': 'Rol Revendedora no encontrado para tu cuenta.',
   'accion-invalida':
     'Uno de los permisos no corresponde a ninguna acción de ese módulo. Recargá la página.',

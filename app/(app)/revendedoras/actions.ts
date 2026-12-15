@@ -182,7 +182,7 @@ export async function revocarAccesoRevendedoraAction(id: unknown) {
       return { ok: false as const, reason: 'payload-invalido' }
     }
 
-    const res = await dal.revocarAccesoRevendedora(session, { idRevendedora: parsed.data.id })
+    const res = await dal.revocarAccesoRevendedora({ idRevendedora: parsed.data.id })
     if (res.ok) {
       revalidatePath('/revendedoras')
       revalidatePath('/administracion/usuarios')

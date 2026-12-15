@@ -53,7 +53,7 @@ supabase/      migrations + stored procedures  — business invariants live here
   multi-table write assembled in TypeScript breaks between two awaits.
 - **INVOKER / DEFINER**: writes/reads are INVOKER. DEFINER only for `rvp_*` portal
   reads, `auth_tiene_permiso`, revendedoras (`fn_auto_crear_rol_revendedora`,
-  `sp_enlazar_revendedora_usuario`, `sp_registrar_venta_revendedora`, `sp_anular_venta_revendedora`),
+  `sp_enlazar_revendedora_usuario`, `sp_revocar_acceso_revendedora`, `sp_registrar_venta_revendedora`, `sp_anular_venta_revendedora`),
   `tg_venta_cuadre_pagos`, and selladores (`fn_sellar_costo_*`, `fn_sellar_precio_inicial`).
   Shared write kernels live in schema `interno` (not exposed via PostgREST). Enforced by `tests/db/rvp-lecturas.test.ts`.
 - **Regla de satélites**: costo, margen o monto a proveedor vive SOLO en satélites

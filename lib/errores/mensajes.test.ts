@@ -16,7 +16,7 @@ const SLUGS_DE_LA_APP = [
   'no-permission', 'module-disabled', 'tenant-mismatch', 'origin-invalido', 'no-session', 'no-tenant', 'usuario-sin-rol', 'credenciales-requeridas', 'credenciales-invalidas', 'modulo-revendedoras-deshabilitado',
   'modulo-nucleo', 'modulo-paquete-incompleto', 'modulo-con-estado-vivo', 'ayuda-no-disponible', 'ayuda-error', 'consulta-no-encontrada',
   'cuota-excedida', 'cuota-decremento-prohibido', 'cuota-modificacion-invalida', 'cuota-insert-invalido',
-  'email-duplicado', 'revendedora-not-found', 'revendedora-con-stock', 'acceso-duplicado', 'error-invitacion', 'error-enlazar', 'sin-acceso', 'error-desvincular', 'error-desactivar', 'error-rol-no-encontrado', 'revendedora-sin-acceso-requerida',
+  'email-duplicado', 'revendedora-not-found', 'revendedora-con-stock', 'acceso-duplicado', 'error-invitacion', 'error-enlazar', 'sin-acceso', 'error-rol-no-encontrado', 'revendedora-sin-acceso-requerida',
   // Actions
   'sin-cotizacion-dolar', 'cotizacion-manual-invalida', 'modo-cotizacion-invalido', 'bcra-no-disponible', 'cotizacion-desactualizada',
   'apellido-invalido', 'archivo-invalido', 'archivo-vacio', 'pdf-muy-grande', 'falta-categoria-producto', 'falta-producto-linea', 'talles-superan-cantidad', 'remito-duplicado', 'cuotas-fuera-de-rango', 'error-carga-consignacion', 'consignacion-vacia', 'cuotas-invalidas',
