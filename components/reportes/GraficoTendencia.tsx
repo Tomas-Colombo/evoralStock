@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import type { FinanzasSerieMensualRow } from '@/lib/types/reportes'
 import { Button } from '@/components/ui/Button'
-import { formatearMesCorto } from '@/lib/reportes/mes'
+import { formatearMesCorto } from '@/lib/reportes/dominio/mes'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
 
