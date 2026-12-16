@@ -6,7 +6,7 @@ import { hasPermission, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
 import { listConsignacionesRevendedora } from '@/lib/dal/revendedoras/consignacion'
-import { ConsignacionesRevendedoraTable } from './ConsignacionesRevendedoraTable'
+import { ConsignacionesRevendedoraTable } from './_components/ConsignacionesRevendedoraTable'
 import { RevendedoraTabs } from '../_components/RevendedoraTabs'
 import { Card } from '@/components/ui/Card'
 
