@@ -7,7 +7,16 @@ import {
   revendedoraSchema,
   altaRevendedoraUnificadaSchema,
 } from '@/lib/validation/revendedoras'
-import * as dal from '@/lib/dal/revendedoras'
+import {
+  crearRevendedora,
+  editarRevendedora,
+  bajaRevendedora,
+} from '@/lib/dal/revendedoras/revendedora'
+import {
+  inviteRevendedora,
+  revocarAccesoRevendedora,
+} from '@/lib/dal/revendedoras/acceso'
+import { guardarComisionPropia } from '@/lib/dal/revendedoras/comisiones'
 import { z } from 'zod'
 
 export async function crearRevendedoraUnificadaAction(input: unknown) {
@@ -47,7 +56,7 @@ export async function crearRevendedoraUnificadaAction(input: unknown) {
       await requireModuleRole(session, 'revendedoras', 'editar')
     }
 
-    const res = await dal.crearRevendedora({
+    const res = await crearRevendedora({
       nombre,
       apellido,
       telefono: telefono ?? undefined,
@@ -62,20 +71,20 @@ export async function crearRevendedoraUnificadaAction(input: unknown) {
     const idRevendedora = res.data
 
     if (crear_acceso && email && password_acceso) {
-      const inviteRes = await dal.inviteRevendedora(session, {
+      const inviteRes = await inviteRevendedora(session, {
         idRevendedora,
         email,
         nombreCompleto: `${nombre} ${apellido}`,
         password: password_acceso,
       })
       if (!inviteRes.ok) {
-        await dal.bajaRevendedora(idRevendedora).catch(() => {})
+        await bajaRevendedora(idRevendedora).catch(() => {})
         return inviteRes
       }
     }
 
     if (comision_propia !== undefined) {
-      const comRes = await dal.guardarComisionPropia({
+      const comRes = await guardarComisionPropia({
         id_revendedora: idRevendedora,
         tipo: 'fijo',
         porcentajeFijo: comision_propia,
@@ -107,7 +116,7 @@ export async function crearRevendedoraAction(formData: unknown) {
       return { ok: false as const, reason: 'payload-invalido' }
     }
 
-    const res = await dal.crearRevendedora(parsed.data.payload)
+    const res = await crearRevendedora(parsed.data.payload)
     if (res.ok) {
       revalidatePath('/revendedoras')
     }
@@ -131,7 +140,7 @@ export async function editarRevendedoraAction(id: string, formData: unknown) {
       return { ok: false as const, reason: 'payload-invalido' }
     }
 
-    const res = await dal.editarRevendedora(parsed.data.id, parsed.data.payload)
+    const res = await editarRevendedora(parsed.data.id, parsed.data.payload)
     if (res.ok) {
       revalidatePath('/revendedoras')
       revalidatePath(`/revendedoras/${parsed.data.id}`)
@@ -156,7 +165,7 @@ export async function bajaRevendedoraAction(id: string) {
       return { ok: false as const, reason: 'payload-invalido' }
     }
 
-    const res = await dal.bajaRevendedora(parsed.data.id)
+    const res = await bajaRevendedora(parsed.data.id)
     if (res.ok) {
       revalidatePath('/revendedoras')
       revalidatePath(`/revendedoras/${parsed.data.id}`)
@@ -182,7 +191,7 @@ export async function revocarAccesoRevendedoraAction(id: unknown) {
       return { ok: false as const, reason: 'payload-invalido' }
     }
 
-    const res = await dal.revocarAccesoRevendedora({ idRevendedora: parsed.data.id })
+    const res = await revocarAccesoRevendedora({ idRevendedora: parsed.data.id })
     if (res.ok) {
       revalidatePath('/revendedoras')
       revalidatePath('/administracion/usuarios')

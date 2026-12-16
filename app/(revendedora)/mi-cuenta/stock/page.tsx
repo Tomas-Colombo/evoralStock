@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { verifySession } from '@/lib/dal/session'
-import { listarMiStock } from '@/lib/dal/revendedoras'
+import { listarMiStock } from '@/lib/dal/revendedoras/portal'
 import { PageBand } from '@/components/shell/PageBand'
 import { VenderBandAction } from '../VenderBandAction'
 import {

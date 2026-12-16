@@ -1,4 +1,4 @@
-import { listarRevendedoras } from '@/lib/dal/revendedoras'
+import { listarRevendedoras } from '@/lib/dal/revendedoras/revendedora'
 import type { Session } from '@/lib/dal/session'
 import { capacidades } from '@/lib/modulos/capacidades'
 

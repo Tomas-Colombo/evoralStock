@@ -13,7 +13,7 @@ import { ESTADO_ITEM_LABEL, ESTADO_ITEM_VARIANT } from '@/lib/types/inventario'
 import { EscanearOtro } from './_components/EscanearOtro'
 import { FichaActions } from './_components/FichaActions'
 import { hasModuleAccess } from '@/lib/dal/guard'
-import { quienTieneItem } from '@/lib/dal/revendedoras'
+import { quienTieneItem } from '@/lib/dal/revendedoras/panel'
 import { Card } from '@/components/ui/Card'
 import { proyectarItemConDetalle } from '@/lib/inventario/dominio/proyeccion-costos'
 

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { verifySession } from '@/lib/dal/session'
-import { obtenerMiCuenta } from '@/lib/dal/revendedoras'
+import { obtenerMiCuenta } from '@/lib/dal/revendedoras/portal'
 import { formatearMoneda } from '@/lib/utils/moneda'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { PageBand } from '@/components/shell/PageBand'

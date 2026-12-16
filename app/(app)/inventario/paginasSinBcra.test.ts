@@ -93,7 +93,7 @@ vi.mock('@/lib/dal/reportes/reportes', () => ({
   listAlertaRotacionVencida: vi.fn().mockResolvedValue([]),
 }))
 
-vi.mock('@/lib/dal/revendedoras', () => ({
+vi.mock('@/lib/dal/revendedoras/consignacion', () => ({
   obtenerStockPorTenencia: vi.fn().mockResolvedValue([]),
 }))
 

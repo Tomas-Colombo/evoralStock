@@ -11,7 +11,7 @@ import {
   cerrarConsignacionRevendedoraSchema,
   eliminarConsignacionRevendedoraSchema,
 } from '@/lib/validation/revendedoras'
-import * as dal from '@/lib/dal/revendedoras'
+import * as dal from '@/lib/dal/revendedoras/consignacion'
 
 export async function crearConsignacionRevendedoraAction(input: unknown) {
   try {

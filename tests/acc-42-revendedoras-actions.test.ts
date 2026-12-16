@@ -10,21 +10,26 @@ vi.mock('@/lib/dal/session', () => ({
 }))
 
 // Mock de DALs para asegurar que nunca se llamen si la autorización frena la acción
-vi.mock('@/lib/dal/revendedoras', () => ({
+vi.mock('@/lib/dal/revendedoras/revendedora', () => ({
   crearRevendedora: vi.fn(),
   editarRevendedora: vi.fn(),
   bajaRevendedora: vi.fn(),
+}))
+
+vi.mock('@/lib/dal/revendedoras/acceso', () => ({
   inviteRevendedora: vi.fn(),
-  desvincularRevendedora: vi.fn(),
-  desactivarUsuarioRevendedora: vi.fn(),
-  reactivarUsuarioRevendedora: vi.fn(),
-  guardarComisionPropia: vi.fn(),
+}))
+
+vi.mock('@/lib/dal/revendedoras/consignacion', () => ({
   crearConsignacionRevendedora: vi.fn(),
   editarConsignacionRevendedora: vi.fn(),
   confirmarConsignacionRevendedora: vi.fn(),
   registrarDevolucionRevendedora: vi.fn(),
   cerrarConsignacionRevendedora: vi.fn(),
   eliminarConsignacionRevendedora: vi.fn(),
+}))
+
+vi.mock('@/lib/dal/revendedoras/liquidacion', () => ({
   previewLiquidacion: vi.fn(),
   generarLiquidacion: vi.fn(),
   excluirDetalleLiquidacion: vi.fn(),

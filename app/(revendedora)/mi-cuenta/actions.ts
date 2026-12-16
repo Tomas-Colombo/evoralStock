@@ -9,7 +9,7 @@ import {
   registrarVentaRevendedoraSchema,
   resolverItemStockSchema,
 } from '@/lib/validation/revendedoras'
-import * as dal from '@/lib/dal/revendedoras'
+import * as dal from '@/lib/dal/revendedoras/portal'
 
 export async function registrarVentaRevendedoraAction(input: unknown) {
   try {

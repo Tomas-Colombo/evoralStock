@@ -5,7 +5,7 @@ import { verifySession } from '@/lib/dal/session'
 import {
   lookupItemParaConsignacionRevendedora,
   lookupItemParaVentaRevendedora,
-} from '@/lib/dal/revendedoras'
+} from '@/lib/dal/revendedoras/consignacion'
 import { parsearCantidadLookup } from '@/lib/inventario/dominio/cantidades'
 
 export async function GET(req: NextRequest) {

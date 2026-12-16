@@ -7,7 +7,7 @@ import {
   cerrarConsignacionRevendedoraAction,
   eliminarConsignacionRevendedoraAction,
 } from './actions'
-import * as dal from '@/lib/dal/revendedoras'
+import * as dal from '@/lib/dal/revendedoras/consignacion'
 import * as guard from '@/lib/dal/guard'
 import * as sessionModule from '@/lib/dal/session'
 import { revalidatePath } from 'next/cache'
@@ -25,7 +25,7 @@ vi.mock('@/lib/dal/guard', () => ({
   classifyAuthError: vi.fn(),
 }))
 
-vi.mock('@/lib/dal/revendedoras', () => ({
+vi.mock('@/lib/dal/revendedoras/consignacion', () => ({
   crearConsignacionRevendedora: vi.fn(),
   editarConsignacionRevendedora: vi.fn(),
   confirmarConsignacionRevendedora: vi.fn(),

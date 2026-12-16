@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { verifySession } from '@/lib/dal/session'
-import { listarMisVentas } from '@/lib/dal/revendedoras'
+import { listarMisVentas } from '@/lib/dal/revendedoras/portal'
 import type { EstadoFiltroVentas } from '@/lib/types/revendedoras'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { PageBand } from '@/components/shell/PageBand'

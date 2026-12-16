@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { verifySession } from '@/lib/dal/session'
 import { classifyAuthError, requireModuleRole } from '@/lib/dal/guard'
-import * as dal from '@/lib/dal/revendedoras'
+import * as dal from '@/lib/dal/revendedoras/acceso'
 import { falloDeValidacion } from '@/lib/validation/fallo'
 import { z } from 'zod'
 

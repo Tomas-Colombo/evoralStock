@@ -21,7 +21,7 @@ vi.mock('@/lib/dal/guard', () => ({
   requireModuleRole: requireModuleRoleMock,
 }))
 
-vi.mock('@/lib/dal/revendedoras', () => ({
+vi.mock('@/lib/dal/revendedoras/consignacion', () => ({
   lookupItemParaConsignacionRevendedora: lookupItemParaConsignacionRevendedoraMock,
   lookupItemParaVentaRevendedora: lookupItemParaVentaRevendedoraMock,
 }))

@@ -11,10 +11,13 @@ vi.mock('@/lib/dal/session', () => ({
   verifySession: vi.fn(),
 }))
 
-vi.mock('@/lib/dal/revendedoras', () => ({
+vi.mock('@/lib/dal/revendedoras/revendedora', () => ({
   crearRevendedora: vi.fn(),
   editarRevendedora: vi.fn(),
   bajaRevendedora: vi.fn(),
+}))
+
+vi.mock('@/lib/dal/revendedoras/liquidacion', () => ({
   previewLiquidacion: vi.fn(),
   generarLiquidacion: vi.fn(),
   marcarLiquidacionPagada: vi.fn(),

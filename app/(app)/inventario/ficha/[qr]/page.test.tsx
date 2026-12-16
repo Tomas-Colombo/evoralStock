@@ -48,7 +48,7 @@ vi.mock('@/lib/dal/guard', () => ({
   hasModuleAccess: vi.fn(),
 }))
 
-vi.mock('@/lib/dal/revendedoras', () => ({
+vi.mock('@/lib/dal/revendedoras/panel', () => ({
   quienTieneItem: vi.fn().mockResolvedValue({ ok: true, data: null }),
 }))
 

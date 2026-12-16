@@ -2,10 +2,8 @@ import { notFound } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
 import { hasPermission, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
-import {
-  obtenerRevendedora,
-  obtenerLiquidacionConDetalle,
-} from '@/lib/dal/revendedoras'
+import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
+import { obtenerLiquidacionConDetalle } from '@/lib/dal/revendedoras/liquidacion'
 import { listCuentasDestino } from '@/lib/dal/ventas/cuenta-destino'
 import { LiquidacionDetalleView } from './LiquidacionDetalleView'
 

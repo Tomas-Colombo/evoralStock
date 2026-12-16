@@ -1,5 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import * as dal from '@/lib/dal/revendedoras'
+import {
+  crearRevendedora,
+  editarRevendedora,
+  bajaRevendedora,
+} from '@/lib/dal/revendedoras/revendedora'
+import { inviteRevendedora } from '@/lib/dal/revendedoras/acceso'
+import { guardarComisionPropia } from '@/lib/dal/revendedoras/comisiones'
 import * as guard from '@/lib/dal/guard'
 import * as sessionModule from '@/lib/dal/session'
 import { AuthorizationError } from '@/lib/dal/errors'
@@ -21,11 +27,17 @@ vi.mock('@/lib/dal/guard', async (importOriginal) => {
   }
 })
 
-vi.mock('@/lib/dal/revendedoras', () => ({
+vi.mock('@/lib/dal/revendedoras/revendedora', () => ({
   crearRevendedora: vi.fn(),
   editarRevendedora: vi.fn(),
   bajaRevendedora: vi.fn(),
+}))
+
+vi.mock('@/lib/dal/revendedoras/acceso', () => ({
   inviteRevendedora: vi.fn(),
+}))
+
+vi.mock('@/lib/dal/revendedoras/comisiones', () => ({
   guardarComisionPropia: vi.fn(),
 }))
 
@@ -52,7 +64,7 @@ describe('revendedoras actions', () => {
       })
 
       expect(res).toEqual({ ok: false, reason: 'no-permission' })
-      expect(dal.crearRevendedora).not.toHaveBeenCalled()
+      expect(crearRevendedora).not.toHaveBeenCalled()
     })
 
     it('falla con module-disabled si el módulo revendedoras está apagado', async () => {
@@ -64,7 +76,7 @@ describe('revendedoras actions', () => {
       })
 
       expect(res).toEqual({ ok: false, reason: 'module-disabled' })
-      expect(dal.crearRevendedora).not.toHaveBeenCalled()
+      expect(crearRevendedora).not.toHaveBeenCalled()
     })
 
     it('falla con no-permission si quiere crear acceso y no tiene administracion/crear', async () => {
@@ -83,11 +95,11 @@ describe('revendedoras actions', () => {
       })
 
       expect(res).toEqual({ ok: false, reason: 'no-permission' })
-      expect(dal.crearRevendedora).not.toHaveBeenCalled()
+      expect(crearRevendedora).not.toHaveBeenCalled()
     })
 
     it('alta simple: exige revendedoras/crear y crea la revendedora', async () => {
-      vi.mocked(dal.crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-1' })
+      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-1' })
 
       const res = await crearRevendedoraUnificadaAction({
         nombre: 'Lucia',
@@ -96,7 +108,7 @@ describe('revendedoras actions', () => {
       })
 
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'crear')
-      expect(dal.crearRevendedora).toHaveBeenCalledWith({
+      expect(crearRevendedora).toHaveBeenCalledWith({
         nombre: 'Lucia',
         apellido: 'Vera',
         email: 'lucia@test.com',
@@ -106,8 +118,8 @@ describe('revendedoras actions', () => {
     })
 
     it('alta con acceso: exige administracion/crear y revendedoras/editar, e invoca inviteRevendedora', async () => {
-      vi.mocked(dal.crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-2' })
-      vi.mocked(dal.inviteRevendedora).mockResolvedValue({ ok: true, data: { id: 'user-uuid-2' } })
+      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-2' })
+      vi.mocked(inviteRevendedora).mockResolvedValue({ ok: true, data: { id: 'user-uuid-2' } })
 
       const res = await crearRevendedoraUnificadaAction({
         nombre: 'Lucia',
@@ -120,7 +132,7 @@ describe('revendedoras actions', () => {
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'crear')
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'administracion', 'crear')
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'editar')
-      expect(dal.inviteRevendedora).toHaveBeenCalledWith(expect.anything(), {
+      expect(inviteRevendedora).toHaveBeenCalledWith(expect.anything(), {
         idRevendedora: 'rev-uuid-2',
         email: 'lucia@test.com',
         nombreCompleto: 'Lucia Vera',
@@ -130,8 +142,8 @@ describe('revendedoras actions', () => {
     })
 
     it('alta con comision propia: exige revendedoras/editar y guarda comision', async () => {
-      vi.mocked(dal.crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-3' })
-      vi.mocked(dal.guardarComisionPropia).mockResolvedValue({ ok: true, id_regla: 'regla-uuid-1' })
+      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-3' })
+      vi.mocked(guardarComisionPropia).mockResolvedValue({ ok: true, id_regla: 'regla-uuid-1' })
 
       const res = await crearRevendedoraUnificadaAction({
         nombre: 'Lucia',
@@ -142,7 +154,7 @@ describe('revendedoras actions', () => {
 
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'crear')
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'editar')
-      expect(dal.guardarComisionPropia).toHaveBeenCalledWith(
+      expect(guardarComisionPropia).toHaveBeenCalledWith(
         expect.objectContaining({
           id_revendedora: 'rev-uuid-3',
           porcentajeFijo: 15,
@@ -159,7 +171,7 @@ describe('revendedoras actions', () => {
       const res = await crearRevendedoraAction({ nombre: 'A', apellido: 'B' })
 
       expect(res).toEqual({ ok: false, reason: 'no-permission' })
-      expect(dal.crearRevendedora).not.toHaveBeenCalled()
+      expect(crearRevendedora).not.toHaveBeenCalled()
     })
 
     it('falla con module-disabled si el módulo revendedoras está apagado', async () => {
@@ -168,17 +180,17 @@ describe('revendedoras actions', () => {
       const res = await crearRevendedoraAction({ nombre: 'A', apellido: 'B' })
 
       expect(res).toEqual({ ok: false, reason: 'module-disabled' })
-      expect(dal.crearRevendedora).not.toHaveBeenCalled()
+      expect(crearRevendedora).not.toHaveBeenCalled()
     })
 
     it('pasa por las 3 puertas: requireModuleRole -> safeParse -> DAL', async () => {
-      vi.mocked(dal.crearRevendedora).mockResolvedValue({ ok: true, data: 'uuid-1' })
+      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'uuid-1' })
       
       const payload = { nombre: 'A', apellido: 'B' }
       const res = await crearRevendedoraAction(payload)
       
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'crear')
-      expect(dal.crearRevendedora).toHaveBeenCalledWith(payload)
+      expect(crearRevendedora).toHaveBeenCalledWith(payload)
       expect(res.ok).toBe(true)
       expect(revalidatePath).toHaveBeenCalledWith('/revendedoras')
     })
@@ -188,7 +200,7 @@ describe('revendedoras actions', () => {
       const res = await crearRevendedoraAction(payload)
       
       expect(guard.requireModuleRole).toHaveBeenCalled()
-      expect(dal.crearRevendedora).not.toHaveBeenCalled()
+      expect(crearRevendedora).not.toHaveBeenCalled()
       expect(res).toEqual({ ok: false, reason: 'payload-invalido' })
     })
   })
@@ -201,7 +213,7 @@ describe('revendedoras actions', () => {
       const res = await editarRevendedoraAction(id, { nombre: 'A', apellido: 'B' })
 
       expect(res).toEqual({ ok: false, reason: 'no-permission' })
-      expect(dal.editarRevendedora).not.toHaveBeenCalled()
+      expect(editarRevendedora).not.toHaveBeenCalled()
     })
 
     it('falla con module-disabled si el módulo está apagado', async () => {
@@ -211,18 +223,18 @@ describe('revendedoras actions', () => {
       const res = await editarRevendedoraAction(id, { nombre: 'A', apellido: 'B' })
 
       expect(res).toEqual({ ok: false, reason: 'module-disabled' })
-      expect(dal.editarRevendedora).not.toHaveBeenCalled()
+      expect(editarRevendedora).not.toHaveBeenCalled()
     })
 
     it('pasa por las 3 puertas', async () => {
-      vi.mocked(dal.editarRevendedora).mockResolvedValue({ ok: true })
+      vi.mocked(editarRevendedora).mockResolvedValue({ ok: true })
       
       const id = '123e4567-e89b-12d3-a456-426614174000'
       const payload = { nombre: 'A', apellido: 'B' }
       const res = await editarRevendedoraAction(id, payload)
       
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'editar')
-      expect(dal.editarRevendedora).toHaveBeenCalledWith(id, payload)
+      expect(editarRevendedora).toHaveBeenCalledWith(id, payload)
       expect(res.ok).toBe(true)
       expect(revalidatePath).toHaveBeenCalledWith('/revendedoras')
       expect(revalidatePath).toHaveBeenCalledWith(`/revendedoras/${id}`)
@@ -230,7 +242,7 @@ describe('revendedoras actions', () => {
 
     it('falla si el id no es UUID', async () => {
       const res = await editarRevendedoraAction('no-uuid', { nombre: 'A', apellido: 'B' })
-      expect(dal.editarRevendedora).not.toHaveBeenCalled()
+      expect(editarRevendedora).not.toHaveBeenCalled()
       expect(res).toEqual({ ok: false, reason: 'payload-invalido' })
     })
   })
@@ -243,7 +255,7 @@ describe('revendedoras actions', () => {
       const res = await bajaRevendedoraAction(id)
 
       expect(res).toEqual({ ok: false, reason: 'no-permission' })
-      expect(dal.bajaRevendedora).not.toHaveBeenCalled()
+      expect(bajaRevendedora).not.toHaveBeenCalled()
     })
 
     it('falla con module-disabled si el módulo está apagado', async () => {
@@ -253,23 +265,23 @@ describe('revendedoras actions', () => {
       const res = await bajaRevendedoraAction(id)
 
       expect(res).toEqual({ ok: false, reason: 'module-disabled' })
-      expect(dal.bajaRevendedora).not.toHaveBeenCalled()
+      expect(bajaRevendedora).not.toHaveBeenCalled()
     })
 
     it('pasa por las 3 puertas', async () => {
-      vi.mocked(dal.bajaRevendedora).mockResolvedValue({ ok: true })
+      vi.mocked(bajaRevendedora).mockResolvedValue({ ok: true })
       
       const id = '123e4567-e89b-12d3-a456-426614174000'
       const res = await bajaRevendedoraAction(id)
       
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'eliminar')
-      expect(dal.bajaRevendedora).toHaveBeenCalledWith(id)
+      expect(bajaRevendedora).toHaveBeenCalledWith(id)
       expect(res.ok).toBe(true)
     })
 
     it('falla si el id no es UUID', async () => {
       const res = await bajaRevendedoraAction('no-uuid')
-      expect(dal.bajaRevendedora).not.toHaveBeenCalled()
+      expect(bajaRevendedora).not.toHaveBeenCalled()
       expect(res).toEqual({ ok: false, reason: 'payload-invalido' })
     })
   })

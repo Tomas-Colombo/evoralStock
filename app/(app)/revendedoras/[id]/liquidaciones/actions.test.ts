@@ -6,7 +6,7 @@ import {
   reincluirDetalleLiquidacionAction,
   marcarLiquidacionPagadaAction,
 } from './actions'
-import * as dal from '@/lib/dal/revendedoras'
+import * as dal from '@/lib/dal/revendedoras/liquidacion'
 import * as guard from '@/lib/dal/guard'
 import * as sessionModule from '@/lib/dal/session'
 import { AuthorizationError } from '@/lib/dal/errors'
@@ -28,7 +28,7 @@ vi.mock('@/lib/dal/guard', async (importOriginal) => {
   }
 })
 
-vi.mock('@/lib/dal/revendedoras', () => ({
+vi.mock('@/lib/dal/revendedoras/liquidacion', () => ({
   previewLiquidacion: vi.fn(),
   generarLiquidacion: vi.fn(),
   excluirDetalleLiquidacion: vi.fn(),

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { verifySession } from '@/lib/dal/session'
 import { classifyAuthError, requireModuleRole } from '@/lib/dal/guard'
 import { devolverItemsRevendedoraSchema } from '@/lib/validation/revendedoras'
-import * as dal from '@/lib/dal/revendedoras'
+import * as dal from '@/lib/dal/revendedoras/consignacion'
 
 export async function devolverItemsRevendedoraAction(input: unknown) {
   try {

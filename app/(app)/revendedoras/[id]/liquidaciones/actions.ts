@@ -10,7 +10,7 @@ import {
   reincluirDetalleLiquidacionSchema,
   marcarLiquidacionPagadaSchema,
 } from '@/lib/validation/revendedoras'
-import * as dal from '@/lib/dal/revendedoras'
+import * as dal from '@/lib/dal/revendedoras/liquidacion'
 
 export async function previewLiquidacionAction(input: unknown) {
   try {

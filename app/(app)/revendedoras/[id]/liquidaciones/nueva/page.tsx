@@ -2,11 +2,11 @@ import { notFound } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
+import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
 import {
-  obtenerRevendedora,
   previewLiquidacion,
   primeraVentaPendienteLiquidacion,
-} from '@/lib/dal/revendedoras'
+} from '@/lib/dal/revendedoras/liquidacion'
 import { esFechaValida } from '@/lib/fechas'
 import { hoyISO } from '@/lib/utils/hoy'
 import { postergadosSchema } from '@/lib/validation/revendedoras'

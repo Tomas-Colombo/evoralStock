@@ -17,7 +17,7 @@ import {
   listAlertaRotacionVencida,
 } from '@/lib/dal/reportes/reportes'
 import { hasModuleAccess, puedeVerProveedores } from '@/lib/dal/guard'
-import { obtenerStockPorTenencia } from '@/lib/dal/revendedoras'
+import { obtenerStockPorTenencia } from '@/lib/dal/revendedoras/consignacion'
 import type { StockPorTenenciaRow } from '@/lib/types/revendedoras'
 import { AlertasReposicion } from './_components/AlertasReposicion'
 import { ProductosTableClient } from './_components/ProductosTableClient'

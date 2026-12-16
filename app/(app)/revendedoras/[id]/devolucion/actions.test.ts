@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { devolverItemsRevendedoraAction } from './actions'
-import * as dal from '@/lib/dal/revendedoras'
+import * as dal from '@/lib/dal/revendedoras/consignacion'
 import * as guard from '@/lib/dal/guard'
 import * as sessionModule from '@/lib/dal/session'
 
@@ -17,7 +17,7 @@ vi.mock('@/lib/dal/guard', () => ({
   classifyAuthError: vi.fn(),
 }))
 
-vi.mock('@/lib/dal/revendedoras', () => ({
+vi.mock('@/lib/dal/revendedoras/consignacion', () => ({
   devolverItemsRevendedora: vi.fn(),
 }))
 

@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
 import { hasPermission, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
-import { getConsignacionRevendedoraConDetalle } from '@/lib/dal/revendedoras'
+import { getConsignacionRevendedoraConDetalle } from '@/lib/dal/revendedoras/consignacion'
 import { ConsignacionRevendedoraDetalleView } from './ConsignacionRevendedoraDetalleView'
 
 export default async function ConsignacionRevendedoraDetallePage(props: {
