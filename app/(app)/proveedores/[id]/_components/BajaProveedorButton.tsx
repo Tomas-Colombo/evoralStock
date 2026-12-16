@@ -1,7 +1,7 @@
 'use client'
 
 import { BajaReactivarButton } from '@/components/acciones/BajaReactivarButton'
-import { setProveedorActivoAction } from '../actions'
+import { setProveedorActivoAction } from '../../actions'
 
 /**
  * Dar de baja tiene efectos visibles en toda la app (deja de aparecer en

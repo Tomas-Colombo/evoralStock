@@ -8,7 +8,7 @@ import { Modal } from '@/components/ui/Modal'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import type { ProveedorRow } from '@/lib/types/inventario'
-import { updateProveedorAction } from '../actions'
+import { updateProveedorAction } from '../../actions'
 import {
   ProveedorFields,
   validarProveedor,

@@ -5,8 +5,8 @@ import { listProveedores } from '@/lib/dal/inventario/proveedor'
 import { waMeLink } from '@/lib/utils/waMeLink'
 import { capacidades, tiposProveedorPermitidos } from '@/lib/modulos/capacidades'
 import type { TipoProveedor } from '@/lib/types/inventario'
-import { ProveedoresTableClient } from './ProveedoresTableClient'
-import { NuevoProveedorModalButton } from './NuevoProveedorModalButton'
+import { ProveedoresTableClient } from './_components/ProveedoresTableClient'
+import { NuevoProveedorModalButton } from './_components/NuevoProveedorModalButton'
 import { Card } from '@/components/ui/Card'
 
 export default async function ProveedoresPage() {
