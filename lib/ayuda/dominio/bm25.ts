@@ -1,7 +1,7 @@
 import type { EntradaGuia } from './tipos'
 import type { Permiso } from '@/lib/types/administracion'
 import { filtrarGuia } from './filtrar'
-import { GUIA } from '../guia'
+import { GUIA } from '../guia/catalogo'
 import { normalizarTexto } from './normalizar'
 
 /** Ponderación de campos según diseño (§4.1) */

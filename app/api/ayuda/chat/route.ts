@@ -4,7 +4,7 @@ import { armarPromptV2 } from '@/lib/ayuda/dominio/prompt'
 import { ejecutarGeminiStream, type StreamGeminiResultado } from '@/lib/ayuda/gemini'
 import { TransformStreamAyuda } from '@/lib/ayuda/dominio/stream'
 import { filtrarGuia } from '@/lib/ayuda/dominio/filtrar'
-import { GUIA } from '@/lib/ayuda/guia'
+import { GUIA } from '@/lib/ayuda/guia/catalogo'
 import { registrarConsultaAyuda } from '@/lib/dal/ayuda/consultas'
 import type { EventoStreamAyuda } from '@/lib/ayuda/dominio/tipos'
 

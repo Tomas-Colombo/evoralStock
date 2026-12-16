@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Permiso } from '@/lib/types/administracion'
-import { GUIA } from './index'
+import { GUIA } from './catalogo'
 
 /**
  * Rutas de páginas estáticas en app/(app) que no tienen entrada en la guía.
