@@ -16,8 +16,8 @@ import { useToast } from '@/components/ui/Toast'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { rankearProductos } from '@/lib/inventario/dominio/producto-match'
 import type { ItemEnPoderRevendedoraRow } from '@/lib/dal/revendedoras/panel'
-import { buscarEnPoder } from './buscarEnPoder'
-import { devolverItemsRevendedoraAction } from './actions'
+import { buscarEnPoder } from '../buscarEnPoder'
+import { devolverItemsRevendedoraAction } from '../actions'
 
 type EstadoDestino = 'disponible' | 'devuelto' | 'baja'
 

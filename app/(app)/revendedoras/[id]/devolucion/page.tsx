@@ -6,7 +6,7 @@ import { verifySession } from '@/lib/dal/session'
 import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
 import { listarItemsEnPoderRevendedora } from '@/lib/dal/revendedoras/panel'
 import { Card } from '@/components/ui/Card'
-import { DevolucionRevendedoraForm } from './DevolucionRevendedoraForm'
+import { DevolucionRevendedoraForm } from './_components/DevolucionRevendedoraForm'
 
 export const metadata = {
   title: 'Devolución | Revendedor | Utopía',
