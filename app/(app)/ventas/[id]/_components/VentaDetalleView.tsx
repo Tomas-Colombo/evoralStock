@@ -34,7 +34,7 @@ import {
   cambiarItemVentaAction,
   devolverItemVentaAction,
   emitirComprobanteAction,
-} from '../actions'
+} from '../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Select } from '@/components/ui/Select'

@@ -5,7 +5,7 @@ import { verifySession } from '@/lib/dal/session'
 import { getVentaConDetalle } from '@/lib/dal/ventas/venta'
 import { listCuotasPorVenta } from '@/lib/dal/cuotas/cuota'
 import { listCuentasDestino } from '@/lib/dal/ventas/cuenta-destino'
-import { VentaDetalleView } from './VentaDetalleView'
+import { VentaDetalleView } from './_components/VentaDetalleView'
 
 export default async function VentaDetallePage(props: {
   params: Promise<{ id: string }>
