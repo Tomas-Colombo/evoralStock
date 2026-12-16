@@ -10,7 +10,7 @@ import {
 import { esFechaValida } from '@/lib/fechas'
 import { hoyISO } from '@/lib/utils/hoy'
 import { postergadosSchema } from '@/lib/validation/revendedoras'
-import { NuevaLiquidacionView } from './NuevaLiquidacionView'
+import { NuevaLiquidacionView } from './_components/NuevaLiquidacionView'
 
 export default async function NuevaLiquidacionPage(props: {
   params: Promise<{ id: string }>

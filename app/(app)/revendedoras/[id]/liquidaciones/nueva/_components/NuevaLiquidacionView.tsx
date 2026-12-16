@@ -22,7 +22,7 @@ import {
   excluirDetalleLiquidacionAction,
   generarLiquidacionAction,
   reincluirDetalleLiquidacionAction,
-} from '../actions'
+} from '../../actions'
 import { Card } from '@/components/ui/Card'
 
 interface NuevaLiquidacionViewProps {
