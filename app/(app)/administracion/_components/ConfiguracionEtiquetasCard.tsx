@@ -22,7 +22,7 @@ import {
 } from '@/lib/etiquetas/limites'
 import { SIMBOLOGIAS, type SimbologiaId } from '@/lib/etiquetas/simbologias'
 import type { EtiquetaConfig } from '@/lib/dal/etiquetas/etiquetas'
-import { setEtiquetaConfigAction } from './actions'
+import { setEtiquetaConfigAction } from '../actions'
 
 export function ConfiguracionEtiquetasCard({
   inicial,

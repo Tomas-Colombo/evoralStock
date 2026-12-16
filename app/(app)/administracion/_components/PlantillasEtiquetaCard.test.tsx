@@ -25,7 +25,7 @@ const mockEditarEtiquetaPlantillaAction = vi.fn()
 const mockMarcarEtiquetaPlantillaPredeterminadaAction = vi.fn()
 const mockEliminarEtiquetaPlantillaAction = vi.fn()
 
-vi.mock('./actions', () => ({
+vi.mock('../actions', () => ({
   crearEtiquetaPlantillaAction: (...args: unknown[]) => mockCrearEtiquetaPlantillaAction(...args),
   editarEtiquetaPlantillaAction: (...args: unknown[]) => mockEditarEtiquetaPlantillaAction(...args),
   marcarEtiquetaPlantillaPredeterminadaAction: (...args: unknown[]) =>

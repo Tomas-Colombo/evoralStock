@@ -7,7 +7,7 @@ import { Field } from '@/components/ui/Field'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { useToast } from '@/components/ui/Toast'
 import { mensajeDeError } from '@/lib/errores/mensajes'
-import { cambiarMiPasswordAction } from './actions'
+import { cambiarMiPasswordAction } from '../actions'
 
 export function CambiarPasswordCard() {
   const toast = useToast()

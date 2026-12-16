@@ -10,14 +10,14 @@ import { Modal } from '@/components/ui/Modal'
 import { FormError } from '@/components/ui/FormError'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
-import { PermisosEditor } from '@/components/administracion/PermisosEditor'
+import { PermisosEditor } from './PermisosEditor'
 import {
   ACCION_LABEL,
   CATALOGO_PERMISOS,
   MODULO_NOMBRE,
   type RolRow,
 } from '@/lib/types/administracion'
-import { createRolAction, deleteRolAction, updateRolAction } from './actions'
+import { createRolAction, deleteRolAction, updateRolAction } from '../actions'
 import { TARJETA_ACCESO_CLASS, TarjetaAccesoContenido } from './TarjetaAcceso'
 
 /** El modal alterna entre el listado y el formulario (alta o edición). No

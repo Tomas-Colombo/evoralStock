@@ -7,8 +7,8 @@ import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { LOGO_MAX_BYTES } from '@/lib/tenant/logo'
-import { quitarTenantLogoAction, updateTenantLogoAction } from './actions'
-import { achicarLogo } from './achicarLogo'
+import { quitarTenantLogoAction, updateTenantLogoAction } from '../actions'
+import { achicarLogo } from '../achicarLogo'
 
 const EXTENSION: Record<string, string> = { 'image/webp': 'webp', 'image/png': 'png' }
 

@@ -30,7 +30,7 @@ import {
   editarEtiquetaPlantillaAction,
   eliminarEtiquetaPlantillaAction,
   marcarEtiquetaPlantillaPredeterminadaAction,
-} from './actions'
+} from '../actions'
 
 const ITEM_EJEMPLO: ItemEtiqueta = {
   qr_code: '4a6f73653132333435363738',

@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 const mockSetEtiquetaConfigAction = vi.fn()
-vi.mock('./actions', () => ({
+vi.mock('../actions', () => ({
   setEtiquetaConfigAction: (...args: unknown[]) => mockSetEtiquetaConfigAction(...args),
 }))
 

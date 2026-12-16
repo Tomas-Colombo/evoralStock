@@ -11,12 +11,12 @@ import {
   getEtiquetaConfig,
   listEtiquetaPlantillas,
 } from '@/lib/dal/etiquetas/etiquetas'
-import { CambiarPasswordCard } from './CambiarPasswordCard'
-import { ConfiguracionLogoCard } from './ConfiguracionLogoCard'
-import { ConfiguracionEtiquetasCard } from './ConfiguracionEtiquetasCard'
-import { PlantillasEtiquetaCard } from './PlantillasEtiquetaCard'
-import { RolesModal } from './RolesModal'
-import { TARJETA_ACCESO_CLASS, TarjetaAccesoContenido } from './TarjetaAcceso'
+import { CambiarPasswordCard } from './_components/CambiarPasswordCard'
+import { ConfiguracionLogoCard } from './_components/ConfiguracionLogoCard'
+import { ConfiguracionEtiquetasCard } from './_components/ConfiguracionEtiquetasCard'
+import { PlantillasEtiquetaCard } from './_components/PlantillasEtiquetaCard'
+import { RolesModal } from './_components/RolesModal'
+import { TARJETA_ACCESO_CLASS, TarjetaAccesoContenido } from './_components/TarjetaAcceso'
 
 function cardLink(c: { href: string; label: string; value: string }) {
   return (
