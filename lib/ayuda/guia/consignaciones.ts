@@ -1,4 +1,4 @@
-import type { EntradaGuia } from '../tipos'
+import type { EntradaGuia } from '../dominio/tipos'
 
 export const GUIA_CONSIGNACIONES: readonly EntradaGuia[] = [
   {

@@ -74,7 +74,7 @@ Una vez superadas las compuertas, se abre el stream con header `Content-Type: te
 
 ## Umbral BM25 y cómo recalibrarlo
 
-El motor de retrieval local (`lib/ayuda/bm25.ts`) opera en TypeScript puro sin dependencias externas:
+El motor de retrieval local (`lib/ayuda/dominio/bm25.ts`) opera en TypeScript puro sin dependencias externas:
 - **Ponderaciones**: `titulo` (3.0), `alias` (2.5), `detalles` (1.2), `pasos` (1.0).
 - **Turno previo**: Los títulos y alias de las citas del turno anterior se agregan al query con un peso total de `PESO_TURNO_PREVIO = 0.4` × el peso de la pregunta actual, repartido entre sus tokens. Así el contexto ayuda a una repregunta ("¿y el descuento?") sin tapar un cambio de tema.
 - **Sugerencias en `sin_llm`**: solo se muestran las entradas con score normalizado ≥ `UMBRAL_SUGERENCIAS_BM25 = 0.12`; si ninguna llega, el panel pide reformular la pregunta.

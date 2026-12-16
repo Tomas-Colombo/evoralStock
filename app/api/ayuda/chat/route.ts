@@ -1,12 +1,12 @@
 import { after, NextResponse, type NextRequest } from 'next/server'
 import { ejecutarCompuertas } from './compuertas'
-import { armarPromptV2 } from '@/lib/ayuda/prompt'
+import { armarPromptV2 } from '@/lib/ayuda/dominio/prompt'
 import { ejecutarGeminiStream, type StreamGeminiResultado } from '@/lib/ayuda/gemini'
-import { TransformStreamAyuda } from '@/lib/ayuda/stream'
-import { filtrarGuia } from '@/lib/ayuda/filtrar'
+import { TransformStreamAyuda } from '@/lib/ayuda/dominio/stream'
+import { filtrarGuia } from '@/lib/ayuda/dominio/filtrar'
 import { GUIA } from '@/lib/ayuda/guia'
 import { registrarConsultaAyuda } from '@/lib/dal/ayuda/consultas'
-import type { EventoStreamAyuda } from '@/lib/ayuda/tipos'
+import type { EventoStreamAyuda } from '@/lib/ayuda/dominio/tipos'
 
 export const maxDuration = 30
 

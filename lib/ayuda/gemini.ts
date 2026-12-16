@@ -1,6 +1,6 @@
 import 'server-only'
 import { GoogleGenAI, ThinkingLevel, type ThinkingConfig } from '@google/genai'
-import type { PromptAyuda } from './tipos'
+import type { PromptAyuda } from './dominio/tipos'
 
 /**
  * Determina la configuración de pensamiento para el modelo según el SDK fijado (@google/genai 2.32.0).

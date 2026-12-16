@@ -15,7 +15,7 @@ import { IconButton } from '@/components/ui/IconButton'
 import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/components/ui/Toast'
 import { mensajeDeError } from '@/lib/errores/mensajes'
-import type { EventoStreamAyuda } from '@/lib/ayuda/tipos'
+import type { EventoStreamAyuda } from '@/lib/ayuda/dominio/tipos'
 
 export type FragmentoMensaje =
   | { tipo: 'texto'; texto: string }

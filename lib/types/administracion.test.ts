@@ -3,7 +3,7 @@ import {
   accionesDelModulo,
   type Permiso,
 } from './administracion'
-import type { EntradaGuia } from '@/lib/ayuda/tipos'
+import type { EntradaGuia } from '@/lib/ayuda/dominio/tipos'
 
 describe('REQ-AYUDA-01: Permisos tipados', () => {
   it('REQ-AYUDA-01 Feliz: ventas.crear es asignable al tipo Permiso', () => {

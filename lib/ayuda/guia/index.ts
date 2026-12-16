@@ -1,4 +1,4 @@
-import type { EntradaGuia } from '../tipos'
+import type { EntradaGuia } from '../dominio/tipos'
 import { GUIA_AYUDA } from './ayuda'
 import { GUIA_VENTAS } from './ventas'
 import { GUIA_INVENTARIO } from './inventario'

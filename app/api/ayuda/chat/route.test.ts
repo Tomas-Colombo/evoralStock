@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { AuthorizationError } from '@/lib/dal/errors'
-import type { EventoStreamAyuda } from '@/lib/ayuda/tipos'
+import type { EventoStreamAyuda } from '@/lib/ayuda/dominio/tipos'
 
 const {
   verifySessionMock,

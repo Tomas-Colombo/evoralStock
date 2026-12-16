@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GoogleGenAI } from '@google/genai'
-import type { PromptAyuda } from './tipos'
+import type { PromptAyuda } from './dominio/tipos'
 
 const mockGenerateContentStream = vi.fn()
 

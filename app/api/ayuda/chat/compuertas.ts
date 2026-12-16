@@ -4,9 +4,9 @@ import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession, type Session } from '@/lib/dal/session'
 import { reservarCuotaAyuda } from '@/lib/dal/ayuda/cuota'
 import { leerConfigAyuda, type ConfigAyuda } from '@/lib/ayuda/config'
-import { permisosEfectivos } from '@/lib/ayuda/permisos'
-import { buscarBM25, UMBRAL_MINIMO_BM25, UMBRAL_SUGERENCIAS_BM25 } from '@/lib/ayuda/bm25'
-import type { EntradaGuia } from '@/lib/ayuda/tipos'
+import { permisosEfectivos } from '@/lib/ayuda/dominio/permisos'
+import { buscarBM25, UMBRAL_MINIMO_BM25, UMBRAL_SUGERENCIAS_BM25 } from '@/lib/ayuda/dominio/bm25'
+import type { EntradaGuia } from '@/lib/ayuda/dominio/tipos'
 import type { Permiso } from '@/lib/types/administracion'
 import {
   consultarAyudaChatSchema,
