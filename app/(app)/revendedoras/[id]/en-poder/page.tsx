@@ -6,7 +6,7 @@ import { requireModuleRole } from '@/lib/dal/guard'
 import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
 import { listarItemsEnPoderRevendedora } from '@/lib/dal/revendedoras/panel'
 import { RevendedoraTabs } from '../_components/RevendedoraTabs'
-import { ItemsEnPoderTable } from './ItemsEnPoderTable'
+import { ItemsEnPoderTable } from './_components/ItemsEnPoderTable'
 import { Card } from '@/components/ui/Card'
 
 interface PageProps {
