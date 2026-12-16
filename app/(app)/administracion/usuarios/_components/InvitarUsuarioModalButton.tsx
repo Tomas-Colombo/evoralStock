@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { CompartirAccesoModal } from '@/components/acceso/CompartirAccesoModal'
-import { InvitarUsuarioForm, type DatosAccesoCreado } from './nuevo/InvitarUsuarioForm'
-import type { RevendedoraLibre } from './revendedorasLibres'
+import { InvitarUsuarioForm, type DatosAccesoCreado } from '../nuevo/InvitarUsuarioForm'
+import type { RevendedoraLibre } from '../revendedorasLibres'
 
 interface InvitarUsuarioModalButtonProps {
   roles: Array<{ id: string; nombre: string }>

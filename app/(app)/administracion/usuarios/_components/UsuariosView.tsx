@@ -10,7 +10,7 @@ import {
   type UsuarioConRol,
   type UsuarioEstado,
 } from '@/lib/types/administracion'
-import { asignarRolAction, eliminarUsuarioAction, toggleUsuarioEstadoAction } from '../actions'
+import { asignarRolAction, eliminarUsuarioAction, toggleUsuarioEstadoAction } from '../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Select } from '@/components/ui/Select'
@@ -20,7 +20,7 @@ import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { ClaveTemporalField } from '@/components/acceso/ClaveTemporalField'
 import { CompartirAccesoModal } from '@/components/acceso/CompartirAccesoModal'
-import { restablecerClaveAction } from './actions'
+import { restablecerClaveAction } from '../actions'
 
 const ESTADO_VARIANT: Record<UsuarioEstado, 'success' | 'neutral' | 'warning'> = {
   activo: 'success',

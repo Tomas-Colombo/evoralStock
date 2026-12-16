@@ -2,8 +2,8 @@ import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { listRoles, listUsuarios } from '@/lib/dal/administracion/administracion'
 import { getRevendedorasLibres, rolesAsignables } from './revendedorasLibres'
-import { InvitarUsuarioModalButton } from './InvitarUsuarioModalButton'
-import { UsuariosView } from './UsuariosView'
+import { InvitarUsuarioModalButton } from './_components/InvitarUsuarioModalButton'
+import { UsuariosView } from './_components/UsuariosView'
 
 export default async function UsuariosAdminPage() {
   const session = await verifySession()
