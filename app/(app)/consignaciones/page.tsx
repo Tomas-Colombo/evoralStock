@@ -13,7 +13,7 @@ import {
 } from '@/lib/fechas'
 import { type EstadoConsignacion } from '@/lib/types/consignaciones'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
-import { ConsignacionesTableClient } from './ConsignacionesTableClient'
+import { ConsignacionesTableClient } from './_components/ConsignacionesTableClient'
 import { Card } from '@/components/ui/Card'
 
 function esEstado(v: string | undefined): v is EstadoConsignacion {
