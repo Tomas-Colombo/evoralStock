@@ -6,7 +6,7 @@ import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { listProductosSinCosto } from '@/lib/dal/inventario/producto'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { leerCotizacionVigente } from '@/lib/dal/precios/cotizacion'
-import { NuevoProductoForm } from './NuevoProductoForm'
+import { NuevoProductoForm } from './_components/NuevoProductoForm'
 import { Card } from '@/components/ui/Card'
 
 export default async function NuevoProductoPage() {

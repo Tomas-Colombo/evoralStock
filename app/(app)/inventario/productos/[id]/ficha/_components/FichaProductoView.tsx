@@ -17,8 +17,8 @@ import type {
   ItemProductoRow,
   ProductoRow,
 } from '@/lib/types/inventario'
-import { AsignarTallesModal } from '../../AsignarTallesModal'
-import { EditarProductoModal } from '../../../_components/EditarProductoModal'
+import { AsignarTallesModal } from '../../../_components/AsignarTallesModal'
+import { EditarProductoModal } from '../../../../_components/EditarProductoModal'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
 

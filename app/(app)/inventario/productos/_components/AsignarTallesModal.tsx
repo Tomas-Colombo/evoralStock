@@ -8,7 +8,7 @@ import { Modal } from '@/components/ui/Modal'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { StockTalleLoader, type LineaTalle } from '@/components/inventario/StockTalleLoader'
-import { asignarTallesProductoAction } from '../_actions/productos'
+import { asignarTallesProductoAction } from '../../_actions/productos'
 
 /**
  * Reasigna retroactivamente talles a ítems que se cargaron sin talle y

@@ -8,7 +8,7 @@ import {
   getProveedorHabitualDeProducto,
   listItemsByProducto,
 } from '@/lib/dal/inventario/item'
-import { FichaProductoView } from './FichaProductoView'
+import { FichaProductoView } from './_components/FichaProductoView'
 
 /**
  * Ficha de solo-lectura del producto (estado + talles + stock por talle).
