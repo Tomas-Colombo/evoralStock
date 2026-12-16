@@ -3,7 +3,7 @@ import { verifySession } from '@/lib/dal/session'
 import { listClientes } from '@/lib/dal/clientes/cliente'
 import { nombreCliente } from '@/lib/types/ventas'
 import { listProductosSinCosto } from '@/lib/dal/inventario/producto'
-import { NuevaReservaView } from './NuevaReservaView'
+import { NuevaReservaView } from './_components/NuevaReservaView'
 
 export default async function NuevaReservaPage() {
   const session = await verifySession()
