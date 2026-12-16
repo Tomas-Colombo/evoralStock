@@ -5,7 +5,7 @@ import { SupabaseClient } from '@supabase/supabase-js'
 import {
   CASOS_RESOLUCION_FIXTURE,
   REGLAS_FIXTURE,
-} from '@/lib/comisiones/__fixtures__/escalas'
+} from '@/lib/revendedoras/dominio/__fixtures__/escalas'
 
 describe.skipIf(!hasTestDb)('DB: Motor de comisiones (REQ-RV-DB-04 / DR-16)', () => {
   const serviceRole = createServiceRoleTestClient()

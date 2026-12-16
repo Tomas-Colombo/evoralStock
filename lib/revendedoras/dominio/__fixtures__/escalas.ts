@@ -2,7 +2,7 @@
  * Fixture de escalas y reglas de comisiones.
  *
  * UNA SOLA tabla de configuración y casos de prueba que alimenta:
- * 1. El test unitario puro de TypeScript (`lib/comisiones/resolver-comision.test.ts`).
+ * 1. El test unitario puro de TypeScript (`lib/revendedoras/dominio/resolver-comision.test.ts`).
  * 2. El test de base de datos (`tests/db/comisiones.test.ts`).
  *
  * Cubre:
