@@ -11,8 +11,8 @@ import { listCuotasPorCliente } from '@/lib/dal/cuotas/cuota'
 import { listCuentasDestino } from '@/lib/dal/ventas/cuenta-destino'
 import { saldoCuota } from '@/lib/cuotas/generar-plan'
 import { nombreCliente } from '@/lib/types/ventas'
-import { ClienteDetalleView } from './ClienteDetalleView'
-import { CuotasClienteView } from './CuotasClienteView'
+import { ClienteDetalleView } from './_components/ClienteDetalleView'
+import { CuotasClienteView } from './_components/CuotasClienteView'
 import { hoyISO } from '@/lib/utils/hoy'
 
 /**
