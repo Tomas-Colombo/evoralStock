@@ -2,7 +2,7 @@ import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { requireModuleRole, hasPermission } from '@/lib/dal/guard'
 import { listReglasComision } from '@/lib/dal/revendedoras/comisiones'
-import { ReglasComisionView } from './ReglasComisionView'
+import { ReglasComisionView } from './_components/ReglasComisionView'
 
 export const metadata = {
   title: 'Comisiones | Utopía',

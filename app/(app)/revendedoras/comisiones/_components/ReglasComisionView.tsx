@@ -14,7 +14,7 @@ import { Table, type Column } from '@/components/ui/Table'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { estimarComision } from '@/lib/revendedoras/dominio/resolver-comision'
 import type { AmbitoComision, ReglaComisionConEscalas } from '@/lib/types/comisiones'
-import { crearReglaGeneralAction, terminarReglaAction } from './actions'
+import { crearReglaGeneralAction, terminarReglaAction } from '../actions'
 import { Card } from '@/components/ui/Card'
 
 interface ReglasComisionViewProps {
