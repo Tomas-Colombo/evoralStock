@@ -12,7 +12,7 @@ import {
   excluirDetalleAction,
   generarRendicionAction,
   reincluirDetalleAction,
-} from '../actions'
+} from '../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { SelectUrl } from '@/components/filtros/SelectUrl'

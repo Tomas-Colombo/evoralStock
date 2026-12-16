@@ -3,7 +3,7 @@ import { puedeVerProveedores } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { previewRendicion } from '@/lib/dal/rendiciones/rendicion'
-import { NuevaRendicionView } from './NuevaRendicionView'
+import { NuevaRendicionView } from './_components/NuevaRendicionView'
 
 export default async function NuevaRendicionPage(props: {
   searchParams: Promise<{ prov?: string }>
