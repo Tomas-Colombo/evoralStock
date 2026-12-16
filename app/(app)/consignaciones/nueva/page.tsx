@@ -2,7 +2,7 @@ import { Topbar } from '@/components/shell/Topbar'
 import { puedeVerProveedores } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
-import { NuevaConsignacionForm } from './NuevaConsignacionForm'
+import { NuevaConsignacionForm } from './_components/NuevaConsignacionForm'
 import { Card } from '@/components/ui/Card'
 
 export default async function NuevaConsignacionPage() {
