@@ -13,7 +13,7 @@ vi.mock('@/lib/dal/plataforma/tenants', () => ({
   obtenerTenantDetalle: vi.fn(),
 }))
 
-vi.mock('./TenantDetalleView', () => ({
+vi.mock('./_components/TenantDetalleView', () => ({
   TenantDetalleView: ({ detalle }: { detalle: { tenant: { nombreComercial: string } } }) => (
     <div data-testid="tenant-detalle">{detalle.tenant.nombreComercial}</div>
   ),

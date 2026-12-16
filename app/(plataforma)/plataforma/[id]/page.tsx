@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { obtenerTenantDetalle } from '@/lib/dal/plataforma/tenants'
 import { hpageSchema } from '@/lib/validation/plataforma'
 import type { TenantPlataformaDetalle } from '@/lib/types/plataforma'
-import { TenantDetalleView } from './TenantDetalleView'
+import { TenantDetalleView } from './_components/TenantDetalleView'
 
 const idSchema = z.string().uuid()
 
