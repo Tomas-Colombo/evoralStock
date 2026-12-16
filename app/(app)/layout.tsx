@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { PanelAyuda } from './ayuda/PanelAyuda'
+import { PanelAyuda } from './ayuda/_components/PanelAyuda'
 import { Sidebar } from '@/components/shell/Sidebar'
 import { ayudaDisponible } from '@/lib/ayuda/config'
 import { hasModuleAccess } from '@/lib/dal/guard'
