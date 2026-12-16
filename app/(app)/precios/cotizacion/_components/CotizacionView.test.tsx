@@ -19,7 +19,7 @@ const mockActualizarCotizacionManualAction = vi.fn()
 const mockCambiarModoCotizacionAction = vi.fn()
 const mockSincronizarCotizacionBcraAction = vi.fn()
 
-vi.mock('./actions', () => ({
+vi.mock('../actions', () => ({
   actualizarCotizacionManualAction: (input: unknown) => mockActualizarCotizacionManualAction(input),
   cambiarModoCotizacionAction: (input: unknown) => mockCambiarModoCotizacionAction(input),
   sincronizarCotizacionBcraAction: (input: unknown) => mockSincronizarCotizacionBcraAction(input),

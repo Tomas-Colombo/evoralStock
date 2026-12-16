@@ -13,7 +13,7 @@ import {
   actualizarCotizacionManualAction,
   cambiarModoCotizacionAction,
   sincronizarCotizacionBcraAction,
-} from './actions'
+} from '../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 
 export function CotizacionView({

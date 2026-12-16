@@ -2,7 +2,7 @@ import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { hasPermission } from '@/lib/dal/guard'
 import { leerCotizacionVigente, type CotizacionVigente } from '@/lib/dal/precios/cotizacion'
-import { CotizacionView } from './CotizacionView'
+import { CotizacionView } from './_components/CotizacionView'
 
 export default async function PreciosCotizacionPage() {
   const session = await verifySession()
