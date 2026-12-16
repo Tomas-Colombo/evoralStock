@@ -18,7 +18,7 @@ vi.mock('@/components/ui/Toast', () => ({
 const mockRevaluarCostosUsdAction = vi.fn()
 const mockAplicarReglaAction = vi.fn()
 
-vi.mock('../cotizacion/actions', () => ({
+vi.mock('../../cotizacion/actions', () => ({
   revaluarCostosUsdAction: (input: unknown) => mockRevaluarCostosUsdAction(input),
 }))
 
