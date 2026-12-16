@@ -11,7 +11,7 @@ import {
   parsearPeriodoPortal,
   urlPortalConFiltros,
 } from '../filtros'
-import { LiquidacionesRevendedoraView } from './LiquidacionesRevendedoraView'
+import { LiquidacionesRevendedoraView } from './_components/LiquidacionesRevendedoraView'
 
 export const metadata = {
   title: 'Mis liquidaciones | Revendedor',
