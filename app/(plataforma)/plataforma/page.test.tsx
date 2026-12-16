@@ -6,7 +6,7 @@ vi.mock('@/lib/dal/plataforma/tenants', () => ({
   listarTenantsPaginado: vi.fn(),
 }))
 
-vi.mock('./TenantsView', () => ({
+vi.mock('./_components/TenantsView', () => ({
   TenantsView: (props: { tenants?: unknown[]; page?: number; total?: number }) => (
     <div data-testid="tenants-view" data-props={JSON.stringify(props)}>
       Tenants: {props.tenants?.length}
