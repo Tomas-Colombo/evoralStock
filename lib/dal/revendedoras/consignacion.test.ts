@@ -157,7 +157,7 @@ describe('lookupItemParaConsignacionRevendedora', () => {
       item: makeItem('item-ean-1', 'UTP-EAN-1', 'M'),
     })
 
-    const { lookupItemParaConsignacionRevendedora } = await import('./consignacion')
+    const { lookupItemParaConsignacionRevendedora } = await import('./lookup')
     const res = await lookupItemParaConsignacionRevendedora('2000000000015', 'rev-1')
 
     expect(resolverCodigoMock).toHaveBeenCalledWith('2000000000015', { nombre: true })
@@ -178,7 +178,7 @@ describe('lookupItemParaConsignacionRevendedora', () => {
       makeItem('item-2', 'UTP-002', 'M'),
     ])
 
-    const { lookupItemParaConsignacionRevendedora } = await import('./consignacion')
+    const { lookupItemParaConsignacionRevendedora } = await import('./lookup')
     const res = await lookupItemParaConsignacionRevendedora('REM-0001-M', 'rev-1', ['item-1'])
 
     expect(res).toEqual({
@@ -209,7 +209,7 @@ describe('lookupItemParaConsignacionRevendedora', () => {
       talle: null,
     })
 
-    const { lookupItemParaConsignacionRevendedora } = await import('./consignacion')
+    const { lookupItemParaConsignacionRevendedora } = await import('./lookup')
     const res = await lookupItemParaConsignacionRevendedora('REM-0001', 'rev-1', [])
 
     expect(res).toEqual({
@@ -235,7 +235,7 @@ describe('lookupItemParaConsignacionRevendedora', () => {
     })
     listItemsDisponiblesMock.mockResolvedValue([makeItem('item-1', 'UTP-001')])
 
-    const { lookupItemParaConsignacionRevendedora } = await import('./consignacion')
+    const { lookupItemParaConsignacionRevendedora } = await import('./lookup')
     const res = await lookupItemParaConsignacionRevendedora('REM-0001-M', 'rev-1', ['item-1'])
 
     expect(res).toEqual({
@@ -252,7 +252,7 @@ describe('lookupItemParaConsignacionRevendedora', () => {
     })
     listItemsDisponiblesMock.mockResolvedValue([])
 
-    const { lookupItemParaConsignacionRevendedora } = await import('./consignacion')
+    const { lookupItemParaConsignacionRevendedora } = await import('./lookup')
     const res = await lookupItemParaConsignacionRevendedora('REM-0001', 'rev-1', [])
 
     expect(res).toEqual({
@@ -270,7 +270,7 @@ describe('lookupItemParaConsignacionRevendedora', () => {
       makeItem('item-3', 'UTP-003', 'M'),
     ])
 
-    const { lookupItemParaConsignacionRevendedora } = await import('./consignacion')
+    const { lookupItemParaConsignacionRevendedora } = await import('./lookup')
     const res = await lookupItemParaConsignacionRevendedora(undefined, 'rev-1', [], {
       idProducto: 'prod-1',
       talle: 'M',
@@ -325,7 +325,7 @@ describe('lookupItemParaConsignacionRevendedora', () => {
     getProductoConCategoriaMock.mockResolvedValue(productoConTallesFixture)
     listItemsDisponiblesMock.mockResolvedValue([makeItem('item-1', 'UTP-001', 'M')])
 
-    const { lookupItemParaConsignacionRevendedora } = await import('./consignacion')
+    const { lookupItemParaConsignacionRevendedora } = await import('./lookup')
     const res = await lookupItemParaConsignacionRevendedora(undefined, 'rev-1', [], {
       idProducto: 'prod-1',
       talle: 'M',
@@ -366,7 +366,7 @@ describe('lookupItemParaConsignacionRevendedora', () => {
       makeItem('item-2', 'UTP-002', 'M'),
     ])
 
-    const { lookupItemParaConsignacionRevendedora } = await import('./consignacion')
+    const { lookupItemParaConsignacionRevendedora } = await import('./lookup')
     const res = await lookupItemParaConsignacionRevendedora(undefined, 'rev-1', [], {
       idProducto: 'prod-1',
       talle: 'M',
@@ -407,7 +407,7 @@ describe('lookupItemParaVentaRevendedora', () => {
       talle: null,
     })
 
-    const { lookupItemParaVentaRevendedora } = await import('./consignacion')
+    const { lookupItemParaVentaRevendedora } = await import('./lookup')
     const res = await lookupItemParaVentaRevendedora('REM-0001', 'rev-1')
 
     expect(res).toEqual({
@@ -459,7 +459,7 @@ describe('lookupItemParaVentaRevendedora', () => {
       desglose: [],
     })
 
-    const { lookupItemParaVentaRevendedora } = await import('./consignacion')
+    const { lookupItemParaVentaRevendedora } = await import('./lookup')
     const res = await lookupItemParaVentaRevendedora('REM-0001-M', 'rev-1')
 
     expect(res.ok).toBe(true)
