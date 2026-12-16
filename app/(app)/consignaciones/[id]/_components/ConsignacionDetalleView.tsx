@@ -25,7 +25,7 @@ import {
   confirmarSalidaItemAction,
   editarConsignacionAction,
   eliminarConsignacionAction,
-} from '../actions'
+} from '../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'

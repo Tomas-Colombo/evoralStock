@@ -12,7 +12,7 @@ import {
   ESTADO_CONSIGNACION_LABEL,
   ESTADO_CONSIGNACION_VARIANT,
 } from '@/lib/types/consignaciones'
-import { ConsignacionDetalleView } from './ConsignacionDetalleView'
+import { ConsignacionDetalleView } from './_components/ConsignacionDetalleView'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
 
 export default async function ConsignacionDetallePage(props: {
