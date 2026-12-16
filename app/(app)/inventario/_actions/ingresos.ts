@@ -47,6 +47,11 @@ async function guarded(
   }
 }
 
+// `addIngresoDetalleAction` se eliminó: no la llamaba nadie. El alta manual de
+// una línea en IngresoDetalleView usa `importarRemitoAction`, que es la que
+// resuelve el vínculo producto-nuevo/existente. Para crear un ingreso completo
+// al alta del producto se usa `spCrearIngresoConStock`.
+
 export async function removeIngresoDetalleAction(input: {
   idIngreso: string
   idDetalle: string
