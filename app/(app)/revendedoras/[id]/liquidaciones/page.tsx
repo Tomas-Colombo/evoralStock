@@ -7,7 +7,7 @@ import { verifySession } from '@/lib/dal/session'
 import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
 import { listarLiquidacionesRevendedora } from '@/lib/dal/revendedoras/liquidacion'
 import { RevendedoraTabs } from '../_components/RevendedoraTabs'
-import { LiquidacionesRevendedoraTable } from './LiquidacionesRevendedoraTable'
+import { LiquidacionesRevendedoraTable } from './_components/LiquidacionesRevendedoraTable'
 import { Card } from '@/components/ui/Card'
 
 export default async function RevendedoraLiquidacionesPage(props: {
