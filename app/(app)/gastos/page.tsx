@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { BandAction } from '@/components/shell/BandAction'
-import { NuevoGastoModalButton } from './NuevoGastoModalButton'
+import { NuevoGastoModalButton } from './_components/NuevoGastoModalButton'
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import {
@@ -9,8 +9,8 @@ import {
   listPresupuestoMes,
   type GastosOrden,
 } from '@/lib/dal/gastos/gasto'
-import { PresupuestosMesTable } from './PresupuestosMesTable'
-import { GastosTableClient } from './GastosTableClient'
+import { PresupuestosMesTable } from './_components/PresupuestosMesTable'
+import { GastosTableClient } from './_components/GastosTableClient'
 import { Card } from '@/components/ui/Card'
 
 const PAGE_SIZE = 20

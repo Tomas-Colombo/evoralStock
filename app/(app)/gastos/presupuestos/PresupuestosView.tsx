@@ -18,7 +18,7 @@ import {
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Checkbox } from '@/components/ui/Checkbox'
-import { NuevaCategoriaGastoInline } from '../NuevaCategoriaGastoInline'
+import { NuevaCategoriaGastoInline } from '../_components/NuevaCategoriaGastoInline'
 
 interface Cat {
   id: string

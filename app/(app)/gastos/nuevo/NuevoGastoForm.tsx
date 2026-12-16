@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/Textarea'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { registrarGastoAction } from '../actions'
-import { NuevaCategoriaGastoInline } from '../NuevaCategoriaGastoInline'
+import { NuevaCategoriaGastoInline } from '../_components/NuevaCategoriaGastoInline'
 import { hoyISO } from '@/lib/utils/hoy'
 import { Select } from '@/components/ui/Select'
 
