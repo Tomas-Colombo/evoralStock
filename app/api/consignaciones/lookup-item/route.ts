@@ -7,7 +7,7 @@ import { resolverCodigo } from '@/lib/dal/inventario/codigo'
 import { getProveedorDeIngreso } from '@/lib/dal/inventario/ingreso'
 import { getProductoConCategoria } from '@/lib/dal/inventario/producto'
 import { itemEnConsignacionPendiente } from '@/lib/dal/consignaciones/consignacion'
-import { getReservasActivasDeItems } from '@/lib/dal/reservas'
+import { getReservasActivasDeItems } from '@/lib/dal/reservas/reserva'
 
 /**
  * GET /api/consignaciones/lookup-item?qr=<code>&id_proveedor=<uuid>

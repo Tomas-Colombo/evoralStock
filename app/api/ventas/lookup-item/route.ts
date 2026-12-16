@@ -9,7 +9,7 @@ import {
   type ProductoRowConCategoria,
 } from '@/lib/dal/inventario/producto'
 import { calcularSnapshotPrecio } from '@/lib/dal/precios/resolucion'
-import { getReservasActivasDeItems } from '@/lib/dal/reservas'
+import { getReservasActivasDeItems } from '@/lib/dal/reservas/reserva'
 import { parsearCantidadLookup, evaluarCantidadDisponible } from '@/lib/inventario/dominio/cantidades'
 import { armarRespuestaElegirTalle, decidirLookupPorTalle } from '@/lib/inventario/dominio/codigo'
 import type { FormaPago, MedioPagoRecargo } from '@/lib/types/precios'

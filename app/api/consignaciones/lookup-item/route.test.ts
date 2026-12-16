@@ -40,7 +40,7 @@ vi.mock('@/lib/dal/consignaciones/consignacion', () => ({
   itemEnConsignacionPendiente: itemEnConsignacionPendienteMock,
 }))
 
-vi.mock('@/lib/dal/reservas', () => ({
+vi.mock('@/lib/dal/reservas/reserva', () => ({
   getReservasActivasDeItems: getReservasActivasDeItemsMock,
 }))
 

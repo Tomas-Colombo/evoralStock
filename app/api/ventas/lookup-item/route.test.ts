@@ -46,7 +46,7 @@ vi.mock('@/lib/dal/precios/resolucion', () => ({
   calcularSnapshotPrecio: calcularSnapshotPrecioMock,
 }))
 
-vi.mock('@/lib/dal/reservas', () => ({
+vi.mock('@/lib/dal/reservas/reserva', () => ({
   getReservasActivasDeItems: getReservasActivasDeItemsMock,
 }))
 
