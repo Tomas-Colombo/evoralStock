@@ -3,7 +3,7 @@ import { Topbar } from '@/components/shell/Topbar'
 import { Button } from '@/components/ui/Button'
 import { verifySession } from '@/lib/dal/session'
 import { listReservas } from '@/lib/dal/reservas/reserva'
-import { ReservasClient } from './ReservasClient'
+import { ReservasClient } from './_components/ReservasClient'
 
 export default async function ReservasPage() {
   const session = await verifySession()

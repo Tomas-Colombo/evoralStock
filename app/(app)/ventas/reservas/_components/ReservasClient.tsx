@@ -13,7 +13,7 @@ import {
   nombreCliente,
   type ReservaRow,
 } from '@/lib/types/ventas'
-import { vencerReservasAction } from '../actions'
+import { vencerReservasAction } from '../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
