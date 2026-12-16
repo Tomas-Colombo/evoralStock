@@ -1,7 +1,7 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { listCategorias } from '@/lib/dal/inventario/categoria'
-import { CategoriasView } from './CategoriasView'
+import { CategoriasView } from './_components/CategoriasView'
 
 export default async function CategoriasPage() {
   const session = await verifySession()
