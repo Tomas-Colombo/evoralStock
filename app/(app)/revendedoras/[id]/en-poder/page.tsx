@@ -5,7 +5,7 @@ import { verifySession } from '@/lib/dal/session'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
 import { listarItemsEnPoderRevendedora } from '@/lib/dal/revendedoras/panel'
-import { RevendedoraTabs } from '../RevendedoraTabs'
+import { RevendedoraTabs } from '../_components/RevendedoraTabs'
 import { ItemsEnPoderTable } from './ItemsEnPoderTable'
 import { Card } from '@/components/ui/Card'
 

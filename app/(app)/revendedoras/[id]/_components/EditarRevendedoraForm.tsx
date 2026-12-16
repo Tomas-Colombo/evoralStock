@@ -15,7 +15,7 @@ import { ClaveTemporalField } from '@/components/acceso/ClaveTemporalField'
 import { CompartirAccesoModal } from '@/components/acceso/CompartirAccesoModal'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import type { RevendedoraRow } from '@/lib/types/revendedoras'
-import { editarRevendedoraAction } from '../actions'
+import { editarRevendedoraAction } from '../../actions'
 
 export function EditarRevendedoraForm({ revendedora }: { revendedora: RevendedoraRow }) {
   const router = useRouter()
@@ -123,7 +123,7 @@ export function EditarRevendedoraForm({ revendedora }: { revendedora: Revendedor
                 })
                 if (!ok) return
                 setLoading(true)
-                const { revocarAccesoRevendedoraAction } = await import('../actions')
+                const { revocarAccesoRevendedoraAction } = await import('../../actions')
                 const res = await revocarAccesoRevendedoraAction(revendedora.id_revendedora)
                 setLoading(false)
                 if (!res.ok) {

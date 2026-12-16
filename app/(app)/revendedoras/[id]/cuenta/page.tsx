@@ -7,7 +7,7 @@ import { hasPermission, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
 import { obtenerCuentaCorrienteRevendedora } from '@/lib/dal/revendedoras/liquidacion'
-import { RevendedoraTabs } from '../RevendedoraTabs'
+import { RevendedoraTabs } from '../_components/RevendedoraTabs'
 import { formatearMoneda } from '@/lib/utils/moneda'
 import { Card } from '@/components/ui/Card'
 

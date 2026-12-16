@@ -4,9 +4,9 @@ import { verifySession } from '@/lib/dal/session'
 import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
 import { getComisionRevendedora } from '@/lib/dal/revendedoras/comisiones'
 import { hasPermission } from '@/lib/dal/guard'
-import { EditarRevendedoraForm } from './EditarRevendedoraForm'
-import { ComisionPropiaCard } from './ComisionPropiaCard'
-import { RevendedoraTabs } from './RevendedoraTabs'
+import { EditarRevendedoraForm } from './_components/EditarRevendedoraForm'
+import { ComisionPropiaCard } from './_components/ComisionPropiaCard'
+import { RevendedoraTabs } from './_components/RevendedoraTabs'
 import { Card } from '@/components/ui/Card'
 
 export default async function RevendedoraPage({ params }: { params: Promise<{ id: string }> }) {
