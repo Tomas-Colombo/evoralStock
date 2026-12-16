@@ -9,7 +9,7 @@ import { listGananciaPorProducto } from '@/lib/dal/reportes/reportes'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { listProductosParaBuscador } from '@/lib/dal/inventario/producto'
 import { normalizar } from '@/lib/inventario/dominio/producto-match'
-import { GananciaProyectadaClient } from './GananciaProyectadaClient'
+import { GananciaProyectadaClient } from './_components/GananciaProyectadaClient'
 
 const GANANCIA_PAGE_SIZE = 20
 
