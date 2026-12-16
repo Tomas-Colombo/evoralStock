@@ -14,8 +14,8 @@ import {
   type ReglaPrecioRow,
   type TipoRegla,
 } from '@/lib/types/precios'
-import { bajaReglaAction } from '../_actions/reglas'
-import { PlanesCuotasModal } from '../_components/PlanesCuotasModal'
+import { bajaReglaAction } from '../../_actions/reglas'
+import { PlanesCuotasModal } from '../../_components/PlanesCuotasModal'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'

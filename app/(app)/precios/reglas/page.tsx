@@ -6,8 +6,8 @@ import { listPlanesCuotas } from '@/lib/dal/precios/cuotas'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { listControlDePrecios } from '@/lib/dal/precios/resolucion'
-import { ReglasView } from './ReglasView'
-import { NuevaReglaModalButton } from './NuevaReglaModalButton'
+import { ReglasView } from './_components/ReglasView'
+import { NuevaReglaModalButton } from './_components/NuevaReglaModalButton'
 import { reglasMargenVigentes } from './reglasMargenVigentes'
 
 export default async function ReglasPage() {

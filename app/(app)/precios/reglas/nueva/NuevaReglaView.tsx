@@ -10,9 +10,9 @@ import { useToast } from '@/components/ui/Toast'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { impactoReglaAction } from '@/app/(app)/precios/_actions/reglas'
 import type { ImpactoReglaCategoria, TipoRegla } from '@/lib/types/precios'
-import { NuevaReglaForm, type Ref } from '../NuevaReglaForm'
+import { NuevaReglaForm, type Ref } from '../_components/NuevaReglaForm'
 import type { ReglaVigente } from '@/lib/precios/dominio/conflictosRegla'
-import { ImpactoReglaDialog, useCierreImpacto } from '../ImpactoReglaDialog'
+import { ImpactoReglaDialog, useCierreImpacto } from '../_components/ImpactoReglaDialog'
 import { leerImpactoDeUrl, marcarImpactoEnUrl } from '../impactoEnUrl'
 
 export function NuevaReglaView({
