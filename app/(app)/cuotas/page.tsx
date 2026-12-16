@@ -6,7 +6,7 @@ import {
   FILTRO_ESTADO_CUOTAS_LABEL,
   type FiltroEstadoCuotas,
 } from '@/lib/types/ventas'
-import { CuotasView } from './CuotasView'
+import { CuotasView } from './_components/CuotasView'
 
 const PAGE_SIZE = 25
 
