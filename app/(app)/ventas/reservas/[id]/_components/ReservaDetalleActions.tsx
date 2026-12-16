@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
-import { cancelarReservaAction } from '../../actions'
+import { cancelarReservaAction } from '../../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 
 export function ReservaDetalleActions({ idReserva }: { idReserva: string }) {

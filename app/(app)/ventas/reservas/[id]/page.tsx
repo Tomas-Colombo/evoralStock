@@ -10,7 +10,7 @@ import {
   ESTADO_RESERVA_VARIANT,
   nombreCliente,
 } from '@/lib/types/ventas'
-import { ReservaDetalleActions } from './ReservaDetalleActions'
+import { ReservaDetalleActions } from './_components/ReservaDetalleActions'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
 
