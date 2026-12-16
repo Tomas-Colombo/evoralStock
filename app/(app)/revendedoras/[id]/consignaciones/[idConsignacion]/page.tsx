@@ -3,7 +3,7 @@ import { Topbar } from '@/components/shell/Topbar'
 import { hasPermission, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { getConsignacionRevendedoraConDetalle } from '@/lib/dal/revendedoras/consignacion'
-import { ConsignacionRevendedoraDetalleView } from './ConsignacionRevendedoraDetalleView'
+import { ConsignacionRevendedoraDetalleView } from './_components/ConsignacionRevendedoraDetalleView'
 
 export default async function ConsignacionRevendedoraDetallePage(props: {
   params: Promise<{ id: string; idConsignacion: string }>

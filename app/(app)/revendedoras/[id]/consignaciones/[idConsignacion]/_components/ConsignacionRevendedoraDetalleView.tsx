@@ -24,7 +24,7 @@ import {
   registrarDevolucionRevendedoraAction,
   cerrarConsignacionRevendedoraAction,
   eliminarConsignacionRevendedoraAction,
-} from '../actions'
+} from '../../actions'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Card } from '@/components/ui/Card'
 
