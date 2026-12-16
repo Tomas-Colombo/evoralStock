@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { aplicarReglaAction, impactoReglaAction } from './actions'
+import { aplicarReglaAction, impactoReglaAction } from './reglas'
 import * as dalRegla from '@/lib/dal/precios/regla'
 import * as guard from '@/lib/dal/guard'
 import * as sessionModule from '@/lib/dal/session'

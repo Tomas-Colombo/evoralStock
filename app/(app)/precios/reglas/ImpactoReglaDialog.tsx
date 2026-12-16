@@ -7,7 +7,7 @@ import { FormError } from '@/components/ui/FormError'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/useConfirm'
-import { aplicarReglaAction, bajaReglaAction } from '@/app/(app)/precios/actions'
+import { aplicarReglaAction, bajaReglaAction } from '@/app/(app)/precios/_actions/reglas'
 import type { ImpactoReglaCategoria } from '@/lib/types/precios'
 import { PARAM_IMPACTO } from './impactoEnUrl'
 

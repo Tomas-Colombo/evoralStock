@@ -24,11 +24,13 @@ import { MEDIOS_CON_COSTO } from '@/lib/cobros/medios'
 import {
   actualizarArancelCobroAction,
   actualizarCuentaDestinoAction,
-  actualizarRecargoCuotasAction,
   cerrarVigenciaArancelAction,
-  cerrarVigenciaRecargoAction,
   crearArancelCobroAction,
-} from '../actions'
+} from '../_actions/cuentas'
+import {
+  actualizarRecargoCuotasAction,
+  cerrarVigenciaRecargoAction,
+} from '../_actions/planes-cuotas'
 import { RecargoForm } from './RecargoForm'
 import {
   RetencionesFields,

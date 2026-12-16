@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { NuevaReglaForm } from './NuevaReglaForm'
-import * as actions from '@/app/(app)/precios/actions'
+import * as actions from '@/app/(app)/precios/_actions/reglas'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -18,7 +18,7 @@ vi.mock('@/components/ui/Toast', () => ({
   }),
 }))
 
-vi.mock('@/app/(app)/precios/actions', () => ({
+vi.mock('@/app/(app)/precios/_actions/reglas', () => ({
   createReglaAction: vi.fn(),
 }))
 

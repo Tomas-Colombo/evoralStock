@@ -17,7 +17,7 @@ import {
   type TipoRegla,
   type TipoValorRegla,
 } from '@/lib/types/precios'
-import { createReglaAction } from '@/app/(app)/precios/actions'
+import { createReglaAction } from '@/app/(app)/precios/_actions/reglas'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'

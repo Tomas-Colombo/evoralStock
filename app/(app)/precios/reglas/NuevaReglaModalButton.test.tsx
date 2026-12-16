@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NuevaReglaModalButton } from './NuevaReglaModalButton'
-import * as actions from '@/app/(app)/precios/actions'
+import * as actions from '@/app/(app)/precios/_actions/reglas'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 
 const mockRefresh = vi.fn()
@@ -21,7 +21,7 @@ vi.mock('@/components/ui/Toast', () => ({
   useToast: () => toastMock,
 }))
 
-vi.mock('@/app/(app)/precios/actions', () => ({
+vi.mock('@/app/(app)/precios/_actions/reglas', () => ({
   createReglaAction: vi.fn(),
   impactoReglaAction: vi.fn(),
   aplicarReglaAction: vi.fn(),

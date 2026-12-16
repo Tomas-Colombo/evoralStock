@@ -23,7 +23,7 @@ import type { PlanCuotasRow, RecargoCuotasRow } from '@/lib/types/precios'
 import {
   actualizarCuentaDestinoAction,
   crearCuentaDestinoAction,
-} from '../actions'
+} from '../_actions/cuentas'
 import { Modal } from '@/components/ui/Modal'
 import { ArancelesPanel } from './ArancelesPanel'
 import { RecargosPanel } from './RecargosPanel'

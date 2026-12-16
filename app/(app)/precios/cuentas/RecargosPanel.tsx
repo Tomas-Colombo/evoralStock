@@ -14,7 +14,7 @@ import {
 } from '@/lib/types/ventas'
 import type { PlanCuotasRow, RecargoCuotasRow } from '@/lib/types/precios'
 import { hoyISO } from '@/lib/utils/hoy'
-import { cerrarVigenciaRecargoAction } from '../actions'
+import { cerrarVigenciaRecargoAction } from '../_actions/planes-cuotas'
 import { RecargoForm } from './RecargoForm'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'

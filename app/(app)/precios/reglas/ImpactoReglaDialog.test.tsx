@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ImpactoReglaDialog } from './ImpactoReglaDialog'
-import * as actions from '@/app/(app)/precios/actions'
+import * as actions from '@/app/(app)/precios/_actions/reglas'
 
 const pushMock = vi.fn()
 vi.mock('next/navigation', () => ({
@@ -19,7 +19,7 @@ vi.mock('@/components/ui/Toast', () => ({
   useToast: () => toastMock,
 }))
 
-vi.mock('@/app/(app)/precios/actions', () => ({
+vi.mock('@/app/(app)/precios/_actions/reglas', () => ({
   aplicarReglaAction: vi.fn(),
   bajaReglaAction: vi.fn(),
 }))

@@ -22,7 +22,7 @@ vi.mock('../cotizacion/actions', () => ({
   revaluarCostosUsdAction: (input: unknown) => mockRevaluarCostosUsdAction(input),
 }))
 
-vi.mock('../actions', () => ({
+vi.mock('@/app/(app)/precios/_actions/reglas', () => ({
   recalcularPrecioAction: vi.fn(),
   recalcularBatchAction: vi.fn(),
   aplicarReglaAction: (input: unknown) => mockAplicarReglaAction(input),

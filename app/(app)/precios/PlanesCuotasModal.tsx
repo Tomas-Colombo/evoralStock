@@ -8,7 +8,7 @@ import { NumberInput } from '@/components/ui/NumberInput'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { CUOTAS_MAX, CUOTAS_MIN, type PlanCuotasRow } from '@/lib/types/precios'
-import { crearPlanCuotasAction, setPlanCuotasActivoAction } from './actions'
+import { crearPlanCuotasAction, setPlanCuotasActivoAction } from './_actions/planes-cuotas'
 
 export interface PlanesCuotasModalProps {
   open: boolean

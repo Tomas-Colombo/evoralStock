@@ -11,7 +11,7 @@ import { MEDIO_PAGO_LABEL, type CuentaDestinoRow } from '@/lib/types/ventas'
 import type { MedioPagoRecargo, PlanCuotasRow } from '@/lib/types/precios'
 import { MEDIOS_FINANCIABLES } from '@/lib/cobros/medios'
 import { parsearDecimal } from '@/lib/utils/numero'
-import { crearRecargoCuotasAction } from '../actions'
+import { crearRecargoCuotasAction } from '../_actions/planes-cuotas'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 
 type Destino =
