@@ -12,7 +12,7 @@ import { listArancelesCobro } from '@/lib/dal/ventas/arancel'
 import { listPlanesCuotas } from '@/lib/dal/precios/cuotas'
 import { listRecargosCuotas } from '@/lib/dal/precios/recargo'
 import { nombreCliente } from '@/lib/types/ventas'
-import { NuevaVentaView, type PrecargaReserva } from './NuevaVentaView'
+import { NuevaVentaView, type PrecargaReserva } from './_components/NuevaVentaView'
 
 export default async function NuevaVentaPage(props: {
   searchParams: Promise<{ reserva?: string }>
