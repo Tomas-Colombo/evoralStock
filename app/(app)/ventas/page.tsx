@@ -19,7 +19,7 @@ import { listAlertasCuotasVencidas } from '@/lib/dal/reportes/reportes'
 import { waMeLink } from '@/lib/utils/waMeLink'
 import type { CanalVenta } from '@/lib/types/ventas'
 import { codigoResueltoAFiltroVenta, combinarResultadosBusqueda } from '@/lib/ventas/busqueda'
-import { resolverPeriodoVentas } from '@/lib/ventas/periodo'
+import { resolverPeriodoVentas } from '@/lib/ventas/dominio/periodo'
 import {
   BUSQUEDA_VENTA_MAX_RESULTADOS,
   buscarVentasPorProductoSchema,

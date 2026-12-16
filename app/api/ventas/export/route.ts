@@ -4,7 +4,7 @@ import { puedeVerHistorialVentas, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listVentasPeriodo } from '@/lib/dal/ventas/venta'
 import { nombreCliente, type CanalVenta } from '@/lib/types/ventas'
-import { resolverPeriodoVentas } from '@/lib/ventas/periodo'
+import { resolverPeriodoVentas } from '@/lib/ventas/dominio/periodo'
 import { formaPagoLabel } from '@/lib/types/precios'
 import { construirLibroExcel } from '@/lib/export/excel'
 
