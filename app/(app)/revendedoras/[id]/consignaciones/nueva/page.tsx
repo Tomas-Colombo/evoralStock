@@ -4,7 +4,7 @@ import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
 import { listProductosSinCosto } from '@/lib/dal/inventario/producto'
-import { NuevaConsignacionRevendedoraForm } from './NuevaConsignacionRevendedoraForm'
+import { NuevaConsignacionRevendedoraForm } from './_components/NuevaConsignacionRevendedoraForm'
 import { Card } from '@/components/ui/Card'
 
 export default async function NuevaConsignacionRevendedoraPage(props: {
