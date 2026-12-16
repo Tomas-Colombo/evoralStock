@@ -5,7 +5,7 @@ import { verifySession } from '@/lib/dal/session'
 import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
 import { obtenerLiquidacionConDetalle } from '@/lib/dal/revendedoras/liquidacion'
 import { listCuentasDestino } from '@/lib/dal/ventas/cuenta-destino'
-import { LiquidacionDetalleView } from './LiquidacionDetalleView'
+import { LiquidacionDetalleView } from './_components/LiquidacionDetalleView'
 
 export default async function LiquidacionDetallePage(props: {
   params: Promise<{ id: string; idLiquidacion: string }>

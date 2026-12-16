@@ -12,7 +12,7 @@ import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import type { CuentaDestinoRow } from '@/lib/types/ventas'
 import { formatearMoneda } from '@/lib/utils/moneda'
-import { marcarLiquidacionPagadaAction } from '../actions'
+import { marcarLiquidacionPagadaAction } from '../../actions'
 import { Select } from '@/components/ui/Select'
 
 interface PagoLiquidacionModalProps {
