@@ -50,7 +50,7 @@ import {
   sumaPagos,
   type PagoBorrador,
 } from './CobranzaPanel'
-import { generarPlanCuotas } from '@/lib/cuotas/generar-plan'
+import { generarPlanCuotas } from '@/lib/cuotas/dominio/generar-plan'
 import { registrarVentaAction } from '../actions'
 import { ClienteQuickCreate, type ClienteCreado } from '../ClienteQuickCreate'
 import { mensajeDeError } from '@/lib/errores/mensajes'

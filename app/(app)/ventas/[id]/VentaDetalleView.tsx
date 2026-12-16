@@ -28,7 +28,7 @@ import {
   type TipoComprobante,
   type VentaConDetalle,
 } from '@/lib/types/ventas'
-import { saldoCuota } from '@/lib/cuotas/generar-plan'
+import { saldoCuota } from '@/lib/cuotas/dominio/generar-plan'
 import {
   anularVentaAction,
   cambiarItemVentaAction,

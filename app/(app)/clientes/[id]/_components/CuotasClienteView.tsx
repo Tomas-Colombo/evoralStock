@@ -13,8 +13,8 @@ import { Select } from '@/components/ui/Select'
 import { Table, type Column } from '@/components/ui/Table'
 import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/components/ui/Toast'
-import { cuotasArrastradas, saldoCuota, saldoTotal } from '@/lib/cuotas/generar-plan'
-import { agruparPorCompra, agruparPorMes } from '@/lib/cuotas/agrupar'
+import { cuotasArrastradas, saldoCuota, saldoTotal } from '@/lib/cuotas/dominio/generar-plan'
+import { agruparPorCompra, agruparPorMes } from '@/lib/cuotas/dominio/agrupar'
 import {
   ESTADO_CUOTA_LABEL,
   FILTRO_ESTADO_CUOTAS_LABEL,
