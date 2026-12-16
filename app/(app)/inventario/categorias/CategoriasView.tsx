@@ -9,7 +9,7 @@ import { Table, type Column } from '@/components/ui/Table'
 import { useToast } from '@/components/ui/Toast'
 import { CategoriaForm } from '../CategoriaForm'
 import type { CategoriaRow } from '@/lib/types/inventario'
-import { toggleCategoriaActivaAction } from '../actions'
+import { toggleCategoriaActivaAction } from '../_actions/categorias'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame } from '@/components/ui/TableParts'
 

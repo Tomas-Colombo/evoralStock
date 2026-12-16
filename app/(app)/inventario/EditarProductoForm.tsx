@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/Textarea'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import type { CategoriaRow, ProductoRow } from '@/lib/types/inventario'
-import { updateProductoAction } from '@/app/(app)/inventario/actions'
+import { updateProductoAction } from '@/app/(app)/inventario/_actions/productos'
 import { Select } from '@/components/ui/Select'
 
 /** Campos mínimos que la UI toca para editar un producto. Toma `ProductoRow`

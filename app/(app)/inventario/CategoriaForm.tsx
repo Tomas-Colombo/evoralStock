@@ -11,7 +11,7 @@ import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { TallesEditor } from '@/components/inventario/TallesEditor'
 import type { CategoriaRow } from '@/lib/types/inventario'
-import { createCategoriaAction, updateCategoriaAction } from '@/app/(app)/inventario/actions'
+import { createCategoriaAction, updateCategoriaAction } from '@/app/(app)/inventario/_actions/categorias'
 
 /**
  * Alta y edición de categoría. Un solo formulario para el ABM de

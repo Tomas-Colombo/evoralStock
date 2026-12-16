@@ -9,7 +9,7 @@ import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Kpi } from '@/components/ui/Kpi'
 import { BajaReactivarButton } from '@/components/acciones/BajaReactivarButton'
-import { updateProductoAction } from '@/app/(app)/inventario/actions'
+import { updateProductoAction } from '@/app/(app)/inventario/_actions/productos'
 import { buildEtiquetasProductoHref } from '@/lib/inventario/dominio/etiquetas'
 import type {
   CategoriaRow,

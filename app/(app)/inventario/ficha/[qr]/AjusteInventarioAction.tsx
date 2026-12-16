@@ -10,7 +10,7 @@ import { NumberInput } from '@/components/ui/NumberInput'
 import { Textarea } from '@/components/ui/Textarea'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
-import { registrarAjusteInventarioAction } from '../../actions'
+import { registrarAjusteInventarioAction } from '../../_actions/items'
 import { Checkbox } from '@/components/ui/Checkbox'
 
 /**

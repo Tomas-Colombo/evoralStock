@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createProductoAction } from './productos'
 import {
-  createProductoAction,
   crearIngresoCompletoAction,
   importarRemitoAction,
   confirmarIngresoAction,
   completarCostoIngresoAction,
-} from './actions'
+} from './ingresos'
 import * as dalProducto from '@/lib/dal/inventario/producto'
 import * as dalIngreso from '@/lib/dal/inventario/ingreso'
 import * as sessionModule from '@/lib/dal/session'

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createProductoAction, crearIngresoCompletoAction, importarRemitoAction } from './actions'
+import { createProductoAction } from './productos'
+import { crearIngresoCompletoAction, importarRemitoAction } from './ingresos'
 import * as dalCotizacion from '@/lib/dal/precios/cotizacion'
 import * as dalProducto from '@/lib/dal/inventario/producto'
 import * as dalIngreso from '@/lib/dal/inventario/ingreso'

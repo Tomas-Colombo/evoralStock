@@ -14,7 +14,7 @@ vi.mock('@/components/ui/Toast', () => ({
 const mockImportarRemitoAction = vi.fn()
 const mockParseRemitoPdfAction = vi.fn()
 
-vi.mock('../../actions', () => ({
+vi.mock('../../_actions/ingresos', () => ({
   importarRemitoAction: (input: unknown) => mockImportarRemitoAction(input),
   parseRemitoPdfAction: (input: unknown) => mockParseRemitoPdfAction(input),
 }))

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { NuevoProductoForm } from './productos/nuevo/NuevoProductoForm'
 import type { CategoriaRow, ProveedorRow } from '@/lib/types/inventario'
-import { leerCotizacionVigenteAction } from './actions'
+import { leerCotizacionVigenteAction } from './_actions/productos'
 
 interface NuevoProductoModalButtonProps {
   categorias: CategoriaRow[]

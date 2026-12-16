@@ -18,7 +18,7 @@ vi.mock('@/components/ui/Toast', () => ({
 
 const mockCreateProductoAction = vi.fn()
 
-vi.mock('../../actions', () => ({
+vi.mock('../../_actions/productos', () => ({
   createProductoAction: (input: unknown) => mockCreateProductoAction(input),
 }))
 
