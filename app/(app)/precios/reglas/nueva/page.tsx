@@ -6,7 +6,7 @@ import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { listControlDePrecios } from '@/lib/dal/precios/resolucion'
 import { listReglasPrecio } from '@/lib/dal/precios/regla'
-import { NuevaReglaView } from './NuevaReglaView'
+import { NuevaReglaView } from './_components/NuevaReglaView'
 import { reglasMargenVigentes } from '../reglasMargenVigentes'
 
 export default async function NuevaReglaPage() {
