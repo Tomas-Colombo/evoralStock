@@ -2,7 +2,7 @@ import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { listRoles } from '@/lib/dal/administracion/administracion'
 import { getRevendedorasLibres, rolesAsignables } from '../revendedorasLibres'
-import { InvitarUsuarioForm } from './InvitarUsuarioForm'
+import { InvitarUsuarioForm } from './_components/InvitarUsuarioForm'
 import { Card } from '@/components/ui/Card'
 
 export default async function NuevoUsuarioPage() {
