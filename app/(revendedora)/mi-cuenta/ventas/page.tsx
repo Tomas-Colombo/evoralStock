@@ -4,7 +4,7 @@ import { listarMisVentas } from '@/lib/dal/revendedoras/portal'
 import type { EstadoFiltroVentas } from '@/lib/types/revendedoras'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { PageBand } from '@/components/shell/PageBand'
-import { VenderBandAction } from '../VenderBandAction'
+import { VenderBandAction } from '../_components/VenderBandAction'
 import {
   PORTAL_PAGE_SIZE,
   parsearBusquedaPortal,

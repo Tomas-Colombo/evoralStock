@@ -18,7 +18,7 @@ import { formatearMoneda } from '@/lib/utils/moneda'
 import {
   buscarItemStockRevendedoraAction,
   registrarVentaRevendedoraAction,
-} from './actions'
+} from '../actions'
 
 export interface ItemCarritoPortal {
   id_item: string

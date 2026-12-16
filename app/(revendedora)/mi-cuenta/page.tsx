@@ -5,7 +5,7 @@ import { formatearMoneda } from '@/lib/utils/moneda'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { PageBand } from '@/components/shell/PageBand'
 import { parsearPeriodoPortal } from './filtros'
-import { VenderBandAction } from './VenderBandAction'
+import { VenderBandAction } from './_components/VenderBandAction'
 
 export const metadata = {
   title: 'Mi cuenta | Revendedor',
