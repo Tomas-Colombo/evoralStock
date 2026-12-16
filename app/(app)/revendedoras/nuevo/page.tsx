@@ -1,7 +1,7 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { requireModuleRole } from '@/lib/dal/guard'
-import { NuevaRevendedoraForm } from './NuevaRevendedoraForm'
+import { NuevaRevendedoraForm } from './_components/NuevaRevendedoraForm'
 import { Card } from '@/components/ui/Card'
 import { getPermisosNuevaRevendedora } from '../permisos'
 
