@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Modal } from '@/components/ui/Modal'
 import { BandAction } from '@/components/shell/BandAction'
-import { NuevoGastoForm } from '../nuevo/NuevoGastoForm'
+import { NuevoGastoForm } from '../nuevo/_components/NuevoGastoForm'
 
 interface Cat {
   id: string

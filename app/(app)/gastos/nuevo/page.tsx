@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { listCategoriasGasto } from '@/lib/dal/gastos/gasto'
-import { NuevoGastoForm } from './NuevoGastoForm'
+import { NuevoGastoForm } from './_components/NuevoGastoForm'
 import { Card } from '@/components/ui/Card'
 
 export default async function NuevoGastoPage() {
