@@ -8,7 +8,7 @@ import { CompartirAccesoModal } from '@/components/acceso/CompartirAccesoModal'
 import {
   NuevaRevendedoraForm,
   type DatosAccesoRevendedora,
-} from './nuevo/NuevaRevendedoraForm'
+} from '../nuevo/NuevaRevendedoraForm'
 
 interface NuevaRevendedoraModalButtonProps {
   canGrantAccess?: boolean

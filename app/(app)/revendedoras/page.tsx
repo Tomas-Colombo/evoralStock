@@ -4,8 +4,8 @@ import { verifySession } from '@/lib/dal/session'
 import { hasPermission } from '@/lib/dal/guard'
 import { obtenerPanelRevendedoras } from '@/lib/dal/revendedoras/panel'
 import { panelRevendedorasQuerySchema } from '@/lib/validation/revendedoras'
-import { RevendedorasPanelView } from './RevendedorasPanelView'
-import { NuevaRevendedoraModalButton } from './NuevaRevendedoraModalButton'
+import { RevendedorasPanelView } from './_components/RevendedorasPanelView'
+import { NuevaRevendedoraModalButton } from './_components/NuevaRevendedoraModalButton'
 import { getPermisosNuevaRevendedora } from './permisos'
 
 export const metadata = {
