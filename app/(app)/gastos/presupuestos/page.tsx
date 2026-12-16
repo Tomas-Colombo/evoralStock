@@ -1,7 +1,7 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { listCategoriasGasto } from '@/lib/dal/gastos/gasto'
-import { PresupuestosView } from './PresupuestosView'
+import { PresupuestosView } from './_components/PresupuestosView'
 
 export default async function PresupuestosPage() {
   const session = await verifySession()
