@@ -30,8 +30,8 @@ import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { hoyISO } from '@/lib/utils/hoy'
 import { Card } from '@/components/ui/Card'
-import { BuscadorVentas } from './BuscadorVentas'
-import { TablaVentas } from './TablaVentas'
+import { BuscadorVentas } from './_components/BuscadorVentas'
+import { TablaVentas } from './_components/TablaVentas'
 
 const PAGE_SIZE = 50
 

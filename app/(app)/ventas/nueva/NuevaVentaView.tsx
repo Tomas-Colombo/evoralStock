@@ -52,7 +52,7 @@ import {
 } from './CobranzaPanel'
 import { generarPlanCuotas } from '@/lib/cuotas/dominio/generar-plan'
 import { registrarVentaAction } from '../actions'
-import { ClienteQuickCreate, type ClienteCreado } from '../ClienteQuickCreate'
+import { ClienteQuickCreate, type ClienteCreado } from '../_components/ClienteQuickCreate'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { IconButton } from '@/components/ui/IconButton'
