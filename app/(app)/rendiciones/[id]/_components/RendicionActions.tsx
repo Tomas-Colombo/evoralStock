@@ -9,7 +9,7 @@ import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
-import { marcarRendicionPagadaAction } from '../actions'
+import { marcarRendicionPagadaAction } from '../../actions'
 
 export function RendicionActions({ idRendicion }: { idRendicion: string }) {
   const router = useRouter()

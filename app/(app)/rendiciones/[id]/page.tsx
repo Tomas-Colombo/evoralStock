@@ -7,7 +7,7 @@ import {
   ESTADO_RENDICION_LABEL,
   ESTADO_RENDICION_VARIANT,
 } from '@/lib/types/rendiciones'
-import { RendicionActions } from './RendicionActions'
+import { RendicionActions } from './_components/RendicionActions'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
