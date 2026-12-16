@@ -2,11 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   registrarConsultaAyuda,
   calificarConsultaAyuda,
-  reservarCuotaAyuda,
   REGLAS_SLUG,
-  REGLAS_SLUG_CUOTA,
   type RegistrarConsultaAyudaPayload,
-} from './index'
+} from './consultas'
+import { reservarCuotaAyuda, REGLAS_SLUG_CUOTA } from './cuota'
 
 const rpcMock = vi.fn()
 

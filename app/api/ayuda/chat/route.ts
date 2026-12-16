@@ -5,7 +5,7 @@ import { ejecutarGeminiStream, type StreamGeminiResultado } from '@/lib/ayuda/ge
 import { TransformStreamAyuda } from '@/lib/ayuda/stream'
 import { filtrarGuia } from '@/lib/ayuda/filtrar'
 import { GUIA } from '@/lib/ayuda/guia'
-import { registrarConsultaAyuda } from '@/lib/dal/ayuda'
+import { registrarConsultaAyuda } from '@/lib/dal/ayuda/consultas'
 import type { EventoStreamAyuda } from '@/lib/ayuda/tipos'
 
 export const maxDuration = 30

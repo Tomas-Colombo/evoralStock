@@ -24,7 +24,7 @@ vi.mock('@/lib/dal/guard', async (importOriginal) => {
   }
 })
 
-vi.mock('@/lib/dal/ayuda', () => ({
+vi.mock('@/lib/dal/ayuda/consultas', () => ({
   calificarConsultaAyuda: calificarConsultaAyudaMock,
 }))
 

@@ -3,7 +3,7 @@
 import { classifyAuthError, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { calificarConsultaAyudaSchema } from '@/lib/validation/ayuda'
-import { calificarConsultaAyuda } from '@/lib/dal/ayuda'
+import { calificarConsultaAyuda } from '@/lib/dal/ayuda/consultas'
 
 export type CalificarConsultaAyudaActionResult =
   | { ok: true }

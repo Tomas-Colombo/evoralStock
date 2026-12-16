@@ -3,8 +3,6 @@ import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import { extractErrorSlug, type ReglaSlug } from '@/lib/dal/revendedoras/slug-error'
 
-export { reservarCuotaAyuda, REGLAS_SLUG_CUOTA } from './cuota'
-
 export const REGLAS_SLUG: readonly ReglaSlug[] = [
   { slug: 'no-tenant' },
   { slug: 'module-disabled' },

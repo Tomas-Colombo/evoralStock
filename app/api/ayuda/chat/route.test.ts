@@ -40,8 +40,11 @@ vi.mock('@/lib/dal/guard', () => ({
   AuthorizationError,
 }))
 
-vi.mock('@/lib/dal/ayuda', () => ({
+vi.mock('@/lib/dal/ayuda/cuota', () => ({
   reservarCuotaAyuda: reservarCuotaAyudaMock,
+}))
+
+vi.mock('@/lib/dal/ayuda/consultas', () => ({
   registrarConsultaAyuda: registrarConsultaAyudaMock,
 }))
 
