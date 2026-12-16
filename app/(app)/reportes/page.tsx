@@ -11,10 +11,12 @@ import {
   getSerieMensual,
   getGastosPresupuesto,
   getRankingProductos,
+} from '@/lib/dal/reportes/finanzas'
+import {
   getPerfilRevendedoras,
   getCumplimientoObjetivos,
   getResumenCanal,
-} from '@/lib/dal/reportes'
+} from '@/lib/dal/reportes/revendedoras'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { periodoAnterior } from '@/lib/fechas'
 import { searchParamsReportesSchema } from '@/lib/validation/reportes'
