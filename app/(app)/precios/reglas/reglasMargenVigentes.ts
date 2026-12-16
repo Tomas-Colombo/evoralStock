@@ -1,4 +1,4 @@
-import type { ReglaVigente } from '@/lib/precios/conflictosRegla'
+import type { ReglaVigente } from '@/lib/precios/dominio/conflictosRegla'
 import type { ReglaPrecioRow } from '@/lib/types/precios'
 
 /** Reglas de margen que la vista previa de conflictos puede nombrar. */

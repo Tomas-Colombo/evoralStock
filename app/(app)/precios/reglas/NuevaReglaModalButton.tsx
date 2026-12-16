@@ -10,7 +10,7 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { impactoReglaAction } from '@/app/(app)/precios/actions'
 import type { ImpactoReglaCategoria, TipoRegla } from '@/lib/types/precios'
 import { NuevaReglaForm, type Ref } from './NuevaReglaForm'
-import type { ReglaVigente } from '@/lib/precios/conflictosRegla'
+import type { ReglaVigente } from '@/lib/precios/dominio/conflictosRegla'
 import { ImpactoReglaDialog, useCierreImpacto } from './ImpactoReglaDialog'
 import { leerImpactoDeUrl, marcarImpactoEnUrl } from './impactoEnUrl'
 

@@ -1,7 +1,7 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { hasModuleAccess, hasPermission } from '@/lib/dal/guard'
-import { proyectarControlDePrecios } from '@/lib/precios/proyeccion'
+import { proyectarControlDePrecios } from '@/lib/precios/dominio/proyeccion'
 import { listControlDePrecios } from '@/lib/dal/precios/resolucion'
 import { countProductosCostoUsdVigentes } from '@/lib/dal/precios/cotizacion'
 import { getReglaPrecio, listReglasPrecio } from '@/lib/dal/precios/regla'

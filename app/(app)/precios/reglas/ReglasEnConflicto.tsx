@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { ALCANCE_LABEL, type AlcanceRegla } from '@/lib/types/precios'
-import type { Conflicto, conflictosDeReglaMargen } from '@/lib/precios/conflictosRegla'
+import type { Conflicto, conflictosDeReglaMargen } from '@/lib/precios/dominio/conflictosRegla'
 
 const ORDEN_ALCANCE: AlcanceRegla[] = ['producto', 'categoria', 'proveedor', 'global']
 

@@ -22,8 +22,8 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
 import { formatearMoneda, formatearPorcentaje } from '@/lib/utils/moneda'
-import { precioConRegla, valorDesdePrecioFinal } from '@/lib/precios/vistaPreviaRegla'
-import { conflictosDeReglaMargen, type ReglaVigente } from '@/lib/precios/conflictosRegla'
+import { precioConRegla, valorDesdePrecioFinal } from '@/lib/precios/dominio/vistaPreviaRegla'
+import { conflictosDeReglaMargen, type ReglaVigente } from '@/lib/precios/dominio/conflictosRegla'
 import { ReglasEnConflicto } from './ReglasEnConflicto'
 
 /** `costo`/`precio` solo vienen en productos: alimentan la vista previa de la regla. */

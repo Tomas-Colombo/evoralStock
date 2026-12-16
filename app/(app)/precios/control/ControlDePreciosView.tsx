@@ -14,7 +14,7 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
-import { agruparPorCategoria } from '@/lib/precios/agrupar'
+import { agruparPorCategoria } from '@/lib/precios/dominio/agrupar'
 
 type Filter = 'todos' | 'desactualizados' | 'sin-precio' | 'sin-regla' | 'regla-no-aplicada'
 
