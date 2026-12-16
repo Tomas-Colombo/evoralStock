@@ -10,7 +10,7 @@ import {
   PRODUCTOS_PAGE_SIZE,
 } from '@/lib/dal/inventario/producto'
 import { countProveedoresActivos, listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
-import { NuevoProductoModalButton } from './NuevoProductoModalButton'
+import { NuevoProductoModalButton } from './_components/NuevoProductoModalButton'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import {
   listAlertaReposicion,
@@ -19,8 +19,8 @@ import {
 import { hasModuleAccess, puedeVerProveedores } from '@/lib/dal/guard'
 import { obtenerStockPorTenencia } from '@/lib/dal/revendedoras'
 import type { StockPorTenenciaRow } from '@/lib/types/revendedoras'
-import { AlertasReposicion } from './AlertasReposicion'
-import { ProductosTableClient } from './ProductosTableClient'
+import { AlertasReposicion } from './_components/AlertasReposicion'
+import { ProductosTableClient } from './_components/ProductosTableClient'
 
 /**
  * Home del módulo Inventario. Muestra el listado de productos directamente

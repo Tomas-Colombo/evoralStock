@@ -5,9 +5,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
-import { NuevoProductoForm } from './productos/nuevo/NuevoProductoForm'
+import { NuevoProductoForm } from '../productos/nuevo/NuevoProductoForm'
 import type { CategoriaRow, ProveedorRow } from '@/lib/types/inventario'
-import { leerCotizacionVigenteAction } from './_actions/productos'
+import { leerCotizacionVigenteAction } from '../_actions/productos'
 
 interface NuevoProductoModalButtonProps {
   categorias: CategoriaRow[]
