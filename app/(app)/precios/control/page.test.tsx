@@ -14,7 +14,7 @@ vi.mock('@/components/shell/Topbar', () => ({
 
 let lastViewProps: Record<string, unknown> | null = null
 
-vi.mock('./ControlDePreciosView', () => ({
+vi.mock('./_components/ControlDePreciosView', () => ({
   ControlDePreciosView: (props: Record<string, unknown>) => {
     lastViewProps = props
     return <div data-testid="view" />

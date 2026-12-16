@@ -7,7 +7,7 @@ import { countProductosCostoUsdVigentes } from '@/lib/dal/precios/cotizacion'
 import { getReglaPrecio, listReglasPrecio } from '@/lib/dal/precios/regla'
 import { reglaIdSchema } from '@/lib/validation/precios'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
-import { ControlDePreciosView } from './ControlDePreciosView'
+import { ControlDePreciosView } from './_components/ControlDePreciosView'
 
 interface PageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
