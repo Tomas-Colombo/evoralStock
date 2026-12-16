@@ -4,7 +4,7 @@ import {
   listAuditoria,
   listEntidadesAuditoria,
 } from '@/lib/dal/administracion/administracion'
-import { AuditoriaView } from './AuditoriaView'
+import { AuditoriaView } from './_components/AuditoriaView'
 
 const PAGE_SIZE = 20
 
