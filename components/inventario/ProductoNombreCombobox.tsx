@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Input } from '@/components/ui/Input'
 import type { ProductoConDetalle, ProductoSinCosto } from '@/lib/types/inventario'
-import { buscarMatchNombre, indexarPorNombre, normalizar } from '@/lib/inventario/producto-match'
+import { buscarMatchNombre, indexarPorNombre, normalizar } from '@/lib/inventario/dominio/producto-match'
 
 export type ProductoNombreValue = {
   nombre: string

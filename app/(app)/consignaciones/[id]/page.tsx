@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
 import { Badge } from '@/components/ui/Badge'
 import { hasModuleAccess, hasPermission } from '@/lib/dal/guard'
-import { proyectarConsignacionConDetalle } from '@/lib/inventario/proyeccion-costos'
+import { proyectarConsignacionConDetalle } from '@/lib/inventario/dominio/proyeccion-costos'
 import { verifySession } from '@/lib/dal/session'
 import {
   getConsignacionConDetalle,

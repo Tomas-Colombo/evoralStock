@@ -10,7 +10,7 @@ import { NumberInput } from '@/components/ui/NumberInput'
 import { useToast } from '@/components/ui/Toast'
 import { clampUnidades, MAX_UNIDADES_LINEA } from '@/components/inventario/StockTalleLoader'
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
-import { buildEtiquetasIngresoHref } from '@/lib/inventario/etiquetas'
+import { buildEtiquetasIngresoHref } from '@/lib/inventario/dominio/etiquetas'
 import type {
   CategoriaRow,
   IngresoMercaderiaDetalleRow,
@@ -30,7 +30,7 @@ import {
   ProductoNombreCombobox,
   type ProductoNombreValue,
 } from '@/components/inventario/ProductoNombreCombobox'
-import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/producto-match'
+import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Select } from '@/components/ui/Select'

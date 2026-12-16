@@ -15,7 +15,7 @@ import { FichaActions } from './FichaActions'
 import { hasModuleAccess } from '@/lib/dal/guard'
 import { quienTieneItem } from '@/lib/dal/revendedoras'
 import { Card } from '@/components/ui/Card'
-import { proyectarItemConDetalle } from '@/lib/inventario/proyeccion-costos'
+import { proyectarItemConDetalle } from '@/lib/inventario/dominio/proyeccion-costos'
 
 export default async function FichaItemPage(props: {
   params: Promise<{ qr: string }>

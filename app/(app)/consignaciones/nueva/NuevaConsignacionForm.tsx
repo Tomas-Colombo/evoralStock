@@ -15,7 +15,7 @@ import {
 import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/components/ui/Toast'
 import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
-import { normalizar } from '@/lib/inventario/producto-match'
+import { normalizar } from '@/lib/inventario/dominio/producto-match'
 import type { ItemElegibleConsignacion } from '@/lib/dal/consignaciones/consignacion'
 import { crearConsignacionAction } from '../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'

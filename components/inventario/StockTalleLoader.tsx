@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { NumberInput } from '@/components/ui/NumberInput'
-import { MAX_UNIDADES_LINEA } from '@/lib/inventario/limites'
+import { MAX_UNIDADES_LINEA } from '@/lib/inventario/dominio/limites'
 import { IconButton } from '@/components/ui/IconButton'
 import { Select } from '@/components/ui/Select'
 

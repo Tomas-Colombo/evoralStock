@@ -1,4 +1,4 @@
-import { rankearProductos } from '@/lib/inventario/producto-match'
+import { rankearProductos } from '@/lib/inventario/dominio/producto-match'
 
 export interface ItemEnPoderBuscable {
   id_item: string

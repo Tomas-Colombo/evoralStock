@@ -9,7 +9,7 @@ import {
   buscarMatchNombre,
   indexarPorNombre,
   normalizar,
-} from '@/lib/inventario/producto-match'
+} from '@/lib/inventario/dominio/producto-match'
 import type { ProductoSinCosto } from '@/lib/types/inventario'
 
 import { QrScanner } from '@/components/inventario/QrScanner'

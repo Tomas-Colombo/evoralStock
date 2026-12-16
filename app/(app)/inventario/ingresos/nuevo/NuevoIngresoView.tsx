@@ -23,9 +23,9 @@ import type {
   TipoIngreso,
   TipoProveedor,
 } from '@/lib/types/inventario'
-import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/producto-match'
-import { sugerirCategoria } from '@/lib/inventario/categoria-match'
-import { MAX_PDF_BYTES } from '@/lib/inventario/limites'
+import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
+import { sugerirCategoria } from '@/lib/inventario/dominio/categoria-match'
+import { MAX_PDF_BYTES } from '@/lib/inventario/dominio/limites'
 import { crearIngresoCompletoAction, parseRemitoPdfAction } from '../../actions'
 import { NuevoProveedorModal } from '@/components/inventario/NuevoProveedorModal'
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'

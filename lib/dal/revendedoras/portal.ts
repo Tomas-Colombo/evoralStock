@@ -2,7 +2,7 @@ import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import type { Session } from '@/lib/dal/session'
 import { requireModuleRole } from '@/lib/dal/guard'
-import { escaparPatronLike } from '@/lib/inventario/codigo'
+import { escaparPatronLike } from '@/lib/inventario/dominio/codigo'
 import type {
   AnularVentaRevendedoraPayload,
   RegistrarVentaRevendedoraPayload,

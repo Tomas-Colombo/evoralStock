@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { hasModuleAccess, requireModuleRole } from '@/lib/dal/guard'
-import { proyectarLookupConsignacionItem } from '@/lib/inventario/proyeccion-costos'
+import { proyectarLookupConsignacionItem } from '@/lib/inventario/dominio/proyeccion-costos'
 import { verifySession } from '@/lib/dal/session'
 import { resolverCodigo } from '@/lib/dal/inventario/codigo'
 import { getProveedorDeIngreso } from '@/lib/dal/inventario/ingreso'

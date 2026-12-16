@@ -20,7 +20,7 @@ import {
   buscarMatchNombre,
   indexarPorNombre,
   normalizar,
-} from '@/lib/inventario/producto-match'
+} from '@/lib/inventario/dominio/producto-match'
 import type { ProductoSinCosto } from '@/lib/types/inventario'
 import type { LineaCarrito } from '@/lib/types/ventas'
 import { crearReservaAction } from '../../actions'

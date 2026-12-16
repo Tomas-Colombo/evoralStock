@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Kpi } from '@/components/ui/Kpi'
 import { verifySession } from '@/lib/dal/session'
 import { hasModuleAccess, hasPermission } from '@/lib/dal/guard'
-import { proyectarIngresosConResumen } from '@/lib/inventario/proyeccion-costos'
+import { proyectarIngresosConResumen } from '@/lib/inventario/dominio/proyeccion-costos'
 import { capacidades } from '@/lib/modulos/capacidades'
 import {
   getPerfilProveedorPorId,

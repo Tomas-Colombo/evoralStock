@@ -3,7 +3,7 @@ import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { contarDisponiblesMultiplesProductos } from '@/lib/dal/inventario/item'
-import { validarYFiltrarIdsProductos } from '@/lib/inventario/cantidades'
+import { validarYFiltrarIdsProductos } from '@/lib/inventario/dominio/cantidades'
 
 /**
  * GET /api/ventas/stock-disponible?productos=<id,id,...>&id_reserva=<id?>

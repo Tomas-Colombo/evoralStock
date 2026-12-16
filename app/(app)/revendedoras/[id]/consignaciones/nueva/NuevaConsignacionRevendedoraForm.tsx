@@ -20,7 +20,7 @@ import {
   type TalleOpcion,
 } from '@/components/ventas/SelectorTalleMulti'
 import { mensajeDeError } from '@/lib/errores/mensajes'
-import { rankearProductos } from '@/lib/inventario/producto-match'
+import { rankearProductos } from '@/lib/inventario/dominio/producto-match'
 import { crearConsignacionRevendedoraAction } from '../actions'
 
 interface ItemSeleccionado {

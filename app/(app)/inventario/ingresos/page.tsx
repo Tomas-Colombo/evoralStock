@@ -3,7 +3,7 @@ import { Topbar } from '@/components/shell/Topbar'
 import { Button } from '@/components/ui/Button'
 import { hasModuleAccess } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
-import { proyectarIngresosConResumen } from '@/lib/inventario/proyeccion-costos'
+import { proyectarIngresosConResumen } from '@/lib/inventario/dominio/proyeccion-costos'
 import { INGRESOS_PAGE_SIZE, listIngresosConResumen } from '@/lib/dal/inventario/ingreso'
 import { IngresosTable } from './IngresosTable'
 

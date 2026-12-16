@@ -21,8 +21,8 @@ import {
   armarRespuestaElegirTalle,
   decidirLookupPorTalle,
   type ResultadoArmarElegirTalle,
-} from '../../inventario/codigo'
-import { evaluarCantidadDisponible } from '../../inventario/cantidades'
+} from '../../inventario/dominio/codigo'
+import { evaluarCantidadDisponible } from '../../inventario/dominio/cantidades'
 import type { ItemProductoRow } from '../../types/inventario'
 import type { LineaCarrito } from '../../types/ventas'
 import { extractErrorSlug, type ReglaSlug } from './slug-error'

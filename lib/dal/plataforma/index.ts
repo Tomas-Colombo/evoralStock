@@ -5,7 +5,7 @@ import { createServiceClient } from '@/lib/dal/supabase'
 import { requireSuperAdmin } from '@/lib/dal/plataforma/guard'
 import { generarPassword } from '@/lib/tenant/password'
 import { CATALOGO_PERMISOS } from '@/lib/types/administracion'
-import { escaparPatronLike } from '@/lib/inventario/codigo'
+import { escaparPatronLike } from '@/lib/inventario/dominio/codigo'
 import {
 
   PAGE_SIZE_PLATAFORMA,

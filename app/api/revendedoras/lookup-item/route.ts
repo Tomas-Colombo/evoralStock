@@ -6,7 +6,7 @@ import {
   lookupItemParaConsignacionRevendedora,
   lookupItemParaVentaRevendedora,
 } from '@/lib/dal/revendedoras'
-import { parsearCantidadLookup } from '@/lib/inventario/cantidades'
+import { parsearCantidadLookup } from '@/lib/inventario/dominio/cantidades'
 
 export async function GET(req: NextRequest) {
   try {

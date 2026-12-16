@@ -1,5 +1,5 @@
 import { createServerClient } from '../supabase'
-import { escaparPatronLike, parsearSku } from '../../inventario/codigo'
+import { escaparPatronLike, parsearSku } from '../../inventario/dominio/codigo'
 import { esEan13Valido } from '../../etiquetas/ean13'
 import type { ItemProductoRow } from '../../types/inventario'
 import { findItemByEan, findItemByQr } from './item'

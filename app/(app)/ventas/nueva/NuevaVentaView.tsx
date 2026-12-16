@@ -26,7 +26,7 @@ import {
   indexarPorNombre,
   normalizar,
   rankearProductos,
-} from '@/lib/inventario/producto-match'
+} from '@/lib/inventario/dominio/producto-match'
 import {
   formaPagoDeCuotas,
   type DescuentoDisponible,

@@ -12,8 +12,8 @@ import {
   type LineaTalle,
 } from '@/components/inventario/StockTalleLoader'
 import type { CategoriaRow, ProductoConDetalle, ProductoSinCosto } from '@/lib/types/inventario'
-import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/producto-match'
-import { MAX_PDF_BYTES } from '@/lib/inventario/limites'
+import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
+import { MAX_PDF_BYTES } from '@/lib/inventario/dominio/limites'
 import { importarRemitoAction, parseRemitoPdfAction } from '../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { IconButton } from '@/components/ui/IconButton'

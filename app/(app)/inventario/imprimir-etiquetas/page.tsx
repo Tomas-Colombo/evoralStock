@@ -15,7 +15,7 @@ import {
   buildEtiquetasProductoHref,
   calcularPaginacionTanda,
   parsearParamsEtiquetas,
-} from '@/lib/inventario/etiquetas'
+} from '@/lib/inventario/dominio/etiquetas'
 import { ImprimirEtiquetasClient } from './ImprimirEtiquetasClient'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

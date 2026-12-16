@@ -1,7 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
-import { ESTADOS_IMPRIMIBLES, ETIQUETAS_MAX } from '@/lib/inventario/limites'
+import { ESTADOS_IMPRIMIBLES, ETIQUETAS_MAX } from '@/lib/inventario/dominio/limites'
 import type {
   EstadoItem,
   ItemConProducto,

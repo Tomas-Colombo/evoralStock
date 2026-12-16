@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { CameraIcon } from '@/components/ui/CameraIcon'
 import { Modal } from '@/components/ui/Modal'
 import type { ProductoBuscadorItem } from '@/lib/dal/inventario/producto'
-import { rankearProductos } from '@/lib/inventario/producto-match'
+import { rankearProductos } from '@/lib/inventario/dominio/producto-match'
 
 // Primera sugerencia: buscar el texto tal cual. BuscadorProductos elige la
 // sugerencia resaltada con Enter, así que sin esta fila un N° de venta o un

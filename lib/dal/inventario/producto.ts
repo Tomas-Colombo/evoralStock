@@ -107,7 +107,7 @@ export async function listProductosConDetallePaginado(opts: {
   return queryProductos(opts)
 }
 
-import { omitirCostoProducto } from '@/lib/inventario/proyeccion-costos'
+import { omitirCostoProducto } from '@/lib/inventario/dominio/proyeccion-costos'
 export { omitirCostoProducto }
 
 /**

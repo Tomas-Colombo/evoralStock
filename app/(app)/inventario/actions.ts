@@ -55,9 +55,9 @@ import {
   MAX_UNIDADES_OPERACION,
   montoInvalido,
   unidadesInvalidas,
-} from '@/lib/inventario/limites'
+} from '@/lib/inventario/dominio/limites'
 import { extraerRemitoDesdePdf } from '@/lib/inventario/remito-pdf.server'
-import { pareceUnPdf, type ParsedRemito } from '@/lib/inventario/remito-pdf'
+import { pareceUnPdf, type ParsedRemito } from '@/lib/inventario/dominio/remito-pdf'
 import type { EstadoItem, TipoIngreso } from '@/lib/types/inventario'
 
 /**

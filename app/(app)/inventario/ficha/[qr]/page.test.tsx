@@ -6,7 +6,7 @@ import * as codigoDal from '@/lib/dal/inventario/codigo'
 import * as itemDal from '@/lib/dal/inventario/item'
 import * as etiquetasDal from '@/lib/dal/etiquetas/etiquetas'
 import * as guardModule from '@/lib/dal/guard'
-import * as proyeccionModule from '@/lib/inventario/proyeccion-costos'
+import * as proyeccionModule from '@/lib/inventario/dominio/proyeccion-costos'
 import type { ItemConProducto } from '@/lib/types/inventario'
 import { redirect } from 'next/navigation'
 
@@ -52,7 +52,7 @@ vi.mock('@/lib/dal/revendedoras', () => ({
   quienTieneItem: vi.fn().mockResolvedValue({ ok: true, data: null }),
 }))
 
-vi.mock('@/lib/inventario/proyeccion-costos', () => ({
+vi.mock('@/lib/inventario/dominio/proyeccion-costos', () => ({
   proyectarItemConDetalle: vi.fn(),
 }))
 

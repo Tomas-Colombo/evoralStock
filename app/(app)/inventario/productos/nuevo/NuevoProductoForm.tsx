@@ -18,7 +18,7 @@ import {
 } from '@/components/inventario/StockTalleLoader'
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
 import type { CategoriaRow, ProveedorRow } from '@/lib/types/inventario'
-import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/producto-match'
+import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { createProductoAction } from '../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Select } from '@/components/ui/Select'

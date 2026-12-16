@@ -1,6 +1,6 @@
 import 'server-only'
 import { extractTextItems } from 'unpdf'
-import { parseRemitoTextItems, type ParsedRemito, type TextItemLite } from './remito-pdf'
+import { parseRemitoTextItems, type ParsedRemito, type TextItemLite } from './dominio/remito-pdf'
 
 /**
  * Extrae las líneas de un remito PDF (en memoria; el archivo NO se guarda).

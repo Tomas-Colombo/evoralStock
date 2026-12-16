@@ -9,7 +9,7 @@ import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
-import { normalizar } from '@/lib/inventario/producto-match'
+import { normalizar } from '@/lib/inventario/dominio/producto-match'
 import type { ItemElegibleConsignacion } from '@/lib/dal/consignaciones/consignacion'
 import {
   ESTADO_DETALLE_LABEL,

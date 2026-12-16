@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/Badge'
 import { verifySession } from '@/lib/dal/session'
 import { resolverCodigo } from '@/lib/dal/inventario/codigo'
 import { listItemsByProducto } from '@/lib/dal/inventario/item'
-import { parsearSku } from '@/lib/inventario/codigo'
+import { parsearSku } from '@/lib/inventario/dominio/codigo'
 import { ESTADO_ITEM_LABEL, ESTADO_ITEM_VARIANT } from '@/lib/types/inventario'
 import { Card } from '@/components/ui/Card'
 
