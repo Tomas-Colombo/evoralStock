@@ -7,9 +7,7 @@ import { generarPassword } from '@/lib/tenant/password'
 import { CATALOGO_PERMISOS } from '@/lib/types/administracion'
 import { escaparPatronLike } from '@/lib/inventario/dominio/codigo'
 import {
-
   PAGE_SIZE_PLATAFORMA,
-
   type TenantPlataformaResumen,
   type TenantPlataformaDetalle,
   type MovimientoCuentaCorriente,
@@ -17,70 +15,11 @@ import {
   type ListarTenantsPaginadoOptions,
 } from '@/lib/types/plataforma'
 import type {
-  RegistrarCargoInput,
-  RegistrarPagoInput,
-  AnularMovimientoInput,
   TogglePaqueteInput,
   AltaTenantInput,
   CambiarEstadoTenantInput,
 } from '@/lib/validation/plataforma'
-
-type MutationResult<T = void> =
-  | ({ ok: true } & (T extends void ? object : { data: T }))
-  | { ok: false; reason: string }
-
-/**
- * Traduce un error retornado por Postgres/PostgREST en un slug kebab-case
- * reconocido por el catálogo de errores, sin exponer volcados internos ni mensajes crudos.
- */
-export function extraerSlugError(error: unknown): string {
-  if (!error) return 'error-desconocido'
-  const errObj = typeof error === 'object' ? (error as Record<string, unknown>) : null
-  const msg = typeof errObj?.message === 'string' ? errObj.message : String(error)
-  const code = typeof errObj?.code === 'string' ? errObj.code : ''
-
-  if (code === '42501' || msg.includes('no-permission') || msg.includes('permission denied')) {
-    return 'no-permission'
-  }
-
-  // Quitar prefijo sp_ o funciones si vinieran en el mensaje
-  const cleaned = msg.replace(/^.*(?:sp_[a-zA-Z0-9_]+):\s*/, '').trim()
-  const candidate = cleaned.split(/[:\n]/)[0]?.trim().toLowerCase() || ''
-  const valido = /^[a-z0-9-]+$/
-
-  if (candidate && valido.test(candidate)) {
-    return candidate
-  }
-
-  const slugsConocidos = [
-    'tenant-inexistente',
-    'monto-invalido',
-    'periodo-invalido',
-    'concepto-invalido',
-    'fecha-invalida',
-    'medio-pago-invalido',
-    'tipo-movimiento-invalido',
-    'movimiento-inexistente',
-    'movimiento-ya-anulado',
-    'paquete-invalido',
-    'subdominio-en-uso',
-    'email-en-uso',
-    'subdominio-invalido',
-    'estado-invalido',
-    'usuario-invalido',
-    'nombre-invalido',
-    'permisos-no-objeto',
-    'modulo-nucleo',
-    'modulo-con-estado-vivo',
-    'modulo-desconocido',
-    'no-permission',
-  ]
-  for (const slug of slugsConocidos) {
-    if (msg.includes(slug)) return slug
-  }
-
-  return 'error-desconocido'
-}
+import { extraerSlugError, type MutationResult } from './slug-error'
 
 interface ModuloRelacion {
   habilitado: boolean
@@ -325,77 +264,6 @@ export async function obtenerTenantDetalle(
     hpage,
     hpageSize,
   }
-}
-
-/**
- * REQ-SA-04: Registrar cargo a tenant.
- */
-export async function registrarCargo(
-  input: RegistrarCargoInput,
-): Promise<MutationResult<{ id: string }>> {
-  const actor = await requireSuperAdmin()
-  const supabase = createServiceClient()
-
-  const { data, error } = await supabase.rpc('sp_registrar_cargo_tenant', {
-    p_id_tenant: input.idTenant,
-    p_periodo: input.periodo,
-    p_monto: input.monto,
-    p_concepto: input.concepto,
-    p_created_by: actor.id,
-  })
-
-  if (error) {
-    return { ok: false, reason: extraerSlugError(error) }
-  }
-
-  return { ok: true, data: { id: data as string } }
-}
-
-/**
- * REQ-SA-05: Registrar pago de tenant.
- */
-export async function registrarPago(
-  input: RegistrarPagoInput,
-): Promise<MutationResult<{ id: string }>> {
-  const actor = await requireSuperAdmin()
-  const supabase = createServiceClient()
-
-  const { data, error } = await supabase.rpc('sp_registrar_pago_tenant', {
-    p_id_tenant: input.idTenant,
-    p_fecha: input.fecha,
-    p_monto: input.monto,
-    p_medio: input.medio,
-    p_nota: input.nota ?? null,
-    p_created_by: actor.id,
-  })
-
-  if (error) {
-    return { ok: false, reason: extraerSlugError(error) }
-  }
-
-  return { ok: true, data: { id: data as string } }
-}
-
-/**
- * REQ-SA-06: Anular movimiento de cuenta corriente.
- */
-export async function anularMovimiento(
-  input: AnularMovimientoInput,
-): Promise<MutationResult> {
-  const actor = await requireSuperAdmin()
-  const supabase = createServiceClient()
-
-  const { error } = await supabase.rpc('sp_anular_movimiento_tenant', {
-    p_tipo: input.tipo,
-    p_id_movimiento: input.idMovimiento,
-    p_anulado_por: actor.id,
-  })
-
-  if (error) {
-    return { ok: false, reason: extraerSlugError(error) }
-  }
-
-  return { ok: true }
 }
 
 /**

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { listarTenantsPaginado } from '@/lib/dal/plataforma'
+import { listarTenantsPaginado } from '@/lib/dal/plataforma/tenants'
 import type { TenantPlataformaResumen } from '@/lib/types/plataforma'
 
-vi.mock('@/lib/dal/plataforma', () => ({
+vi.mock('@/lib/dal/plataforma/tenants', () => ({
   listarTenantsPaginado: vi.fn(),
 }))
 

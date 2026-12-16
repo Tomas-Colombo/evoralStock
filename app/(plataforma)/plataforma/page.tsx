@@ -1,4 +1,4 @@
-import { listarTenantsPaginado } from '@/lib/dal/plataforma'
+import { listarTenantsPaginado } from '@/lib/dal/plataforma/tenants'
 import { parseFiltrosTenants } from '@/lib/validation/plataforma'
 import { PAGE_SIZE_PLATAFORMA } from '@/lib/types/plataforma'
 import { TenantsView } from './TenantsView'

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { notFound } from 'next/navigation'
-import { obtenerTenantDetalle } from '@/lib/dal/plataforma'
+import { obtenerTenantDetalle } from '@/lib/dal/plataforma/tenants'
 
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {
@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }))
 
-vi.mock('@/lib/dal/plataforma', () => ({
+vi.mock('@/lib/dal/plataforma/tenants', () => ({
   obtenerTenantDetalle: vi.fn(),
 }))
 

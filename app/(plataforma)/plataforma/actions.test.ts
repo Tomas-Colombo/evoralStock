@@ -20,10 +20,12 @@ const mockAnularMovimiento = vi.fn()
 const mockTogglePaquete = vi.fn()
 const mockAltaTenant = vi.fn()
 const mockCambiarEstadoTenant = vi.fn()
-vi.mock('@/lib/dal/plataforma', () => ({
+vi.mock('@/lib/dal/plataforma/movimientos', () => ({
   registrarCargo: (input: unknown) => mockRegistrarCargo(input),
   registrarPago: (input: unknown) => mockRegistrarPago(input),
   anularMovimiento: (input: unknown) => mockAnularMovimiento(input),
+}))
+vi.mock('@/lib/dal/plataforma/tenants', () => ({
   togglePaquete: (input: unknown, ip: unknown) => mockTogglePaquete(input, ip),
   altaTenant: (input: unknown) => mockAltaTenant(input),
   cambiarEstadoTenant: (input: unknown) => mockCambiarEstadoTenant(input),

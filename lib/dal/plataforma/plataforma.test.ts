@@ -37,19 +37,19 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
   describe('Defensa en profundidad: requireSuperAdmin()', () => {
     it('listarTenantsPaginado() rechaza si requireSuperAdmin falla', async () => {
       mockRequireSuperAdmin.mockRejectedValue(new AuthorizationError('no-permission'))
-      const { listarTenantsPaginado } = await import('./index')
+      const { listarTenantsPaginado } = await import('./tenants')
       await expect(listarTenantsPaginado({ page: 1 })).rejects.toThrow(AuthorizationError)
     })
 
     it('obtenerTenantDetalle() rechaza si requireSuperAdmin falla', async () => {
       mockRequireSuperAdmin.mockRejectedValue(new AuthorizationError('no-session'))
-      const { obtenerTenantDetalle } = await import('./index')
+      const { obtenerTenantDetalle } = await import('./tenants')
       await expect(obtenerTenantDetalle(TENANT_ID_1)).rejects.toThrow(AuthorizationError)
     })
 
     it('registrarCargo() rechaza si requireSuperAdmin falla', async () => {
       mockRequireSuperAdmin.mockRejectedValue(new AuthorizationError('no-permission'))
-      const { registrarCargo } = await import('./index')
+      const { registrarCargo } = await import('./movimientos')
       await expect(
         registrarCargo({
           idTenant: TENANT_ID_1,
@@ -62,7 +62,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
 
     it('registrarPago() rechaza si requireSuperAdmin falla', async () => {
       mockRequireSuperAdmin.mockRejectedValue(new AuthorizationError('no-permission'))
-      const { registrarPago } = await import('./index')
+      const { registrarPago } = await import('./movimientos')
       await expect(
         registrarPago({
           idTenant: TENANT_ID_1,
@@ -75,7 +75,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
 
     it('anularMovimiento() rechaza si requireSuperAdmin falla', async () => {
       mockRequireSuperAdmin.mockRejectedValue(new AuthorizationError('no-permission'))
-      const { anularMovimiento } = await import('./index')
+      const { anularMovimiento } = await import('./movimientos')
       await expect(
         anularMovimiento({
           tipo: 'cargo',
@@ -86,7 +86,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
 
     it('togglePaquete() rechaza si requireSuperAdmin falla', async () => {
       mockRequireSuperAdmin.mockRejectedValue(new AuthorizationError('no-permission'))
-      const { togglePaquete } = await import('./index')
+      const { togglePaquete } = await import('./tenants')
       await expect(
         togglePaquete({
           idTenant: TENANT_ID_1,
@@ -117,7 +117,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
         throw new Error(`Unexpected table ${table}`)
       })
 
-      const { listarTenantsPaginado } = await import('./index')
+      const { listarTenantsPaginado } = await import('./tenants')
 
       // Página 1, 25 items -> 0..24
       await listarTenantsPaginado({ page: 1, pageSize: 25 })
@@ -184,7 +184,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
         throw new Error(`Unexpected table ${table}`)
       })
 
-      const { listarTenantsPaginado } = await import('./index')
+      const { listarTenantsPaginado } = await import('./tenants')
       const res = await listarTenantsPaginado({ page: 1, pageSize: 25 })
 
       expect(queryCount).toBe(2)
@@ -217,7 +217,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
         throw new Error(`Unexpected table ${table}`)
       })
 
-      const { listarTenantsPaginado } = await import('./index')
+      const { listarTenantsPaginado } = await import('./tenants')
 
       // Filtro activo + con-deuda + q con caracteres especiales a escapar + saldo_desc
       await listarTenantsPaginado({
@@ -264,7 +264,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
         throw new Error(`Unexpected table ${table}`)
       })
 
-      const { listarTenantsPaginado } = await import('./index')
+      const { listarTenantsPaginado } = await import('./tenants')
       const res = await listarTenantsPaginado({ page: 1 })
 
       expect(queryCount).toBe(1)
@@ -307,7 +307,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
         }
       })
 
-      const { obtenerTenantDetalle } = await import('./index')
+      const { obtenerTenantDetalle } = await import('./tenants')
       await expect(obtenerTenantDetalle(TENANT_ID_1)).rejects.toThrow('tenant-inexistente')
     })
 
@@ -408,7 +408,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
         throw new Error(`Unexpected table ${table}`)
       })
 
-      const { obtenerTenantDetalle } = await import('./index')
+      const { obtenerTenantDetalle } = await import('./tenants')
       const detalle = await obtenerTenantDetalle(TENANT_ID_1)
 
       expect(detalle.tenant.idTenant).toBe(TENANT_ID_1)
@@ -437,7 +437,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
   describe('Procedimientos almacenados y traducción de errores', () => {
     it('registrarCargo invoca sp_registrar_cargo_tenant con p_created_by y retorna id', async () => {
       mockRpc.mockResolvedValue({ data: 'cargo-uuid-new', error: null })
-      const { registrarCargo } = await import('./index')
+      const { registrarCargo } = await import('./movimientos')
       const res = await registrarCargo({
         idTenant: TENANT_ID_1,
         periodo: '2026-11-01',
@@ -460,7 +460,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
         data: null,
         error: { message: 'sp_registrar_cargo_tenant: periodo-invalido' },
       })
-      const { registrarCargo } = await import('./index')
+      const { registrarCargo } = await import('./movimientos')
       const res = await registrarCargo({
         idTenant: TENANT_ID_1,
         periodo: '2026-11-15',
@@ -472,7 +472,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
 
     it('registrarPago invoca sp_registrar_pago_tenant con p_created_by y retorna id', async () => {
       mockRpc.mockResolvedValue({ data: 'pago-uuid-new', error: null })
-      const { registrarPago } = await import('./index')
+      const { registrarPago } = await import('./movimientos')
       const res = await registrarPago({
         idTenant: TENANT_ID_1,
         fecha: '2026-10-29',
@@ -497,7 +497,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
         data: null,
         error: { message: 'sp_registrar_pago_tenant: fecha-invalida' },
       })
-      const { registrarPago } = await import('./index')
+      const { registrarPago } = await import('./movimientos')
       const res = await registrarPago({
         idTenant: TENANT_ID_1,
         fecha: '2099-01-01',
@@ -509,7 +509,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
 
     it('anularMovimiento invoca sp_anular_movimiento_tenant con p_anulado_por', async () => {
       mockRpc.mockResolvedValue({ data: null, error: null })
-      const { anularMovimiento } = await import('./index')
+      const { anularMovimiento } = await import('./movimientos')
       const res = await anularMovimiento({
         tipo: 'cargo',
         idMovimiento: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
@@ -528,7 +528,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
         data: null,
         error: { message: 'sp_anular_movimiento_tenant: movimiento-ya-anulado' },
       })
-      const { anularMovimiento } = await import('./index')
+      const { anularMovimiento } = await import('./movimientos')
       const res = await anularMovimiento({
         tipo: 'pago',
         idMovimiento: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
@@ -538,7 +538,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
 
     it('togglePaquete invoca sp_toggle_tenant_modulo_admin con actor e IP', async () => {
       mockRpc.mockResolvedValue({ data: null, error: null })
-      const { togglePaquete } = await import('./index')
+      const { togglePaquete } = await import('./tenants')
       const res = await togglePaquete(
         {
           idTenant: TENANT_ID_1,
@@ -563,7 +563,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
         data: null,
         error: { message: 'sp_toggle_tenant_modulo_admin: modulo-con-estado-vivo' },
       })
-      const { togglePaquete } = await import('./index')
+      const { togglePaquete } = await import('./tenants')
       const res = await togglePaquete({
         idTenant: TENANT_ID_1,
         paquete: 'revendedoras',
@@ -574,7 +574,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
 
     describe('altaTenant() - Provisión y compensación (REQ-SA-09 / DR-SA-06)', () => {
       it('createUser con code email_exists o mensaje already registered -> devuelve email-en-uso', async () => {
-        const { altaTenant } = await import('./index')
+        const { altaTenant } = await import('./tenants')
 
         // 1. Por code === 'email_exists'
         mockCreateUser.mockResolvedValueOnce({
@@ -636,7 +636,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
           error: { message: 'sp_alta_tenant: subdominio-en-uso' },
         })
 
-        const { altaTenant } = await import('./index')
+        const { altaTenant } = await import('./tenants')
         const res = await altaTenant({
           nombre: 'Comercio Test',
           subdominio: 'comercio-test',
@@ -661,7 +661,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
           error: { message: 'subdominio-en-uso' },
         })
 
-        const { altaTenant } = await import('./index')
+        const { altaTenant } = await import('./tenants')
         const res = await altaTenant({
           nombre: 'Comercio Test',
           subdominio: 'comercio-test',
@@ -691,7 +691,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
           error: null,
         })
 
-        const { altaTenant } = await import('./index')
+        const { altaTenant } = await import('./tenants')
         const res = await altaTenant({
           nombre: 'Boutique Éxito',
           subdominio: 'boutique-exito',
@@ -725,7 +725,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
     describe('cambiarEstadoTenant() (REQ-SA-10 / D1, D4)', () => {
       it('invoca sp_cambiar_estado_tenant con actor e idTenant', async () => {
         mockRpc.mockResolvedValue({ data: null, error: null })
-        const { cambiarEstadoTenant } = await import('./index')
+        const { cambiarEstadoTenant } = await import('./tenants')
         const res = await cambiarEstadoTenant({
           idTenant: TENANT_ID_1,
           estado: 'suspendido',
@@ -744,7 +744,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
           data: null,
           error: { message: 'sp_cambiar_estado_tenant: tenant-inexistente' },
         })
-        const { cambiarEstadoTenant } = await import('./index')
+        const { cambiarEstadoTenant } = await import('./tenants')
         const res = await cambiarEstadoTenant({
           idTenant: TENANT_ID_1,
           estado: 'suspendido',
@@ -755,7 +755,7 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
 
     describe('extraerSlugError()', () => {
       it('reconoce usuario-invalido, nombre-invalido y permisos-no-objeto', async () => {
-        const { extraerSlugError } = await import('./index')
+        const { extraerSlugError } = await import('./slug-error')
 
         expect(extraerSlugError({ message: 'sp_alta_tenant: usuario-invalido' })).toBe('usuario-invalido')
         expect(extraerSlugError({ message: 'sp_alta_tenant: nombre-invalido' })).toBe('nombre-invalido')

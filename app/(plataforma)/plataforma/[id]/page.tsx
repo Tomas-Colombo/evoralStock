@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
-import { obtenerTenantDetalle } from '@/lib/dal/plataforma'
+import { obtenerTenantDetalle } from '@/lib/dal/plataforma/tenants'
 import { hpageSchema } from '@/lib/validation/plataforma'
 import type { TenantPlataformaDetalle } from '@/lib/types/plataforma'
 import { TenantDetalleView } from './TenantDetalleView'

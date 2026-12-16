@@ -3,7 +3,16 @@
 import { revalidatePath } from 'next/cache'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { requireSuperAdmin } from '@/lib/dal/plataforma/guard'
-import * as dal from '@/lib/dal/plataforma'
+import {
+  altaTenant,
+  cambiarEstadoTenant,
+  togglePaquete,
+} from '@/lib/dal/plataforma/tenants'
+import {
+  anularMovimiento,
+  registrarCargo,
+  registrarPago,
+} from '@/lib/dal/plataforma/movimientos'
 import {
   registrarCargoSchema,
   registrarPagoSchema,
@@ -22,7 +31,7 @@ export type ActionResult<T = void> =
  * REQ-SA-04: Acción para registrar un cargo en cuenta corriente de un tenant.
  * Compuerta 1: requireSuperAdmin()
  * Compuerta 2: registrarCargoSchema.safeParse(input)
- * Compuerta 3: dal.registrarCargo(parsed.data)
+ * Compuerta 3: registrarCargo(parsed.data)
  */
 export async function registrarCargoTenantAction(
   input: unknown,
@@ -44,7 +53,7 @@ export async function registrarCargoTenantAction(
   }
 
   // 3. Mutación en DAL con parsed.data (actor sale de la sesión verificada)
-  const res = await dal.registrarCargo(parsed.data)
+  const res = await registrarCargo(parsed.data)
   if (!res.ok) {
     return res
   }
@@ -58,7 +67,7 @@ export async function registrarCargoTenantAction(
  * REQ-SA-05: Acción para registrar un pago de un tenant.
  * Compuerta 1: requireSuperAdmin()
  * Compuerta 2: registrarPagoSchema.safeParse(input)
- * Compuerta 3: dal.registrarPago(parsed.data)
+ * Compuerta 3: registrarPago(parsed.data)
  */
 export async function registrarPagoTenantAction(
   input: unknown,
@@ -77,7 +86,7 @@ export async function registrarPagoTenantAction(
     return { ok: false, reason: extraerReasonZod(parsed.error) }
   }
 
-  const res = await dal.registrarPago(parsed.data)
+  const res = await registrarPago(parsed.data)
   if (!res.ok) {
     return res
   }
@@ -91,7 +100,7 @@ export async function registrarPagoTenantAction(
  * REQ-SA-06: Acción para anular un movimiento de cuenta corriente (cargo o pago).
  * Compuerta 1: requireSuperAdmin()
  * Compuerta 2: anularMovimientoSchema.safeParse(input)
- * Compuerta 3: dal.anularMovimiento(parsed.data)
+ * Compuerta 3: anularMovimiento(parsed.data)
  */
 export async function anularMovimientoTenantAction(
   input: unknown,
@@ -110,7 +119,7 @@ export async function anularMovimientoTenantAction(
     return { ok: false, reason: extraerReasonZod(parsed.error) }
   }
 
-  const res = await dal.anularMovimiento(parsed.data)
+  const res = await anularMovimiento(parsed.data)
   if (!res.ok) {
     return res
   }
@@ -124,7 +133,7 @@ export async function anularMovimientoTenantAction(
  * REQ-SA-03: Acción para alternar módulos por paquete opcional.
  * Compuerta 1: requireSuperAdmin()
  * Compuerta 2: togglePaqueteSchema.safeParse(input)
- * Compuerta 3: dal.togglePaquete(parsed.data, null)
+ * Compuerta 3: togglePaquete(parsed.data, null)
  */
 export async function togglePaqueteTenantAction(
   input: unknown,
@@ -144,7 +153,7 @@ export async function togglePaqueteTenantAction(
   }
 
   // La IP del cliente se pasa como null al no haber helper de extracción en las Server Actions
-  const res = await dal.togglePaquete(parsed.data, null)
+  const res = await togglePaquete(parsed.data, null)
   if (!res.ok) {
     return res
   }
@@ -158,7 +167,7 @@ export async function togglePaqueteTenantAction(
  * REQ-SA-09: Acción para dar de alta un tenant nuevo.
  * Compuerta 1: requireSuperAdmin()
  * Compuerta 2: altaTenantSchema.safeParse(input)
- * Compuerta 3: dal.altaTenant(parsed.data)
+ * Compuerta 3: altaTenant(parsed.data)
  */
 export async function altaTenantAction(
   input: unknown,
@@ -177,7 +186,7 @@ export async function altaTenantAction(
     return { ok: false, reason: extraerReasonZod(parsed.error) }
   }
 
-  const res = await dal.altaTenant(parsed.data)
+  const res = await altaTenant(parsed.data)
   if (!res.ok) {
     return res
   }
@@ -190,7 +199,7 @@ export async function altaTenantAction(
  * REQ-SA-10: Acción para suspender o reactivar un tenant.
  * Compuerta 1: requireSuperAdmin()
  * Compuerta 2: cambiarEstadoTenantSchema.safeParse(input)
- * Compuerta 3: dal.cambiarEstadoTenant(parsed.data)
+ * Compuerta 3: cambiarEstadoTenant(parsed.data)
  */
 export async function cambiarEstadoTenantAction(
   input: unknown,
@@ -209,7 +218,7 @@ export async function cambiarEstadoTenantAction(
     return { ok: false, reason: extraerReasonZod(parsed.error) }
   }
 
-  const res = await dal.cambiarEstadoTenant(parsed.data)
+  const res = await cambiarEstadoTenant(parsed.data)
   if (!res.ok) {
     return res
   }
