@@ -13,7 +13,7 @@ import {
   validarCliente,
   type ClienteErrores,
   type ClienteValores,
-} from '../_components/ClienteFields'
+} from '../../_components/ClienteFields'
 
 /**
  * Alta de cliente. Se usa desde el modal del listado y desde la ruta

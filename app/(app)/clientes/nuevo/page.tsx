@@ -1,6 +1,6 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
-import { NuevoClienteForm } from './NuevoClienteForm'
+import { NuevoClienteForm } from './_components/NuevoClienteForm'
 import { Card } from '@/components/ui/Card'
 
 export default async function NuevoClientePage() {
