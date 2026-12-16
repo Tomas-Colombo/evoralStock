@@ -10,7 +10,7 @@ import { getUltimoContextoIngresoProducto } from '@/lib/dal/inventario/item'
 import { leerCotizacionVigente } from '@/lib/dal/precios/cotizacion'
 import { capacidades, tiposIngresoPermitidos, tiposProveedorPermitidos } from '@/lib/modulos/capacidades'
 import type { TipoIngreso } from '@/lib/types/inventario'
-import { NuevoIngresoView } from './NuevoIngresoView'
+import { NuevoIngresoView } from './_components/NuevoIngresoView'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
 
 export default async function NuevoIngresoPage(props: {

@@ -13,7 +13,7 @@ import { listQrsByIngreso } from '@/lib/dal/inventario/item'
 import { listProductosConDetalle } from '@/lib/dal/inventario/producto'
 import { leerCotizacionVigente } from '@/lib/dal/precios/cotizacion'
 import { buildEtiquetasIngresoHref } from '@/lib/inventario/dominio/etiquetas'
-import { IngresoDetalleView } from './IngresoDetalleView'
+import { IngresoDetalleView } from './_components/IngresoDetalleView'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
 
 export default async function IngresoDetallePage(props: {

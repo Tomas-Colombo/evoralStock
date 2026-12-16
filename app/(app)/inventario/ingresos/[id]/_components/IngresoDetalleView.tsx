@@ -24,7 +24,7 @@ import {
   confirmarIngresoAction,
   importarRemitoAction,
   removeIngresoDetalleAction,
-} from '../../_actions/ingresos'
+} from '../../../_actions/ingresos'
 import { RemitoImportPanel, type DetalleImportado } from './RemitoImportPanel'
 import {
   ProductoNombreCombobox,

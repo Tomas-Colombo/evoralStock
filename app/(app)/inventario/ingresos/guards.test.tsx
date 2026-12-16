@@ -59,11 +59,11 @@ vi.mock('@/components/shell/Topbar', () => ({
   Topbar: ({ actions }: { actions?: React.ReactNode }) => <div data-testid="topbar">{actions}</div>,
 }))
 
-vi.mock('./IngresosTable', () => ({
+vi.mock('./_components/IngresosTable', () => ({
   IngresosTable: () => <div data-testid="ingresos-table" />,
 }))
 
-vi.mock('./nuevo/NuevoIngresoView', () => ({
+vi.mock('./nuevo/_components/NuevoIngresoView', () => ({
   NuevoIngresoView: () => <div data-testid="nuevo-ingreso-view" />,
 }))
 

@@ -19,7 +19,7 @@ vi.mock('@/components/ui/Toast', () => ({
 
 const mockCrearIngresoCompletoAction = vi.fn()
 
-vi.mock('../../_actions/ingresos', () => ({
+vi.mock('../../../_actions/ingresos', () => ({
   crearIngresoCompletoAction: (input: unknown) => mockCrearIngresoCompletoAction(input),
   parseRemitoPdfAction: vi.fn(),
 }))

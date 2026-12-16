@@ -5,7 +5,7 @@ import { hasModuleAccess } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { proyectarIngresosConResumen } from '@/lib/inventario/dominio/proyeccion-costos'
 import { INGRESOS_PAGE_SIZE, listIngresosConResumen } from '@/lib/dal/inventario/ingreso'
-import { IngresosTable } from './IngresosTable'
+import { IngresosTable } from './_components/IngresosTable'
 
 export default async function IngresosPage(props: {
   searchParams: Promise<{ page?: string }>
