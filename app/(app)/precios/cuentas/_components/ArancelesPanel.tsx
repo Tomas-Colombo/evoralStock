@@ -26,11 +26,11 @@ import {
   actualizarCuentaDestinoAction,
   cerrarVigenciaArancelAction,
   crearArancelCobroAction,
-} from '../_actions/cuentas'
+} from '../../_actions/cuentas'
 import {
   actualizarRecargoCuotasAction,
   cerrarVigenciaRecargoAction,
-} from '../_actions/planes-cuotas'
+} from '../../_actions/planes-cuotas'
 import { RecargoForm } from './RecargoForm'
 import {
   RetencionesFields,
