@@ -16,7 +16,7 @@ import {
   calcularPaginacionTanda,
   parsearParamsEtiquetas,
 } from '@/lib/inventario/dominio/etiquetas'
-import { ImprimirEtiquetasClient } from './ImprimirEtiquetasClient'
+import { ImprimirEtiquetasClient } from './_components/ImprimirEtiquetasClient'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

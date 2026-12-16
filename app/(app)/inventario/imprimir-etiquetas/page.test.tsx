@@ -20,7 +20,7 @@ vi.mock('@/lib/dal/inventario/item', () => ({
   listItemsParaEtiquetasPorOrigen: vi.fn(),
 }))
 
-vi.mock('./ImprimirEtiquetasClient', () => ({
+vi.mock('./_components/ImprimirEtiquetasClient', () => ({
   ImprimirEtiquetasClient: (props: {
     plantillas: { id_plantilla: string; nombre: string }[]
     plantillaSeleccionada: { id_plantilla: string; nombre: string }
