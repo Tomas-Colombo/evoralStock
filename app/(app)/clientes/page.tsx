@@ -2,8 +2,8 @@ import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { listClientesPaginado } from '@/lib/dal/clientes/cliente'
 import { ORDEN_CLIENTES_LABEL, type OrdenClientes } from '@/lib/types/ventas'
-import { ClientesTable } from './ClientesTable'
-import { NuevoClienteModalButton } from './NuevoClienteModalButton'
+import { ClientesTable } from './_components/ClientesTable'
+import { NuevoClienteModalButton } from './_components/NuevoClienteModalButton'
 
 const PAGE_SIZE = 25
 

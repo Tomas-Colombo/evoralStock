@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
-import { NuevoClienteForm } from './nuevo/NuevoClienteForm'
+import { NuevoClienteForm } from '../nuevo/NuevoClienteForm'
 
 /**
  * Alta de cliente sin salir del listado: el formulario se abre en un modal y,

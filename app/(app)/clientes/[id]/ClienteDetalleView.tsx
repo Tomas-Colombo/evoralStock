@@ -13,7 +13,7 @@ import {
   type ReservaRow,
   type VentaRow,
 } from '@/lib/types/ventas'
-import { EditarClienteModal } from '../EditarClienteModal'
+import { EditarClienteModal } from '../_components/EditarClienteModal'
 import { Card } from '@/components/ui/Card'
 import { TableFrame } from '@/components/ui/TableParts'
 

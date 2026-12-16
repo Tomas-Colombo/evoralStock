@@ -8,13 +8,13 @@ import { Modal } from '@/components/ui/Modal'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import type { ClienteRow } from '@/lib/types/ventas'
-import { updateClienteAction } from './actions'
+import { updateClienteAction } from '../actions'
 import {
   ClienteFields,
   validarCliente,
   type ClienteErrores,
   type ClienteValores,
-} from '@/components/clientes/ClienteFields'
+} from './ClienteFields'
 
 /**
  * Edición de cliente en modal. Se usa desde el listado y desde la ficha: es
