@@ -13,7 +13,7 @@ import {
   parsearPeriodoPortal,
   urlPortalConFiltros,
 } from '../filtros'
-import { VentasRevendedoraView } from './VentasRevendedoraView'
+import { VentasRevendedoraView } from './_components/VentasRevendedoraView'
 
 export const metadata = {
   title: 'Mis ventas | Revendedor',

@@ -16,7 +16,7 @@ import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
-import { anularVentaRevendedoraAction } from '../actions'
+import { anularVentaRevendedoraAction } from '../../actions'
 
 interface Props {
   ventas: RvpMisVentasRow[]
