@@ -151,9 +151,11 @@ function pasoDb(): Paso {
   return pasoVitest('db', 'tests/db', true)
 }
 
-/** See scripts/gate-down.mts. The base branch can be overridden with GATE_BASE. */
+/** See scripts/gate-down.mts. Defaults to origin/main (falling back to main); override with GATE_BASE. */
 function pasoDown(): Paso {
-  const base = process.env.GATE_BASE || 'main'
+  const base =
+    process.env.GATE_BASE ||
+    (git('rev-parse --verify --quiet origin/main') !== '' ? 'origin/main' : 'main')
   if (git(`rev-parse --verify --quiet ${base}`) === '') {
     return { nombre: 'down', estado: 'NOT VERIFIED', detalle: `no existe la rama base ${base}` }
   }
