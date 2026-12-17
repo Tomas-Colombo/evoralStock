@@ -62,8 +62,8 @@ supabase/      migrations + stored procedures  — business invariants live here
   permiso; pendiente = sin fila, nunca 0; reportes sin permiso devuelven null (D-CPC-08);
   escritores INVOKER no leen satélites: sellan vía `fn_sellar_costo_*`. Detalle: `supabase/README.md`.
 - Allowed SQL outside `lib/dal`: auth (`app/(auth)/login/actions.ts`,
-  `logoutAction`) and `proxy.ts`. **Known debt, do not add to it**:
-  `components/theming/persistThemePreference.ts`.
+  `app/(auth)/settings/password-actions.ts`, `logoutAction`) and `proxy.ts`.
+  **Known debt, do not add to it**: `components/theming/persistThemePreference.ts`.
 - **Dependency direction**: `app/**` → `components/**` → `lib/**`, never backwards;
   no route group or module under `app/` imports from another. A Server Action
   shared across modules lives in `lib/<domain>/actions.ts`. Enforced by
@@ -140,7 +140,7 @@ folder name — see `docs/modulos.md`.
 | --- | --- |
 | Any route, permission, layout | `docs/modulos.md`, `lib/types/administracion.ts` (`CATALOGO_PERMISOS`) |
 | A screen, button or permission | `docs/ayuda.md`: update `lib/ayuda/guia/` (enforced by `cobertura.test.ts`) |
-| A migration or `sp_*` | `supabase/README.md` (CI applies them: `supabase db push`) |
+| A migration or `sp_*` | `supabase/README.md` (apply via `supabase db push` BEFORE pushing code that depends on it) |
 | A mutation | the three gates above + `lib/dal/guard.ts` |
 | An error message | `lib/errores/mensajes.ts` |
 | Next.js API | `node_modules/next/dist/docs/` |
