@@ -7,7 +7,7 @@ import { formatearMoneda } from '@/lib/utils/moneda'
 import { Button } from '@/components/ui/Button'
 import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
-import { VenderModal, type ItemCarritoPortal } from '../_components/VenderModal'
+import { VenderModal, type ItemCarritoPortal } from '../../_components/VenderModal'
 
 interface Props {
   items: RvpMiStockRow[]

@@ -9,7 +9,7 @@ import {
   parsearPaginaPortal,
   urlPortalConFiltros,
 } from '../filtros'
-import { StockRevendedoraView } from './StockRevendedoraView'
+import { StockRevendedoraView } from './_components/StockRevendedoraView'
 
 export const metadata = {
   title: 'Mi stock | Revendedor',
