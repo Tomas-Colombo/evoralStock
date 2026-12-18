@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { Field } from '@/components/ui/Field'
 import { FormError } from '@/components/ui/FormError'
 import { Input } from '@/components/ui/Input'
@@ -56,6 +57,7 @@ export function CambiarItemModal({
   } | null>(null)
   const [cambioMedio, setCambioMedio] = useState<MedioPago | ''>('')
   const [cambioCuenta, setCambioCuenta] = useState<string>('')
+  const [fallada, setFallada] = useState(false)
 
   const erroresCambio = useErroresDeFormulario()
 
@@ -71,6 +73,7 @@ export function CambiarItemModal({
     setMotivoCambio('')
     setCambioMedio('')
     setCambioCuenta('')
+    setFallada(false)
     erroresCambio.limpiarErrores()
   }
 
@@ -164,6 +167,7 @@ export function CambiarItemModal({
   function confirmarCambio() {
     if (!linea || !itemCandidato) return
     erroresCambio.limpiarErrores()
+    const marcadaFallada = canal === 'local' ? fallada : false
     start(async () => {
       const res = await cambiarItemVentaAction({
         idDetalleOriginal: linea.id_detalle_venta,
@@ -174,11 +178,23 @@ export function CambiarItemModal({
         motivo: motivoCambio.trim() || undefined,
         medioCobro: (diferenciaCambio ?? 0) > 0 && canal === 'local' ? (cambioMedio as MedioPago) : undefined,
         idCuentaDestino: (diferenciaCambio ?? 0) > 0 && canal === 'local' ? cambioCuenta : undefined,
+        fallada: marcadaFallada,
       })
       if (!res.ok) {
         return erroresCambio.aplicarFallo(res)
       }
-      toast.success('Cambio de producto registrado correctamente.')
+      const partes = ['Cambio registrado.']
+      if (canal === 'revendedora') {
+        partes.push('La prenda original volvió a estar en poder de la revendedora.')
+      } else if (marcadaFallada) {
+        partes.push('La prenda original quedó en revisión hasta reponerla o darla de baja desde su ficha.')
+      } else {
+        partes.push('La prenda original volvió a estar disponible para vender.')
+      }
+      if ((res.data?.consignaciones_reabiertas ?? 0) > 0) {
+        partes.push('Se reabrió la consignación de la revendedora.')
+      }
+      toast.success(partes.join(' '))
       cerrar()
       router.refresh()
     })
@@ -359,6 +375,16 @@ export function CambiarItemModal({
               </div>
             )}
           </div>
+        )}
+
+        {canal === 'local' && (
+          <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+            <Checkbox
+              checked={fallada}
+              onChange={(e) => setFallada(e.target.checked)}
+            />
+            <span>Está fallada, dejar para revisar</span>
+          </label>
         )}
 
         <Field htmlFor="c-motivo" label="Motivo del cambio (opcional)">

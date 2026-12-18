@@ -378,14 +378,14 @@ export async function spRegistrarVenta(input: RegistrarVentaInput): Promise<stri
 export async function spAnularVenta(
   idVenta: string,
   motivo?: string,
-): Promise<{ total_reintegrado: number }> {
+): Promise<{ total_reintegrado: number; consignaciones_reabiertas: number }> {
   const supabase = await createServerClient()
   const { data, error } = await supabase.rpc('sp_anular_venta', {
     p_id_venta: idVenta,
     p_motivo: motivo ?? null,
   })
   if (error) throw new Error(extraerSlugRpc(error))
-  return data as { total_reintegrado: number }
+  return data as { total_reintegrado: number; consignaciones_reabiertas: number }
 }
 
 export async function spRegistrarDevolucionCliente(
@@ -393,16 +393,18 @@ export async function spRegistrarDevolucionCliente(
   motivo?: string,
   idCuentaReintegro?: string,
   medioReintegro?: MedioPago,
-): Promise<{ reintegro: number }> {
+  fallada = false,
+): Promise<{ reintegro: number; estado_item: 'disponible' | 'devuelto_cliente' }> {
   const supabase = await createServerClient()
   const { data, error } = await supabase.rpc('sp_registrar_devolucion_cliente', {
     p_id_detalle_venta: idDetalleVenta,
     p_motivo: motivo ?? null,
     p_id_cuenta_reintegro: idCuentaReintegro ?? null,
     p_medio_reintegro: medioReintegro ?? null,
+    p_estado_destino: fallada ? 'devuelto_cliente' : 'disponible',
   })
   if (error) throw new Error(extraerSlugRpc(error))
-  return data as { reintegro: number }
+  return data as { reintegro: number; estado_item: 'disponible' | 'devuelto_cliente' }
 }
 
 export async function spRegistrarCambio(
@@ -411,7 +413,13 @@ export async function spRegistrarCambio(
   motivo?: string,
   medioCobro?: MedioPago,
   idCuentaDestino?: string,
-): Promise<{ id_cambio: string; diferencia: number; id_detalle_nuevo: string }> {
+  fallada = false,
+): Promise<{
+  id_cambio: string
+  diferencia: number
+  id_detalle_nuevo: string
+  consignaciones_reabiertas: number
+}> {
   const supabase = await createServerClient()
   const { data, error } = await supabase.rpc('sp_registrar_cambio', {
     p_id_detalle_original: idDetalleOriginal,
@@ -419,9 +427,15 @@ export async function spRegistrarCambio(
     p_motivo: motivo ?? null,
     p_medio_cobro: medioCobro ?? null,
     p_id_cuenta_destino: idCuentaDestino ?? null,
+    p_estado_original: fallada ? 'devuelto_cliente' : 'disponible',
   })
   if (error) throw new Error(extraerSlugRpc(error))
-  return data as { id_cambio: string; diferencia: number; id_detalle_nuevo: string }
+  return data as {
+    id_cambio: string
+    diferencia: number
+    id_detalle_nuevo: string
+    consignaciones_reabiertas: number
+  }
 }
 
 /**

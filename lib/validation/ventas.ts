@@ -46,7 +46,8 @@ export const devolverItemVentaSchema = z.strictObject(
     idCuentaReintegro: z.string().uuid('cuenta-invalida').optional().nullable()
       .transform((id) => id || undefined),
     medioReintegro: medioPagoSchema.optional().nullable()
-      .transform((m) => m || undefined)
+      .transform((m) => m || undefined),
+    fallada: z.boolean('fallada-invalida').optional().default(false),
   },
   {
     error: (issue: z.core.$ZodRawIssue) =>
@@ -117,6 +118,7 @@ export const cambiarItemVentaSchema = z.strictObject(
       .transform((m) => m || undefined),
     idCuentaDestino: z.uuid('cuenta-invalida').optional().nullable()
       .transform((id) => id || undefined),
+    fallada: z.boolean('fallada-invalida').optional().default(false),
   },
   {
     error: (issue: z.core.$ZodRawIssue) =>

@@ -92,7 +92,7 @@ export async function registrarVentaAction(
 export async function anularVentaAction(input: {
   idVenta: string
   motivo?: string
-}): Promise<ActionResult<{ total_reintegrado: number }>> {
+}): Promise<ActionResult<{ total_reintegrado: number; consignaciones_reabiertas: number }>> {
   const g = await guarded('ventas', 'editar')
   if (!g.ok) return { ok: false, reason: g.error }
 
@@ -102,11 +102,14 @@ export async function anularVentaAction(input: {
   try {
     const res = await spAnularVenta(
       parsed.data.idVenta,
-      parsed.data.motivo
+      parsed.data.motivo,
     )
     revalidatePath('/ventas')
     revalidatePath(`/ventas/${parsed.data.idVenta}`)
     revalidatePath('/inventario/productos')
+    revalidatePath('/inventario')
+    revalidatePath('/revendedoras')
+    revalidatePath('/revendedoras', 'layout')
     return { ok: true, data: res }
   } catch (e) {
     return { ok: false, reason: (e as Error).message }
@@ -119,7 +122,8 @@ export async function devolverItemVentaAction(input: {
   motivo?: string
   idCuentaReintegro?: string | null
   medioReintegro?: MedioPago | null
-}): Promise<ActionResult<{ reintegro: number }>> {
+  fallada?: boolean
+}): Promise<ActionResult<{ reintegro: number; estado_item: 'disponible' | 'devuelto_cliente' }>> {
   const g = await guarded('ventas', 'editar')
   if (!g.ok) return { ok: false, reason: g.error }
 
@@ -131,9 +135,13 @@ export async function devolverItemVentaAction(input: {
       parsed.data.idDetalleVenta,
       parsed.data.motivo,
       parsed.data.idCuentaReintegro,
-      parsed.data.medioReintegro
+      parsed.data.medioReintegro,
+      parsed.data.fallada,
     )
+    revalidatePath('/ventas')
     revalidatePath(`/ventas/${parsed.data.idVenta}`)
+    revalidatePath('/inventario/productos')
+    revalidatePath('/inventario')
     return { ok: true, data: res }
   } catch (e) {
     return { ok: false, reason: (e as Error).message }
@@ -142,7 +150,12 @@ export async function devolverItemVentaAction(input: {
 
 export async function cambiarItemVentaAction(
   rawInput: unknown,
-): Promise<ActionResult<{ id_cambio: string; diferencia: number; id_detalle_nuevo: string }>> {
+): Promise<ActionResult<{
+  id_cambio: string
+  diferencia: number
+  id_detalle_nuevo: string
+  consignaciones_reabiertas: number
+}>> {
   const gVentas = await guarded('ventas', 'crear')
   if (!gVentas.ok) return { ok: false, reason: gVentas.error }
 
@@ -161,6 +174,7 @@ export async function cambiarItemVentaAction(
       parsed.data.motivo,
       parsed.data.medioCobro,
       parsed.data.idCuentaDestino,
+      parsed.data.fallada,
     )
     revalidatePath('/ventas')
     revalidatePath(`/ventas/${parsed.data.idVenta}`)

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { Field } from '@/components/ui/Field'
 import { Select } from '@/components/ui/Select'
 import { useToast } from '@/components/ui/Toast'
@@ -31,26 +32,36 @@ export function DevolverItemDialog({
 
   const [reintegroMedio, setReintegroMedio] = useState<MedioPago | ''>('')
   const [reintegroCuenta, setReintegroCuenta] = useState<string>('')
+  const [fallada, setFallada] = useState(false)
 
   function devolver() {
     if (!idDetalleVenta) return
     const id = idDetalleVenta
+    const marcadaFallada = fallada
     onClose()
+    setFallada(false)
     start(async () => {
       const res = await devolverItemVentaAction({
         idDetalleVenta: id,
         idVenta,
         idCuentaReintegro: reintegroCuenta || undefined,
         medioReintegro: (reintegroMedio as MedioPago) || undefined,
+        fallada: marcadaFallada,
       })
       if (!res.ok) return toast.error('No se pudo devolver', mensajeDeError(res.reason))
       setReintegroMedio('')
       setReintegroCuenta('')
       const reintegro = res.data?.reintegro ?? 0
+      const enRevision = res.data?.estado_item
+        ? res.data.estado_item === 'devuelto_cliente'
+        : marcadaFallada
+      const donde = enRevision
+        ? 'La prenda quedó en revisión hasta reponerla o darla de baja desde su ficha.'
+        : 'La prenda volvió a estar disponible para vender.'
       if (reintegro > 0) {
-        toast.success(`Ítem devuelto. Se generó un reintegro de $${reintegro.toLocaleString('es-AR')}.`)
+        toast.success(`Devolución registrada. Se generó un reintegro de $${reintegro.toLocaleString('es-AR')}. ${donde}`)
       } else {
-        toast.success('Ítem devuelto sin reintegros.')
+        toast.success(`Devolución registrada sin reintegros. ${donde}`)
       }
       router.refresh()
     })
@@ -60,7 +71,11 @@ export function DevolverItemDialog({
     <ConfirmDialog
       open={!!idDetalleVenta}
       title="Devolución del cliente"
-      description="El ítem pasa a estado 'devuelto por cliente'. La venta no se anula."
+      description={
+        fallada
+          ? 'La venta no se anula y la prenda queda en revisión hasta reponerla o darla de baja desde su ficha.'
+          : 'La venta no se anula y la prenda vuelve a estar disponible para vender.'
+      }
       confirmLabel="Sí, devolver"
       cancelLabel="Cancelar"
       onConfirm={devolver}
@@ -68,9 +83,17 @@ export function DevolverItemDialog({
         onClose()
         setReintegroMedio('')
         setReintegroCuenta('')
+        setFallada(false)
       }}
     >
       <div className="space-y-4">
+        <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+          <Checkbox
+            checked={fallada}
+            onChange={(e) => setFallada(e.target.checked)}
+          />
+          <span>Está fallada, dejar para revisar</span>
+        </label>
         <div className="rounded border border-border p-3 space-y-3 bg-card-2 mt-2">
           <h4 className="font-medium text-sm">Opciones de reintegro (opcional)</h4>
           <p className="text-xs text-muted mb-2">Si corresponde devolver plata, seleccioná por dónde sale.</p>

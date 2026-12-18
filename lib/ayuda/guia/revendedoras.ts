@@ -145,6 +145,12 @@ export const GUIA_REVENDEDORAS: readonly EntradaGuia[] = [
       'Opcionalmente definí las fechas del período y anotá observaciones.',
       'Hacé clic en "Guardar" y luego en "Confirmar" en la ventana para transferir los artículos a su poder.',
     ],
+    detalles: [
+      {
+        tema: 'Reapertura automática de consignación',
+        texto: 'Si una venta de revendedora se anula o se cambia una prenda cuando la consignación ya estaba cerrada, el sistema la reabre automáticamente para que la revendedora pueda volver a vender o devolver esa prenda al local.',
+      },
+    ],
   },
   {
     id: 'revendedoras-devolver-prendas',

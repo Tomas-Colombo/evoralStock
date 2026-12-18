@@ -1,5 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { cambiarItemVentaAction, registrarVentaAction } from './actions'
+import {
+  anularVentaAction,
+  cambiarItemVentaAction,
+  devolverItemVentaAction,
+  registrarVentaAction,
+} from './actions'
 import * as dalVentas from '@/lib/dal/ventas/venta'
 import * as guard from '@/lib/dal/guard'
 import * as sessionModule from '@/lib/dal/session'
@@ -246,6 +251,7 @@ describe('cambiarItemVentaAction — 3 gates and permission matrix', () => {
       id_cambio: 'cambio-123',
       diferencia: 500,
       id_detalle_nuevo: 'det-new-123',
+      consignaciones_reabiertas: 0,
     })
 
     const res = await cambiarItemVentaAction({
@@ -263,6 +269,7 @@ describe('cambiarItemVentaAction — 3 gates and permission matrix', () => {
       'Cambio de talle',
       'efectivo',
       UUID_CUENTA,
+      false,
     )
     expect(revalidatePath).toHaveBeenCalledWith('/ventas')
     expect(revalidatePath).toHaveBeenCalledWith(`/ventas/${UUID_VENTA}`)
@@ -273,6 +280,7 @@ describe('cambiarItemVentaAction — 3 gates and permission matrix', () => {
         id_cambio: 'cambio-123',
         diferencia: 500,
         id_detalle_nuevo: 'det-new-123',
+        consignaciones_reabiertas: 0,
       },
     })
   })
@@ -290,6 +298,144 @@ describe('cambiarItemVentaAction — 3 gates and permission matrix', () => {
     })
 
     expect(res).toEqual({ ok: false, reason: 'venta-liquidada' })
+  })
+
+  it('pasa fallada: true al DAL cuando se marca como fallada', async () => {
+    vi.mocked(guard.requireModuleRole).mockResolvedValue(undefined)
+    vi.mocked(dalVentas.spRegistrarCambio).mockResolvedValue({
+      id_cambio: 'cambio-123',
+      diferencia: 0,
+      id_detalle_nuevo: 'det-new-123',
+      consignaciones_reabiertas: 0,
+    })
+
+    const res = await cambiarItemVentaAction({
+      idDetalleOriginal: UUID_DET,
+      idItemEntregado: UUID_ITEM_NEW,
+      idVenta: UUID_VENTA,
+      fallada: true,
+    })
+
+    expect(dalVentas.spRegistrarCambio).toHaveBeenCalledWith(
+      UUID_DET,
+      UUID_ITEM_NEW,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    )
+    expect(res.ok).toBe(true)
+  })
+})
+
+describe('devolverItemVentaAction — 3 gates y revalidación', () => {
+  const UUID_DET = '11111111-1111-4111-8111-111111111111'
+  const UUID_VENTA = '22222222-2222-4222-8222-222222222222'
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(sessionModule.verifySession).mockResolvedValue({
+      tenantId: 'tenant-123',
+      user: { id: 'user-456' },
+    } as unknown as sessionModule.Session)
+  })
+
+  it('sin permiso ventas:editar no llega al DAL', async () => {
+    vi.mocked(guard.requireModuleRole).mockRejectedValueOnce(
+      new AuthorizationError('no-permission'),
+    )
+
+    const res = await devolverItemVentaAction({
+      idDetalleVenta: UUID_DET,
+      idVenta: UUID_VENTA,
+    })
+
+    expect(guard.requireModuleRole).toHaveBeenCalledWith(
+      expect.anything(),
+      'ventas',
+      'editar',
+    )
+    expect(dalVentas.spRegistrarDevolucionCliente).not.toHaveBeenCalled()
+    expect(res).toEqual({ ok: false, reason: 'no-permission' })
+  })
+
+  it('pasa fallada al DAL y revalida ventas e inventario', async () => {
+    vi.mocked(guard.requireModuleRole).mockResolvedValue(undefined)
+    vi.mocked(dalVentas.spRegistrarDevolucionCliente).mockResolvedValue({
+      reintegro: 15000,
+      estado_item: 'devuelto_cliente',
+    })
+
+    const res = await devolverItemVentaAction({
+      idDetalleVenta: UUID_DET,
+      idVenta: UUID_VENTA,
+      fallada: true,
+    })
+
+    expect(dalVentas.spRegistrarDevolucionCliente).toHaveBeenCalledWith(
+      UUID_DET,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    )
+    expect(revalidatePath).toHaveBeenCalledWith('/ventas')
+    expect(revalidatePath).toHaveBeenCalledWith(`/ventas/${UUID_VENTA}`)
+    expect(revalidatePath).toHaveBeenCalledWith('/inventario/productos')
+    expect(revalidatePath).toHaveBeenCalledWith('/inventario')
+    expect(res).toEqual({
+      ok: true,
+      data: { reintegro: 15000, estado_item: 'devuelto_cliente' },
+    })
+  })
+})
+
+describe('anularVentaAction — 3 gates y revalidación', () => {
+  const UUID_VENTA = '22222222-2222-4222-8222-222222222222'
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(sessionModule.verifySession).mockResolvedValue({
+      tenantId: 'tenant-123',
+      user: { id: 'user-456' },
+    } as unknown as sessionModule.Session)
+  })
+
+  it('sin permiso ventas:editar no llega al DAL', async () => {
+    vi.mocked(guard.requireModuleRole).mockRejectedValueOnce(
+      new AuthorizationError('no-permission'),
+    )
+
+    const res = await anularVentaAction({ idVenta: UUID_VENTA })
+
+    expect(guard.requireModuleRole).toHaveBeenCalledWith(
+      expect.anything(),
+      'ventas',
+      'editar',
+    )
+    expect(dalVentas.spAnularVenta).not.toHaveBeenCalled()
+    expect(res).toEqual({ ok: false, reason: 'no-permission' })
+  })
+
+  it('revalida ventas, inventario y revendedoras', async () => {
+    vi.mocked(guard.requireModuleRole).mockResolvedValue(undefined)
+    vi.mocked(dalVentas.spAnularVenta).mockResolvedValue({
+      total_reintegrado: 0,
+      consignaciones_reabiertas: 1,
+    })
+
+    const res = await anularVentaAction({ idVenta: UUID_VENTA })
+
+    expect(revalidatePath).toHaveBeenCalledWith('/ventas')
+    expect(revalidatePath).toHaveBeenCalledWith(`/ventas/${UUID_VENTA}`)
+    expect(revalidatePath).toHaveBeenCalledWith('/inventario/productos')
+    expect(revalidatePath).toHaveBeenCalledWith('/inventario')
+    expect(revalidatePath).toHaveBeenCalledWith('/revendedoras')
+    expect(revalidatePath).toHaveBeenCalledWith('/revendedoras', 'layout')
+    expect(res).toEqual({
+      ok: true,
+      data: { total_reintegrado: 0, consignaciones_reabiertas: 1 },
+    })
   })
 })
 

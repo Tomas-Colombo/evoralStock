@@ -88,7 +88,7 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
     detalles: [
       {
         tema: 'Reintegro de stock y caja',
-        texto: 'Al anular la venta, los ítems vuelven automáticamente a stock disponible y se revierten los movimientos de fondos.',
+        texto: 'En ventas del local, las prendas vuelven a estar disponibles para vender; en ventas de revendedora, vuelven a su poder y si su consignación estaba cerrada se reabre automáticamente. Las líneas ya devueltas o cambiadas no se tocan, y se revierten los movimientos de fondos.',
       },
     ],
   },
@@ -103,6 +103,7 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
       'En la tabla de líneas de venta, buscá el ítem a cambiar y hacé clic en "Cambiar".',
       'Escaneá el código o ingresá el código del producto entregado en reemplazo.',
       'Si el artículo nuevo tiene variantes, seleccioná el talle a entregar.',
+      'En ventas del local, si la prenda que vuelve tiene una falla, marcá la casilla "Está fallada, dejar para revisar".',
       'Si hay diferencia de precio a favor del local, seleccioná el medio de cobro y la cuenta de destino.',
       'Hacé clic en "Confirmar cambio" para actualizar los ítems y asentar el cobro de la diferencia.',
     ],
@@ -110,6 +111,10 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
       {
         tema: 'Diferencia de precio',
         texto: 'No se permiten cambios con diferencia negativa (donde el nuevo producto cueste menos que el original).',
+      },
+      {
+        tema: 'Destino de la prenda devuelta',
+        texto: 'En el local, la prenda original vuelve a estar disponible para vender, o queda en revisión si la marcaste como fallada. En canal revendedora, vuelve a su poder y reabre la consignación si estaba cerrada.',
       },
     ],
   },
@@ -122,13 +127,14 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
     pasos: [
       'En el listado de Ventas, hacé clic en "Ver" en la operación correspondiente.',
       'En la tabla de líneas de venta, buscá el ítem devuelto y hacé clic en "Devolver".',
+      'Si la prenda tiene una falla y no debe volver a la venta, marcá "Está fallada, dejar para revisar".',
       'Si corresponde reintegrar dinero al cliente, seleccioná el medio de pago y la cuenta origen.',
       'Hacé clic en "Sí, devolver" para confirmar la operación.',
     ],
     detalles: [
       {
         tema: 'Estado del ítem',
-        texto: 'El producto devuelto pasa a estado "devuelto por cliente" sin anular el resto de la venta.',
+        texto: 'La venta no se anula. Por defecto la prenda vuelve a estar disponible para vender; si marcaste que está fallada, queda en revisión hasta que la repongas o la des de baja desde su ficha (accesible desde el código en la línea).',
       },
     ],
   },

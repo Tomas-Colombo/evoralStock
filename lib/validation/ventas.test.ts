@@ -3,6 +3,8 @@ import {
   anularVentaSchema,
   buscarVentasPorProductoSchema,
   buscarVentasPuntualSchema,
+  cambiarItemVentaSchema,
+  devolverItemVentaSchema,
   registrarVentaSchema,
 } from './ventas'
 import { falloDeValidacion } from './fallo'
@@ -151,5 +153,85 @@ describe('buscarVentasPorProductoSchema', () => {
     expect(buscarVentasPorProductoSchema.safeParse({ idProducto: 'no-uuid' }).success).toBe(false)
     expect(buscarVentasPorProductoSchema.safeParse({ idProducto: UUID, extra: 1 }).success).toBe(false)
     expect(buscarVentasPorProductoSchema.safeParse({ idProducto: UUID, limite: 21 }).success).toBe(false)
+  })
+})
+
+describe('devolverItemVentaSchema', () => {
+  it('usa fallada: false por defecto y acepta fallada: true', () => {
+    const rDef = devolverItemVentaSchema.safeParse({
+      idDetalleVenta: UUID,
+      idVenta: UUID,
+    })
+    expect(rDef.success).toBe(true)
+    if (rDef.success) expect(rDef.data.fallada).toBe(false)
+
+    const rTrue = devolverItemVentaSchema.safeParse({
+      idDetalleVenta: UUID,
+      idVenta: UUID,
+      fallada: true,
+    })
+    expect(rTrue.success).toBe(true)
+    if (rTrue.success) expect(rTrue.data.fallada).toBe(true)
+  })
+
+  it('rechaza fallada no booleana y campo extra (strictObject)', () => {
+    const rNoBool = devolverItemVentaSchema.safeParse({
+      idDetalleVenta: UUID,
+      idVenta: UUID,
+      fallada: 'devuelto_cliente',
+    })
+    expect(rNoBool.success).toBe(false)
+
+    const rExtra = devolverItemVentaSchema.safeParse({
+      idDetalleVenta: UUID,
+      idVenta: UUID,
+      estado_destino: 'devuelto_cliente',
+    })
+    expect(rExtra.success).toBe(false)
+    if (!rExtra.success) {
+      expect(falloDeValidacion(rExtra.error)).toEqual({ ok: false, reason: 'campo-desconocido' })
+    }
+  })
+})
+
+describe('cambiarItemVentaSchema', () => {
+  it('usa fallada: false por defecto y acepta fallada: true', () => {
+    const rDef = cambiarItemVentaSchema.safeParse({
+      idDetalleOriginal: UUID,
+      idItemEntregado: UUID,
+      idVenta: UUID,
+    })
+    expect(rDef.success).toBe(true)
+    if (rDef.success) expect(rDef.data.fallada).toBe(false)
+
+    const rTrue = cambiarItemVentaSchema.safeParse({
+      idDetalleOriginal: UUID,
+      idItemEntregado: UUID,
+      idVenta: UUID,
+      fallada: true,
+    })
+    expect(rTrue.success).toBe(true)
+    if (rTrue.success) expect(rTrue.data.fallada).toBe(true)
+  })
+
+  it('rechaza fallada no booleana y campo extra (strictObject)', () => {
+    const rNoBool = cambiarItemVentaSchema.safeParse({
+      idDetalleOriginal: UUID,
+      idItemEntregado: UUID,
+      idVenta: UUID,
+      fallada: 1,
+    })
+    expect(rNoBool.success).toBe(false)
+
+    const rExtra = cambiarItemVentaSchema.safeParse({
+      idDetalleOriginal: UUID,
+      idItemEntregado: UUID,
+      idVenta: UUID,
+      estado_original: 'devuelto_cliente',
+    })
+    expect(rExtra.success).toBe(false)
+    if (!rExtra.success) {
+      expect(falloDeValidacion(rExtra.error)).toEqual({ ok: false, reason: 'campo-desconocido' })
+    }
   })
 })

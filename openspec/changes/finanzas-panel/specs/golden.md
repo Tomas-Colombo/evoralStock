@@ -38,7 +38,8 @@ Tarifario: Cuenta de efectivo **sin** tarifario (costo de cobro 0), salvo S5.
 | `compras_mercaderia` | 40.000 | 20+20 |
 | **`flujo_neto`** | **15.000** | 60−40−0−5 |
 | `capital_propio` | 20.000 | ítem de S3, vuelto a `disponible` |
-| `devueltos_clientes` (stock) | 20.000 | ítem de S2 en `devuelto_cliente` |
+| `devueltos_clientes` (stock) | 0 | ítem de S2 vuelve a `disponible` |
+| `mercaderia_terceros` | 20.000 | ítem de S2 en consignación disponible |
 | `deuda_proveedores` | 0 | la línea de S2 devuelta no se le debe al proveedor |
 
 ## Escenario B

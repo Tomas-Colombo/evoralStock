@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -51,10 +52,12 @@ export function VentaDetalleView({
   venta,
   cuotas,
   cuentas,
+  puedeVerInventario = false,
 }: {
   venta: VentaConDetalle
   cuotas: CuotaFinanciadaRow[]
   cuentas: Array<Pick<CuentaDestinoRow, 'id_cuenta_destino' | 'nombre' | 'tipo'>>
+  puedeVerInventario?: boolean
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -108,11 +111,21 @@ export function VentaDetalleView({
       if (!res.ok) return toast.error('No se pudo anular', mensajeDeError(res.reason))
       setMotivoAnulacion('')
       const reintegro = res.data?.total_reintegrado ?? 0
-      if (reintegro > 0) {
-        toast.success(`Venta anulada. Se generó un reintegro de $${reintegro.toLocaleString('es-AR')}.`)
-      } else {
-        toast.success('Venta anulada sin reintegros.')
+      const reabiertas = res.data?.consignaciones_reabiertas ?? 0
+      const donde =
+        venta.canal === 'revendedora'
+          ? 'Las prendas volvieron a estar en poder de la revendedora.'
+          : 'Las prendas volvieron a estar disponibles para vender.'
+      const partes = [
+        reintegro > 0
+          ? `Venta anulada. Se generó un reintegro de $${reintegro.toLocaleString('es-AR')}.`
+          : 'Venta anulada sin reintegros.',
+        donde,
+      ]
+      if (reabiertas > 0) {
+        partes.push('Se reabrió la consignación de la revendedora.')
       }
+      toast.success(partes.join(' '))
       router.refresh()
     })
   }
@@ -200,7 +213,18 @@ export function VentaDetalleView({
                     <div className="text-xs font-mono text-muted">{l.producto.sku}</div>
                   )}
                 </Td>
-                <Td className="font-mono text-xs">{l.item?.qr_code ?? '—'}</Td>
+                <Td className="font-mono text-xs">
+                  {(l.devolucion || l.cambio) && puedeVerInventario && l.item?.qr_code ? (
+                    <Link
+                      href={`/inventario/ficha/${encodeURIComponent(l.item.qr_code)}`}
+                      className="underline decoration-line-2 underline-offset-2 hover:decoration-ink"
+                    >
+                      {l.item.qr_code}
+                    </Link>
+                  ) : (
+                    l.item?.qr_code ?? '—'
+                  )}
+                </Td>
                 <Td align="right" className="font-mono">
                   $ {Number(l.precio_venta).toLocaleString('es-AR', { maximumFractionDigits: 0 })}
                 </Td>
@@ -377,7 +401,11 @@ export function VentaDetalleView({
       <ConfirmDialog
         open={anularOpen}
         title="Anular venta"
-        description="Los ítems vuelven a stock disponible. Si alguna línea ya fue rendida al proveedor, no se puede anular."
+        description={
+          venta.canal === 'revendedora'
+            ? 'Las prendas vuelven a estar en poder de la revendedora; las ya devueltas o cambiadas no se tocan. Si alguna línea ya fue rendida al proveedor, no se puede anular.'
+            : 'Las prendas vuelven a estar disponibles para vender; las ya devueltas o cambiadas no se tocan. Si alguna línea ya fue rendida al proveedor, no se puede anular.'
+        }
         variant="danger"
         confirmLabel="Sí, anular"
         cancelLabel="Cancelar"
