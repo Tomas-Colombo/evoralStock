@@ -32,9 +32,9 @@ import {
 } from '@/components/inventario/ProductoNombreCombobox'
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { mensajeDeError } from '@/lib/errores/mensajes'
-import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Select } from '@/components/ui/Select'
 import { Card } from '@/components/ui/Card'
+import { IngresoLineasTable } from './IngresoLineasTable'
 
 type Ingreso = IngresoMercaderiaRow & {
   proveedor: Pick<ProveedorRow, 'id_proveedor' | 'nombre' | 'telefono'> | null
@@ -241,105 +241,23 @@ export function IngresoDetalleView({
       </Card>
 
       {/* Líneas */}
-      <TableFrame>
-        <DataTable>
-          <THead>
-            <Th>Producto</Th>
-            <Th>Talle</Th>
-            <Th align="right">Cantidad</Th>
-            {mostrarCostos && <Th align="right">Costo unit.</Th>}
-            {mostrarCostos && <Th align="right">Subtotal</Th>}
-            {!readonly && <Th></Th>}
-          </THead>
-          <TBody>
-            {detalles.length === 0 ? (
-              <Tr>
-                <Td align="center" colSpan={mostrarCostos ? (readonly ? 5 : 6) : (readonly ? 3 : 4)} className="px-4 py-6 text-muted">
-                  Sin líneas. Agregá al menos una antes de confirmar.
-                </Td>
-              </Tr>
-            ) : (
-              detalles.map((d) => (
-                <Tr key={d.id_detalle}>
-                  <Td>{productoNombre(d.id_producto)}</Td>
-                  <Td>{d.talle ?? <span className="text-muted">—</span>}</Td>
-                  <Td align="right" className="font-mono">{d.cantidad}</Td>
-                  {mostrarCostos && (
-                    <Td align="right" className="font-mono">
-                      {d.costo_unitario != null ? (
-                        `$ ${Number(d.costo_unitario).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`
-                      ) : readonly && puedeCargarCostos ? (
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault()
-                            guardarCostoPendiente(d.id_detalle)
-                          }}
-                          className="flex items-center justify-end gap-1.5"
-                        >
-                          <NumberInput
-                            thousands
-                            placeholder="Costo"
-                            aria-label={`Completar costo para ${productoNombre(d.id_producto)}`}
-                            value={costosPendientes[d.id_detalle] ?? ''}
-                            onChange={(e) =>
-                              setCostosPendientes((prev) => ({
-                                ...prev,
-                                [d.id_detalle]: e.target.value,
-                              }))
-                            }
-                            className="w-24 text-right"
-                            disabled={pending}
-                          />
-                          <Button
-                            size="sm"
-                            type="submit"
-                            disabled={pending || !costosPendientes[d.id_detalle]}
-                          >
-                            Guardar
-                          </Button>
-                        </form>
-                      ) : (
-                        <span className="text-muted">Pendiente</span>
-                      )}
-                    </Td>
-                  )}
-                  {mostrarCostos && (
-                    <Td align="right" className="font-mono">
-                      {d.costo_unitario != null ? (
-                        `$ ${(d.cantidad * d.costo_unitario).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`
-                      ) : (
-                        <span className="text-muted">—</span>
-                      )}
-                    </Td>
-                  )}
-                  {!readonly && (
-                    <Td align="right">
-                      <Button size="sm" variant="ghost" onClick={() => removeLinea(d.id_detalle)} disabled={pending}>
-                        Quitar
-                      </Button>
-                    </Td>
-                  )}
-                </Tr>
-              ))
-            )}
-          </TBody>
-          <TFoot>
-            <Tr className="border-t bg-card-2">
-              <Td className="font-semibold" colSpan={2}>Total</Td>
-              <Td align="right" className="font-mono font-semibold">{totalCantidad}</Td>
-              {mostrarCostos && <Td></Td>}
-              {mostrarCostos && (
-                <Td align="right" className="font-mono font-semibold">
-                  {hayCostoPendiente
-                    ? 'Pendiente'
-                    : `$ ${totalCosto?.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`}
-                </Td>
-              )}
-              {!readonly && <Td></Td>}
-            </Tr>
-          </TFoot>
-        </DataTable>
-      </TableFrame>
+      <IngresoLineasTable
+        detalles={detalles}
+        mostrarCostos={mostrarCostos}
+        readonly={readonly}
+        puedeCargarCostos={puedeCargarCostos}
+        pending={pending}
+        totalCantidad={totalCantidad}
+        totalCosto={totalCosto}
+        hayCostoPendiente={hayCostoPendiente}
+        costosPendientes={costosPendientes}
+        onCostoPendienteChange={(idDetalle, value) =>
+          setCostosPendientes((prev) => ({ ...prev, [idDetalle]: value }))
+        }
+        onGuardarCostoPendiente={guardarCostoPendiente}
+        onRemoveLinea={removeLinea}
+        productoNombre={productoNombre}
+      />
 
       {/* Import desde PDF (planilla de precarga) */}
       {!readonly && (

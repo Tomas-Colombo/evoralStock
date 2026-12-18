@@ -21,10 +21,9 @@ import { AsignarTallesModal } from '../../../_components/AsignarTallesModal'
 import { EditarProductoModal } from '../../../../_components/EditarProductoModal'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
+import { FichaQrsSection } from './FichaQrsSection'
 
 type Proveedor = { id_proveedor: string; nombre: string } | null
-
-const QRS_LISTADO_INICIAL = 50
 
 function esImprimible(estado: EstadoItem, incluirReservados: boolean): boolean {
   return estado === 'disponible' || (incluirReservados && estado === 'reservado')
@@ -98,7 +97,6 @@ export function FichaProductoView({
   const [editing, setEditing] = useState(false)
   const [asignarOpen, setAsignarOpen] = useState(false)
   const [incluirReservados, setIncluirReservados] = useState(false)
-  const [verTodosQrs, setVerTodosQrs] = useState(false)
 
   // Disponibles sin talle: candidatos para asignación retroactiva. Vendidos,
   // reservados, etc. no cuentan — el RPC del server los ignora igual.
@@ -178,10 +176,6 @@ export function FichaProductoView({
     setDesde(d)
     setHasta(h)
   }
-
-  const qrsVisibles = verTodosQrs
-    ? itemsImprimiblesFiltrados
-    : itemsImprimiblesFiltrados.slice(0, QRS_LISTADO_INICIAL)
 
   return (
     <div className="space-y-6">
@@ -427,85 +421,10 @@ export function FichaProductoView({
       </Card>
 
       {/* Listado de QRs por ítem para reimprimir etiquetas individuales */}
-      <Card as="section" padding="none" className="p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold">Listado de QRs por ítem</h3>
-            <p className="mt-0.5 text-xs text-muted">
-              Reimprimí una etiqueta puntual si se perdió o se dañó en el local.
-            </p>
-          </div>
-          {itemsImprimiblesFiltrados.length > 0 && (
-            <span className="text-xs font-mono text-muted">
-              {itemsImprimiblesFiltrados.length}{' '}
-              {itemsImprimiblesFiltrados.length === 1 ? 'unidad imprimible' : 'unidades imprimibles'}
-            </span>
-          )}
-        </div>
-
-        {itemsImprimiblesFiltrados.length === 0 ? (
-          <p className="text-sm text-muted">
-            No hay unidades {incluirReservados ? 'disponibles ni reservadas' : 'disponibles'} para
-            imprimir con los filtros actuales.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            <div className="overflow-x-auto">
-              <DataTable>
-                <THead>
-                  <Th className="py-2 pr-3">Código QR</Th>
-                  <Th className="py-2 pr-3">Talle</Th>
-                  <Th className="py-2 pr-3">Estado</Th>
-                  <Th align="right" className="py-2 pl-3">Etiqueta</Th>
-                </THead>
-                <TBody>
-                  {qrsVisibles.map((it) => (
-                    <Tr key={it.id_item}>
-                      <Td className="py-2 pr-3 font-mono text-xs">
-                        <Link
-                          href={`/inventario/ficha/${encodeURIComponent(it.qr_code)}`}
-                          className="underline decoration-line-2 underline-offset-2 hover:decoration-ink"
-                        >
-                          {it.qr_code}
-                        </Link>
-                      </Td>
-                      <Td className="py-2 pr-3 text-sm">{it.talle ?? 'Sin talle'}</Td>
-                      <Td className="py-2 pr-3">
-                        <Badge variant={it.estado_item === 'disponible' ? 'success' : 'info'}>
-                          {it.estado_item === 'disponible' ? 'Disponible' : 'Reservado'}
-                        </Badge>
-                      </Td>
-                      <Td align="right" className="py-2 pl-3">
-                        <Link
-                          href={`/inventario/imprimir-etiquetas?qrs=${encodeURIComponent(it.qr_code)}`}
-                          className="text-xs font-semibold text-ink underline decoration-line-2 underline-offset-2 hover:decoration-ink"
-                        >
-                          Imprimir etiqueta
-                        </Link>
-                      </Td>
-                    </Tr>
-                  ))}
-                </TBody>
-              </DataTable>
-            </div>
-
-            {itemsImprimiblesFiltrados.length > QRS_LISTADO_INICIAL && (
-              <div className="flex justify-center pt-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setVerTodosQrs((prev) => !prev)}
-                >
-                  {verTodosQrs
-                    ? 'Mostrar menos'
-                    : `Ver todos (${itemsImprimiblesFiltrados.length})`}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </Card>
+      <FichaQrsSection
+        itemsImprimiblesFiltrados={itemsImprimiblesFiltrados}
+        incluirReservados={incluirReservados}
+      />
 
       <EditarProductoModal
         open={editing}
