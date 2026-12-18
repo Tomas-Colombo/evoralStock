@@ -295,3 +295,17 @@ describe('acceso seguro al catálogo', () => {
     spy.mockRestore()
   })
 })
+
+describe('ingreso-con-items-movidos (REQ-CORR-08 N2)', () => {
+  it('sin número no pide revertir operaciones y sugiere corregir el costo desde el ingreso', () => {
+    const msg = mensajeDeError('ingreso-con-items-movidos')
+    expect(msg).not.toContain('Revertí')
+    expect(msg).toContain('corregilo desde el ingreso')
+  })
+
+  it('con número mantiene el conteo y el pedido de revertir', () => {
+    const msg = mensajeDeError('ingreso-con-items-movidos: 3')
+    expect(msg).toContain('3 ítem(s)')
+    expect(msg).toContain('Revertí esas operaciones primero.')
+  })
+})

@@ -462,7 +462,10 @@ const PREFIJOS: ReadonlyArray<{
     slug: 'ingreso-con-items-movidos',
     mensaje: (reason) => {
       const n = reason.match(/(\d+)/)?.[1]
-      return `No se puede cancelar: ${n ?? 'algunos'} ítem(s) ya se movieron (vendidos, reservados o apartados). Revertí esas operaciones primero.`
+      if (!n) {
+        return 'No se puede cancelar este ingreso porque tiene unidades que ya pasaron por una venta o reserva. Si necesitás cambiar el costo, corregilo desde el ingreso.'
+      }
+      return `No se puede cancelar: ${n} ítem(s) ya se movieron (vendidos, reservados o apartados). Revertí esas operaciones primero.`
     },
   },
   {

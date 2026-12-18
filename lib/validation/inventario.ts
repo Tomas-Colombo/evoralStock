@@ -177,3 +177,44 @@ export function extraerReasonZod(error: z.ZodError): string {
   const issue = error.issues[0]
   return issue ? issue.message : 'payload-invalido'
 }
+
+const costoCorreccionSchema = z
+  .number({ message: 'costo-invalido' })
+  .refine((n) => Number.isFinite(n) && n > 0, { message: 'costo-invalido' })
+
+const motivoCorreccionSchema = z
+  .string({ message: 'motivo-invalido' })
+  .transform((s) => s.trim())
+  .refine((s) => s.length <= 200, { message: 'motivo-invalido' })
+  .transform((s) => (s.length === 0 ? null : s))
+  .nullable()
+  .optional()
+  .transform((v) => v ?? null)
+
+/** Schema base para formulario de corrección de costo (REQ-CORR-01 N3). */
+export const corregirCostoSchema = z.strictObject(
+  {
+    costo: costoCorreccionSchema,
+    motivo: motivoCorreccionSchema,
+  },
+  payloadParams,
+)
+
+export const corregirCostoProductoSchema = z.strictObject(
+  {
+    idProducto: z.string().uuid('producto-not-found'),
+    costo: costoCorreccionSchema,
+    motivo: motivoCorreccionSchema,
+  },
+  payloadParams,
+)
+
+export const corregirCostoIngresoSchema = z.strictObject(
+  {
+    idIngreso: z.string().uuid('ingreso-not-found'),
+    idProducto: z.string().uuid('ingreso-detalle-not-found'),
+    costo: costoCorreccionSchema,
+    motivo: motivoCorreccionSchema,
+  },
+  payloadParams,
+)

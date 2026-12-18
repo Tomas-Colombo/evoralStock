@@ -940,7 +940,7 @@ describe.skipIf(!hasTestDb)('Slice 1b — Corrección de costo de producto en in
       expect(corr?.cotizacion_aplicada).toBeNull()
     })
 
-    it('N2: fila sin costo_original_usd ni cotizacion_aplicada → se corrige en pesos', async () => {
+    it('N2: fila con cotización cargada y costo_original_usd nulo (dato viejo) → se corrige en pesos', async () => {
       const t = await setupBase('corr-07-n2')
       const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
         p_id_categoria: t.idCategoria,
@@ -948,18 +948,77 @@ describe.skipIf(!hasTestDb)('Slice 1b — Corrección de costo de producto en in
         p_sku: `SKU-07N2-${Date.now()}`,
       })
 
-      const { idIngreso, idDetalle } = await crearIngresoConfirmado({
-        tenantId: t.tenantId,
-        authAdmin: t.authAdmin,
-        idProducto: idProd,
-        idProveedor: t.idProvCompra,
-        tipoIngreso: 'compra',
-        cantidad: 2,
-        costoUnitario: 10000,
+      // Simular dato viejo: ingreso confirmado con cotizacion_aplicada cargada pero costo_original_usd nulo
+      const ing = unwrapFixture(
+        'ingreso insert',
+        await serviceRole
+          .from('ingreso_mercaderia')
+          .insert({
+            id_tenant: t.tenantId,
+            id_proveedor: t.idProvCompra,
+            tipo_ingreso: 'compra',
+            confirmado: false,
+          })
+          .select('id_ingreso')
+          .single(),
+      )
+      const det = unwrapFixture(
+        'detalle insert',
+        await serviceRole
+          .from('ingreso_mercaderia_detalle')
+          .insert({
+            id_tenant: t.tenantId,
+            id_ingreso: ing.id_ingreso,
+            id_producto: idProd,
+            cantidad: 2,
+            talle: 'M',
+          })
+          .select('id_detalle')
+          .single(),
+      )
+      unwrapFixture(
+        'ingreso_detalle_costo insert',
+        await serviceRole
+          .from('ingreso_detalle_costo')
+          .insert({
+            id_detalle: det.id_detalle,
+            id_tenant: t.tenantId,
+            costo_unitario: 10000,
+            costo_original_usd: null,
+            cotizacion_aplicada: 1000,
+          })
+          .select('id_detalle')
+          .single(),
+      )
+      const item = unwrapFixture(
+        'item insert',
+        await serviceRole
+          .from('item_producto')
+          .insert({
+            id_tenant: t.tenantId,
+            id_producto: idProd,
+            id_ingreso: ing.id_ingreso,
+            id_ingreso_detalle: det.id_detalle,
+            tipo_ingreso: 'compra',
+            estado_item: 'disponible',
+            talle: 'M',
+            qr_code: `QR-07N2-${Date.now()}`,
+          })
+          .select('id_item')
+          .single(),
+      )
+      await serviceRole.from('item_costo').insert({
+        id_item: item.id_item,
+        id_tenant: t.tenantId,
+        costo_ingreso: 10000,
       })
+      await serviceRole
+        .from('ingreso_mercaderia')
+        .update({ confirmado: true })
+        .eq('id_ingreso', ing.id_ingreso)
 
       const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
-        p_id_ingreso: idIngreso,
+        p_id_ingreso: ing.id_ingreso,
         p_id_producto: idProd,
         p_costo: 9500,
       })
@@ -968,11 +1027,12 @@ describe.skipIf(!hasTestDb)('Slice 1b — Corrección de costo de producto en in
       const { data: corr } = await serviceRole
         .from('ingreso_detalle_costo_correccion')
         .select('*')
-        .eq('id_detalle', idDetalle)
+        .eq('id_detalle', det.id_detalle)
         .single()
       expect(corr?.moneda).toBe('ARS')
       expect(Number(corr?.costo_nuevo)).toBe(9500)
       expect(corr?.costo_nuevo_usd).toBeNull()
+      expect(corr?.cotizacion_aplicada).toBeNull()
     })
 
     it('N3: conversión USD→ARS redondea a 2 decimales igual que convertirUsdEnArs', async () => {

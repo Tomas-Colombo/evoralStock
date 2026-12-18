@@ -8,6 +8,7 @@ import {
   confirmarIngresoSchema,
   importarRemitoSchema,
   completarCostoIngresoSchema,
+  corregirCostoSchema,
 } from './inventario'
 
 describe('Validación de inventario: ingresos — REQ-MODOP-05', () => {
@@ -190,6 +191,36 @@ describe('Validación de inventario: costos-por-columna (Fase 3C.2)', () => {
       if (!resVacio.success) {
         expect(extraerReasonZod(resVacio.error)).toBe('sin-lineas')
       }
+    })
+  })
+
+  describe('corregirCostoSchema (REQ-CORR-01 N3)', () => {
+    it('acepta costo > 0 y motivo opcional con trim; vacío/espacios → null', () => {
+      const ok1 = corregirCostoSchema.safeParse({ costo: 4000, motivo: '  ajuste  ' })
+      expect(ok1.success).toBe(true)
+      if (ok1.success) expect(ok1.data).toEqual({ costo: 4000, motivo: 'ajuste' })
+
+      const ok2 = corregirCostoSchema.safeParse({ costo: 4000, motivo: '   ' })
+      expect(ok2.success).toBe(true)
+      if (ok2.success) expect(ok2.data).toEqual({ costo: 4000, motivo: null })
+
+      const ok3 = corregirCostoSchema.safeParse({ costo: 4000 })
+      expect(ok3.success).toBe(true)
+      if (ok3.success) expect(ok3.data).toEqual({ costo: 4000, motivo: null })
+    })
+
+    it('rechaza costo ≤ 0 o NaN con costo-invalido, motivo > 200 con motivo-invalido y campo extra', () => {
+      const rZero = corregirCostoSchema.safeParse({ costo: 0 })
+      expect(rZero.success).toBe(false)
+      if (!rZero.success) expect(extraerReasonZod(rZero.error)).toBe('costo-invalido')
+
+      const rMotivo = corregirCostoSchema.safeParse({ costo: 100, motivo: 'a'.repeat(201) })
+      expect(rMotivo.success).toBe(false)
+      if (!rMotivo.success) expect(extraerReasonZod(rMotivo.error)).toBe('motivo-invalido')
+
+      const rExtra = corregirCostoSchema.safeParse({ costo: 100, extra: 1 })
+      expect(rExtra.success).toBe(false)
+      if (!rExtra.success) expect(extraerReasonZod(rExtra.error)).toBe('campo-desconocido')
     })
   })
 })
