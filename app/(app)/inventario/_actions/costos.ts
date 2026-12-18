@@ -5,6 +5,10 @@ import { convertirUsdEnArs } from '@/lib/cotizacion/convertir'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import {
+  type AvisosCorreccionIngresoContexto,
+  type AvisosCorreccionProductoContexto,
+  getAvisosCorreccionIngresoProducto,
+  getAvisosCorreccionProducto,
   getContextoCorreccionProducto,
   type ResultadoCorreccionIngreso,
   spCorregirCostoIngresoProducto,
@@ -15,6 +19,8 @@ import {
   corregirCostoIngresoSchema,
   corregirCostoProductoSchema,
   extraerReasonZod,
+  leerAvisosIngresoSchema,
+  leerAvisosProductoSchema,
 } from '@/lib/validation/inventario'
 import type { ActionResult } from './helpers'
 
@@ -41,6 +47,56 @@ function extraerSlug(err: unknown): string {
 }
 
 /**
+ * Lee los avisos de consecuencias para corregir el costo de un producto (camino A).
+ */
+export async function leerAvisosCorreccionProductoAction(input: {
+  idProducto: string
+}): Promise<ActionResult<AvisosCorreccionProductoContexto>> {
+  const g = await guardedCorreccion()
+  if (!g.ok) return g
+
+  const parsed = leerAvisosProductoSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, reason: extraerReasonZod(parsed.error) }
+  }
+
+  try {
+    const data = await getAvisosCorreccionProducto(parsed.data.idProducto)
+    if (!data) return { ok: false, reason: 'producto-not-found' }
+    return { ok: true, data }
+  } catch (err) {
+    return { ok: false, reason: extraerSlug(err) }
+  }
+}
+
+/**
+ * Lee los avisos de consecuencias para corregir el costo de un producto en un ingreso (camino B).
+ */
+export async function leerAvisosCorreccionIngresoAction(input: {
+  idIngreso: string
+  idProducto: string
+}): Promise<ActionResult<AvisosCorreccionIngresoContexto>> {
+  const g = await guardedCorreccion()
+  if (!g.ok) return g
+
+  const parsed = leerAvisosIngresoSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, reason: extraerReasonZod(parsed.error) }
+  }
+
+  try {
+    const data = await getAvisosCorreccionIngresoProducto(
+      parsed.data.idIngreso,
+      parsed.data.idProducto,
+    )
+    if (!data) return { ok: false, reason: 'ingreso-detalle-not-found' }
+    return { ok: true, data }
+  } catch (err) {
+    return { ok: false, reason: extraerSlug(err) }
+  }
+}
+
+/**
  * Camino A (REQ-CORR-01, REQ-CORR-07): corrige el costo vigente de un producto
  * reutilizando `sp_set_costo_producto`, validando existencia bajo RLS antes de
  * llamar al SP y comparando con el costo vigente en la moneda original.
@@ -59,6 +115,10 @@ export async function corregirCostoProductoAction(input: {
   }
 
   const { idProducto, costo, motivo } = parsed.data
+  const montoRedondeado = Math.round(costo * 100) / 100
+  if (montoRedondeado <= 0) {
+    return { ok: false, reason: 'costo-invalido' }
+  }
 
   try {
     const ctx = await getContextoCorreccionProducto(idProducto)
@@ -67,7 +127,6 @@ export async function corregirCostoProductoAction(input: {
     }
 
     const motivoFinal = motivo ? `corrección: ${motivo}` : 'corrección'
-    const montoRedondeado = Math.round(costo * 100) / 100
     const vigente = ctx.vigente
 
     const esUsdConOriginal =
@@ -76,12 +135,16 @@ export async function corregirCostoProductoAction(input: {
       vigente.costoOriginalUsd != null &&
       vigente.cotizacionAplicada != null
 
+    let idCosto: string | null = null
     if (esUsdConOriginal && vigente) {
       if (montoRedondeado === Math.round(vigente.costoOriginalUsd! * 100) / 100) {
         return { ok: false, reason: 'costo-sin-cambios' }
       }
       const costoArs = convertirUsdEnArs(montoRedondeado, vigente.cotizacionAplicada!)
-      await spSetCostoProducto({
+      if (costoArs <= 0) {
+        return { ok: false, reason: 'costo-invalido' }
+      }
+      idCosto = await spSetCostoProducto({
         idProducto,
         costo: costoArs,
         moneda: 'USD',
@@ -94,12 +157,16 @@ export async function corregirCostoProductoAction(input: {
       if (vigente && montoRedondeado === Math.round(vigente.costo * 100) / 100) {
         return { ok: false, reason: 'costo-sin-cambios' }
       }
-      await spSetCostoProducto({
+      idCosto = await spSetCostoProducto({
         idProducto,
         costo: montoRedondeado,
         moneda: 'ARS',
         motivo: motivoFinal,
       })
+    }
+
+    if (!idCosto) {
+      return { ok: false, reason: 'costo-invalido' }
     }
 
     revalidatePath('/inventario')

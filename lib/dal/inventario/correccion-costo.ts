@@ -28,6 +28,16 @@ export interface CorreccionCostoDetalle {
   usuarioNombre: string | null
 }
 
+export interface AvisosCorreccionProductoContexto {
+  moneda: 'ARS' | 'USD'
+  costoActual: number | null
+  cotizacionAplicada: number | null
+  usdSinOriginal: boolean
+  unidadesACambiar: number
+  unidadesVendidas: number
+  unidadesConsignacion: number
+}
+
 export interface AvisosCorreccionIngresoContexto {
   unidadesACambiar: number
   unidadesVendidas: number
@@ -47,7 +57,7 @@ export interface ResultadoCorreccionIngreso {
   costoProductoActualizado: boolean
 }
 
-const ESTADOS_REVALUABLES = new Set(['disponible', 'reservado', 'en_revendedora'])
+const ESTADOS_REVALUABLES = ['disponible', 'reservado', 'en_revendedora'] as const
 
 function num(v: number | string | null | undefined): number | null {
   if (v === null || v === undefined) return null
@@ -100,6 +110,72 @@ export async function getContextoCorreccionProducto(
   return {
     idProducto: row.id_producto,
     vigente,
+  }
+}
+
+/**
+ * Lectura de avisos para la ficha del producto (camino A, REQ-CORR-05):
+ * conteos ejecutados en Postgres con `{ count: 'exact', head: true }` para no
+ * truncar en `max_rows` (1000).
+ */
+export async function getAvisosCorreccionProducto(
+  idProducto: string,
+): Promise<AvisosCorreccionProductoContexto | null> {
+  const ctx = await getContextoCorreccionProducto(idProducto)
+  if (!ctx) return null
+
+  const supabase = await createServerClient()
+  const [resCompraSinVender, resCompraVendidas, resConsignacionSinVender] = await Promise.all([
+    supabase
+      .from('item_producto')
+      .select('id_item', { count: 'exact', head: true })
+      .eq('id_producto', idProducto)
+      .eq('tipo_ingreso', 'compra')
+      .in('estado_item', [...ESTADOS_REVALUABLES]),
+    supabase
+      .from('item_producto')
+      .select('id_item', { count: 'exact', head: true })
+      .eq('id_producto', idProducto)
+      .eq('tipo_ingreso', 'compra')
+      .eq('estado_item', 'vendido'),
+    supabase
+      .from('item_producto')
+      .select('id_item', { count: 'exact', head: true })
+      .eq('id_producto', idProducto)
+      .eq('tipo_ingreso', 'consignacion')
+      .in('estado_item', [...ESTADOS_REVALUABLES]),
+  ])
+
+  if (resCompraSinVender.error) {
+    throw new Error(`getAvisosCorreccionProducto(compra): ${resCompraSinVender.error.message}`)
+  }
+  if (resCompraVendidas.error) {
+    throw new Error(`getAvisosCorreccionProducto(vendidas): ${resCompraVendidas.error.message}`)
+  }
+  if (resConsignacionSinVender.error) {
+    throw new Error(
+      `getAvisosCorreccionProducto(consignacion): ${resConsignacionSinVender.error.message}`,
+    )
+  }
+
+  const vigente = ctx.vigente
+  const esUsdConOriginal =
+    vigente != null &&
+    vigente.moneda === 'USD' &&
+    vigente.costoOriginalUsd != null &&
+    vigente.cotizacionAplicada != null
+  const usdSinOriginal = Boolean(
+    vigente != null && vigente.moneda === 'USD' && vigente.costoOriginalUsd == null,
+  )
+
+  return {
+    moneda: esUsdConOriginal ? 'USD' : 'ARS',
+    costoActual: vigente ? (esUsdConOriginal ? vigente.costoOriginalUsd : vigente.costo) : null,
+    cotizacionAplicada: esUsdConOriginal ? vigente!.cotizacionAplicada : null,
+    usdSinOriginal,
+    unidadesACambiar: resCompraSinVender.count ?? 0,
+    unidadesVendidas: resCompraVendidas.count ?? 0,
+    unidadesConsignacion: resConsignacionSinVender.count ?? 0,
   }
 }
 
@@ -193,62 +269,60 @@ export async function getUltimasCorreccionesIngreso(
 }
 
 /**
- * Lectura en una sola consulta para armar los avisos de REQ-CORR-05 por
- * producto dentro de un ingreso confirmado.
+ * Lectura para armar los avisos de REQ-CORR-05 por producto dentro de un ingreso
+ * confirmado: usa la última corrección si existe y cuenta unidades en Postgres
+ * con `{ count: 'exact', head: true }` para no truncar en `max_rows` (1000).
  */
 export async function getAvisosCorreccionIngresoProducto(
   idIngreso: string,
   idProducto: string,
 ): Promise<AvisosCorreccionIngresoContexto | null> {
   const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('producto')
-    .select(
-      'id_producto, costo_producto(moneda, cotizacion_aplicada, vigente_hasta), ingreso_mercaderia_detalle(id_detalle, id_ingreso, ingreso_mercaderia(id_ingreso, confirmado, tipo_ingreso, fecha, created_at), ingreso_detalle_costo(costo_unitario, costo_original_usd, cotizacion_aplicada)), item_producto(id_item, id_ingreso, tipo_ingreso, estado_item)',
-    )
-    .eq('id_producto', idProducto)
-    .maybeSingle()
 
-  if (error) throw new Error(`getAvisosCorreccionIngresoProducto: ${error.message}`)
-  if (!data) return null
+  // 1. Líneas de este producto en este ingreso + cabecera + costo vigente del producto
+  const [resLineas, resCostoProd] = await Promise.all([
+    supabase
+      .from('ingreso_mercaderia_detalle')
+      .select(
+        'id_detalle, ingreso_mercaderia!inner(id_ingreso, confirmado, tipo_ingreso, fecha, created_at), ingreso_detalle_costo(costo_unitario, costo_original_usd, cotizacion_aplicada), ingreso_detalle_costo_correccion(costo_nuevo, costo_nuevo_usd, created_at)',
+      )
+      .eq('id_ingreso', idIngreso)
+      .eq('id_producto', idProducto),
+    supabase
+      .from('costo_producto')
+      .select('moneda, cotizacion_aplicada, vigente_hasta')
+      .eq('id_producto', idProducto)
+      .is('vigente_hasta', null)
+      .maybeSingle(),
+  ])
 
-  const row = data as {
-    id_producto: string
-    costo_producto?: Array<{
-      moneda: string
-      cotizacion_aplicada: number | string | null
-      vigente_hasta: string | null
-    }> | null
-    ingreso_mercaderia_detalle?: Array<{
-      id_detalle: string
-      id_ingreso: string
-      ingreso_mercaderia?:
-        | { id_ingreso: string; confirmado: boolean; tipo_ingreso: string; fecha: string; created_at: string }
-        | Array<{ id_ingreso: string; confirmado: boolean; tipo_ingreso: string; fecha: string; created_at: string }>
-        | null
-      ingreso_detalle_costo?:
-        | {
-            costo_unitario: number | string
-            costo_original_usd: number | string | null
-            cotizacion_aplicada: number | string | null
-          }
-        | Array<{
-            costo_unitario: number | string
-            costo_original_usd: number | string | null
-            cotizacion_aplicada: number | string | null
-          }>
-        | null
-    }> | null
-    item_producto?: Array<{
-      id_item: string
-      id_ingreso: string | null
-      tipo_ingreso: string
-      estado_item: string
-    }> | null
-  }
+  if (resLineas.error) throw new Error(`getAvisosCorreccionIngresoProducto: ${resLineas.error.message}`)
+  if (resCostoProd.error) throw new Error(`getAvisosCorreccionIngresoProducto(cp): ${resCostoProd.error.message}`)
 
-  const detalles = row.ingreso_mercaderia_detalle ?? []
-  const lineasIngreso = detalles.filter((d) => d.id_ingreso === idIngreso)
+  const lineasIngreso = (resLineas.data ?? []) as Array<{
+    id_detalle: string
+    ingreso_mercaderia:
+      | { id_ingreso: string; confirmado: boolean; tipo_ingreso: string; fecha: string; created_at: string }
+      | Array<{ id_ingreso: string; confirmado: boolean; tipo_ingreso: string; fecha: string; created_at: string }>
+    ingreso_detalle_costo?:
+      | {
+          costo_unitario: number | string
+          costo_original_usd: number | string | null
+          cotizacion_aplicada: number | string | null
+        }
+      | Array<{
+          costo_unitario: number | string
+          costo_original_usd: number | string | null
+          cotizacion_aplicada: number | string | null
+        }>
+      | null
+    ingreso_detalle_costo_correccion?: Array<{
+      costo_nuevo: number | string
+      costo_nuevo_usd: number | string | null
+      created_at: string
+    }> | null
+  }>
+
   if (lineasIngreso.length === 0) return null
 
   const cabActualRaw = lineasIngreso[0].ingreso_mercaderia
@@ -266,43 +340,93 @@ export async function getAvisosCorreccionIngresoProducto(
   )
 
   const cotizacionIngreso = esUsd ? num(primerCosto?.cotizacion_aplicada) : null
-  const costoActual = esUsd ? num(primerCosto?.costo_original_usd) : num(primerCosto?.costo_unitario)
 
-  const hayPosteriorConCosto = detalles.some((d) => {
-    if (d.id_ingreso === idIngreso) return false
+  // Último costo corregido (si existe) sobre el costo original de la línea
+  const correcciones = lineasIngreso.flatMap((l) => l.ingreso_detalle_costo_correccion ?? [])
+  correcciones.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
+  const ultimaCorr = correcciones[0] ?? null
+
+  const costoActual = esUsd
+    ? num(ultimaCorr?.costo_nuevo_usd ?? primerCosto?.costo_original_usd)
+    : num(ultimaCorr?.costo_nuevo ?? primerCosto?.costo_unitario)
+
+  // 2. ¿Existe algún ingreso confirmado con costo posterior? (acotado a fecha >= actual, sin traer toda la historia)
+  const { data: posteriores, error: errPost } = await supabase
+    .from('ingreso_mercaderia_detalle')
+    .select(
+      'id_ingreso, ingreso_mercaderia!inner(id_ingreso, confirmado, fecha, created_at), ingreso_detalle_costo!inner(id_detalle)',
+    )
+    .eq('id_producto', idProducto)
+    .neq('id_ingreso', idIngreso)
+    .eq('ingreso_mercaderia.confirmado', true)
+    .gte('ingreso_mercaderia.fecha', cabActual.fecha)
+    .limit(50)
+
+  if (errPost) throw new Error(`getAvisosCorreccionIngresoProducto(post): ${errPost.message}`)
+
+  const hayPosteriorConCosto = (posteriores ?? []).some((d) => {
     const cab = Array.isArray(d.ingreso_mercaderia) ? d.ingreso_mercaderia[0] : d.ingreso_mercaderia
-    const c = Array.isArray(d.ingreso_detalle_costo) ? d.ingreso_detalle_costo[0] : d.ingreso_detalle_costo
-    if (!cab || !cab.confirmado || !c) return false
+    if (!cab) return false
     if (cab.fecha > cabActual.fecha) return true
     if (cab.fecha === cabActual.fecha && cab.created_at > cabActual.created_at) return true
-    return cab.fecha === cabActual.fecha && cab.created_at === cabActual.created_at && cab.id_ingreso > cabActual.id_ingreso
+    return (
+      cab.fecha === cabActual.fecha &&
+      cab.created_at === cabActual.created_at &&
+      cab.id_ingreso > cabActual.id_ingreso
+    )
   })
 
   const actualizaCostoProducto = !hayPosteriorConCosto
   const esConsignacion = cabActual.tipo_ingreso === 'consignacion'
 
-  const items = row.item_producto ?? []
-  const itemsDelIngreso = items.filter((it) => it.id_ingreso === idIngreso)
-  const unidadesVendidas = itemsDelIngreso.filter((it) => it.estado_item === 'vendido').length
+  // 3. Conteos en Postgres sin límite de max_rows
+  const queryVendidas = supabase
+    .from('item_producto')
+    .select('id_item', { count: 'exact', head: true })
+    .eq('id_ingreso', idIngreso)
+    .eq('id_producto', idProducto)
+    .eq('estado_item', 'vendido')
 
-  let unidadesACambiar = 0
-  if (esConsignacion) {
-    unidadesACambiar = itemsDelIngreso.filter((it) => ESTADOS_REVALUABLES.has(it.estado_item)).length
-  } else if (actualizaCostoProducto) {
-    unidadesACambiar = items.filter(
-      (it) => it.tipo_ingreso === 'compra' && ESTADOS_REVALUABLES.has(it.estado_item),
-    ).length
+  const queryACambiar = esConsignacion
+    ? supabase
+        .from('item_producto')
+        .select('id_item', { count: 'exact', head: true })
+        .eq('id_ingreso', idIngreso)
+        .eq('id_producto', idProducto)
+        .in('estado_item', [...ESTADOS_REVALUABLES])
+    : actualizaCostoProducto
+      ? supabase
+          .from('item_producto')
+          .select('id_item', { count: 'exact', head: true })
+          .eq('id_producto', idProducto)
+          .eq('tipo_ingreso', 'compra')
+          .in('estado_item', [...ESTADOS_REVALUABLES])
+      : null
+
+  const [resVendidas, resACambiar] = await Promise.all([
+    queryVendidas,
+    queryACambiar ?? Promise.resolve({ count: 0, error: null }),
+  ])
+
+  if (resVendidas.error) {
+    throw new Error(`getAvisosCorreccionIngresoProducto(vendidas): ${resVendidas.error.message}`)
+  }
+  if (resACambiar.error) {
+    throw new Error(`getAvisosCorreccionIngresoProducto(cambiar): ${resACambiar.error.message}`)
   }
 
-  const cpVigente = (row.costo_producto ?? []).find((c) => c.vigente_hasta === null) ?? null
+  const cpVigente = resCostoProd.data as {
+    moneda: string
+    cotizacion_aplicada: number | string | null
+  } | null
   const cotizacionProducto =
     esUsd && cpVigente?.moneda === 'USD' && cpVigente.cotizacion_aplicada != null
       ? num(cpVigente.cotizacion_aplicada)
       : cotizacionIngreso
 
   return {
-    unidadesACambiar,
-    unidadesVendidas,
+    unidadesACambiar: resACambiar.count ?? 0,
+    unidadesVendidas: resVendidas.count ?? 0,
     lineasEnIngreso: lineasIngreso.length,
     moneda: esUsd ? 'USD' : 'ARS',
     costoActual,

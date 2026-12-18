@@ -180,7 +180,9 @@ export function extraerReasonZod(error: z.ZodError): string {
 
 const costoCorreccionSchema = z
   .number({ message: 'costo-invalido' })
-  .refine((n) => Number.isFinite(n) && n > 0, { message: 'costo-invalido' })
+  .refine((n) => Number.isFinite(n) && Math.round(n * 100) / 100 > 0, {
+    message: 'costo-invalido',
+  })
 
 const motivoCorreccionSchema = z
   .string({ message: 'motivo-invalido' })
@@ -215,6 +217,21 @@ export const corregirCostoIngresoSchema = z.strictObject(
     idProducto: z.string().uuid('ingreso-detalle-not-found'),
     costo: costoCorreccionSchema,
     motivo: motivoCorreccionSchema,
+  },
+  payloadParams,
+)
+
+export const leerAvisosProductoSchema = z.strictObject(
+  {
+    idProducto: z.string().uuid('producto-not-found'),
+  },
+  payloadParams,
+)
+
+export const leerAvisosIngresoSchema = z.strictObject(
+  {
+    idIngreso: z.string().uuid('ingreso-not-found'),
+    idProducto: z.string().uuid('ingreso-detalle-not-found'),
   },
   payloadParams,
 )
