@@ -19,6 +19,8 @@ import type {
 } from '@/lib/types/inventario'
 import { AsignarTallesModal } from '../../../_components/AsignarTallesModal'
 import { EditarProductoModal } from '../../../../_components/EditarProductoModal'
+import { CorregirCostoModal } from '../../../../_components/CorregirCostoModal'
+import type { CostoProductoVigente } from '@/lib/dal/inventario/correccion-costo'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
 import { FichaQrsSection } from './FichaQrsSection'
@@ -79,6 +81,8 @@ export function FichaProductoView({
   stockDisponible,
   stockTotal,
   puedeCrearIngreso = true,
+  costoVigente = null,
+  puedeCorregirCosto = false,
 }: {
   producto: ProductoRow
   categoria: Pick<CategoriaRow, 'id_categoria' | 'nombre' | 'talles'> | null
@@ -89,6 +93,8 @@ export function FichaProductoView({
   stockDisponible: number
   stockTotal: number
   puedeCrearIngreso?: boolean
+  costoVigente?: CostoProductoVigente | null
+  puedeCorregirCosto?: boolean
 }) {
   // Ruta actual para el "?from=" del Restock — la flecha del Topbar respeta
   // el origen (ficha) en vez de saltar a /inventario. Editar ya es modal.
@@ -96,6 +102,7 @@ export function FichaProductoView({
   const bajoMinimo = producto.stock_minimo > 0 && stockDisponible < producto.stock_minimo
   const [editing, setEditing] = useState(false)
   const [asignarOpen, setAsignarOpen] = useState(false)
+  const [corregirCostoOpen, setCorregirCostoOpen] = useState(false)
   const [incluirReservados, setIncluirReservados] = useState(false)
 
   // Disponibles sin talle: candidatos para asignación retroactiva. Vendidos,
@@ -264,6 +271,23 @@ export function FichaProductoView({
           <Dato label="Categoría" value={categoria?.nombre ?? '—'} />
           <Dato label="Proveedor habitual" value={proveedor?.nombre ?? 'Sin proveedor'} />
           <Dato label="Estado" value={producto.activo ? 'Activo' : 'Inactivo'} />
+          {costoVigente && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Dato
+                label="Costo vigente"
+                value={
+                  costoVigente.moneda === 'USD' && costoVigente.costoOriginalUsd != null
+                    ? `US$ ${costoVigente.costoOriginalUsd.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ($ ${costoVigente.costo.toLocaleString('es-AR', { maximumFractionDigits: 2 })})`
+                    : `$ ${costoVigente.costo.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`
+                }
+              />
+              {puedeCorregirCosto && (
+                <Button size="sm" variant="secondary" onClick={() => setCorregirCostoOpen(true)}>
+                  Corregir costo
+                </Button>
+              )}
+            </div>
+          )}
         </div>
         <Dato
           label="Descripción"
@@ -440,21 +464,19 @@ export function FichaProductoView({
         tallesCategoria={categoria?.talles ?? []}
         onClose={() => setAsignarOpen(false)}
       />
+
+      {puedeCorregirCosto && (
+        <CorregirCostoModal
+          open={corregirCostoOpen}
+          target={corregirCostoOpen ? { camino: 'producto', idProducto: producto.id_producto, nombreProducto: producto.nombre } : null}
+          onClose={() => setCorregirCostoOpen(false)}
+        />
+      )}
     </div>
   )
 }
 
-function Dato({
-  label,
-  value,
-  hint,
-  block,
-}: {
-  label: string
-  value: string
-  hint?: string
-  block?: boolean
-}) {
+function Dato({ label, value, hint, block }: { label: string; value: string; hint?: string; block?: boolean }) {
   return (
     <div className={block ? 'sm:col-span-2' : undefined}>
       <div className="text-xs uppercase font-mono text-muted">{label}</div>

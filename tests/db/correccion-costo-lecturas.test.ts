@@ -361,4 +361,71 @@ describe.skipIf(!hasTestDb)('Slice 2b — Lecturas DAL de corrección de costo c
     expect(avisos?.unidadesVendidas).toBe(0)
     expect(avisos?.unidadesConsignacion).toBe(0)
   })
+
+  it('getAvisosCorreccionIngresoProducto: G7 dólar ya revaluado (cotización ingreso 1.000, producto 1.200)', async () => {
+    const t = await setupBase('lec-g7')
+    await t.authAdmin.rpc('sp_set_cotizacion_manual', { p_valor: 1000, p_ip: '127.0.0.1' })
+
+    const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
+      p_id_categoria: t.idCategoria,
+      p_nombre: 'Aros plata G7',
+      p_sku: `SKU-LG7-${Date.now()}`,
+    })
+
+    const ing = unwrapFixture(
+      'ingreso g7',
+      await serviceRole
+        .from('ingreso_mercaderia')
+        .insert({
+          id_tenant: t.tenantId,
+          id_proveedor: t.idProvConsig,
+          tipo_ingreso: 'consignacion',
+          confirmado: false,
+        })
+        .select('id_ingreso')
+        .single(),
+    )
+    const det = unwrapFixture(
+      'detalle g7',
+      await serviceRole
+        .from('ingreso_mercaderia_detalle')
+        .insert({
+          id_tenant: t.tenantId,
+          id_ingreso: ing.id_ingreso,
+          id_producto: idProd,
+          cantidad: 3,
+          talle: 'M',
+        })
+        .select('id_detalle')
+        .single(),
+    )
+    unwrapFixture(
+      'costo g7',
+      await serviceRole
+        .from('ingreso_detalle_costo')
+        .insert({
+          id_detalle: det.id_detalle,
+          id_tenant: t.tenantId,
+          costo_unitario: 10000,
+          costo_original_usd: 10,
+          cotizacion_aplicada: 1000,
+          cotizacion_fecha_valor: '2026-12-10',
+        })
+        .select('id_detalle')
+        .single(),
+    )
+    await t.authAdmin.rpc('sp_confirmar_ingreso', { p_id_ingreso: ing.id_ingreso })
+
+    // Revaluar a 1.200
+    await t.authAdmin.rpc('sp_set_cotizacion_manual', { p_valor: 1200, p_ip: '127.0.0.1' })
+    await t.authAdmin.rpc('sp_revaluar_costos_usd_vigentes', { p_ip: '127.0.0.1' })
+
+    currentClient = t.authAdmin
+    const avisos = await getAvisosCorreccionIngresoProducto(ing.id_ingreso, idProd)
+    expect(avisos?.moneda).toBe('USD')
+    expect(avisos?.costoActual).toBe(10)
+    expect(avisos?.cotizacionIngreso).toBe(1000)
+    expect(avisos?.cotizacionProducto).toBe(1200)
+    expect(avisos?.actualizaCostoProducto).toBe(true)
+  })
 })

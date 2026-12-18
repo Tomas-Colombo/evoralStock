@@ -639,4 +639,43 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       },
     ],
   },
+  {
+    id: 'inventario-producto-corregir-costo',
+    titulo: 'Cómo corregir el costo de un producto',
+    ruta: '/inventario',
+    permisos: ['inventario.ver', 'inventario.crear', 'inventario.cargar_costos', 'inventario.ver_costos'],
+    alias: ['corregir costo', 'cambiar costo de producto', 'error de costo', 'editar costo'],
+    pasos: [
+      'Ingresá a Inventario y abrí la ficha del producto.',
+      'En el bloque "Datos del producto", hacé clic en "Corregir costo".',
+      'Ingresá el costo nuevo en la moneda original del producto (pesos o dólares) y, si querés, un motivo.',
+      'Revisá el resumen de unidades afectadas y hacé clic en "Guardar corrección".',
+      'Si el precio de venta quedó desactualizado, usá el enlace a Control de precios para aplicarlo.',
+    ],
+    detalles: [
+      {
+        tema: 'Unidades en consignación',
+        texto: 'Corregir desde la ficha actualiza las unidades de compra sin vender; las unidades en consignación se corrigen desde su ingreso.',
+      },
+    ],
+  },
+  {
+    id: 'inventario-ingreso-corregir-costo',
+    titulo: 'Cómo corregir el costo de un producto en un ingreso confirmado',
+    ruta: '/inventario/ingresos',
+    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.crear', 'inventario.cargar_costos', 'inventario.ver_costos'],
+    alias: ['corregir costo ingreso', 'corregir remito', 'costo mal cargado en ingreso', 'consignacion costo'],
+    pasos: [
+      'Ingresá a Inventario → Ingresos y abrí el ingreso confirmado.',
+      'En la fila del producto que querés corregir, hacé clic en "Corregir costo".',
+      'Cargá el costo nuevo en la moneda original del ingreso y un motivo opcional.',
+      'Confirmá con "Guardar corrección": se corrigen todos los talles del producto en ese ingreso.',
+    ],
+    detalles: [
+      {
+        tema: 'Historial y ventas cerradas',
+        texto: 'El registro anterior queda visible tachado junto al nuevo valor. Las unidades ya vendidas conservan el costo con el que se vendieron.',
+      },
+    ],
+  },
 ]

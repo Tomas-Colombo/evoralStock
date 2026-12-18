@@ -32,8 +32,11 @@ import {
 } from '@/components/inventario/ProductoNombreCombobox'
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { mensajeDeError } from '@/lib/errores/mensajes'
+import type { CorreccionCostoDetalle } from '@/lib/dal/inventario/correccion-costo'
 import { Select } from '@/components/ui/Select'
 import { Card } from '@/components/ui/Card'
+import { CorregirCostoModal } from '../../../_components/CorregirCostoModal'
+import type { CorreccionTarget } from '../../../_components/CorregirCostoForm'
 import { IngresoLineasTable } from './IngresoLineasTable'
 
 type Ingreso = IngresoMercaderiaRow & {
@@ -49,6 +52,8 @@ export function IngresoDetalleView({
   cotizacion,
   puedeVerCostos,
   puedeCargarCostos,
+  puedeCorregirCosto = false,
+  correccionesPorDetalle = {},
 }: {
   ingreso: Ingreso
   productos: (ProductoConDetalle | ProductoSinCosto)[]
@@ -57,6 +62,8 @@ export function IngresoDetalleView({
   cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
   puedeVerCostos: boolean
   puedeCargarCostos: boolean
+  puedeCorregirCosto?: boolean
+  correccionesPorDetalle?: Record<string, CorreccionCostoDetalle>
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -80,6 +87,7 @@ export function IngresoDetalleView({
   const [talleAdd, setTalleAdd] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [costosPendientes, setCostosPendientes] = useState<Record<string, string>>({})
+  const [correccionTarget, setCorreccionTarget] = useState<CorreccionTarget | null>(null)
 
   const index = useMemo(() => indexarPorNombre(productos), [productos])
   // Match vivo del nombre escrito: sirve para el aviso "ya existe" y para
@@ -96,11 +104,15 @@ export function IngresoDetalleView({
   })()
 
   const readonly = ingreso.confirmado
+  const lineasMostradas = readonly ? ingreso.detalle : detalles
   const mostrarCostos = !readonly || puedeVerCostos
-  const totalCantidad = detalles.reduce((a, d) => a + d.cantidad, 0)
-  const hayCostoPendiente = detalles.some((d) => d.costo_unitario == null)
+  const totalCantidad = lineasMostradas.reduce((a, d) => a + d.cantidad, 0)
+  const hayCostoPendiente = lineasMostradas.some((d) => d.costo_unitario == null)
   const totalCosto = mostrarCostos && !hayCostoPendiente
-    ? detalles.reduce((a, d) => a + d.cantidad * (d.costo_unitario ?? 0), 0)
+    ? lineasMostradas.reduce(
+        (a, d) => a + d.cantidad * (correccionesPorDetalle[d.id_detalle]?.costoNuevo ?? d.costo_unitario ?? 0),
+        0,
+      )
     : null
 
   function addLinea(e: React.FormEvent) {
@@ -242,10 +254,12 @@ export function IngresoDetalleView({
 
       {/* Líneas */}
       <IngresoLineasTable
-        detalles={detalles}
+        detalles={lineasMostradas}
         mostrarCostos={mostrarCostos}
         readonly={readonly}
         puedeCargarCostos={puedeCargarCostos}
+        puedeCorregirCosto={puedeCorregirCosto}
+        correccionesPorDetalle={correccionesPorDetalle}
         pending={pending}
         totalCantidad={totalCantidad}
         totalCosto={totalCosto}
@@ -256,6 +270,14 @@ export function IngresoDetalleView({
         }
         onGuardarCostoPendiente={guardarCostoPendiente}
         onRemoveLinea={removeLinea}
+        onCorregirCosto={(idProducto, nombre) =>
+          setCorreccionTarget({
+            camino: 'ingreso',
+            idIngreso: ingreso.id_ingreso,
+            idProducto,
+            nombreProducto: nombre,
+          })
+        }
         productoNombre={productoNombre}
       />
 
@@ -461,6 +483,12 @@ export function IngresoDetalleView({
         cancelLabel="Cancelar"
         onConfirm={confirmar}
         onCancel={() => setConfirmOpen(false)}
+      />
+
+      <CorregirCostoModal
+        open={correccionTarget !== null}
+        target={correccionTarget}
+        onClose={() => setCorreccionTarget(null)}
       />
     </div>
   )

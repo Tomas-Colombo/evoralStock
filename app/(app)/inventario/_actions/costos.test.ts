@@ -351,6 +351,22 @@ describe('costos actions — REQ-CORR-01 y REQ-CORR-07', () => {
         ok: false,
         reason: 'producto-not-found',
       })
+
+      expect(await leerAvisosCorreccionProductoAction({ idProducto: 'no-uuid' })).toEqual({
+        ok: false,
+        reason: 'producto-not-found',
+      })
+
+      for (const accionFaltante of ['crear', 'cargar_costos', 'ver_costos']) {
+        vi.mocked(guardModule.requireModuleRole).mockImplementation(async (_s, _m, accion) => {
+          if (accion === accionFaltante) throw new AuthorizationError('no-permission')
+        })
+        expect(await leerAvisosCorreccionProductoAction({ idProducto: ID_PRODUCTO })).toEqual({
+          ok: false,
+          reason: 'no-permission',
+        })
+      }
+      vi.mocked(guardModule.requireModuleRole).mockResolvedValue(undefined)
     })
 
     it('leerAvisosCorreccionIngresoAction valida permisos, zod y devuelve avisos', async () => {
@@ -371,6 +387,23 @@ describe('costos actions — REQ-CORR-01 y REQ-CORR-07', () => {
         idProducto: ID_PRODUCTO,
       })
       expect(res.ok).toBe(true)
+
+      expect(
+        await leerAvisosCorreccionIngresoAction({ idIngreso: 'no-uuid', idProducto: ID_PRODUCTO }),
+      ).toEqual({ ok: false, reason: 'ingreso-not-found' })
+
+      expect(
+        await leerAvisosCorreccionIngresoAction({ idIngreso: ID_INGRESO, idProducto: 'no-uuid' }),
+      ).toEqual({ ok: false, reason: 'ingreso-detalle-not-found' })
+
+      for (const accionFaltante of ['crear', 'cargar_costos', 'ver_costos']) {
+        vi.mocked(guardModule.requireModuleRole).mockImplementation(async (_s, _m, accion) => {
+          if (accion === accionFaltante) throw new AuthorizationError('no-permission')
+        })
+        expect(
+          await leerAvisosCorreccionIngresoAction({ idIngreso: ID_INGRESO, idProducto: ID_PRODUCTO }),
+        ).toEqual({ ok: false, reason: 'no-permission' })
+      }
     })
   })
 })

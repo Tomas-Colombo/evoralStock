@@ -8,6 +8,10 @@ import { verifySession } from '@/lib/dal/session'
 import { proyectarIngresoDetalle } from '@/lib/inventario/dominio/proyeccion-costos'
 import { omitirCostoProducto } from '@/lib/inventario/dominio/proyeccion-costos'
 import { getIngreso } from '@/lib/dal/inventario/ingreso'
+import {
+  type CorreccionCostoDetalle,
+  getUltimasCorreccionesIngreso,
+} from '@/lib/dal/inventario/correccion-costo'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { listQrsByIngreso } from '@/lib/dal/inventario/item'
 import { listProductosConDetalle } from '@/lib/dal/inventario/producto'
@@ -25,17 +29,23 @@ export default async function IngresoDetallePage(props: {
   const { from } = await props.searchParams
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
+  const puedeCrear = hasModuleAccess(session, 'inventario', 'crear')
+  const puedeCorregirCosto = puedeCrear && puedeCargarCostos && puedeVerCostos
   const ingresoRaw = await getIngreso(id)
   const ingreso = proyectarIngresoDetalle(ingresoRaw, puedeVerCostos)
   if (!ingreso) notFound()
 
-  const [productos, categorias, qrs, cotizacion] = await Promise.all([
+  const [productos, categorias, qrs, cotizacion, correccionesMap] = await Promise.all([
     listProductosConDetalle({ soloActivos: true }),
     listCategoriasActivas(),
     ingreso.confirmado ? listQrsByIngreso(id) : Promise.resolve([] as string[]),
     // La cotización es pública y el borrador la necesita para estimar líneas en USD.
     leerCotizacionVigente().catch(() => null),
+    ingreso.confirmado && puedeVerCostos
+      ? getUltimasCorreccionesIngreso(ingreso.detalle.map((d) => d.id_detalle))
+      : Promise.resolve(new Map<string, CorreccionCostoDetalle>()),
   ])
+  const correccionesPorDetalle = Object.fromEntries(correccionesMap)
 
   const imprimirHref =
     ingreso.confirmado && qrs.length > 0
@@ -72,6 +82,8 @@ export default async function IngresoDetallePage(props: {
           cotizacion={cotizacion}
           puedeVerCostos={puedeVerCostos}
           puedeCargarCostos={puedeCargarCostos}
+          puedeCorregirCosto={puedeCorregirCosto}
+          correccionesPorDetalle={correccionesPorDetalle}
         />
       </main>
     </>
