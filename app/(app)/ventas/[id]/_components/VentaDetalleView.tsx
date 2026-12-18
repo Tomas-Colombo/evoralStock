@@ -7,11 +7,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field } from '@/components/ui/Field'
-import { FormError } from '@/components/ui/FormError'
-import { Input } from '@/components/ui/Input'
-import { Modal } from '@/components/ui/Modal'
 import { Textarea } from '@/components/ui/Textarea'
-import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { formaPagoLabel } from '@/lib/types/precios'
 import {
@@ -25,19 +21,15 @@ import {
   type CuotaFinanciadaRow,
   type EstadoCuota,
   type PagoVentaRow,
-  type TipoComprobante,
   type VentaConDetalle,
 } from '@/lib/types/ventas'
 import { saldoCuota } from '@/lib/cuotas/dominio/generar-plan'
-import {
-  anularVentaAction,
-  emitirComprobanteAction,
-} from '../../actions'
+import { anularVentaAction } from '../../actions'
 import { DevolverItemDialog } from './DevolverItemDialog'
 import { CambiarItemModal } from './CambiarItemModal'
+import { EmitirComprobanteModal } from './EmitirComprobanteModal'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
-import { Select } from '@/components/ui/Select'
 import { Card } from '@/components/ui/Card'
 
 const CUOTA_VARIANT: Record<EstadoCuota, 'success' | 'info' | 'warning' | 'danger' | 'neutral'> = {
@@ -71,8 +63,6 @@ export function VentaDetalleView({
   const [devolverOpen, setDevolverOpen] = useState<string | null>(null)
   const [cambiarLinea, setCambiarLinea] = useState<VentaConDetalle['lineas'][number] | null>(null)
   const [comprobanteOpen, setComprobanteOpen] = useState(false)
-  const [tipoComp, setTipoComp] = useState<TipoComprobante>('ticket')
-  const [numeroComp, setNumeroComp] = useState('')
 
   const readonly = venta.estado_venta === 'anulada'
   const tieneComprobante = venta.comprobantes.length > 0
@@ -95,8 +85,6 @@ export function VentaDetalleView({
       ? null
       : `acredita el ${new Date(`${max}T00:00:00`).toLocaleDateString('es-AR')}`
   })()
-
-  const erroresComp = useErroresDeFormulario()
 
   function anular() {
     setAnularOpen(false)
@@ -126,24 +114,6 @@ export function VentaDetalleView({
         partes.push('Se reabrió la consignación de la revendedora.')
       }
       toast.success(partes.join(' '))
-      router.refresh()
-    })
-  }
-
-  function emitir(e: React.FormEvent) {
-    e.preventDefault()
-    erroresComp.limpiarErrores()
-    if (!numeroComp.trim()) return erroresComp.fijarErrorGeneral('payload-invalido')
-    start(async () => {
-      const res = await emitirComprobanteAction({
-        idVenta: venta.id_venta,
-        tipo: tipoComp,
-        numero: numeroComp,
-      })
-      if (!res.ok) return erroresComp.aplicarFallo(res)
-      toast.success('Comprobante emitido')
-      setComprobanteOpen(false)
-      setNumeroComp('')
       router.refresh()
     })
   }
@@ -448,44 +418,11 @@ export function VentaDetalleView({
         onClose={() => setCambiarLinea(null)}
       />
 
-      <Modal
+      <EmitirComprobanteModal
         open={comprobanteOpen}
-        title="Emitir comprobante"
+        idVenta={venta.id_venta}
         onClose={() => setComprobanteOpen(false)}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setComprobanteOpen(false)} disabled={pending}>
-              Cancelar
-            </Button>
-            <Button onClick={(e: React.MouseEvent) => emitir(e as unknown as React.FormEvent)} disabled={pending}>
-              {pending ? 'Emitiendo…' : 'Emitir'}
-            </Button>
-          </>
-        }
-      >
-        <form onSubmit={emitir} className="space-y-3">
-          <Field htmlFor="c-tipo" label="Tipo" required>
-            <Select
-              id="c-tipo"
-              value={tipoComp}
-              onChange={(e) => setTipoComp(e.target.value as TipoComprobante)}
-            >
-              {(Object.keys(TIPO_COMPROBANTE_LABEL) as TipoComprobante[]).map((t) => (
-                <option key={t} value={t}>{TIPO_COMPROBANTE_LABEL[t]}</option>
-              ))}
-            </Select>
-          </Field>
-          <Field htmlFor="c-num" label="Número" required>
-            <Input
-              id="c-num"
-              value={numeroComp}
-              onChange={(e) => setNumeroComp(e.target.value)}
-              autoFocus
-            />
-          </Field>
-          <FormError message={erroresComp.errorGeneral} />
-        </form>
-      </Modal>
+      />
     </div>
   )
 }
