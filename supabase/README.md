@@ -101,7 +101,7 @@ At the top of each `sp_*` body, check permissions via:
 
 ## Satélites de costo y selladores DEFINER
 
-Las columnas de costo de mercadería, margen o monto a proveedor viven EXCLUSIVAMENTE en tablas satélite (`item_costo`, `detalle_venta_costo`, `detalle_venta_rendicion`, `devolucion_venta_costo`, `ingreso_detalle_costo`) o en `costo_producto`.
+Las columnas de costo de mercadería, margen o monto a proveedor viven EXCLUSIVAMENTE en tablas satélite (`item_costo`, `detalle_venta_costo`, `detalle_venta_rendicion`, `devolucion_venta_costo`, `ingreso_detalle_costo`, `ingreso_detalle_costo_correccion`) o en `costo_producto`.
 
 ### Por qué no viven en tablas principales ni las leen escritores INVOKER
 En PostgreSQL, las cláusulas `RETURNING` y `SELECT ... FOR UPDATE` ejecutadas por funciones `SECURITY INVOKER` evalúan las policies de `SELECT` de la tabla. Si una tabla comercial o de stock tuviera columnas de costo protegidas por RLS o si un escritor INVOKER intentara leer/actualizar una tabla con policy restrictiva de costo sin tener el permiso (`inventario.ver_costos` / `precios.ver_margenes` / `rendiciones.ver`), la transacción fallaría con error de permisos o retornaría 0 filas, rompiendo operaciones legítimas de usuarios que pueden operar (vender, cambiar, ingresar) sin ver costos.

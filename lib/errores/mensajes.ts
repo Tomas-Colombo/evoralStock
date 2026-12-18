@@ -212,8 +212,11 @@ const MENSAJES: Record<string, string> = {
   'sin-permiso-cargar-costos':
     'Tu rol no te permite cargar costos en el inventario.',
   'costo-invalido': 'El costo ingresado no es válido: debe ser mayor a cero.',
+  'costo-pendiente': 'Esta línea todavía no tiene costo cargado. Usá completar costo.',
+  'costo-sin-cambios': 'El costo nuevo es igual al vigente. Ingresá un monto distinto.',
   'peso-invalido': 'El peso en gramos debe ser mayor a cero.',
   'detalle-not-found': 'Esa línea del ingreso ya no existe. Recargá la página.',
+  'ingreso-detalle-not-found': 'Esa línea del ingreso ya no existe. Recargá la página.',
   'no-es-pdf': 'El archivo tiene que ser un PDF.',
   'archivo-vacio': 'El archivo está vacío.',
   'archivo-invalido': 'No se pudo leer el archivo. Revisá que no esté dañado.',

@@ -21,6 +21,7 @@ describe.skipIf(!hasTestDb)('Regla de satélites de costo (Fase 3E.4 / REQ-CPC)'
     'detalle_venta_rendicion', // Satélite de monto a rendir al proveedor por línea en consignación (00156)
     'devolucion_venta_costo',  // Satélite de costo recuperado por devolución (00156)
     'ingreso_detalle_costo',   // Satélite de costo unitario y cotización en remito de ingreso (00157)
+    'ingreso_detalle_costo_correccion', // Satélite inmutable de correcciones de costo de línea de ingreso (00181)
   ]
 
   /**

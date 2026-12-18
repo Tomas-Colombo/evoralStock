@@ -34,6 +34,7 @@ const SIN_MENSAJE: Record<string, string> = {
   'financiacion-no-cuadra': 'chequeo defensivo de sp_registrar_venta',
   'qr-lado-mm-invalido': 'SP retirado en 00164 (D-ETQ-03)',
   'impresora-medida-invalida': 'SP retirado en 00164 (D-ETQ-03)',
+  'correccion-inmutable': 'trigger 00181, defensivo',
 }
 
 function sinComentarios(sql: string): string {

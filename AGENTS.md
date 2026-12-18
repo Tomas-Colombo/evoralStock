@@ -58,7 +58,7 @@ supabase/      migrations + stored procedures  — business invariants live here
   Shared write kernels live in schema `interno` (not exposed via PostgREST). Enforced by `tests/db/rvp-lecturas.test.ts`.
 - **Regla de satélites**: costo, margen o monto a proveedor vive SOLO en satélites
   (`item_costo`, `detalle_venta_costo`, `detalle_venta_rendicion`, `devolucion_venta_costo`,
-  `ingreso_detalle_costo`) o `costo_producto`, con policy restrictiva de select por
+  `ingreso_detalle_costo`, `ingreso_detalle_costo_correccion`) o `costo_producto`, con policy restrictiva de select por
   permiso; pendiente = sin fila, nunca 0; reportes sin permiso devuelven null (D-CPC-08);
   escritores INVOKER no leen satélites: sellan vía `fn_sellar_costo_*`. Detalle: `supabase/README.md`.
 - Allowed SQL outside `lib/dal`: auth (`app/(auth)/login/actions.ts`,
