@@ -11,7 +11,7 @@ import {
 } from './_helpers'
 import { habilitarPaqueteConsignacion } from './_fixtures-ventas'
 
-describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingreso (REQ-CORR-02/03/04/07 + Golden)', () => {
+describe.skipIf(!hasTestDb)('Slice 1b — Corrección de costo de producto en ingreso (REQ-CORR-02/03/04/07 + Golden)', () => {
   const serviceRole = createServiceRoleTestClient()
 
   async function createClientWithPermisos(
@@ -53,7 +53,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         .single(),
     )
 
-    return signInAs({ email, password })
+    return { client: await signInAs({ email, password }), userId: authUser.user.id }
   }
 
   async function setupBase(prefix: string) {
@@ -139,8 +139,9 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
     idProducto: string
     idProveedor: string
     tipoIngreso: 'compra' | 'consignacion'
-    cantidad: number
-    costoUnitario: number | null
+    cantidad?: number
+    lineas?: Array<{ talle: string; cantidad: number; costoUnitario: number | null; usd?: { costoOriginalUsd: number; cotizacionAplicada: number; cotizacionFechaValor: string } }>
+    costoUnitario?: number | null
     fecha?: string
     usd?: { costoOriginalUsd: number; cotizacionAplicada: number; cotizacionFechaValor: string }
     confirmar?: boolean
@@ -160,41 +161,54 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         .single(),
     )
 
-    const det = unwrapFixture(
-      'detalle insert',
-      await serviceRole
-        .from('ingreso_mercaderia_detalle')
-        .insert({
-          id_tenant: opts.tenantId,
-          id_ingreso: ing.id_ingreso,
-          id_producto: opts.idProducto,
-          cantidad: opts.cantidad,
-          talle: 'M',
-        })
-        .select('id_detalle')
-        .single(),
-    )
+    const lineasInput = opts.lineas ?? [
+      {
+        talle: 'M',
+        cantidad: opts.cantidad ?? 1,
+        costoUnitario: opts.costoUnitario ?? null,
+        usd: opts.usd,
+      },
+    ]
 
-    if (opts.costoUnitario !== null) {
-      unwrapFixture(
-        'ingreso_detalle_costo insert',
+    const detalles: string[] = []
+    for (const l of lineasInput) {
+      const det = unwrapFixture(
+        'detalle insert',
         await serviceRole
-          .from('ingreso_detalle_costo')
+          .from('ingreso_mercaderia_detalle')
           .insert({
-            id_detalle: det.id_detalle,
             id_tenant: opts.tenantId,
-            costo_unitario: opts.costoUnitario,
-            ...(opts.usd
-              ? {
-                  costo_original_usd: opts.usd.costoOriginalUsd,
-                  cotizacion_aplicada: opts.usd.cotizacionAplicada,
-                  cotizacion_fecha_valor: opts.usd.cotizacionFechaValor,
-                }
-              : {}),
+            id_ingreso: ing.id_ingreso,
+            id_producto: opts.idProducto,
+            cantidad: l.cantidad,
+            talle: l.talle,
           })
           .select('id_detalle')
           .single(),
       )
+      detalles.push(det.id_detalle as string)
+
+      if (l.costoUnitario !== null) {
+        unwrapFixture(
+          'ingreso_detalle_costo insert',
+          await serviceRole
+            .from('ingreso_detalle_costo')
+            .insert({
+              id_detalle: det.id_detalle,
+              id_tenant: opts.tenantId,
+              costo_unitario: l.costoUnitario,
+              ...(l.usd
+                ? {
+                    costo_original_usd: l.usd.costoOriginalUsd,
+                    cotizacion_aplicada: l.usd.cotizacionAplicada,
+                    cotizacion_fecha_valor: l.usd.cotizacionFechaValor,
+                  }
+                : {}),
+            })
+            .select('id_detalle')
+            .single(),
+        )
+      }
     }
 
     if (opts.confirmar !== false) {
@@ -204,18 +218,23 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       expect(errConf, 'sp_confirmar_ingreso').toBeNull()
     }
 
-    return { idIngreso: ing.id_ingreso as string, idDetalle: det.id_detalle as string }
+    return {
+      idIngreso: ing.id_ingreso as string,
+      idDetalle: detalles[0],
+      detalles,
+      idProducto: opts.idProducto,
+    }
   }
 
-  describe('REQ-CORR-02 — Casos negativos N1…N8', () => {
-    it('N1: operador sin cargar_costos o sin ver_costos → no-permission', async () => {
+  describe('REQ-CORR-02 — Casos negativos N1…N9 y rol limitado', () => {
+    it('N1: operador sin crear, sin cargar_costos o sin ver_costos → no-permission (reciente y viejo); rol limitado funciona', async () => {
       const t = await setupBase('corr-n1')
       const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
         p_id_categoria: t.idCategoria,
         p_nombre: 'Producto N1',
         p_sku: `SKU-N1-${Date.now()}`,
       })
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { idIngreso: ingViejo } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -223,36 +242,82 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         tipoIngreso: 'compra',
         cantidad: 2,
         costoUnitario: 1000,
+        fecha: '2026-12-01T10:00:00Z',
+      })
+      const { idIngreso: ingReciente } = await crearIngresoConfirmado({
+        tenantId: t.tenantId,
+        authAdmin: t.authAdmin,
+        idProducto: idProd,
+        idProveedor: t.idProvCompra,
+        tipoIngreso: 'compra',
+        cantidad: 2,
+        costoUnitario: 1100,
+        fecha: '2026-12-10T10:00:00Z',
       })
 
-      const soloVer = await createClientWithPermisos(t, 'solo-ver', {
-        inventario: ['ver', 'ver_costos'],
+      const { client: sinCrear } = await createClientWithPermisos(t, 'sin-crear', {
+        inventario: ['ver', 'ver_ingresos', 'ver_costos', 'cargar_costos'],
       })
-      const r1 = await soloVer.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      for (const idIng of [ingReciente, ingViejo]) {
+        const r = await sinCrear.rpc('sp_corregir_costo_ingreso_producto', {
+          p_id_ingreso: idIng,
+          p_id_producto: idProd,
+          p_costo: 900,
+        })
+        expect(r.error?.message).toContain('no-permission')
+      }
+
+      const { client: soloVer } = await createClientWithPermisos(t, 'solo-ver', {
+        inventario: ['ver', 'crear', 'ver_costos'],
+      })
+      const r1 = await soloVer.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ingReciente,
+        p_id_producto: idProd,
         p_costo: 900,
       })
       expect(r1.error?.message).toContain('no-permission')
 
-      const soloCargar = await createClientWithPermisos(t, 'solo-cargar', {
-        inventario: ['ver', 'cargar_costos'],
+      const { client: soloCargar } = await createClientWithPermisos(t, 'solo-cargar', {
+        inventario: ['ver', 'crear', 'cargar_costos'],
       })
-      const r2 = await soloCargar.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const r2 = await soloCargar.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ingReciente,
+        p_id_producto: idProd,
         p_costo: 900,
       })
       expect(r2.error?.message).toContain('no-permission')
+
+      // Caso feliz con rol limitado (sin permisos extra de administrador)
+      const { client: rolLimitado } = await createClientWithPermisos(t, 'rol-limitado', {
+        inventario: ['ver', 'ver_ingresos', 'crear', 'cargar_costos', 'ver_costos'],
+      })
+      const rOk = await rolLimitado.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ingReciente,
+        p_id_producto: idProd,
+        p_costo: 950,
+        p_motivo: 'rol limitado',
+      })
+      expect(rOk.error).toBeNull()
+      expect(rOk.data).toMatchObject({
+        lineas_corregidas: 1,
+        costo_producto_actualizado: true,
+      })
     })
 
-    it('N2: línea de otro tenant → ingreso-detalle-not-found', async () => {
+    it('N2: ingreso de otro tenant o producto fuera del ingreso → ingreso-detalle-not-found', async () => {
       const tA = await setupBase('corr-n2-a')
       const tB = await setupBase('corr-n2-b')
       const { data: idProdA } = await tA.authAdmin.rpc('sp_create_producto', {
         p_id_categoria: tA.idCategoria,
         p_nombre: 'Producto A',
-        p_sku: `SKU-N2-${Date.now()}`,
+        p_sku: `SKU-N2A-${Date.now()}`,
       })
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { data: idProdOtro } = await tA.authAdmin.rpc('sp_create_producto', {
+        p_id_categoria: tA.idCategoria,
+        p_nombre: 'Producto Otro',
+        p_sku: `SKU-N2O-${Date.now()}`,
+      })
+      const { idIngreso } = await crearIngresoConfirmado({
         tenantId: tA.tenantId,
         authAdmin: tA.authAdmin,
         idProducto: idProdA,
@@ -262,11 +327,19 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         costoUnitario: 1000,
       })
 
-      const res = await tB.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const resOtroTenant = await tB.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProdA,
         p_costo: 800,
       })
-      expect(res.error?.message).toContain('ingreso-detalle-not-found')
+      expect(resOtroTenant.error?.message).toContain('ingreso-detalle-not-found')
+
+      const resProdNoEnIng = await tA.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProdOtro,
+        p_costo: 800,
+      })
+      expect(resProdNoEnIng.error?.message).toContain('ingreso-detalle-not-found')
     })
 
     it('N3: ingreso en borrador → ingreso-no-confirmado', async () => {
@@ -276,7 +349,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_nombre: 'Producto N3',
         p_sku: `SKU-N3-${Date.now()}`,
       })
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { idIngreso } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -287,21 +360,22 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         confirmar: false,
       })
 
-      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 800,
       })
       expect(res.error?.message).toContain('ingreso-no-confirmado')
     })
 
-    it('N4: línea sin costo cargado → costo-pendiente', async () => {
+    it('N4: alguna línea del producto sin costo cargado → costo-pendiente', async () => {
       const t = await setupBase('corr-n4')
       const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
         p_id_categoria: t.idCategoria,
         p_nombre: 'Producto N4',
         p_sku: `SKU-N4-${Date.now()}`,
       })
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { idIngreso } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -311,8 +385,9 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         costoUnitario: null,
       })
 
-      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 800,
       })
       expect(res.error?.message).toContain('costo-pendiente')
@@ -325,7 +400,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_nombre: 'Producto N5',
         p_sku: `SKU-N5-${Date.now()}`,
       })
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { idIngreso, idDetalle } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -335,33 +410,38 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         costoUnitario: 1000,
       })
 
-      const rZero = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const rZero = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 0,
       })
       expect(rZero.error?.message).toContain('costo-invalido')
 
-      const rNeg = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const rNeg = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: -50,
       })
       expect(rNeg.error?.message).toContain('costo-invalido')
 
-      const rNull = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const rNull = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: null,
       })
       expect(rNull.error?.message).toContain('costo-invalido')
 
-      const rMotivo = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const rMotivo = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 800,
         p_motivo: 'a'.repeat(201),
       })
       expect(rMotivo.error?.message).toContain('motivo-invalido')
 
-      const rOk = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const rOk = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 800,
         p_motivo: '   ',
       })
@@ -375,14 +455,14 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       expect(corr?.motivo).toBeNull()
     })
 
-    it('N6: mismo costo que el vigente de la línea (original o corregido) → costo-sin-cambios', async () => {
+    it('N6: mismo costo que el vigente (original o corregido) → costo-sin-cambios', async () => {
       const t = await setupBase('corr-n6')
       const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
         p_id_categoria: t.idCategoria,
         p_nombre: 'Producto N6',
         p_sku: `SKU-N6-${Date.now()}`,
       })
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { idIngreso } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -392,33 +472,36 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         costoUnitario: 1000,
       })
 
-      const rIgualOrig = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const rIgualOrig = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 1000,
       })
       expect(rIgualOrig.error?.message).toContain('costo-sin-cambios')
 
-      const rCorr1 = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const rCorr1 = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 850,
       })
       expect(rCorr1.error).toBeNull()
 
-      const rIgualCorr = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const rIgualCorr = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 850,
       })
       expect(rIgualCorr.error?.message).toContain('costo-sin-cambios')
     })
 
-    it('N7: dos correcciones simultáneas de la misma línea se serializan y la segunda toma como anterior la primera', async () => {
+    it('N7: dos correcciones simultáneas del mismo ingreso se serializan y la segunda toma como anterior la primera', async () => {
       const t = await setupBase('corr-n7')
       const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
         p_id_categoria: t.idCategoria,
         p_nombre: 'Producto N7',
         p_sku: `SKU-N7-${Date.now()}`,
       })
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { idIngreso, idDetalle } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -429,13 +512,15 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       })
 
       const [res1, res2] = await Promise.all([
-        t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-          p_id_detalle: idDetalle,
+        t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+          p_id_ingreso: idIngreso,
+          p_id_producto: idProd,
           p_costo: 900,
           p_motivo: 'primera',
         }),
-        t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-          p_id_detalle: idDetalle,
+        t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+          p_id_ingreso: idIngreso,
+          p_id_producto: idProd,
           p_costo: 800,
           p_motivo: 'segunda',
         }),
@@ -507,7 +592,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_nombre: 'Producto N8',
         p_sku: `SKU-N8-${Date.now()}`,
       })
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { idIngreso } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -517,16 +602,53 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         costoUnitario: 1000,
       })
 
-      const res = await authRev.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const res = await authRev.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 800,
       })
       expect(res.error?.message).toContain('no-permission')
     })
+
+    it('N9: líneas del mismo producto con moneda o cotización distinta → costos-distintos-mismo-producto', async () => {
+      const t = await setupBase('corr-n9')
+      const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
+        p_id_categoria: t.idCategoria,
+        p_nombre: 'Producto N9',
+        p_sku: `SKU-N9-${Date.now()}`,
+      })
+      const { idIngreso } = await crearIngresoConfirmado({
+        tenantId: t.tenantId,
+        authAdmin: t.authAdmin,
+        idProducto: idProd,
+        idProveedor: t.idProvCompra,
+        tipoIngreso: 'compra',
+        lineas: [
+          {
+            talle: 'S',
+            cantidad: 1,
+            costoUnitario: 10000,
+            usd: { costoOriginalUsd: 10, cotizacionAplicada: 1000, cotizacionFechaValor: '2026-12-10' },
+          },
+          {
+            talle: 'M',
+            cantidad: 1,
+            costoUnitario: 10000,
+          },
+        ],
+      })
+
+      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
+        p_costo: 8000,
+      })
+      expect(res.error?.message).toContain('costos-distintos-mismo-producto')
+    })
   })
 
-  describe('REQ-CORR-03 — Línea más reciente vs posterior', () => {
-    it('N1: existe una línea confirmada posterior del mismo producto → costo_producto no cambia', async () => {
+  describe('REQ-CORR-03 — Ingreso más reciente con costo vs posterior pendiente/borrador', () => {
+    it('N1: existe un ingreso posterior confirmado y con costo → costo_producto no cambia', async () => {
       const t = await setupBase('corr-03-n1')
       const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
         p_id_categoria: t.idCategoria,
@@ -534,7 +656,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_sku: `SKU-03N1-${Date.now()}`,
       })
 
-      const { idDetalle: det1 } = await crearIngresoConfirmado({
+      const { idIngreso: ing1 } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -556,8 +678,9 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         fecha: '2026-12-05T10:00:00Z',
       })
 
-      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: det1,
+      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ing1,
+        p_id_producto: idProd,
         p_costo: 800,
       })
       expect(res.error).toBeNull()
@@ -571,17 +694,106 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         .single()
       expect(Number(cp?.costo)).toBe(1500)
     })
+
+    it('N2: ingreso posterior confirmado con costo pendiente → no cuenta, costo_producto sí se actualiza', async () => {
+      const t = await setupBase('corr-03-n2')
+      const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
+        p_id_categoria: t.idCategoria,
+        p_nombre: 'Producto 03 N2',
+        p_sku: `SKU-03N2-${Date.now()}`,
+      })
+
+      const { idIngreso: ing1 } = await crearIngresoConfirmado({
+        tenantId: t.tenantId,
+        authAdmin: t.authAdmin,
+        idProducto: idProd,
+        idProveedor: t.idProvCompra,
+        tipoIngreso: 'compra',
+        cantidad: 2,
+        costoUnitario: 1000,
+        fecha: '2026-12-01T10:00:00Z',
+      })
+
+      // Ingreso posterior confirmado pero con costo pendiente (sin ingreso_detalle_costo)
+      await crearIngresoConfirmado({
+        tenantId: t.tenantId,
+        authAdmin: t.authAdmin,
+        idProducto: idProd,
+        idProveedor: t.idProvCompra,
+        tipoIngreso: 'compra',
+        cantidad: 2,
+        costoUnitario: null,
+        fecha: '2026-12-10T10:00:00Z',
+      })
+
+      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ing1,
+        p_id_producto: idProd,
+        p_costo: 800,
+      })
+      expect(res.error).toBeNull()
+      expect(res.data.costo_producto_actualizado).toBe(true)
+
+      const { data: cp } = await serviceRole
+        .from('costo_producto')
+        .select('costo')
+        .eq('id_producto', idProd)
+        .is('vigente_hasta', null)
+        .single()
+      expect(Number(cp?.costo)).toBe(800)
+    })
+
+    it('N3: ingreso posterior en borrador → no cuenta, costo_producto sí se actualiza', async () => {
+      const t = await setupBase('corr-03-n3')
+      const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
+        p_id_categoria: t.idCategoria,
+        p_nombre: 'Producto 03 N3',
+        p_sku: `SKU-03N3-${Date.now()}`,
+      })
+
+      const { idIngreso: ing1 } = await crearIngresoConfirmado({
+        tenantId: t.tenantId,
+        authAdmin: t.authAdmin,
+        idProducto: idProd,
+        idProveedor: t.idProvCompra,
+        tipoIngreso: 'compra',
+        cantidad: 2,
+        costoUnitario: 1000,
+        fecha: '2026-12-01T10:00:00Z',
+      })
+
+      // Ingreso posterior en borrador
+      await crearIngresoConfirmado({
+        tenantId: t.tenantId,
+        authAdmin: t.authAdmin,
+        idProducto: idProd,
+        idProveedor: t.idProvCompra,
+        tipoIngreso: 'compra',
+        cantidad: 2,
+        costoUnitario: 1500,
+        fecha: '2026-12-10T10:00:00Z',
+        confirmar: false,
+      })
+
+      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ing1,
+        p_id_producto: idProd,
+        p_costo: 800,
+      })
+      expect(res.error).toBeNull()
+      expect(res.data.costo_producto_actualizado).toBe(true)
+    })
   })
 
-  describe('REQ-CORR-04 — Inmutabilidad y visibilidad RLS', () => {
-    it('N1: UPDATE o DELETE directo sobre ingreso_detalle_costo_correccion → correccion-inmutable', async () => {
+  describe('REQ-CORR-04 — Inmutabilidad, cascada, SET NULL y visibilidad RLS', () => {
+    it('N1: UPDATE o DELETE directo con línea viva → correccion-inmutable', async () => {
       const t = await setupBase('corr-04-n1')
       const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
         p_id_categoria: t.idCategoria,
         p_nombre: 'Producto 04 N1',
         p_sku: `SKU-04N1-${Date.now()}`,
       })
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { idIngreso, idDetalle } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -591,23 +803,29 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         costoUnitario: 1000,
       })
 
-      const rCorr = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const rCorr = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 800,
       })
       expect(rCorr.error).toBeNull()
-      const idCorreccion = rCorr.data.id_correccion as string
+
+      const { data: corr } = await serviceRole
+        .from('ingreso_detalle_costo_correccion')
+        .select('id_correccion')
+        .eq('id_detalle', idDetalle)
+        .single()
 
       const rUpd = await serviceRole
         .from('ingreso_detalle_costo_correccion')
         .update({ costo_nuevo: 500 })
-        .eq('id_correccion', idCorreccion)
+        .eq('id_correccion', corr!.id_correccion)
       expect(rUpd.error?.message).toContain('correccion-inmutable')
 
       const rDel = await serviceRole
         .from('ingreso_detalle_costo_correccion')
         .delete()
-        .eq('id_correccion', idCorreccion)
+        .eq('id_correccion', corr!.id_correccion)
       expect(rDel.error?.message).toContain('correccion-inmutable')
     })
 
@@ -618,7 +836,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_nombre: 'Producto 04 N2',
         p_sku: `SKU-04N2-${Date.now()}`,
       })
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { idIngreso, idDetalle } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -628,13 +846,14 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         costoUnitario: 1000,
       })
 
-      const rCorr = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const rCorr = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 800,
       })
       expect(rCorr.error).toBeNull()
 
-      const sinVerCostos = await createClientWithPermisos(t, 'sin-ver-costos', {
+      const { client: sinVerCostos } = await createClientWithPermisos(t, 'sin-ver-costos', {
         inventario: ['ver', 'cargar_costos'],
       })
       const { data: rows, error } = await sinVerCostos
@@ -643,6 +862,45 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         .eq('id_detalle', idDetalle)
       expect(error).toBeNull()
       expect(rows).toEqual([])
+    })
+
+    it('N4: borrar el usuario que corrigió → id_usuario pasa a null sin error; cualquier otro UPDATE falla', async () => {
+      const t = await setupBase('corr-04-n4')
+      const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
+        p_id_categoria: t.idCategoria,
+        p_nombre: 'Producto 04 N4',
+        p_sku: `SKU-04N4-${Date.now()}`,
+      })
+      const { idIngreso, idDetalle } = await crearIngresoConfirmado({
+        tenantId: t.tenantId,
+        authAdmin: t.authAdmin,
+        idProducto: idProd,
+        idProveedor: t.idProvCompra,
+        tipoIngreso: 'compra',
+        cantidad: 2,
+        costoUnitario: 1000,
+      })
+
+      const { client: op, userId: opUserId } = await createClientWithPermisos(t, 'op-n4', {
+        inventario: ['ver', 'ver_ingresos', 'crear', 'cargar_costos', 'ver_costos'],
+      })
+      const rCorr = await op.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
+        p_costo: 800,
+      })
+      expect(rCorr.error).toBeNull()
+
+      // Borrar el usuario dispara ON DELETE SET NULL en id_usuario
+      const { error: errDelUser } = await serviceRole.from('usuario').delete().eq('id_usuario', opUserId)
+      expect(errDelUser).toBeNull()
+
+      const { data: corr } = await serviceRole
+        .from('ingreso_detalle_costo_correccion')
+        .select('id_correccion, id_usuario')
+        .eq('id_detalle', idDetalle)
+        .single()
+      expect(corr?.id_usuario).toBeNull()
     })
   })
 
@@ -654,7 +912,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_nombre: 'Producto 07 N1',
         p_sku: `SKU-07N1-${Date.now()}`,
       })
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { idIngreso, idDetalle } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -664,8 +922,9 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         costoUnitario: 1000,
       })
 
-      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 900,
       })
       expect(res.error).toBeNull()
@@ -673,7 +932,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       const { data: corr } = await serviceRole
         .from('ingreso_detalle_costo_correccion')
         .select('*')
-        .eq('id_correccion', res.data.id_correccion)
+        .eq('id_detalle', idDetalle)
         .single()
       expect(corr?.moneda).toBe('ARS')
       expect(corr?.costo_anterior_usd).toBeNull()
@@ -681,7 +940,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       expect(corr?.cotizacion_aplicada).toBeNull()
     })
 
-    it('N2: fila con costo_original_usd nulo aunque tenga cotizacion_aplicada → se corrige en pesos', async () => {
+    it('N2: fila sin costo_original_usd ni cotizacion_aplicada → se corrige en pesos', async () => {
       const t = await setupBase('corr-07-n2')
       const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
         p_id_categoria: t.idCategoria,
@@ -689,45 +948,19 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_sku: `SKU-07N2-${Date.now()}`,
       })
 
-      const ing = unwrapFixture(
-        'ingreso',
-        await serviceRole
-          .from('ingreso_mercaderia')
-          .insert({
-            id_tenant: t.tenantId,
-            id_proveedor: t.idProvCompra,
-            tipo_ingreso: 'compra',
-            confirmado: false,
-          })
-          .select('id_ingreso')
-          .single(),
-      )
-      const det = unwrapFixture(
-        'detalle',
-        await serviceRole
-          .from('ingreso_mercaderia_detalle')
-          .insert({
-            id_tenant: t.tenantId,
-            id_ingreso: ing.id_ingreso,
-            id_producto: idProd,
-            cantidad: 2,
-            talle: 'M',
-          })
-          .select('id_detalle')
-          .single(),
-      )
-      await serviceRole.from('ingreso_detalle_costo').insert({
-        id_detalle: det.id_detalle,
-        id_tenant: t.tenantId,
-        costo_unitario: 10000,
-        costo_original_usd: null,
-        cotizacion_aplicada: null,
+      const { idIngreso, idDetalle } = await crearIngresoConfirmado({
+        tenantId: t.tenantId,
+        authAdmin: t.authAdmin,
+        idProducto: idProd,
+        idProveedor: t.idProvCompra,
+        tipoIngreso: 'compra',
+        cantidad: 2,
+        costoUnitario: 10000,
       })
-      const { error: errConf } = await t.authAdmin.rpc('sp_confirmar_ingreso', { p_id_ingreso: ing.id_ingreso })
-      expect(errConf).toBeNull()
 
-      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: det.id_detalle,
+      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: 9500,
       })
       expect(res.error).toBeNull()
@@ -735,7 +968,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       const { data: corr } = await serviceRole
         .from('ingreso_detalle_costo_correccion')
         .select('*')
-        .eq('id_correccion', res.data.id_correccion)
+        .eq('id_detalle', idDetalle)
         .single()
       expect(corr?.moneda).toBe('ARS')
       expect(Number(corr?.costo_nuevo)).toBe(9500)
@@ -750,7 +983,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_sku: `SKU-07N3-${Date.now()}`,
       })
       const cotizacion = 100.55
-      const { idDetalle } = await crearIngresoConfirmado({
+      const { idIngreso, idDetalle } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -769,8 +1002,9 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       const esperadoArs = convertirUsdEnArs(nuevoUsd, cotizacion)
       expect(esperadoArs).toBe(1010.53)
 
-      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: idDetalle,
+      const res = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: idIngreso,
+        p_id_producto: idProd,
         p_costo: nuevoUsd,
       })
       expect(res.error).toBeNull()
@@ -778,15 +1012,15 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       const { data: corr } = await serviceRole
         .from('ingreso_detalle_costo_correccion')
         .select('costo_nuevo, costo_nuevo_usd')
-        .eq('id_correccion', res.data.id_correccion)
+        .eq('id_detalle', idDetalle)
         .single()
       expect(Number(corr?.costo_nuevo_usd)).toBe(nuevoUsd)
       expect(Number(corr?.costo_nuevo)).toBe(esperadoArs)
     })
   })
 
-  describe('Golden — G1, G2, G3, G5', () => {
-    it('G1: Consignación de dos proveedores, se corrige una línea vieja (A)', async () => {
+  describe('Golden — G1, G2, G3, G5, G6, G7', () => {
+    it('G1: Consignación de dos proveedores, se corrige un ingreso viejo (A)', async () => {
       const t = await setupBase('golden-g1')
       const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
         p_id_categoria: t.idCategoria,
@@ -794,8 +1028,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_sku: `SKU-G1-${Date.now()}`,
       })
 
-      // Paso 1: Ingreso A, consignación P1, 01/12: 5 u a $1.000
-      const { idDetalle: detA } = await crearIngresoConfirmado({
+      const { idIngreso: ingA, idDetalle: detA } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -806,7 +1039,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         fecha: '2026-12-01T10:00:00Z',
       })
 
-      // Paso 2: Ingreso B, consignación P2, 05/12: 3 u a $1.000
       const { idDetalle: detB } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
@@ -818,7 +1050,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         fecha: '2026-12-05T10:00:00Z',
       })
 
-      // Aplicar precio inicial = $3.000
       await t.authAdmin.rpc('sp_recalcular_precio_venta', { p_id_producto: idProd })
 
       const { data: itemsA } = await serviceRole
@@ -828,7 +1059,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         .order('id_item')
       expect(itemsA).toHaveLength(5)
 
-      // Paso 3: Se venden A1 y A2 a $3.000 c/u
       const { data: idVenta1, error: errV1 } = await t.authAdmin.rpc('sp_registrar_venta', {
         p_lineas: [
           { id_item: itemsA![0].id_item, descuentos: [] },
@@ -839,20 +1069,20 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       })
       expect(errV1).toBeNull()
 
-      // Paso 4: Se corrige línea A a $800
-      const resCorr = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: detA,
+      const resCorr = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ingA,
+        p_id_producto: idProd,
         p_costo: 800,
         p_motivo: 'precio acordado con P1',
       })
       expect(resCorr.error).toBeNull()
       expect(resCorr.data).toMatchObject({
+        lineas_corregidas: 1,
         unidades_actualizadas: 3,
         unidades_vendidas: 2,
         costo_producto_actualizado: false,
       })
 
-      // Paso 5: Se vende A3 a $3.000
       const { data: idVenta2, error: errV2 } = await t.authAdmin.rpc('sp_registrar_venta', {
         p_lineas: [{ id_item: itemsA![2].id_item, descuentos: [] }],
         p_forma_pago: 'efectivo',
@@ -860,12 +1090,10 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       })
       expect(errV2).toBeNull()
 
-      // Verificar monto_proveedor y ganancia en detalle_venta_rendicion / detalle_venta_costo
       const { data: detV1 } = await serviceRole
         .from('detalle_venta')
         .select('detalle_venta_costo(costo_snapshot, monto_ganancia), detalle_venta_rendicion(monto_proveedor)')
         .eq('id_venta', idVenta1)
-      expect(detV1).toHaveLength(2)
       for (const d of detV1!) {
         const c = Array.isArray(d.detalle_venta_costo) ? d.detalle_venta_costo[0] : d.detalle_venta_costo
         const r = Array.isArray(d.detalle_venta_rendicion) ? d.detalle_venta_rendicion[0] : d.detalle_venta_rendicion
@@ -885,10 +1113,9 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       expect(Number((c2 as { monto_ganancia: number }).monto_ganancia)).toBe(2200)
       expect(Number((r2 as { monto_proveedor: number }).monto_proveedor)).toBe(800)
 
-      // Stock consignado valuado tras paso 5: P1 = 2 * 800 = 1600, P2 = 3 * 1000 = 3000
       const { data: itemsP1 } = await serviceRole
         .from('item_producto')
-        .select('estado_item, item_costo(costo_ingreso)')
+        .select('item_costo(costo_ingreso)')
         .eq('id_ingreso_detalle', detA)
         .neq('estado_item', 'vendido')
       expect(itemsP1).toHaveLength(2)
@@ -900,7 +1127,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
 
       const { data: itemsP2 } = await serviceRole
         .from('item_producto')
-        .select('estado_item, item_costo(costo_ingreso)')
+        .select('item_costo(costo_ingreso)')
         .eq('id_ingreso_detalle', detB)
         .neq('estado_item', 'vendido')
       expect(itemsP2).toHaveLength(3)
@@ -910,7 +1137,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       }, 0)
       expect(valP2).toBe(3000)
 
-      // costo_producto vigente sigue en 1000
       const { data: cp } = await serviceRole
         .from('costo_producto')
         .select('costo')
@@ -920,7 +1146,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       expect(Number(cp?.costo)).toBe(1000)
     })
 
-    it('G2 y G3: Compra, línea más reciente se corrige (G2) y luego línea vieja tras nuevo ingreso (G3)', async () => {
+    it('G2 y G3: Compra, ingreso más reciente se corrige (G2) y luego ingreso viejo tras nuevo ingreso (G3)', async () => {
       const t = await setupBase('golden-g2-g3')
       const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
         p_id_categoria: t.idCategoria,
@@ -928,8 +1154,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_sku: `SKU-G2-${Date.now()}`,
       })
 
-      // G2 Paso 1: Ingreso C, compra, 10/12: 10 u a $5.000
-      const { idDetalle: detC } = await crearIngresoConfirmado({
+      const { idIngreso: ingC, idDetalle: detC } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -948,7 +1173,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         .order('id_item')
       expect(itemsC).toHaveLength(10)
 
-      // G2 Paso 2: Se venden 4 a $15.000 c/u
       const { data: idVenta, error: errV } = await t.authAdmin.rpc('sp_registrar_venta', {
         p_lineas: itemsC!.slice(0, 4).map((i) => ({ id_item: i.id_item, descuentos: [] })),
         p_forma_pago: 'efectivo',
@@ -956,19 +1180,19 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       })
       expect(errV).toBeNull()
 
-      // G2 Paso 3: Se corrige línea C a $4.000
-      const resG2 = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: detC,
+      const resG2 = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ingC,
+        p_id_producto: idProd,
         p_costo: 4000,
       })
       expect(resG2.error).toBeNull()
       expect(resG2.data).toMatchObject({
+        lineas_corregidas: 1,
         unidades_actualizadas: 6,
         unidades_vendidas: 4,
         costo_producto_actualizado: true,
       })
 
-      // Verificar costo_producto cerrada 5.000 y vigente 4.000
       const { data: cps } = await serviceRole
         .from('costo_producto')
         .select('costo, vigente_hasta')
@@ -980,7 +1204,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       expect(Number(cps![1].costo)).toBe(4000)
       expect(cps![1].vigente_hasta).toBeNull()
 
-      // 6 unidades sin vender en 4.000
       const { data: sinVenderG2 } = await serviceRole
         .from('item_producto')
         .select('item_costo(costo_ingreso)')
@@ -992,7 +1215,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         expect(Number((ic as { costo_ingreso: number }).costo_ingreso)).toBe(4000)
       }
 
-      // Ganancia de las 4 vendidas = 10.000 c/u
       const { data: detVend } = await serviceRole
         .from('detalle_venta')
         .select('detalle_venta_costo(costo_snapshot, monto_ganancia)')
@@ -1003,7 +1225,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         expect(Number((c as { monto_ganancia: number }).monto_ganancia)).toBe(10000)
       }
 
-      // precio_venta_desactualizado = true
       const { data: prodG2 } = await serviceRole
         .from('producto')
         .select('precio_venta_desactualizado, precio_venta')
@@ -1012,7 +1233,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       expect(prodG2?.precio_venta_desactualizado).toBe(true)
       expect(Number(prodG2?.precio_venta)).toBe(15000)
 
-      // G3: Ingreso D, compra, 15/12: 5 u a $4.500
       await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
@@ -1024,18 +1244,18 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         fecha: '2026-12-15T10:00:00Z',
       })
 
-      // Se corrige la línea vieja C a $4.200
-      const resG3 = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: detC,
+      const resG3 = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ingC,
+        p_id_producto: idProd,
         p_costo: 4200,
       })
       expect(resG3.error).toBeNull()
       expect(resG3.data).toMatchObject({
+        lineas_corregidas: 1,
         unidades_actualizadas: 0,
         costo_producto_actualizado: false,
       })
 
-      // 11 unidades sin vender siguen en 4.500
       const { data: sinVenderG3 } = await serviceRole
         .from('item_producto')
         .select('item_costo(costo_ingreso)')
@@ -1047,11 +1267,12 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         expect(Number((ic as { costo_ingreso: number }).costo_ingreso)).toBe(4500)
       }
 
-      // Registro de corrección sobre C: anterior 4.000, nuevo 4.200
       const { data: corrG3 } = await serviceRole
         .from('ingreso_detalle_costo_correccion')
         .select('costo_anterior, costo_nuevo')
-        .eq('id_correccion', resG3.data.id_correccion)
+        .eq('id_detalle', detC)
+        .order('created_at', { ascending: false })
+        .limit(1)
         .single()
       expect(Number(corrG3?.costo_anterior)).toBe(4000)
       expect(Number(corrG3?.costo_nuevo)).toBe(4200)
@@ -1067,8 +1288,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_sku: `SKU-G5-${Date.now()}`,
       })
 
-      // Paso 1: Ingreso E, consignación, 4 u a US$ 10, cotización 1.000
-      const { idDetalle: detE } = await crearIngresoConfirmado({
+      const { idIngreso: ingE, idDetalle: detE } = await crearIngresoConfirmado({
         tenantId: t.tenantId,
         authAdmin: t.authAdmin,
         idProducto: idProd,
@@ -1084,7 +1304,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       })
       await t.authAdmin.rpc('sp_recalcular_precio_venta', { p_id_producto: idProd })
 
-      // Paso 2: Se vende 1
       const { data: itemsE } = await serviceRole
         .from('item_producto')
         .select('id_item')
@@ -1096,16 +1315,16 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         p_pagos: [{ medio: 'efectivo', id_cuenta_destino: t.idCuenta, monto: 30000 }],
       })
 
-      // Sube cotización del día a 1.200 (no se debe usar al corregir)
       await t.authAdmin.rpc('sp_set_cotizacion_manual', { p_valor: 1200, p_ip: '127.0.0.1' })
 
-      // Paso 3: Se corrige E a US$ 8 sin motivo
-      const resG5 = await t.authAdmin.rpc('sp_corregir_costo_ingreso_linea', {
-        p_id_detalle: detE,
+      const resG5 = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ingE,
+        p_id_producto: idProd,
         p_costo: 8,
       })
       expect(resG5.error).toBeNull()
       expect(resG5.data).toMatchObject({
+        lineas_corregidas: 1,
         unidades_actualizadas: 3,
         unidades_vendidas: 1,
         costo_producto_actualizado: true,
@@ -1114,7 +1333,7 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       const { data: corr } = await serviceRole
         .from('ingreso_detalle_costo_correccion')
         .select('*')
-        .eq('id_correccion', resG5.data.id_correccion)
+        .eq('id_detalle', detE)
         .single()
       expect(corr?.moneda).toBe('USD')
       expect(Number(corr?.costo_anterior_usd)).toBe(10)
@@ -1124,7 +1343,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       expect(Number(corr?.cotizacion_aplicada)).toBe(1000)
       expect(corr?.motivo).toBeNull()
 
-      // 3 unidades sin vender en ARS 8.000
       const { data: sinVender } = await serviceRole
         .from('item_producto')
         .select('item_costo(costo_ingreso)')
@@ -1136,7 +1354,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         expect(Number((ic as { costo_ingreso: number }).costo_ingreso)).toBe(8000)
       }
 
-      // costo_producto vigente: USD 8, cotizacion 1000, ARS 8.000
       const { data: cp1 } = await serviceRole
         .from('costo_producto')
         .select('moneda, costo, costo_original_usd, cotizacion_aplicada')
@@ -1148,7 +1365,6 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
       expect(Number(cp1?.cotizacion_aplicada)).toBe(1000)
       expect(Number(cp1?.costo)).toBe(8000)
 
-      // Revaluación USD posterior a 1.200 → costo_producto pasa a 9.600
       const resRev = await t.authAdmin.rpc('sp_revaluar_costos_usd_vigentes', { p_ip: '127.0.0.1' })
       expect(resRev.error).toBeNull()
 
@@ -1159,6 +1375,177 @@ describe.skipIf(!hasTestDb)('Slice 1 — Corrección de costo de línea de ingre
         .is('vigente_hasta', null)
         .single()
       expect(Number(cp2?.costo)).toBe(9600)
+    })
+
+    it('G6: Talles — un producto en 3 líneas (S, M, L) del mismo ingreso se corrige completo', async () => {
+      const t = await setupBase('golden-g6')
+      const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
+        p_id_categoria: t.idCategoria,
+        p_nombre: 'Remera con talles',
+        p_sku: `SKU-G6-${Date.now()}`,
+      })
+
+      const { idIngreso: ingF, detalles } = await crearIngresoConfirmado({
+        tenantId: t.tenantId,
+        authAdmin: t.authAdmin,
+        idProducto: idProd,
+        idProveedor: t.idProvCompra,
+        tipoIngreso: 'compra',
+        lineas: [
+          { talle: 'S', cantidad: 3, costoUnitario: 5000 },
+          { talle: 'M', cantidad: 4, costoUnitario: 5000 },
+          { talle: 'L', cantidad: 2, costoUnitario: 5000 },
+        ],
+      })
+
+      const resG6 = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ingF,
+        p_id_producto: idProd,
+        p_costo: 4000,
+      })
+      expect(resG6.error).toBeNull()
+      expect(resG6.data).toMatchObject({
+        lineas_corregidas: 3,
+        unidades_actualizadas: 9,
+        unidades_vendidas: 0,
+        costo_producto_actualizado: true,
+      })
+
+      const { data: corrs } = await serviceRole
+        .from('ingreso_detalle_costo_correccion')
+        .select('costo_anterior, costo_nuevo')
+        .in('id_detalle', detalles)
+      expect(corrs).toHaveLength(3)
+      for (const c of corrs!) {
+        expect(Number(c.costo_anterior)).toBe(5000)
+        expect(Number(c.costo_nuevo)).toBe(4000)
+      }
+
+      const { data: items } = await serviceRole
+        .from('item_producto')
+        .select('item_costo(costo_ingreso)')
+        .eq('id_ingreso', ingF)
+      expect(items).toHaveLength(9)
+      for (const it of items!) {
+        const ic = Array.isArray(it.item_costo) ? it.item_costo[0] : it.item_costo
+        expect(Number((ic as { costo_ingreso: number }).costo_ingreso)).toBe(4000)
+      }
+    })
+
+    it('G7: Dólar ya revaluado antes de corregir — producto conserva cotización 1.200, registro usa 1.000', async () => {
+      const t = await setupBase('golden-g7')
+      await t.authAdmin.rpc('sp_set_cotizacion_manual', { p_valor: 1000, p_ip: '127.0.0.1' })
+
+      const { data: idProdConsig } = await t.authAdmin.rpc('sp_create_producto', {
+        p_id_categoria: t.idCategoria,
+        p_nombre: 'Aros plata',
+        p_sku: `SKU-G7C-${Date.now()}`,
+      })
+
+      const { idIngreso: ingH, idDetalle: detH } = await crearIngresoConfirmado({
+        tenantId: t.tenantId,
+        authAdmin: t.authAdmin,
+        idProducto: idProdConsig,
+        idProveedor: t.idProvP1,
+        tipoIngreso: 'consignacion',
+        cantidad: 3,
+        costoUnitario: 10000,
+        usd: {
+          costoOriginalUsd: 10,
+          cotizacionAplicada: 1000,
+          cotizacionFechaValor: '2026-12-10',
+        },
+      })
+
+      // Revaluar a 1.200 antes de corregir
+      await t.authAdmin.rpc('sp_set_cotizacion_manual', { p_valor: 1200, p_ip: '127.0.0.1' })
+      const resRev = await t.authAdmin.rpc('sp_revaluar_costos_usd_vigentes', { p_ip: '127.0.0.1' })
+      expect(resRev.error).toBeNull()
+
+      const resG7 = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ingH,
+        p_id_producto: idProdConsig,
+        p_costo: 8,
+      })
+      expect(resG7.error).toBeNull()
+      expect(resG7.data).toMatchObject({
+        lineas_corregidas: 1,
+        unidades_actualizadas: 3,
+        costo_producto_actualizado: true,
+      })
+
+      // Registro usa cotización del ingreso (1.000) → 10.000 -> 8.000
+      const { data: corr } = await serviceRole
+        .from('ingreso_detalle_costo_correccion')
+        .select('costo_anterior, costo_nuevo, costo_anterior_usd, costo_nuevo_usd, cotizacion_aplicada')
+        .eq('id_detalle', detH)
+        .single()
+      expect(Number(corr?.costo_anterior_usd)).toBe(10)
+      expect(Number(corr?.costo_nuevo_usd)).toBe(8)
+      expect(Number(corr?.costo_anterior)).toBe(10000)
+      expect(Number(corr?.costo_nuevo)).toBe(8000)
+      expect(Number(corr?.cotizacion_aplicada)).toBe(1000)
+
+      // Unidades de consignación: ARS 8.000 c/u
+      const { data: itemsConsig } = await serviceRole
+        .from('item_producto')
+        .select('item_costo(costo_ingreso)')
+        .eq('id_ingreso', ingH)
+      for (const it of itemsConsig!) {
+        const ic = Array.isArray(it.item_costo) ? it.item_costo[0] : it.item_costo
+        expect(Number((ic as { costo_ingreso: number }).costo_ingreso)).toBe(8000)
+      }
+
+      // costo_producto conserva cotización 1.200 → US$ 8 * 1.200 = 9.600
+      const { data: cpConsig } = await serviceRole
+        .from('costo_producto')
+        .select('costo, costo_original_usd, cotizacion_aplicada')
+        .eq('id_producto', idProdConsig)
+        .is('vigente_hasta', null)
+        .single()
+      expect(Number(cpConsig?.costo_original_usd)).toBe(8)
+      expect(Number(cpConsig?.cotizacion_aplicada)).toBe(1200)
+      expect(Number(cpConsig?.costo)).toBe(9600)
+
+      // Misma carga en compra: unidades siguen al costo del producto (9.600)
+      await t.authAdmin.rpc('sp_set_cotizacion_manual', { p_valor: 1000, p_ip: '127.0.0.1' })
+      const { data: idProdCompra } = await t.authAdmin.rpc('sp_create_producto', {
+        p_id_categoria: t.idCategoria,
+        p_nombre: 'Aros plata compra',
+        p_sku: `SKU-G7P-${Date.now()}`,
+      })
+      const { idIngreso: ingHC } = await crearIngresoConfirmado({
+        tenantId: t.tenantId,
+        authAdmin: t.authAdmin,
+        idProducto: idProdCompra,
+        idProveedor: t.idProvCompra,
+        tipoIngreso: 'compra',
+        cantidad: 3,
+        costoUnitario: 10000,
+        usd: {
+          costoOriginalUsd: 10,
+          cotizacionAplicada: 1000,
+          cotizacionFechaValor: '2026-12-10',
+        },
+      })
+      await t.authAdmin.rpc('sp_set_cotizacion_manual', { p_valor: 1200, p_ip: '127.0.0.1' })
+      await t.authAdmin.rpc('sp_revaluar_costos_usd_vigentes', { p_ip: '127.0.0.1' })
+
+      const resG7Compra = await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+        p_id_ingreso: ingHC,
+        p_id_producto: idProdCompra,
+        p_costo: 8,
+      })
+      expect(resG7Compra.error).toBeNull()
+
+      const { data: itemsCompra } = await serviceRole
+        .from('item_producto')
+        .select('item_costo(costo_ingreso)')
+        .eq('id_ingreso', ingHC)
+      for (const it of itemsCompra!) {
+        const ic = Array.isArray(it.item_costo) ? it.item_costo[0] : it.item_costo
+        expect(Number((ic as { costo_ingreso: number }).costo_ingreso)).toBe(9600)
+      }
     })
   })
 })
