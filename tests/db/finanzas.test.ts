@@ -472,7 +472,8 @@ describe('rf_finanzas_posicion y rf_finanzas_serie_mensual', () => {
       p_id_detalle_venta: det!.id_detalle_venta,
       p_motivo: null,
       p_id_cuenta_reintegro: f.idCuenta,
-      p_medio_reintegro: 'efectivo'
+      p_medio_reintegro: 'efectivo',
+      p_estado_destino: 'devuelto_cliente',
     })
 
     const { data: pos2 } = await f.authenticated.rpc('rf_finanzas_posicion').single()

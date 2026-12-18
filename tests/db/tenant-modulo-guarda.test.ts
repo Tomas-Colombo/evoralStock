@@ -289,12 +289,13 @@ describe.skipIf(!hasTestDb)('tenant_modulo guarda — REQ-MODOP-01, 02, 03, 10',
         .eq('id_item', f.items[0])
         .single()
 
-      // Registrar devolución del cliente
+      // Registrar devolución del cliente (fallada -> devuelto_cliente)
       const { error: errDev } = await f.authenticated.rpc('sp_registrar_devolucion_cliente', {
         p_id_detalle_venta: det!.id_detalle_venta,
         p_motivo: 'Falla',
         p_id_cuenta_reintegro: f.idCuenta,
         p_medio_reintegro: 'efectivo',
+        p_estado_destino: 'devuelto_cliente',
       })
       expect(errDev).toBeNull()
 
@@ -305,6 +306,49 @@ describe.skipIf(!hasTestDb)('tenant_modulo guarda — REQ-MODOP-01, 02, 03, 10',
         .in('id_modulo', [modCons.id_modulo, modRend.id_modulo])
 
       expect(error).toBeNull()
+    })
+
+    it('N3.c: venta en consignación devuelta por defecto repone a disponible y bloquea apagar el paquete (REQ-MODOP-03 N1)', async () => {
+      const f = await ventaFixture('modop-03-n3c', 1, { tipoIngreso: 'consignacion' })
+      const modCons = await getModulo('consignaciones')
+      const modRend = await getModulo('rendiciones')
+
+      await serviceRole.from('tenant_modulo').upsert([
+        { id_tenant: f.tenantId, id_modulo: modCons.id_modulo, habilitado: true },
+        { id_tenant: f.tenantId, id_modulo: modRend.id_modulo, habilitado: true },
+      ])
+
+      const { error: errVenta } = await venderContado(f)
+      expect(errVenta).toBeNull()
+
+      const { data: det } = await serviceRole
+        .from('detalle_venta')
+        .select('id_detalle_venta')
+        .eq('id_item', f.items[0])
+        .single()
+
+      const { error: errDev } = await f.authenticated.rpc('sp_registrar_devolucion_cliente', {
+        p_id_detalle_venta: det!.id_detalle_venta,
+        p_motivo: 'No le gustó',
+        p_id_cuenta_reintegro: f.idCuenta,
+        p_medio_reintegro: 'efectivo',
+      })
+      expect(errDev).toBeNull()
+
+      const { data: item } = await serviceRole
+        .from('item_producto')
+        .select('estado_item')
+        .eq('id_item', f.items[0])
+        .single()
+      expect(item?.estado_item).toBe('disponible')
+
+      const { error } = await serviceRole
+        .from('tenant_modulo')
+        .update({ habilitado: false })
+        .eq('id_tenant', f.tenantId)
+        .in('id_modulo', [modCons.id_modulo, modRend.id_modulo])
+
+      expect(error?.message).toContain('modulo-con-estado-vivo')
     })
 
     it('N4: revendedora con stock en poder bloquea apagar revendedoras', async () => {
