@@ -23,7 +23,6 @@ import {
   type CuentaDestinoRow,
   type CuotaFinanciadaRow,
   type EstadoCuota,
-  type MedioPago,
   type PagoVentaRow,
   type TipoComprobante,
   type VentaConDetalle,
@@ -31,10 +30,10 @@ import {
 import { saldoCuota } from '@/lib/cuotas/dominio/generar-plan'
 import {
   anularVentaAction,
-  cambiarItemVentaAction,
-  devolverItemVentaAction,
   emitirComprobanteAction,
 } from '../../actions'
+import { DevolverItemDialog } from './DevolverItemDialog'
+import { CambiarItemModal } from './CambiarItemModal'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Select } from '@/components/ui/Select'
@@ -68,29 +67,9 @@ export function VentaDetalleView({
   const [motivoAnulacion, setMotivoAnulacion] = useState('')
   const [devolverOpen, setDevolverOpen] = useState<string | null>(null)
   const [cambiarLinea, setCambiarLinea] = useState<VentaConDetalle['lineas'][number] | null>(null)
-  const [codigoBusqueda, setCodigoBusqueda] = useState('')
-  const [buscando, setBuscando] = useState(false)
-  const [itemCandidato, setItemCandidato] = useState<{
-    id_item: string
-    producto_nombre: string
-    qr_code: string
-    talle?: string | null
-    precio: number
-  } | null>(null)
-  const [motivoCambio, setMotivoCambio] = useState('')
-  const [tallesCandidatos, setTallesCandidatos] = useState<{
-    idProducto: string
-    productoNombre: string
-    talles: Array<{ talle: string; disponibles: number }>
-    sinTalle: number
-  } | null>(null)
-  const [cambioMedio, setCambioMedio] = useState<MedioPago | ''>('')
-  const [cambioCuenta, setCambioCuenta] = useState<string>('')
   const [comprobanteOpen, setComprobanteOpen] = useState(false)
   const [tipoComp, setTipoComp] = useState<TipoComprobante>('ticket')
   const [numeroComp, setNumeroComp] = useState('')
-  const [reintegroMedio, setReintegroMedio] = useState<MedioPago | ''>('')
-  const [reintegroCuenta, setReintegroCuenta] = useState<string>('')
 
   const readonly = venta.estado_venta === 'anulada'
   const tieneComprobante = venta.comprobantes.length > 0
@@ -114,7 +93,6 @@ export function VentaDetalleView({
       : `acredita el ${new Date(`${max}T00:00:00`).toLocaleDateString('es-AR')}`
   })()
 
-  const erroresCambio = useErroresDeFormulario()
   const erroresComp = useErroresDeFormulario()
 
   function anular() {
@@ -129,154 +107,12 @@ export function VentaDetalleView({
       })
       if (!res.ok) return toast.error('No se pudo anular', mensajeDeError(res.reason))
       setMotivoAnulacion('')
-      setReintegroMedio('')
-      setReintegroCuenta('')
       const reintegro = res.data?.total_reintegrado ?? 0
       if (reintegro > 0) {
         toast.success(`Venta anulada. Se generó un reintegro de $${reintegro.toLocaleString('es-AR')}.`)
       } else {
         toast.success('Venta anulada sin reintegros.')
       }
-      router.refresh()
-    })
-  }
-
-  function devolver() {
-    if (!devolverOpen) return
-    const id = devolverOpen
-    setDevolverOpen(null)
-    start(async () => {
-      const res = await devolverItemVentaAction({
-        idDetalleVenta: id,
-        idVenta: venta.id_venta,
-        idCuentaReintegro: reintegroCuenta || undefined,
-        medioReintegro: (reintegroMedio as MedioPago) || undefined,
-      })
-      if (!res.ok) return toast.error('No se pudo devolver', mensajeDeError(res.reason))
-      setReintegroMedio('')
-      setReintegroCuenta('')
-      const reintegro = res.data?.reintegro ?? 0
-      if (reintegro > 0) {
-        toast.success(`Ítem devuelto. Se generó un reintegro de $${reintegro.toLocaleString('es-AR')}.`)
-      } else {
-        toast.success('Ítem devuelto sin reintegros.')
-      }
-      router.refresh()
-    })
-  }
-
-  const precioOriginal = cambiarLinea ? Number(cambiarLinea.precio_venta) : 0
-  const precioNuevo = itemCandidato ? Number(itemCandidato.precio) : null
-  const diferenciaCambio = precioNuevo !== null ? precioNuevo - precioOriginal : null
-
-  async function buscarItemEntregado(e?: React.FormEvent) {
-    if (e) e.preventDefault()
-    erroresCambio.limpiarErrores()
-    const codigo = codigoBusqueda.trim()
-    if (!codigo) return
-    setBuscando(true)
-    try {
-      const url =
-        venta.canal === 'revendedora' && venta.id_revendedora
-          ? `/api/revendedoras/lookup-item?code=${encodeURIComponent(codigo)}&id_revendedora=${venta.id_revendedora}&modo=venta`
-          : `/api/ventas/lookup-item?code=${encodeURIComponent(codigo)}`
-      const res = await fetch(url)
-      const data = await res.json()
-      if (!data.ok) {
-        if (data.reason === 'elegir-talle') {
-          setItemCandidato(null)
-          setTallesCandidatos({
-            idProducto: (data.id_producto as string) ?? '',
-            productoNombre: (data.producto_nombre as string) ?? 'Producto',
-            talles: (
-              (data.talles as Array<{ talle: string; disponibles: number }>) ?? []
-            ).filter((t) => t.disponibles > 0),
-            sinTalle: Number(data.sin_talle ?? 0),
-          })
-          return
-        }
-        setTallesCandidatos(null)
-        erroresCambio.fijarErrorGeneral(data.reason || 'item-not-found')
-        setItemCandidato(null)
-        return
-      }
-      const linea = data.linea || data.item
-      setTallesCandidatos(null)
-      const precio = Number(linea.precio_final ?? linea.precio_lista ?? linea.precio_venta ?? 0)
-      setItemCandidato({
-        id_item: linea.id_item,
-        producto_nombre: linea.producto_nombre || linea.nombre || '(producto)',
-        qr_code: linea.qr_code || codigo,
-        talle: linea.talle,
-        precio,
-      })
-    } catch {
-      erroresCambio.fijarErrorGeneral('error-desconocido')
-    } finally {
-      setBuscando(false)
-    }
-  }
-
-  async function elegirTalleCandidato(talle: string | null) {
-    if (!tallesCandidatos || buscando) return
-    erroresCambio.limpiarErrores()
-    setBuscando(true)
-    try {
-      const qs = new URLSearchParams({ id_producto: tallesCandidatos.idProducto })
-      if (talle === null) qs.set('sin_talle', '1')
-      else qs.set('talle', talle)
-      if (venta.canal === 'revendedora' && venta.id_revendedora) {
-        qs.set('id_revendedora', venta.id_revendedora)
-        qs.set('modo', 'venta')
-      }
-      const base =
-        venta.canal === 'revendedora' && venta.id_revendedora
-          ? '/api/revendedoras/lookup-item'
-          : '/api/ventas/lookup-item'
-      const res = await fetch(`${base}?${qs.toString()}`)
-      const data = await res.json()
-      if (!data.ok) {
-        erroresCambio.fijarErrorGeneral(data.reason || 'item-not-found')
-        return
-      }
-      const linea = data.linea || data.item
-      const precio = Number(linea.precio_final ?? linea.precio_lista ?? linea.precio_venta ?? 0)
-      setTallesCandidatos(null)
-      setItemCandidato({
-        id_item: linea.id_item,
-        producto_nombre: linea.producto_nombre || linea.nombre || '(producto)',
-        qr_code: linea.qr_code || codigoBusqueda.trim(),
-        talle: linea.talle,
-        precio,
-      })
-    } catch {
-      erroresCambio.fijarErrorGeneral('error-desconocido')
-    } finally {
-      setBuscando(false)
-    }
-  }
-
-  function confirmarCambio() {
-    if (!cambiarLinea || !itemCandidato) return
-    erroresCambio.limpiarErrores()
-    start(async () => {
-      const res = await cambiarItemVentaAction({
-        idDetalleOriginal: cambiarLinea.id_detalle_venta,
-        idItemEntregado: itemCandidato.id_item,
-        idVenta: venta.id_venta,
-        canal: venta.canal,
-        idRevendedora: venta.id_revendedora,
-        motivo: motivoCambio.trim() || undefined,
-        medioCobro: (diferenciaCambio ?? 0) > 0 && venta.canal === 'local' ? (cambioMedio as MedioPago) : undefined,
-        idCuentaDestino: (diferenciaCambio ?? 0) > 0 && venta.canal === 'local' ? cambioCuenta : undefined,
-      })
-      if (!res.ok) {
-        return erroresCambio.aplicarFallo(res)
-      }
-      toast.success('Cambio de producto registrado correctamente.')
-      setCambiarLinea(null)
-      setTallesCandidatos(null)
-      setItemCandidato(null)
       router.refresh()
     })
   }
@@ -378,15 +214,7 @@ export function VentaDetalleView({
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => {
-                          setCambiarLinea(l)
-                          setTallesCandidatos(null)
-                          setCodigoBusqueda('')
-                          setItemCandidato(null)
-                          setMotivoCambio('')
-                          setCambioMedio('')
-                          setCambioCuenta('')
-                        }}
+                        onClick={() => setCambiarLinea(l)}
                       >
                         Cambiar
                       </Button>
@@ -576,251 +404,21 @@ export function VentaDetalleView({
           </Field>
         </div>
       </ConfirmDialog>
-      <ConfirmDialog
-        open={!!devolverOpen}
-        title="Devolución del cliente"
-        description="El ítem pasa a estado 'devuelto por cliente'. La venta no se anula."
-        confirmLabel="Sí, devolver"
-        cancelLabel="Cancelar"
-        onConfirm={devolver}
-        onCancel={() => {
-          setDevolverOpen(null)
-          setReintegroMedio('')
-          setReintegroCuenta('')
-        }}
-      >
-        <div className="space-y-4">
-          <div className="rounded border border-border p-3 space-y-3 bg-card-2 mt-2">
-            <h4 className="font-medium text-sm">Opciones de reintegro (opcional)</h4>
-            <p className="text-xs text-muted mb-2">Si corresponde devolver plata, seleccioná por dónde sale.</p>
-            <Field htmlFor="reint-medio-dev" label="Medio de pago">
-              <Select
-                id="reint-medio-dev"
-                value={reintegroMedio}
-                onChange={(e) => setReintegroMedio(e.target.value as MedioPago | '')}
-              >
-                <option value="">(Ninguno)</option>
-                {(Object.keys(MEDIO_PAGO_LABEL) as MedioPago[])
-                  .filter((m) => m !== 'cuenta_revendedora')
-                  .map((m) => (
-                    <option key={m} value={m}>{MEDIO_PAGO_LABEL[m]}</option>
-                  ))}
-              </Select>
-            </Field>
-            {reintegroMedio && (
-              <Field htmlFor="reint-cuenta-dev" label="Cuenta origen">
-                <Select
-                  id="reint-cuenta-dev"
-                  value={reintegroCuenta}
-                  onChange={(e) => setReintegroCuenta(e.target.value)}
-                >
-                  <option value="">Seleccionar cuenta...</option>
-                  {cuentas.map((c) => (
-                    <option key={c.id_cuenta_destino} value={c.id_cuenta_destino}>
-                      {c.nombre}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            )}
-          </div>
-        </div>
-      </ConfirmDialog>
+      <DevolverItemDialog
+        idDetalleVenta={devolverOpen}
+        idVenta={venta.id_venta}
+        cuentas={cuentas}
+        onClose={() => setDevolverOpen(null)}
+      />
 
-      <Modal
-        open={cambiarLinea !== null}
-        title="Cambiar producto"
-        onClose={() => {
-          if (pending) return
-          setCambiarLinea(null)
-      setTallesCandidatos(null)
-          setItemCandidato(null)
-        }}
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setCambiarLinea(null)
-      setTallesCandidatos(null)
-                setItemCandidato(null)
-              }}
-              disabled={pending}
-            >
-              Cancelar
-            </Button>
-            <Button
-              onClick={confirmarCambio}
-              disabled={
-                pending ||
-                !itemCandidato ||
-                (diferenciaCambio !== null && diferenciaCambio < 0) ||
-                (diferenciaCambio !== null &&
-                  diferenciaCambio > 0 &&
-                  venta.canal === 'local' &&
-                  (!cambioMedio || !cambioCuenta))
-              }
-            >
-              {pending ? 'Registrando cambio…' : 'Confirmar cambio'}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          {cambiarLinea && (
-            <div className="rounded border border-border p-3 bg-card-2 text-sm">
-              <div className="text-xs uppercase font-mono text-muted">Producto original</div>
-              <div className="font-medium mt-0.5">{cambiarLinea.producto?.nombre}</div>
-              <div className="flex justify-between text-xs text-muted mt-1">
-                <span>QR: {cambiarLinea.item?.qr_code ?? '—'}</span>
-                <span className="font-mono font-medium text-foreground">
-                  $ {Number(cambiarLinea.precio_venta).toLocaleString('es-AR')}
-                </span>
-              </div>
-            </div>
-          )}
-
-          <form onSubmit={buscarItemEntregado} className="space-y-2">
-            <Field htmlFor="c-codigo" label="Código o QR del nuevo producto" required>
-              <div className="flex gap-2">
-                <Input
-                  id="c-codigo"
-                  value={codigoBusqueda}
-                  onChange={(e) => setCodigoBusqueda(e.target.value)}
-                  placeholder="Escaneá el QR o escribí el código"
-                  autoFocus
-                />
-                <Button type="submit" variant="secondary" disabled={buscando || !codigoBusqueda.trim()}>
-                  {buscando ? 'Buscando…' : 'Buscar'}
-                </Button>
-              </div>
-            </Field>
-          </form>
-
-          {tallesCandidatos && (
-            <div className="rounded border border-border p-3 bg-card-2 text-sm space-y-2">
-              <div className="text-xs text-muted">
-                Elegí un talle de <b>{tallesCandidatos.productoNombre}</b>:
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {tallesCandidatos.talles.map((t) => (
-                  <Button
-                    key={t.talle}
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={buscando}
-                    onClick={() => void elegirTalleCandidato(t.talle)}
-                  >
-                    {t.talle} ({t.disponibles})
-                  </Button>
-                ))}
-                {tallesCandidatos.sinTalle > 0 && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={buscando}
-                    onClick={() => void elegirTalleCandidato(null)}
-                  >
-                    Sin talle ({tallesCandidatos.sinTalle})
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {itemCandidato && (
-            <div className="rounded border border-border p-3 bg-card-2 text-sm space-y-2">
-              <div className="text-xs uppercase font-mono text-muted">Producto a entregar</div>
-              <div className="font-medium">{itemCandidato.producto_nombre}</div>
-              <div className="flex justify-between text-xs text-muted">
-                <span>
-                  QR: {itemCandidato.qr_code}
-                  {itemCandidato.talle && ` · Talle: ${itemCandidato.talle}`}
-                </span>
-                <span className="font-mono font-medium text-foreground">
-                  $ {itemCandidato.precio.toLocaleString('es-AR')}
-                </span>
-              </div>
-
-              {diferenciaCambio !== null && (
-                <div className="border-t border-border-2 pt-2 mt-2">
-                  {diferenciaCambio < 0 ? (
-                    <div className="text-xs text-danger font-medium">
-                      El nuevo producto tiene un precio menor al original. No se permiten cambios con diferencia negativa.
-                    </div>
-                  ) : diferenciaCambio === 0 ? (
-                    <div className="text-xs text-success font-medium">
-                      Diferencia: $ 0 (cambio directo, sin diferencia de precio).
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="text-sm font-semibold text-warning">
-                        Diferencia a cobrar: $ {diferenciaCambio.toLocaleString('es-AR')}
-                        {venta.canal === 'revendedora' && (
-                          <span className="block text-xs font-normal text-muted mt-0.5">
-                            Se cargará a la cuenta de la revendedora sin entrar a caja directa.
-                          </span>
-                        )}
-                      </div>
-
-                      {venta.canal === 'local' && (
-                        <div className="grid grid-cols-2 gap-2 pt-1">
-                          <Field htmlFor="c-medio" label="Medio de cobro" required>
-                            <Select
-                              id="c-medio"
-                              className="text-sm"
-                              value={cambioMedio}
-                              onChange={(e) => setCambioMedio(e.target.value as MedioPago | '')}
-                            >
-                              <option value="">Seleccionar medio...</option>
-                              {(Object.keys(MEDIO_PAGO_LABEL) as MedioPago[])
-                                .filter((m) => m !== 'cuenta_revendedora')
-                                .map((m) => (
-                                  <option key={m} value={m}>
-                                    {MEDIO_PAGO_LABEL[m]}
-                                  </option>
-                                ))}
-                            </Select>
-                          </Field>
-
-                          <Field htmlFor="c-cuenta" label="Cuenta destino" required>
-                            <Select
-                              id="c-cuenta"
-                              className="text-sm"
-                              value={cambioCuenta}
-                              onChange={(e) => setCambioCuenta(e.target.value)}
-                            >
-                              <option value="">Seleccionar cuenta...</option>
-                              {cuentas.map((c) => (
-                                <option key={c.id_cuenta_destino} value={c.id_cuenta_destino}>
-                                  {c.nombre}
-                                </option>
-                              ))}
-                            </Select>
-                          </Field>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          <Field htmlFor="c-motivo" label="Motivo del cambio (opcional)">
-            <Textarea
-              id="c-motivo"
-              value={motivoCambio}
-              onChange={(e) => setMotivoCambio(e.target.value)}
-              placeholder="Ej: Cambio de medida o variante"
-              rows={2}
-            />
-          </Field>
-          <FormError message={erroresCambio.errorGeneral} />
-        </div>
-      </Modal>
+      <CambiarItemModal
+        linea={cambiarLinea}
+        idVenta={venta.id_venta}
+        canal={venta.canal}
+        idRevendedora={venta.id_revendedora}
+        cuentas={cuentas}
+        onClose={() => setCambiarLinea(null)}
+      />
 
       <Modal
         open={comprobanteOpen}

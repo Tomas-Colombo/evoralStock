@@ -34,7 +34,6 @@ const TOPES: Record<string, number> = {
   'app/(app)/ventas/nueva/_components/CobranzaPanel.tsx': 801,
   'app/(app)/ventas/nueva/_components/NuevaVentaView.tsx': 2451,
   'app/(app)/ventas/reservas/nueva/_components/NuevaReservaView.tsx': 539,
-  'app/(app)/ventas/[id]/_components/VentaDetalleView.tsx': 896,
   'lib/types/ventas.ts': 562,
 }
 
