@@ -150,6 +150,7 @@ export interface IngresoMercaderiaDetalleRow {
   id_producto: string
   cantidad: number
   costo_unitario?: number | null | null
+  costo_original_usd?: number | null
   // 00032: talle de la línea; se copia a cada item al confirmar.
   talle: string | null
   created_at: string

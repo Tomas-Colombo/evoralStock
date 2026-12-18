@@ -16,6 +16,12 @@ const {
   getUltimasCorreccionesIngreso,
 } = await import('@/lib/dal/inventario/correccion-costo')
 
+const {
+  listIngresosConResumen,
+  listIngresosDeProveedor,
+  getIngreso,
+} = await import('@/lib/dal/inventario/ingreso')
+
 describe.skipIf(!hasTestDb)('Slice 2b — Lecturas DAL de corrección de costo contra DB local', () => {
   const serviceRole = createServiceRoleTestClient()
 
@@ -427,5 +433,54 @@ describe.skipIf(!hasTestDb)('Slice 2b — Lecturas DAL de corrección de costo c
     expect(avisos?.cotizacionIngreso).toBe(1000)
     expect(avisos?.cotizacionProducto).toBe(1200)
     expect(avisos?.actualizaCostoProducto).toBe(true)
+  })
+
+  it('listIngresosConResumen y listIngresosDeProveedor usan el último costo tras dos correcciones, igual que el detalle', async () => {
+    const t = await setupBase('lec-totales-2corr')
+    const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
+      p_id_categoria: t.idCategoria,
+      p_nombre: 'Prod Totales',
+      p_sku: `SKU-LTOT-${Date.now()}`,
+    })
+
+    const { idIngreso, detalles } = await crearIngresoConfirmado({
+      tenantId: t.tenantId,
+      authAdmin: t.authAdmin,
+      idProducto: idProd,
+      idProveedor: t.idProvCompra,
+      tipoIngreso: 'compra',
+      lineas: [{ talle: 'M', cantidad: 3, costoUnitario: 5000 }],
+    })
+
+    // Dos correcciones: 5.000 → 4.000 → 3.500 (total esperado = 3 * 3.500 = 10.500)
+    await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+      p_id_ingreso: idIngreso,
+      p_id_producto: idProd,
+      p_costo: 4000,
+    })
+    await t.authAdmin.rpc('sp_corregir_costo_ingreso_producto', {
+      p_id_ingreso: idIngreso,
+      p_id_producto: idProd,
+      p_costo: 3500,
+    })
+
+    currentClient = t.authAdmin
+    const [lista, delProveedor, detalle, ultimas] = await Promise.all([
+      listIngresosConResumen(),
+      listIngresosDeProveedor(t.idProvCompra),
+      getIngreso(idIngreso),
+      getUltimasCorreccionesIngreso(detalles),
+    ])
+
+    const rowLista = lista.rows.find((r) => r.id_ingreso === idIngreso)
+    const rowProv = delProveedor.find((r) => r.id_ingreso === idIngreso)
+    const totalDetalle = (detalle?.detalle ?? []).reduce(
+      (acc, d) => acc + d.cantidad * (ultimas.get(d.id_detalle)?.costoNuevo ?? d.costo_unitario ?? 0),
+      0,
+    )
+
+    expect(totalDetalle).toBe(10500)
+    expect(rowLista?.total_costo).toBe(10500)
+    expect(rowProv?.total_costo).toBe(10500)
   })
 })

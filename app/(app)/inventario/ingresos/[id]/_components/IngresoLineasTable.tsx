@@ -99,8 +99,8 @@ export function IngresoLineasTable({
                           <div className="space-y-0.5 text-right">
                             <div className="flex flex-wrap items-center justify-end gap-1.5">
                               <span className="text-xs text-muted line-through">
-                                {corr.moneda === 'USD' && corr.costoAnteriorUsd != null
-                                  ? `US$ ${corr.costoAnteriorUsd.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                {corr.moneda === 'USD' && d.costo_original_usd != null
+                                  ? `US$ ${d.costo_original_usd.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                                   : fmtArs(d.costo_unitario)}
                               </span>
                               <span className="font-semibold text-text">

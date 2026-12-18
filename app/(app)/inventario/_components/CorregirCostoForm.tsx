@@ -120,6 +120,7 @@ export function CorregirCostoForm({
     const d = contexto.data
     return construirAvisosCorreccionCosto({
       camino: 'ingreso',
+      tipoIngreso: d.tipoIngreso,
       unidadesACambiar: d.unidadesACambiar,
       unidadesVendidas: d.unidadesVendidas,
       lineasEnIngreso: d.lineasEnIngreso,
@@ -127,6 +128,7 @@ export function CorregirCostoForm({
       moneda: d.moneda,
       montoNuevo,
       cotizacionAplicada: d.cotizacionIngreso,
+      cotizacionProducto: d.cotizacionProducto,
       usdSinOriginal: d.usdSinOriginal,
     })
   }, [contexto, montoNuevo])

@@ -108,6 +108,7 @@ describe('CorregirCostoForm', () => {
     vi.mocked(costosActions.leerAvisosCorreccionIngresoAction).mockResolvedValue({
       ok: true,
       data: {
+        tipoIngreso: 'consignacion',
         unidadesACambiar: 9,
         unidadesVendidas: 0,
         lineasEnIngreso: 3,

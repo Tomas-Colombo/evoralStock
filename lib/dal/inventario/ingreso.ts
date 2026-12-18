@@ -21,6 +21,70 @@ export const INGRESOS_PAGE_SIZE = 50
  * Pagina siempre: devuelve la página pedida (`page`, 1-based) + el total de
  * ingresos, para no traer todo el historial de una a la vista de lista.
  */
+type IngresoResumenRaw = IngresoMercaderiaRow & {
+  proveedor: Pick<ProveedorRow, 'id_proveedor' | 'nombre'> | null
+  detalle: Array<{
+    cantidad: number
+    ingreso_detalle_costo?:
+      | { costo_unitario?: number | string | null }
+      | Array<{ costo_unitario?: number | string | null }>
+      | null
+    ingreso_detalle_costo_correccion?: Array<{
+      costo_nuevo: number | string
+      created_at: string
+    }> | null
+  }>
+}
+
+const SELECT_RESUMEN_INGRESO = `
+  *,
+  proveedor:proveedor(id_proveedor, nombre),
+  detalle:ingreso_mercaderia_detalle(
+    cantidad,
+    ingreso_detalle_costo(costo_unitario),
+    ingreso_detalle_costo_correccion(costo_nuevo, created_at)
+  )
+`
+
+/**
+ * Función compartida para `listIngresosConResumen` y `listIngresosDeProveedor`:
+ * suma el costo vigente de cada línea (última corrección si existe, sino el original).
+ */
+function mapearIngresosConResumen(data: unknown[] | null | undefined): IngresoConResumen[] {
+  return ((data ?? []) as IngresoResumenRaw[]).map((row) => {
+    const detalle = (row.detalle ?? []).map((d) => {
+      const embed = Array.isArray(d.ingreso_detalle_costo)
+        ? d.ingreso_detalle_costo[0]
+        : d.ingreso_detalle_costo
+      const raw = embed?.costo_unitario
+      const correcciones = [...(d.ingreso_detalle_costo_correccion ?? [])].sort((a, b) =>
+        a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0,
+      )
+      const ultima = correcciones[0]
+      const costoEfectivo =
+        raw == null ? null : ultima != null ? Number(ultima.costo_nuevo) : Number(raw)
+      return {
+        cantidad: d.cantidad,
+        costo_unitario: costoEfectivo,
+      }
+    })
+    const total_cantidad = detalle.reduce((acc, d) => acc + Number(d.cantidad), 0)
+    const costo_pendiente = detalle.some((d) => d.costo_unitario == null)
+    const total_costo = costo_pendiente
+      ? null
+      : detalle.reduce((acc, d) => acc + Number(d.cantidad) * Number(d.costo_unitario), 0)
+    const { detalle: _drop, ...rest } = row
+    void _drop
+    return {
+      ...rest,
+      total_lineas: detalle.length,
+      total_cantidad,
+      total_costo,
+      costo_pendiente,
+    }
+  })
+}
+
 export async function listIngresosConResumen(opts?: {
   page?: number
   pageSize?: number
@@ -32,14 +96,7 @@ export async function listIngresosConResumen(opts?: {
 
   const { data, error, count } = await supabase
     .from('ingreso_mercaderia')
-    .select(
-      `
-      *,
-      proveedor:proveedor(id_proveedor, nombre),
-      detalle:ingreso_mercaderia_detalle(cantidad, ingreso_detalle_costo(costo_unitario))
-    `,
-      { count: 'exact' },
-    )
+    .select(SELECT_RESUMEN_INGRESO, { count: 'exact' })
     // Los cancelados se borran de verdad (00039); este filtro oculta cualquier
     // registro viejo que todavía tenga cancelado_at.
     .is('cancelado_at', null)
@@ -47,43 +104,7 @@ export async function listIngresosConResumen(opts?: {
     .range(from, from + pageSize - 1)
   if (error) throw new Error(`listIngresosConResumen: ${error.message}`)
 
-  const rows = ((data ?? []) as Array<
-    IngresoMercaderiaRow & {
-      proveedor: Pick<ProveedorRow, 'id_proveedor' | 'nombre'> | null
-      detalle: Array<{
-        cantidad: number
-        ingreso_detalle_costo?: { costo_unitario?: number | string | null } | Array<{ costo_unitario?: number | string | null }> | null
-      }>
-    }
-  >).map((row) => {
-    const detalle = (row.detalle ?? []).map((d) => {
-      const embed = Array.isArray(d.ingreso_detalle_costo) ? d.ingreso_detalle_costo[0] : d.ingreso_detalle_costo
-      const raw = embed?.costo_unitario
-      return {
-        cantidad: d.cantidad,
-        costo_unitario: raw != null ? Number(raw) : null,
-      }
-    })
-    const total_cantidad = detalle.reduce((acc, d) => acc + Number(d.cantidad), 0)
-    const costo_pendiente = detalle.some((d) => d.costo_unitario == null)
-    const total_costo = costo_pendiente
-      ? null
-      : detalle.reduce(
-          (acc, d) => acc + Number(d.cantidad) * Number(d.costo_unitario),
-          0,
-        )
-    const { detalle: _drop, ...rest } = row
-    void _drop
-    return {
-      ...rest,
-      total_lineas: detalle.length,
-      total_cantidad,
-      total_costo,
-      costo_pendiente,
-    }
-  })
-
-  return { rows, total: count ?? 0 }
+  return { rows: mapearIngresosConResumen(data), total: count ?? 0 }
 }
 
 /**
@@ -98,53 +119,13 @@ export async function listIngresosDeProveedor(
   const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('ingreso_mercaderia')
-    .select(
-      `
-      *,
-      proveedor:proveedor(id_proveedor, nombre),
-      detalle:ingreso_mercaderia_detalle(cantidad, ingreso_detalle_costo(costo_unitario))
-    `,
-    )
+    .select(SELECT_RESUMEN_INGRESO)
     .eq('id_proveedor', idProveedor)
     .is('cancelado_at', null)
     .order('fecha', { ascending: false })
   if (error) throw new Error(`listIngresosDeProveedor: ${error.message}`)
 
-  return ((data ?? []) as Array<
-    IngresoMercaderiaRow & {
-      proveedor: Pick<ProveedorRow, 'id_proveedor' | 'nombre'> | null
-      detalle: Array<{
-        cantidad: number
-        ingreso_detalle_costo?: { costo_unitario?: number | string | null } | Array<{ costo_unitario?: number | string | null }> | null
-      }>
-    }
-  >).map((row) => {
-    const detalle = (row.detalle ?? []).map((d) => {
-      const embed = Array.isArray(d.ingreso_detalle_costo) ? d.ingreso_detalle_costo[0] : d.ingreso_detalle_costo
-      const raw = embed?.costo_unitario
-      return {
-        cantidad: d.cantidad,
-        costo_unitario: raw != null ? Number(raw) : null,
-      }
-    })
-    const total_cantidad = detalle.reduce((acc, d) => acc + Number(d.cantidad), 0)
-    const costo_pendiente = detalle.some((d) => d.costo_unitario == null)
-    const total_costo = costo_pendiente
-      ? null
-      : detalle.reduce(
-          (acc, d) => acc + Number(d.cantidad) * Number(d.costo_unitario),
-          0,
-        )
-    const { detalle: _drop, ...rest } = row
-    void _drop
-    return {
-      ...rest,
-      total_lineas: detalle.length,
-      total_cantidad,
-      total_costo,
-      costo_pendiente,
-    }
-  })
+  return mapearIngresosConResumen(data)
 }
 
 export async function getIngreso(id: string): Promise<
@@ -191,11 +172,13 @@ export async function getIngreso(id: string): Promise<
   const detalleAplanado = (row.detalle ?? []).map((d) => {
     const embed = Array.isArray(d.ingreso_detalle_costo) ? d.ingreso_detalle_costo[0] : d.ingreso_detalle_costo
     const rawCosto = embed?.costo_unitario
+    const rawUsd = embed?.costo_original_usd
     const { ingreso_detalle_costo: _drop, ...rest } = d
     void _drop
     return {
       ...rest,
       costo_unitario: rawCosto != null ? Number(rawCosto) : null,
+      costo_original_usd: rawUsd != null ? Number(rawUsd) : null,
     }
   })
 

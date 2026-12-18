@@ -39,6 +39,7 @@ export interface AvisosCorreccionProductoContexto {
 }
 
 export interface AvisosCorreccionIngresoContexto {
+  tipoIngreso: 'compra' | 'consignacion'
   unidadesACambiar: number
   unidadesVendidas: number
   lineasEnIngreso: number
@@ -425,6 +426,7 @@ export async function getAvisosCorreccionIngresoProducto(
       : cotizacionIngreso
 
   return {
+    tipoIngreso: esConsignacion ? 'consignacion' : 'compra',
     unidadesACambiar: resACambiar.count ?? 0,
     unidadesVendidas: resVendidas.count ?? 0,
     lineasEnIngreso: lineasIngreso.length,

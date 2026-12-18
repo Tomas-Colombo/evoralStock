@@ -84,4 +84,42 @@ describe('construirAvisosCorreccionCosto (REQ-CORR-05, REQ-CORR-07)', () => {
       'Este costo se registró en dólares sin monto original; la corrección se carga en pesos.',
     )
   })
+
+  it('G7 (REQ-CORR-05, REQ-CORR-07): USD revaluado muestra los dos equivalentes y en cuánto quedan las unidades según compra o consignación', () => {
+    const resCompra = construirAvisosCorreccionCosto({
+      camino: 'ingreso',
+      tipoIngreso: 'compra',
+      unidadesACambiar: 3,
+      unidadesVendidas: 0,
+      lineasEnIngreso: 1,
+      actualizaPrecioDesactualizado: true,
+      moneda: 'USD',
+      montoNuevo: 8,
+      cotizacionAplicada: 1000,
+      cotizacionProducto: 1200,
+    })
+
+    expect(resCompra.equivalenteArs).toBe(8000)
+    expect(resCompra.equivalenteArsProducto).toBe(9600)
+    expect(resCompra.avisos[0]).toContain('8.000,00')
+    expect(resCompra.avisos[0]).toContain('9.600,00')
+    expect(resCompra.avisos.some((a) => a.includes('3 unidades sin vender') && a.includes('9.600,00'))).toBe(true)
+
+    const resConsig = construirAvisosCorreccionCosto({
+      camino: 'ingreso',
+      tipoIngreso: 'consignacion',
+      unidadesACambiar: 3,
+      unidadesVendidas: 0,
+      lineasEnIngreso: 1,
+      actualizaPrecioDesactualizado: true,
+      moneda: 'USD',
+      montoNuevo: 8,
+      cotizacionAplicada: 1000,
+      cotizacionProducto: 1200,
+    })
+
+    expect(resConsig.equivalenteArs).toBe(8000)
+    expect(resConsig.equivalenteArsProducto).toBe(9600)
+    expect(resConsig.avisos.some((a) => a.includes('3 unidades sin vender') && a.includes('8.000,00'))).toBe(true)
+  })
 })

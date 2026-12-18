@@ -371,6 +371,7 @@ describe('costos actions — REQ-CORR-01 y REQ-CORR-07', () => {
 
     it('leerAvisosCorreccionIngresoAction valida permisos, zod y devuelve avisos', async () => {
       vi.mocked(dalCorreccion.getAvisosCorreccionIngresoProducto).mockResolvedValue({
+        tipoIngreso: 'consignacion',
         unidadesACambiar: 3,
         unidadesVendidas: 2,
         lineasEnIngreso: 1,
