@@ -103,7 +103,7 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
       'En la tabla de líneas de venta, buscá el ítem a cambiar y hacé clic en "Cambiar".',
       'Escaneá el código o ingresá el código del producto entregado en reemplazo.',
       'Si el artículo nuevo tiene variantes, seleccioná el talle a entregar.',
-      'En ventas del local, si la prenda que vuelve tiene una falla, marcá la casilla "Está fallada, dejar para revisar".',
+      'En ventas del local, si la prenda que vuelve tiene una falla, marcá la casilla "La prenda que vuelve está fallada, dejar para revisar".',
       'Si hay diferencia de precio a favor del local, seleccioná el medio de cobro y la cuenta de destino.',
       'Hacé clic en "Confirmar cambio" para actualizar los ítems y asentar el cobro de la diferencia.',
     ],

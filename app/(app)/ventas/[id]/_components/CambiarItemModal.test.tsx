@@ -54,7 +54,7 @@ describe('CambiarItemModal', () => {
       />,
     )
 
-    const checkbox = screen.getByRole('checkbox', { name: /Está fallada, dejar para revisar/i })
+    const checkbox = screen.getByRole('checkbox', { name: /La prenda que vuelve está fallada, dejar para revisar/i })
     expect(checkbox).not.toBeChecked()
 
     fireEvent.click(checkbox)
@@ -84,7 +84,7 @@ describe('CambiarItemModal', () => {
       />,
     )
 
-    expect(screen.getByRole('checkbox', { name: /Está fallada, dejar para revisar/i })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /La prenda que vuelve está fallada, dejar para revisar/i })).not.toBeChecked()
   })
 
   it('en canal revendedora no muestra la casilla de fallada y avisa si se reabrió consignación', async () => {
@@ -169,7 +169,7 @@ describe('CambiarItemModal', () => {
       expect(screen.getByText('Buzo')).toBeInTheDocument()
     })
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /Está fallada, dejar para revisar/i }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /La prenda que vuelve está fallada, dejar para revisar/i }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar cambio' }))
 
     await waitFor(() => {

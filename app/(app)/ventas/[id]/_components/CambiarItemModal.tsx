@@ -248,6 +248,16 @@ export function CambiarItemModal({
           </div>
         )}
 
+        {canal === 'local' && (
+          <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+            <Checkbox
+              checked={fallada}
+              onChange={(e) => setFallada(e.target.checked)}
+            />
+            <span>La prenda que vuelve está fallada, dejar para revisar</span>
+          </label>
+        )}
+
         <form onSubmit={buscarItemEntregado} className="space-y-2">
           <Field htmlFor="c-codigo" label="Código o QR del nuevo producto" required>
             <div className="flex gap-2">
@@ -375,16 +385,6 @@ export function CambiarItemModal({
               </div>
             )}
           </div>
-        )}
-
-        {canal === 'local' && (
-          <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
-            <Checkbox
-              checked={fallada}
-              onChange={(e) => setFallada(e.target.checked)}
-            />
-            <span>Está fallada, dejar para revisar</span>
-          </label>
         )}
 
         <Field htmlFor="c-motivo" label="Motivo del cambio (opcional)">
