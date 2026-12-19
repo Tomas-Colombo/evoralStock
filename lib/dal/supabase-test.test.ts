@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { createClientMock } = vi.hoisted(() => ({
   createClientMock: vi.fn().mockReturnValue({ from: vi.fn() }),
@@ -91,7 +91,9 @@ describe('lib/dal/supabase-test — test-database client factory', () => {
     expect(createClientMock).toHaveBeenCalledWith(
       'http://127.0.0.1:54321',
       'anon-key-test',
-      expect.not.objectContaining({ global: expect.anything() }),
+      expect.objectContaining({
+        global: { fetch: expect.any(Function) },
+      }),
     )
   })
 
@@ -106,7 +108,10 @@ describe('lib/dal/supabase-test — test-database client factory', () => {
       'http://127.0.0.1:54321',
       'anon-key-test',
       expect.objectContaining({
-        global: { headers: { Authorization: 'Bearer user-jwt-123' } },
+        global: {
+          fetch: expect.any(Function),
+          headers: { Authorization: 'Bearer user-jwt-123' },
+        },
       }),
     )
   })
@@ -117,5 +122,95 @@ describe('lib/dal/supabase-test — test-database client factory', () => {
 
     const { createAnonTestClient } = await import('./supabase-test')
     expect(() => createAnonTestClient()).toThrow(/Missing NEXT_PUBLIC_SUPABASE_URL_TEST/)
+  })
+})
+
+const UPSTREAM_502 = 'An invalid response was received from the upstream server'
+
+describe('crearFetchConReintento', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('reintenta una vez a los 100 ms ante 502 con mensaje de upstream y devuelve 200', async () => {
+    const baseFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(UPSTREAM_502, { status: 502 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const { crearFetchConReintento } = await import('./supabase-test')
+    const fetchConReintento = crearFetchConReintento(baseFetch)
+    const init: RequestInit = {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer secreto-jwt',
+        apikey: 'clave-secreta',
+      },
+      body: JSON.stringify({ p_id: 1 }),
+    }
+
+    const promesa = fetchConReintento(
+      'http://127.0.0.1:54321/rest/v1/rpc/sp_test?apikey=clave-query',
+      init,
+    )
+
+    await vi.advanceTimersByTimeAsync(100)
+    const res = await promesa
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true })
+    expect(baseFetch).toHaveBeenCalledTimes(2)
+    expect(baseFetch.mock.calls[0]).toEqual(baseFetch.mock.calls[1])
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    const aviso = String(warnSpy.mock.calls[0]?.[0] ?? '')
+    expect(aviso).toContain('POST')
+    expect(aviso).toContain('/rest/v1/rpc/sp_test')
+    expect(aviso).not.toContain('apikey')
+    expect(aviso).not.toContain('clave-query')
+    expect(aviso).not.toContain('clave-secreta')
+    expect(aviso).not.toContain('secreto-jwt')
+  })
+
+  it('si el reintento también devuelve 502, lo devuelve tal cual sin un tercer intento', async () => {
+    const baseFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(UPSTREAM_502, { status: 502 }))
+      .mockResolvedValueOnce(new Response(UPSTREAM_502, { status: 502 }))
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const { crearFetchConReintento } = await import('./supabase-test')
+    const fetchConReintento = crearFetchConReintento(baseFetch)
+    const promesa = fetchConReintento('http://127.0.0.1:54321/rest/v1/venta', { method: 'GET' })
+
+    await vi.advanceTimersByTimeAsync(100)
+    const res = await promesa
+
+    expect(res.status).toBe(502)
+    expect(await res.text()).toBe(UPSTREAM_502)
+    expect(baseFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['500', 500, UPSTREAM_502],
+    ['409', 409, 'conflict'],
+    ['502 con otro cuerpo', 502, 'Bad Gateway'],
+  ])('no reintenta ante %s', async (_label, status, body) => {
+    const baseFetch = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(body, { status }))
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const { crearFetchConReintento } = await import('./supabase-test')
+    const fetchConReintento = crearFetchConReintento(baseFetch)
+    const res = await fetchConReintento('http://127.0.0.1:54321/rest/v1/venta')
+
+    expect(res.status).toBe(status)
+    expect(await res.text()).toBe(body)
+    expect(baseFetch).toHaveBeenCalledTimes(1)
+    expect(warnSpy).not.toHaveBeenCalled()
   })
 })
