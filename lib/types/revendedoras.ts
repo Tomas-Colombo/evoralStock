@@ -92,12 +92,19 @@ export interface ConsignacionRevendedoraListItem {
   items_en_poder: number
 }
 
+export interface TenenciaRevendedora {
+  id_revendedora: string
+  nombre: string
+  apellido: string
+  cantidad: number
+}
+
 export interface StockPorTenenciaRow {
   id_producto: string
   disponible_central: number
   reservado_central: number
   en_revendedoras: number
-  por_revendedora: Record<string, number> | null
+  por_revendedora: TenenciaRevendedora[]
 }
 
 export type EstadoLiquidacion = 'pendiente' | 'pagada'

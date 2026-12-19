@@ -100,29 +100,6 @@ export async function getItemConDetalle(idItem: string): Promise<ItemConProducto
 }
 
 /**
- * Proveedor "habitual" de un producto: el del ingreso más reciente entre sus
- * ítems. Es una regla de negocio (mono-proveedor por producto) que no está
- * enforced en DB, así que la derivamos por historial. Devuelve null si el
- * producto todavía no tiene ítems o si sus ingresos fueron sin proveedor.
- */
-export async function getProveedorHabitualDeProducto(
-  idProducto: string,
-): Promise<{ id_proveedor: string; nombre: string } | null> {
-  const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('item_producto')
-    .select('ingreso:ingreso_mercaderia!inner(proveedor:proveedor(id_proveedor, nombre))')
-    .eq('id_producto', idProducto)
-    .order('fecha_ingreso', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  if (error) throw new Error(`getProveedorHabitualDeProducto: ${error.message}`)
-  const prov = (data as { ingreso: { proveedor: { id_proveedor: string; nombre: string } | null } } | null)
-    ?.ingreso?.proveedor
-  return prov ?? null
-}
-
-/**
  * Contexto del último ingreso de un producto: proveedor, tipo (compra o
  * consignación) y costo unitario. Se usa para prefilear el restock — la
  * regla de negocio es que cada producto es mono-proveedor y suele repetir

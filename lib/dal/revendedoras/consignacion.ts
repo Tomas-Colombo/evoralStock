@@ -3,6 +3,7 @@ import type {
   ConsignacionRevendedoraConDetalle,
   ConsignacionRevendedoraListItem,
   StockPorTenenciaRow,
+  TenenciaRevendedora,
 } from '../../types/revendedoras'
 import type {
   CrearConsignacionRevendedoraPayload,
@@ -238,13 +239,13 @@ export async function obtenerStockPorTenencia(
     disponible_central: number | string
     reservado_central: number | string
     en_revendedoras: number | string
-    por_revendedora: Record<string, number> | null
+    por_revendedora: TenenciaRevendedora[] | null
   }>).map((row) => ({
     id_producto: row.id_producto,
     disponible_central: Number(row.disponible_central),
     reservado_central: Number(row.reservado_central),
     en_revendedoras: Number(row.en_revendedoras),
-    por_revendedora: row.por_revendedora,
+    por_revendedora: row.por_revendedora ?? [],
   }))
 }
 

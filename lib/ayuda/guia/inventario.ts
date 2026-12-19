@@ -59,6 +59,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'Buscá el producto en la tabla y hacé clic en su fila.',
       'Consultá en la cabecera los indicadores de stock disponible, stock total, stock mínimo y precio de venta.',
       'Revisá la tabla de stock por talle para verificar cantidades disponibles, reservadas y vendidas.',
+      'Si trabajás con revendedoras y alguna tiene unidades del producto, mirá en "En poder de revendedoras" quién las tiene y cuántas.',
       'Si necesitás analizar un período histórico puntual, ajustá los filtros de fecha Desde y Hasta.',
       'Consultá el listado de códigos individuales para reimprimir etiquetas o rastrear unidades.',
     ],

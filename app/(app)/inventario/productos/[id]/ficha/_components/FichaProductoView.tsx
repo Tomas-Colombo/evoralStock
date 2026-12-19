@@ -23,9 +23,9 @@ import { CorregirCostoModal } from '../../../../_components/CorregirCostoModal'
 import type { CostoProductoVigente } from '@/lib/dal/inventario/correccion-costo'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
+import type { TenenciaRevendedora } from '@/lib/types/revendedoras'
 import { FichaQrsSection } from './FichaQrsSection'
-
-type Proveedor = { id_proveedor: string; nombre: string } | null
+import { FichaRevendedorasSection } from './FichaRevendedorasSection'
 
 function esImprimible(estado: EstadoItem, incluirReservados: boolean): boolean {
   return estado === 'disponible' || (incluirReservados && estado === 'reservado')
@@ -76,25 +76,25 @@ export function FichaProductoView({
   producto,
   categoria,
   categorias,
-  proveedor,
   items,
   stockDisponible,
   stockTotal,
   puedeCrearIngreso = true,
   costoVigente = null,
   puedeCorregirCosto = false,
+  tenencias = [],
 }: {
   producto: ProductoRow
   categoria: Pick<CategoriaRow, 'id_categoria' | 'nombre' | 'talles'> | null
   /** Lista completa de categorías para el select del modal de edición. */
   categorias: CategoriaRow[]
-  proveedor: Proveedor
   items: ItemProductoRow[]
   stockDisponible: number
   stockTotal: number
   puedeCrearIngreso?: boolean
   costoVigente?: CostoProductoVigente | null
   puedeCorregirCosto?: boolean
+  tenencias?: TenenciaRevendedora[]
 }) {
   // Ruta actual para el "?from=" del Restock — la flecha del Topbar respeta
   // el origen (ficha) en vez de saltar a /inventario. Editar ya es modal.
@@ -267,12 +267,11 @@ export function FichaProductoView({
       {/* Datos generales */}
       <Card as="section" padding="none" className="p-6 space-y-4">
         <h3 className="text-sm font-semibold">Datos del producto</h3>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Dato label="Categoría" value={categoria?.nombre ?? '—'} />
-          <Dato label="Proveedor habitual" value={proveedor?.nombre ?? 'Sin proveedor'} />
           <Dato label="Estado" value={producto.activo ? 'Activo' : 'Inactivo'} />
           {costoVigente && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
               <Dato
                 label="Costo vigente"
                 value={
@@ -438,11 +437,13 @@ export function FichaProductoView({
             <p className="mt-2 text-xs text-muted">
               {filtroActivo
                 ? 'Se cuentan los ítems cuyo último movimiento relevante (ingreso, venta o devolución) cae en el período.'
-                : '«Otros» incluye devoluciones al proveedor, devoluciones de cliente y bajas.'}
+                : '«Otros» incluye unidades en revendedoras, devoluciones al proveedor, devoluciones de cliente y bajas.'}
             </p>
           </div>
         )}
       </Card>
+
+      <FichaRevendedorasSection tenencias={tenencias} />
 
       {/* Listado de QRs por ítem para reimprimir etiquetas individuales */}
       <FichaQrsSection

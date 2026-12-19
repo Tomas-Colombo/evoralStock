@@ -1,14 +1,12 @@
 import { notFound } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
-import { hasModuleAccess, puedeVerProveedores } from '@/lib/dal/guard'
+import { hasModuleAccess } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { getCategoria, listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { getContextoCorreccionProducto } from '@/lib/dal/inventario/correccion-costo'
 import { getProducto } from '@/lib/dal/inventario/producto'
-import {
-  getProveedorHabitualDeProducto,
-  listItemsByProducto,
-} from '@/lib/dal/inventario/item'
+import { listItemsByProducto } from '@/lib/dal/inventario/item'
+import { obtenerStockPorTenencia } from '@/lib/dal/revendedoras/consignacion'
 import { FichaProductoView } from './_components/FichaProductoView'
 
 /**
@@ -21,23 +19,23 @@ export default async function FichaProductoPage(props: {
 }) {
   const session = await verifySession()
   const { id } = await props.params
-  const verProveedores = puedeVerProveedores(session)
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
   const puedeCrear = hasModuleAccess(session, 'inventario', 'crear')
   const puedeCorregirCosto = puedeCrear && puedeCargarCostos && puedeVerCostos
+  const puedeVerRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
   const puedeCrearIngreso =
     hasModuleAccess(session, 'inventario', 'ver_ingresos') && puedeCrear
 
   const producto = await getProducto(id)
   if (!producto) notFound()
 
-  const [categoria, categorias, proveedor, items, ctxCosto] = await Promise.all([
+  const [categoria, categorias, items, ctxCosto, tenencia] = await Promise.all([
     getCategoria(producto.id_categoria),
     listCategoriasActivas(),
-    verProveedores ? getProveedorHabitualDeProducto(id) : Promise.resolve(null),
     listItemsByProducto(id),
     puedeVerCostos ? getContextoCorreccionProducto(id) : Promise.resolve(null),
+    puedeVerRevendedoras ? obtenerStockPorTenencia(id) : Promise.resolve([]),
   ])
 
   // stock_disponible / stock_total: los derivamos de los items para no
@@ -60,13 +58,13 @@ export default async function FichaProductoPage(props: {
             producto={producto}
             categoria={categoria}
             categorias={categorias}
-            proveedor={proveedor}
             items={items}
             stockDisponible={stockDisponible}
             stockTotal={stockTotal}
             puedeCrearIngreso={puedeCrearIngreso}
             costoVigente={ctxCosto?.vigente ?? null}
             puedeCorregirCosto={puedeCorregirCosto}
+            tenencias={tenencia[0]?.por_revendedora ?? []}
           />
         </div>
       </main>
