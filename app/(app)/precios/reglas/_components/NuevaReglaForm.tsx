@@ -115,6 +115,17 @@ export function NuevaReglaForm({
     ? precioConRegla({ tipoRegla, tipoValor, valor: valorNum, costo, precio: precioActual })
     : null
 
+  // En el rubro "300%" suele querer decir "por 3": el ejemplo en vivo muestra
+  // que el porcentaje se suma al costo (300% → ×4) antes de guardar la regla.
+  const hintPorcentaje =
+    tipoRegla === 'margen'
+      ? valorNum > 0
+        ? `Se suma al costo: un costo de ${formatearMoneda(1000)} queda en ${formatearMoneda(
+            1000 * (1 + valorNum),
+          )} (el costo × ${(1 + valorNum).toLocaleString('es-AR', { maximumFractionDigits: 2 })}).`
+        : 'Se suma al costo: 100% lo duplica, 200% lo triplica.'
+      : 'Se resta del precio de lista. Ej. 15 → 15% menos.'
+
   const idObjetivo =
     alcance === 'producto' ? idProducto : alcance === 'categoria' ? idCategoria : idProveedor
   const conflictos =
@@ -340,7 +351,12 @@ export function NuevaReglaForm({
             />
           </Field>
         ) : tipoValor === 'porcentaje' ? (
-          <Field htmlFor="r-vpct" label="Porcentaje" required hint="Ej. 15 → 15%">
+          <Field
+            htmlFor="r-vpct"
+            label={tipoRegla === 'margen' ? 'Porcentaje de ganancia sobre el costo' : 'Porcentaje de descuento'}
+            required
+            hint={hintPorcentaje}
+          >
             <div className="flex items-center gap-2">
               <NumberInput
                 id="r-vpct"
@@ -354,7 +370,11 @@ export function NuevaReglaForm({
             </div>
           </Field>
         ) : (
-          <Field htmlFor="r-vm" label="Monto (ARS)" required>
+          <Field
+            htmlFor="r-vm"
+            label={tipoRegla === 'margen' ? 'Ganancia en pesos sobre el costo (ARS)' : 'Monto a descontar (ARS)'}
+            required
+          >
             <NumberInput
               id="r-vm"
               thousands

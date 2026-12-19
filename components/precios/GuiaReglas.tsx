@@ -36,7 +36,8 @@ export function GuiaReglas() {
                   <Badge variant="info">Margen</Badge>
                 </Td>
                 <Td>
-                  Fija el <strong>precio de lista</strong>: costo × (1 + margen).
+                  Fija el <strong>precio de lista</strong>: la ganancia se suma al costo,
+                  costo × (1 + margen). Para triplicar el costo se carga 200%, no 300%.
                 </Td>
                 <Td className="text-muted">
                   Al recalcular. Queda guardado en el producto.
