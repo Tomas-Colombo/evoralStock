@@ -75,6 +75,36 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
     ],
   },
   {
+    id: 'ventas-editar-venta',
+    titulo: 'Cómo corregir el cliente o la nota de una venta',
+    ruta: '/ventas',
+    permisos: ['ventas.ver', 'ventas.editar'],
+    alias: [
+      'editar venta',
+      'corregir venta',
+      'me olvide de poner el cliente',
+      'cambiar el cliente de una venta',
+      'agregar nota a una venta',
+    ],
+    pasos: [
+      'En el listado de Ventas, localizá la operación y hacé clic en "Ver".',
+      'En la parte superior derecha de la ficha, hacé clic en "Editar".',
+      'Buscá el cliente por nombre o teléfono y elegilo de la lista, o crealo con "+ Nuevo".',
+      'Si hace falta, completá o corregí la nota.',
+      'Hacé clic en "Guardar".',
+    ],
+    detalles: [
+      {
+        tema: 'Qué no se puede editar',
+        texto: 'El total, la fecha y el cobro no se editan: para eso hay que anular la venta y cargarla de nuevo. Para cambiar una prenda usá "Cambiar" en la línea.',
+      },
+      {
+        tema: 'Cuotas y comprobantes',
+        texto: 'Si la venta tiene cuotas, pasan a nombre del cliente nuevo y no puede quedar sin cliente. Si ya tiene un comprobante emitido, solo se puede editar la nota.',
+      },
+    ],
+  },
+  {
     id: 'ventas-anular-venta',
     titulo: 'Cómo anular una venta',
     ruta: '/ventas',

@@ -1406,7 +1406,7 @@ describe.skipIf(!hasTestDb)('Aislamiento transversal revendedora y otro tenant e
 })
 
 describe.skipIf(!hasTestDb)('Fase 5b-M1 - Chequeo de permisos en sp_* de Ventas, Cuotas y Reservas', () => {
-  it('un rol con solo ventas.ver recibe no-permission en los 10 sp', async () => {
+  it('un rol con solo ventas.ver recibe no-permission en los 11 sp', async () => {
     const fixture = await createTenantWithUser('rlsp_m1_ver')
     const { error: errRol } = await fixture.serviceRole
       .from('rol')
@@ -1427,6 +1427,14 @@ describe.skipIf(!hasTestDb)('Fase 5b-M1 - Chequeo de permisos en sp_* de Ventas,
         sp: 'sp_anular_venta',
         params: {
           p_id_venta: randomUUID(),
+        },
+      },
+      {
+        sp: 'sp_corregir_venta',
+        params: {
+          p_id_venta: randomUUID(),
+          p_id_cliente: null,
+          p_observaciones: null,
         },
       },
       {

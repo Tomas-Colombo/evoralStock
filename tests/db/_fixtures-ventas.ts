@@ -182,12 +182,15 @@ export async function venderFinanciado(
 }
 
 /** Registra una venta al contado, cobrada íntegra el día de la venta. */
-export async function venderContado(f: VentaFixture, opts: { items?: string[] } = {}) {
+export async function venderContado(
+  f: VentaFixture,
+  opts: { items?: string[]; idCliente?: string | null } = {},
+) {
   const items = opts.items ?? f.items
   return f.authenticated.rpc('sp_registrar_venta', {
     p_lineas: items.map((id_item) => ({ id_item, descuentos: [] })),
     p_forma_pago: 'efectivo',
-    p_id_cliente: f.idCliente,
+    p_id_cliente: opts.idCliente === undefined ? f.idCliente : opts.idCliente,
     p_pagos: [
       {
         medio: 'efectivo',

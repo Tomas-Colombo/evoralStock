@@ -24,7 +24,6 @@ import { parsearDecimal } from '@/lib/utils/numero'
 import {
   buscarMatchNombre,
   indexarPorNombre,
-  normalizar,
   rankearProductos,
 } from '@/lib/inventario/dominio/producto-match'
 import {
@@ -52,13 +51,12 @@ import {
 } from './CobranzaPanel'
 import { generarPlanCuotas } from '@/lib/cuotas/dominio/generar-plan'
 import { registrarVentaAction } from '../../actions'
-import { ClienteQuickCreate, type ClienteCreado } from '../../_components/ClienteQuickCreate'
+import { SelectorCliente, type ClienteOption } from '../../_components/SelectorCliente'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { IconButton } from '@/components/ui/IconButton'
 import { Card } from '@/components/ui/Card'
 
-interface ClienteOption { id: string; nombre: string; telefono: string | null }
 /** Grupo del carrito: N unidades del mismo producto+talle en una sola fila. */
 interface Grupo {
   key: string
@@ -121,7 +119,7 @@ export interface PrecargaReserva {
  * vendió el mismo item), la tx falla y el usuario ve el error.
  */
 export function NuevaVentaView({
-  clientes: clientesIniciales,
+  clientes,
   reservasActivas,
   productos,
   reservasPorProducto,
@@ -152,8 +150,8 @@ export function NuevaVentaView({
   const toast = useToast()
   const [pending, start] = useTransition()
 
-  const [clientes, setClientes] = useState<ClienteOption[]>(clientesIniciales)
   const [idCliente, setIdCliente] = useState<string>(precargaReserva?.idCliente ?? '')
+  const [clienteNombre, setClienteNombre] = useState(precargaReserva?.clienteNombre ?? '')
 
   /**
    * Mete el financiador en una query de lookup. Desde 00063 el recargo depende
@@ -192,8 +190,6 @@ export function NuevaVentaView({
     return `/api/ventas/lookup-item?${qs.toString()}`
   }
 
-  // Alta rápida de cliente en línea
-  const [creandoCliente, setCreandoCliente] = useState(false)
   // La venta se ata a UNA reserva. Vacío = venta suelta, y en ese caso el
   // campo ni se muestra: aparece recién cuando se carga un ítem reservado.
   const [idReserva, setIdReserva] = useState<string>(precargaReserva?.idReserva ?? '')
@@ -227,13 +223,6 @@ export function NuevaVentaView({
    * y el test es "el SKU/nombre contiene lo tipeado" — nunca al revés.
    */
   const sugerencias = useMemo(() => rankearProductos(productos, qrInput), [productos, qrInput])
-
-  // Combobox de cliente: mismo patrón que el buscador de productos. `cliInput`
-  // guarda lo tipeado (o el nombre del cliente seleccionado en modo readonly).
-  // Mostrador = idCliente vacío. Buscamos por nombre y por teléfono normalizados.
-  const [cliInput, setCliInput] = useState(precargaReserva?.clienteNombre ?? '')
-  const [cliOpen, setCliOpen] = useState(false)
-  const [cliResaltado, setCliResaltado] = useState(0)
 
   const [lineas, setLineas] = useState<LineaCarrito[]>([])
   // Carrito al día para los handlers async y el escáner (que fija su callback
@@ -1051,13 +1040,6 @@ export function NuevaVentaView({
     })
   }
 
-  function clienteCreado(nuevo: ClienteCreado) {
-    setClientes((xs) => [...xs, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)))
-    setIdCliente(nuevo.id)
-    setCliInput(nuevo.nombre)
-    setCreandoCliente(false)
-  }
-
   /**
    * Abre el cobro y lo trae a la vista. Sin el scroll, en una pantalla con el
    * carrito largo el panel se despliega fuera de cuadro y el botón parece no
@@ -1193,53 +1175,12 @@ export function NuevaVentaView({
       })
     : clientes
 
-  // Sugerencias visibles: filtro por nombre/teléfono normalizado; sin query,
-  // arrancamos con los primeros N (default cuando el combobox se abre).
-  const cliSugerencias = useMemo(() => {
-    const q = normalizar(cliInput)
-    if (!q) return clientesFiltrados.slice(0, 8)
-    const digitos = cliInput.replace(/\D/g, '')
-    return clientesFiltrados
-      .filter((c) => {
-        if (normalizar(c.nombre).includes(q)) return true
-        // El match por teléfono sólo corre si lo tipeado TIENE dígitos: con un
-        // nombre, `digitos` queda vacío y `tel.includes('')` daba true siempre,
-        // devolviendo todos los clientes con teléfono cargado.
-        if (!digitos) return false
-        return (c.telefono ?? '').replace(/\D/g, '').includes(digitos)
-      })
-      .slice(0, 8)
-  }, [cliInput, clientesFiltrados])
-
-  function seleccionarCliente(id: string, nombre: string) {
+  function cambiarCliente(id: string, nombre: string) {
     setIdCliente(id)
-    setCliInput(id ? nombre : '')
-    setCliOpen(false)
+    setClienteNombre(nombre)
     // Mostrador (id vacío) NO despinta el campo: sigue sin haber a quién
     // cobrarle la deuda, que es justo lo que la marca está señalando.
     if (id) setFaltante((f) => (f === 'cliente' ? null : f))
-  }
-
-  function onCliKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!cliOpen) return
-    // Total de opciones = mostrador + sugerencias.
-    const totalOpts = 1 + cliSugerencias.length
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      setCliResaltado((i) => Math.min(totalOpts - 1, i + 1))
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      setCliResaltado((i) => Math.max(0, i - 1))
-    } else if (e.key === 'Enter') {
-      e.preventDefault()
-      if (cliResaltado === 0) seleccionarCliente('', '')
-      else {
-        const c = cliSugerencias[cliResaltado - 1]
-        if (c) seleccionarCliente(c.id, c.nombre)
-      }
-    } else if (e.key === 'Escape') {
-      setCliOpen(false)
-    }
   }
 
   // La cobranza se valida ANTES de mandar: el SP la rechaza igual, pero
@@ -1687,126 +1628,20 @@ export function NuevaVentaView({
               <h3 className="font-display text-xl text-ink">Cliente</h3>
             </div>
             <div className="max-w-2xl">
-              <div>
-              <Field
-                htmlFor="v-cli"
-                label="Cliente"
+              <SelectorCliente
+                id="v-cli"
+                clientes={clientesFiltrados}
+                idCliente={idCliente}
+                nombre={clienteNombre}
+                onChange={cambiarCliente}
                 required={hayDeuda}
-                hint="Buscá por nombre o teléfono. Vacío = Mostrador."
                 error={
                   faltante === 'cliente'
                     ? 'Elegí el cliente: queda debiendo y sin esto no se sabe quién.'
                     : undefined
                 }
-              >
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted"
-                    >
-                      ⌕
-                    </span>
-                    <Input
-                      id="v-cli"
-                      className="pl-8"
-                      invalid={faltante === 'cliente'}
-                      value={cliInput}
-                      placeholder="— Mostrador —"
-                      onChange={(e) => {
-                        setCliInput(e.target.value)
-                        setCliOpen(true)
-                        setCliResaltado(0)
-                        // Cambiar el texto invalida la selección anterior; se
-                        // vuelve a Mostrador hasta que se elija de la lista.
-                        if (idCliente) setIdCliente('')
-                      }}
-                      onFocus={() => {
-                        setCliOpen(true)
-                        setCliResaltado(0)
-                      }}
-                      onBlur={() => setTimeout(() => setCliOpen(false), 120)}
-                      onKeyDown={onCliKeyDown}
-                      role="combobox"
-                      aria-expanded={cliOpen}
-                      aria-autocomplete="list"
-                      autoComplete="off"
-                      disabled={pending}
-                    />
-                    {cliOpen && (
-                      <ul
-                        role="listbox"
-                        className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border border-border bg-card-2 shadow"
-                      >
-                        <li
-                          role="option"
-                          aria-selected={cliResaltado === 0}
-                          onMouseDown={(e) => {
-                            e.preventDefault()
-                            seleccionarCliente('', '')
-                          }}
-                          onMouseEnter={() => setCliResaltado(0)}
-                          className={`cursor-pointer px-3 py-2 text-sm italic ${
-                            cliResaltado === 0 ? 'bg-line text-text' : 'text-muted'
-                          }`}
-                        >
-                          — Mostrador —
-                        </li>
-                        {cliSugerencias.length === 0 ? (
-                          <li className="px-3 py-2 text-xs text-muted">Sin coincidencias</li>
-                        ) : (
-                          cliSugerencias.map((c, i) => {
-                            const idx = i + 1 // +1 por el Mostrador
-                            const activo = idx === cliResaltado
-                            return (
-                              <li
-                                key={c.id}
-                                role="option"
-                                aria-selected={activo}
-                                onMouseDown={(e) => {
-                                  e.preventDefault()
-                                  seleccionarCliente(c.id, c.nombre)
-                                }}
-                                onMouseEnter={() => setCliResaltado(idx)}
-                                className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm ${
-                                  activo ? 'bg-line text-text' : 'text-text'
-                                }`}
-                              >
-                                <span>{c.nombre}</span>
-                                {c.telefono && (
-                                  <span className="shrink-0 font-mono text-xs text-muted">
-                                    {c.telefono}
-                                  </span>
-                                )}
-                              </li>
-                            )
-                          })
-                        )}
-                      </ul>
-                    )}
-                  </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => {
-                      // Abrir el alta es dar de alta a OTRO cliente: si quedaba
-                      // uno elegido, la venta se iría a su nombre sin querer.
-                      if (!creandoCliente) seleccionarCliente('', '')
-                      setCreandoCliente((v) => !v)
-                    }}
-                    aria-expanded={creandoCliente}
-                    disabled={pending}
-                    className="shrink-0 border-ink! font-semibold text-ink!"
-                  >
-                    {creandoCliente ? 'Cerrar' : '+ Nuevo'}
-                  </Button>
-                </div>
-              </Field>
-
-              {creandoCliente && (
-                <ClienteQuickCreate className="mt-3" onCreated={clienteCreado} />
-              )}
-              </div>
+                disabled={pending}
+              />
             </div>
           </div>
 

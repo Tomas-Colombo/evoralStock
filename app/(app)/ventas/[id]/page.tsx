@@ -4,8 +4,10 @@ import { Badge } from '@/components/ui/Badge'
 import { verifySession } from '@/lib/dal/session'
 import { hasModuleAccess } from '@/lib/dal/guard'
 import { getVentaConDetalle } from '@/lib/dal/ventas/venta'
+import { listClientes } from '@/lib/dal/clientes/cliente'
 import { listCuotasPorVenta } from '@/lib/dal/cuotas/cuota'
 import { listCuentasDestino } from '@/lib/dal/ventas/cuenta-destino'
+import { nombreCliente } from '@/lib/types/ventas'
 import { VentaDetalleView } from './_components/VentaDetalleView'
 
 export default async function VentaDetallePage(props: {
@@ -16,8 +18,14 @@ export default async function VentaDetallePage(props: {
   const venta = await getVentaConDetalle(id)
   if (!venta) notFound()
 
-  const cuotas = await listCuotasPorVenta(id)
-  const cuentas = await listCuentasDestino({ soloActivas: true })
+  const puedeEditar =
+    venta.estado_venta !== 'anulada' && hasModuleAccess(session, 'ventas', 'editar')
+  const [cuotas, cuentas, clientes] = await Promise.all([
+    listCuotasPorVenta(id),
+    listCuentasDestino({ soloActivas: true }),
+    // La cartera sólo hace falta para el selector de "Editar".
+    puedeEditar ? listClientes({ soloActivos: true }) : Promise.resolve([]),
+  ])
   const puedeVerInventario = hasModuleAccess(session, 'inventario', 'ver')
 
   return (
@@ -38,6 +46,12 @@ export default async function VentaDetallePage(props: {
           cuotas={cuotas}
           cuentas={cuentas}
           puedeVerInventario={puedeVerInventario}
+          puedeEditar={puedeEditar}
+          clientes={clientes.map((c) => ({
+            id: c.id_cliente,
+            nombre: nombreCliente(c),
+            telefono: c.telefono,
+          }))}
         />
       </main>
     </>

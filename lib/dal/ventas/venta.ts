@@ -1,4 +1,5 @@
 import 'server-only'
+import { errorDeRpc } from '@/lib/dal/errors'
 import { createServerClient } from '@/lib/dal/supabase'
 import {
   buscarVentasPorProductoSchema,
@@ -391,6 +392,20 @@ export async function spAnularVenta(
   })
   if (error) throw new Error(extraerSlugRpc(error))
   return data as { total_reintegrado: number; consignaciones_reabiertas: number }
+}
+
+export async function spCorregirVenta(input: {
+  idVenta: string
+  idCliente: string | null
+  observaciones: string | null
+}): Promise<void> {
+  const supabase = await createServerClient()
+  const { error } = await supabase.rpc('sp_corregir_venta', {
+    p_id_venta: input.idVenta,
+    p_id_cliente: input.idCliente,
+    p_observaciones: input.observaciones,
+  })
+  if (error) throw new Error(errorDeRpc('sp_corregir_venta', error))
 }
 
 export async function spRegistrarDevolucionCliente(

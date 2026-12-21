@@ -6,6 +6,7 @@ import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import {
   spAnularVenta,
+  spCorregirVenta,
   spRegistrarCambio,
   spRegistrarDevolucionCliente,
   spRegistrarVenta,
@@ -20,6 +21,7 @@ import { falloDeValidacion } from '@/lib/validation/fallo'
 import {
   anularVentaSchema,
   cambiarItemVentaSchema,
+  corregirVentaSchema,
   devolverItemVentaSchema,
   registrarVentaSchema,
 } from '@/lib/validation/ventas'
@@ -111,6 +113,26 @@ export async function anularVentaAction(input: {
     revalidatePath('/revendedoras')
     revalidatePath('/revendedoras', 'layout')
     return { ok: true, data: res }
+  } catch (e) {
+    return { ok: false, reason: (e as Error).message }
+  }
+}
+
+export async function corregirVentaAction(rawInput: unknown): Promise<ActionResult> {
+  const g = await guarded('ventas', 'editar')
+  if (!g.ok) return { ok: false, reason: g.error }
+
+  const parsed = corregirVentaSchema.safeParse(rawInput)
+  if (!parsed.success) return falloDeValidacion(parsed.error)
+
+  try {
+    await spCorregirVenta(parsed.data)
+    revalidatePath('/ventas')
+    revalidatePath(`/ventas/${parsed.data.idVenta}`)
+    // Las cuotas siguen al cliente: cambian su ficha y la de quien las tenía.
+    revalidatePath('/cuotas')
+    revalidatePath('/clientes', 'layout')
+    return { ok: true }
   } catch (e) {
     return { ok: false, reason: (e as Error).message }
   }

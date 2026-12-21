@@ -27,7 +27,9 @@ import { saldoCuota } from '@/lib/cuotas/dominio/generar-plan'
 import { anularVentaAction } from '../../actions'
 import { DevolverItemDialog } from './DevolverItemDialog'
 import { CambiarItemModal } from './CambiarItemModal'
+import { EditarVentaModal } from './EditarVentaModal'
 import { EmitirComprobanteModal } from './EmitirComprobanteModal'
+import type { ClienteOption } from '../../_components/SelectorCliente'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
@@ -45,11 +47,15 @@ export function VentaDetalleView({
   cuotas,
   cuentas,
   puedeVerInventario = false,
+  puedeEditar = false,
+  clientes = [],
 }: {
   venta: VentaConDetalle
   cuotas: CuotaFinanciadaRow[]
   cuentas: Array<Pick<CuentaDestinoRow, 'id_cuenta_destino' | 'nombre' | 'tipo'>>
   puedeVerInventario?: boolean
+  puedeEditar?: boolean
+  clientes?: ClienteOption[]
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -63,6 +69,7 @@ export function VentaDetalleView({
   const [devolverOpen, setDevolverOpen] = useState<string | null>(null)
   const [cambiarLinea, setCambiarLinea] = useState<VentaConDetalle['lineas'][number] | null>(null)
   const [comprobanteOpen, setComprobanteOpen] = useState(false)
+  const [editarOpen, setEditarOpen] = useState(false)
 
   const readonly = venta.estado_venta === 'anulada'
   const tieneComprobante = venta.comprobantes.length > 0
@@ -146,6 +153,11 @@ export function VentaDetalleView({
           </div>
         </div>
         <div className="flex flex-wrap items-end justify-end gap-2">
+          {puedeEditar && (
+            <Button size="sm" variant="secondary" onClick={() => setEditarOpen(true)}>
+              Editar
+            </Button>
+          )}
           {!readonly && !tieneComprobante && (
             <Button size="sm" variant="secondary" onClick={() => setComprobanteOpen(true)}>
               Emitir comprobante
@@ -368,6 +380,14 @@ export function VentaDetalleView({
       )}
 
       {/* Modales */}
+      {editarOpen && (
+        <EditarVentaModal
+          venta={venta}
+          clientes={clientes}
+          tieneCuotas={cuotas.length > 0}
+          onClose={() => setEditarOpen(false)}
+        />
+      )}
       <ConfirmDialog
         open={anularOpen}
         title="Anular venta"

@@ -80,6 +80,19 @@ const financiadorInputSchema = z.strictObject({
   propia: z.boolean().optional(),
 })
 
+export const corregirVentaSchema = z.strictObject(
+  {
+    idVenta: z.uuid('id-venta-invalido'),
+    // Obligatorios aunque acepten null: omitirlos no puede borrar el dato.
+    idCliente: z.uuid('cliente-invalido').nullable(),
+    observaciones: z.string().max(1000, 'observaciones-largas').nullable(),
+  },
+  {
+    error: (issue: z.core.$ZodRawIssue) =>
+      issue.code === 'unrecognized_keys' ? 'campo-desconocido' : 'payload-invalido',
+  },
+)
+
 export const registrarVentaSchema = z.strictObject(
   {
     lineas: z.array(lineaInputSchema).min(1, 'lineas-vacias'),
