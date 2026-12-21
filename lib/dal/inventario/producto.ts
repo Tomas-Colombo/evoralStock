@@ -17,14 +17,14 @@ export type ProductoRowConCategoria = ProductoRow & {
   categoria: { id_categoria: string; nombre: string; talles: string[] } | null
 }
 
-import type { EstadoProductoFiltro } from '@/lib/inventario/dominio/producto-estado'
-export type { EstadoProductoFiltro }
+import type { EstadoActivoFiltro } from '@/lib/utils/estadoActivo'
+export type { EstadoActivoFiltro }
 
 export interface ListProductosOpts {
   search?: string
   idCategoria?: string
   soloActivos?: boolean
-  estado?: EstadoProductoFiltro
+  estado?: EstadoActivoFiltro
   /** 1-based page. Pagination only kicks in when both page & pageSize are set. */
   page?: number
   pageSize?: number
@@ -110,7 +110,7 @@ export async function listProductosConDetallePaginado(opts: {
   search?: string
   idCategoria?: string
   soloActivos?: boolean
-  estado?: EstadoProductoFiltro
+  estado?: EstadoActivoFiltro
   page: number
   pageSize: number
 }): Promise<{ rows: ProductoConDetalle[]; total: number }> {
@@ -139,7 +139,7 @@ export async function listProductosSinCostoPaginado(opts: {
   search?: string
   idCategoria?: string
   soloActivos?: boolean
-  estado?: EstadoProductoFiltro
+  estado?: EstadoActivoFiltro
   page: number
   pageSize: number
 }): Promise<{ rows: ProductoSinCosto[]; total: number }> {
@@ -191,7 +191,7 @@ export interface ProductoBuscadorItem {
  * así que es barata aunque el catálogo sea grande.
  */
 export async function listProductosParaBuscador(
-  estado: EstadoProductoFiltro = 'activos',
+  estado: EstadoActivoFiltro = 'activos',
 ): Promise<ProductoBuscadorItem[]> {
   const supabase = await createServerClient()
   let query = supabase.from('producto').select('id_producto, nombre, sku')

@@ -45,7 +45,7 @@ test.describe('Clientes', () => {
     await expect(page.getByText('Sin resultados.')).toBeVisible()
   })
 
-  test('desactiva y reactiva un cliente', async ({ clientes, page }) => {
+  test('desactiva y reactiva un cliente', async ({ clientes, page, shell }) => {
     const nombre = unique('Alternable E2E')
 
     await clientes.abrir()
@@ -54,10 +54,20 @@ test.describe('Clientes', () => {
     await clientes.buscar(nombre)
 
     const fila = clientes.fila(nombre)
-    await fila.getByRole('button', { name: 'Desactivar', exact: true }).click()
-    await expect(fila.getByText('Inactivo')).toBeVisible()
+    await fila.getByRole('button', { name: 'Dar de baja', exact: true }).click()
+    await page.getByRole('button', { name: 'Sí, dar de baja', exact: true }).click()
+    await shell.expectSuccessToast('Cliente dado de baja')
 
-    await fila.getByRole('button', { name: 'Activar', exact: true }).click()
-    await expect(fila.getByText('Activo')).toBeVisible()
+    await page.getByLabel('Estado').selectOption('baja')
+    await page.waitForURL((url) => url.searchParams.get('estado') === 'baja')
+    const filaBaja = clientes.fila(nombre)
+    await expect(filaBaja.getByText('De baja')).toBeVisible()
+
+    await filaBaja.getByRole('button', { name: 'Reactivar', exact: true }).click()
+    await shell.expectSuccessToast('Cliente reactivado')
+
+    await page.getByLabel('Estado').selectOption('activos')
+    await page.waitForURL((url) => !url.searchParams.has('estado'))
+    await expect(clientes.fila(nombre).getByText('Activo')).toBeVisible()
   })
 })

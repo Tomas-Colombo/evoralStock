@@ -1,6 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import type { ClienteInsert, ClienteRow, OrdenClientes } from '@/lib/types/ventas'
+import type { EstadoActivoFiltro } from '@/lib/utils/estadoActivo'
 
 /**
  * Columnas de ordenamiento, en orden de aplicación.
@@ -67,7 +68,7 @@ export async function listClientes(opts?: {
 export async function listClientesPaginado(opts: {
   page: number
   pageSize: number
-  soloActivos?: boolean
+  estado?: EstadoActivoFiltro
   search?: string
   orden?: OrdenClientes
 }): Promise<{ rows: ClienteRow[]; total: number }> {
@@ -80,7 +81,9 @@ export async function listClientesPaginado(opts: {
     q = q.order(o.columna, { ascending: o.ascending, nullsFirst: o.nullsFirst })
   }
   q = q.range(from, to)
-  if (opts.soloActivos) q = q.eq('activo', true)
+  const estado = opts.estado ?? 'activos'
+  if (estado === 'activos') q = q.eq('activo', true)
+  else if (estado === 'baja') q = q.eq('activo', false)
   if (opts.search && opts.search.trim().length > 0) {
     q = q.or(patronBusqueda(opts.search))
   }

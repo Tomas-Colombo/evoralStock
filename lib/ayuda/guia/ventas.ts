@@ -290,6 +290,7 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá a Clientes desde el menú principal de navegación.',
       'Buscá por nombre, apellido, teléfono o email en la barra de búsqueda y hacé clic en "Aplicar".',
+      'Usá el filtro Estado para ver clientes activos (por defecto), de baja o todos.',
       'Utilizá el selector de orden para listar por apellido o nombre según necesites.',
       'Hacé clic sobre el nombre o apellido de cualquier cliente para acceder a su ficha detallada.',
     ],
@@ -327,19 +328,25 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
   },
   {
     id: 'ventas-clientes-toggle-activo',
-    titulo: 'Cómo activar o desactivar un cliente',
+    titulo: 'Cómo dar de baja o reactivar un cliente',
     ruta: '/clientes',
     permisos: ['ventas.ver', 'ventas.editar'],
-    alias: ['dar de baja cliente', 'reactivar cliente', 'ocultar cliente'],
+    alias: [
+      'dar de baja cliente',
+      'reactivar cliente',
+      'desactivar cliente',
+      'activar cliente',
+      'ocultar cliente',
+    ],
     pasos: [
-      'En la tabla de Clientes, localizá al cliente en el listado.',
-      'En la columna de acciones hacé clic en "Desactivar" (o "Activar" si se encontraba inactivo).',
-      'El estado se actualizará de inmediato reflejándose en la columna Estado.',
+      'En la tabla de Clientes, localizá al cliente en el listado (si ya está dado de baja, cambiá el filtro Estado a "De baja" o "Todos").',
+      'En la columna de acciones hacé clic en "Dar de baja" (o "Reactivar" si figura como "De baja").',
+      'Al dar de baja, confirmá en el diálogo haciendo clic en "Sí, dar de baja".',
     ],
     detalles: [
       {
-        tema: 'Efecto de la desactivación',
-        texto: 'Un cliente inactivo no se muestra en los selectores de nueva venta ni reservas, pero preserva todo su historial de compras y pagos.',
+        tema: 'Efecto de la baja',
+        texto: 'Un cliente dado de baja deja de aparecer en ventas y reservas nuevas, pero conserva su historial de compras y pagos y podés reactivarlo desde el filtro "De baja".',
       },
     ],
   },

@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
+import { BajaReactivarButton } from '@/components/acciones/BajaReactivarButton'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -11,8 +11,8 @@ import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
 import { SelectUrl } from '@/components/filtros/SelectUrl'
 import { Table, type Column } from '@/components/ui/Table'
-import { useToast } from '@/components/ui/Toast'
 import { waMeLink } from '@/lib/utils/waMeLink'
+import { OPCIONES_ESTADO_ACTIVO, type EstadoActivoFiltro } from '@/lib/utils/estadoActivo'
 import {
   ORDEN_CLIENTES_LABEL,
   type ClienteRow,
@@ -20,13 +20,13 @@ import {
 } from '@/lib/types/ventas'
 import { toggleClienteActivoAction } from '../actions'
 import { EditarClienteModal } from './EditarClienteModal'
-import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame } from '@/components/ui/TableParts'
 
 export function ClientesTable({
   rows,
   initialSearch,
   orden,
+  estado,
   page,
   pageSize,
   total,
@@ -34,25 +34,12 @@ export function ClientesTable({
   rows: ClienteRow[]
   initialSearch: string
   orden: OrdenClientes
+  estado: EstadoActivoFiltro
   page: number
   pageSize: number
   total: number
 }) {
-  const router = useRouter()
-  const toast = useToast()
   const [editando, setEditando] = useState<ClienteRow | null>(null)
-  const [pending, start] = useTransition()
-
-  function toggle(row: ClienteRow) {
-    start(async () => {
-      const res = await toggleClienteActivoAction({
-        id: row.id_cliente,
-        activo: !row.activo,
-      })
-      if (!res.ok) return toast.error('No se pudo actualizar', mensajeDeError(res.reason))
-      router.refresh()
-    })
-  }
 
   const columns: Column<ClienteRow>[] = [
     // Apellido y nombre son dos entradas al mismo cliente: el ojo cae en una u
@@ -115,18 +102,18 @@ export function ClientesTable({
       label: 'Estado',
       render: (c) => (
         <Badge variant={c.activo ? 'success' : 'neutral'}>
-          {c.activo ? 'Activo' : 'Inactivo'}
+          {c.activo ? 'Activo' : 'De baja'}
         </Badge>
       ),
     },
     {
-      // Una acción por columna: "Activar" y "Desactivar" no miden lo mismo y
+      // Una acción por columna: "Dar de baja" y "Reactivar" no miden lo mismo y
       // en una celda compartida corrían el botón Editar de fila en fila.
       key: 'editar',
       label: '',
       align: 'right',
       render: (c) => (
-        <Button size="sm" variant="ghost" onClick={() => setEditando(c)} disabled={pending}>
+        <Button size="sm" variant="ghost" onClick={() => setEditando(c)}>
           Editar
         </Button>
       ),
@@ -136,9 +123,17 @@ export function ClientesTable({
       label: '',
       align: 'right',
       render: (c) => (
-        <Button size="sm" variant="ghost" onClick={() => toggle(c)} disabled={pending}>
-          {c.activo ? 'Desactivar' : 'Activar'}
-        </Button>
+        <BajaReactivarButton
+          activo={c.activo}
+          onCambiar={(activo) => toggleClienteActivoAction({ id: c.id_cliente, activo })}
+          confirmarBaja={{
+            title: '¿Dar de baja el cliente?',
+            description:
+              'Deja de aparecer en ventas y reservas nuevas, conserva su historial y se puede reactivar desde el filtro "De baja".',
+          }}
+          toastBaja="Cliente dado de baja"
+          toastReactivar="Cliente reactivado"
+        />
       ),
     },
   ]
@@ -146,8 +141,8 @@ export function ClientesTable({
   return (
     <div className="space-y-3">
       {/* Misma tarjeta de filtros que Revendedor: sube sobre la banda. */}
-      <Card padding="lg" className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="sm:col-span-2">
+      <Card padding="lg" className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sm:col-span-2 lg:col-span-2">
           <Field htmlFor="filtro-q" label="Buscar">
             <BusquedaUrl
               valor={initialSearch}
@@ -156,6 +151,15 @@ export function ClientesTable({
             />
           </Field>
         </div>
+        <SelectUrl
+          id="filtro-estado"
+          param="estado"
+          valor={estado}
+          valorPorDefecto="activos"
+          label="Estado"
+          paramPagina="page"
+          opciones={OPCIONES_ESTADO_ACTIVO}
+        />
         <SelectUrl
           id="filtro-orden"
           param="orden"
@@ -174,7 +178,6 @@ export function ClientesTable({
         <Table
           columns={columns}
           data={rows}
-          loading={pending}
           getRowId={(c) => c.id_cliente}
           emptyState="Sin resultados."
         />

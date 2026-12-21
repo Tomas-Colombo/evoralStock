@@ -63,7 +63,7 @@ export default async function ClienteDetallePage(props: {
         backHref={from === 'cuotas' ? '/cuotas' : '/clientes'}
         actions={
           <Badge variant={cliente.activo ? 'success' : 'neutral'}>
-            {cliente.activo ? 'Activo' : 'Inactivo'}
+            {cliente.activo ? 'Activo' : 'De baja'}
           </Badge>
         }
       />

@@ -9,7 +9,7 @@ import {
   listProductosParaBuscador,
   PRODUCTOS_PAGE_SIZE,
 } from '@/lib/dal/inventario/producto'
-import { parsearEstadoProducto } from '@/lib/inventario/dominio/producto-estado'
+import { parsearEstadoActivo } from '@/lib/utils/estadoActivo'
 import { countProveedoresActivos, listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { NuevoProductoModalButton } from './_components/NuevoProductoModalButton'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
@@ -34,7 +34,7 @@ export default async function InventarioHome(props: {
   const session = await verifySession()
   const searchParams = await props.searchParams
   const page = Math.max(1, Number.parseInt(searchParams.page ?? '1', 10) || 1)
-  const estado = parsearEstadoProducto(searchParams.estado)
+  const estado = parsearEstadoActivo(searchParams.estado)
   const tieneModuloRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
   const verProveedores = puedeVerProveedores(session)

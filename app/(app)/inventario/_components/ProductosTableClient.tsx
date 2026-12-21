@@ -11,7 +11,7 @@ import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventa
 import { EscanearCodigoButton } from '@/components/inventario/EscanearCodigoButton'
 import { Table, type Column } from '@/components/ui/Table'
 import { normalizar } from '@/lib/inventario/dominio/producto-match'
-import type { EstadoProductoFiltro } from '@/lib/inventario/dominio/producto-estado'
+import type { EstadoActivoFiltro } from '@/lib/utils/estadoActivo'
 import type { ProductoBuscadorItem } from '@/lib/dal/inventario/producto'
 import type { CategoriaRow, ProductoSinCosto } from '@/lib/types/inventario'
 import type { StockPorTenenciaRow } from '@/lib/types/revendedoras'
@@ -39,7 +39,7 @@ export function ProductosTableClient({
   categorias: CategoriaRow[]
   initialSearch: string
   initialCategoria: string
-  initialEstado?: EstadoProductoFiltro
+  initialEstado?: EstadoActivoFiltro
   page: number
   pageSize: number
   total: number
@@ -57,7 +57,7 @@ export function ProductosTableClient({
   const [q, setQ] = useValorSincronizado(initialSearch)
   const [cat, setCat] = useValorSincronizado(initialCategoria)
   const [tenencia, setTenencia] = useValorSincronizado(initialTenencia ?? '')
-  const [estado, setEstado] = useValorSincronizado<EstadoProductoFiltro>(initialEstado)
+  const [estado, setEstado] = useValorSincronizado<EstadoActivoFiltro>(initialEstado)
   const [pending, startTransition] = useTransition()
   const [editing, setEditing] = useState<ProductoSinCosto | null>(null)
   const cargando = pending || pendienteUrl
@@ -309,7 +309,7 @@ export function ProductosTableClient({
               aria-label="Estado"
               value={estado}
               onChange={(e) => {
-                const next = e.target.value as EstadoProductoFiltro
+                const next = e.target.value as EstadoActivoFiltro
                 setEstado(next)
                 applyFilters(q, cat, tenencia, next)
               }}

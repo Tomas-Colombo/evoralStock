@@ -2,6 +2,7 @@ import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { listClientesPaginado } from '@/lib/dal/clientes/cliente'
 import { ORDEN_CLIENTES_LABEL, type OrdenClientes } from '@/lib/types/ventas'
+import { parsearEstadoActivo } from '@/lib/utils/estadoActivo'
 import { ClientesTable } from './_components/ClientesTable'
 import { NuevoClienteModalButton } from './_components/NuevoClienteModalButton'
 
@@ -13,19 +14,40 @@ function parseOrden(raw: string | undefined): OrdenClientes {
 }
 
 export default async function ClientesPage(props: {
-  searchParams: Promise<{ q?: string; orden?: string; page?: string }>
+  searchParams: Promise<{ q?: string; orden?: string; estado?: string; page?: string }>
 }) {
   const session = await verifySession()
   const searchParams = await props.searchParams
   const orden = parseOrden(searchParams.orden)
+  const estado = parsearEstadoActivo(searchParams.estado)
   const page = Math.max(1, Number(searchParams.page ?? '1') || 1)
 
-  const { rows, total } = await listClientesPaginado({
+  let { rows, total } = await listClientesPaginado({
     page,
     pageSize: PAGE_SIZE,
+    estado,
     search: searchParams.q,
     orden,
   })
+
+  // Si se dio de baja el último cliente de la última página, reconsultamos
+  // la última página real para no mostrar una tabla vacía ni un error.
+  const ultimaPagina = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  let paginaEfectiva = page
+  if (page > ultimaPagina) {
+    paginaEfectiva = ultimaPagina
+    if (total > 0) {
+      const reconsulta = await listClientesPaginado({
+        page: paginaEfectiva,
+        pageSize: PAGE_SIZE,
+        estado,
+        search: searchParams.q,
+        orden,
+      })
+      rows = reconsulta.rows
+      total = reconsulta.total
+    }
+  }
 
   return (
     <>
@@ -39,7 +61,8 @@ export default async function ClientesPage(props: {
           rows={rows}
           initialSearch={searchParams.q ?? ''}
           orden={orden}
-          page={page}
+          estado={estado}
+          page={paginaEfectiva}
           pageSize={PAGE_SIZE}
           total={total}
         />
