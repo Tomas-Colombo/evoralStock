@@ -162,6 +162,38 @@ describe('revendedoras actions', () => {
       )
       expect(res).toEqual({ ok: true, data: 'rev-uuid-3' })
     })
+
+    it('si falla el acceso, llama a bajaRevendedora y devuelve ese error', async () => {
+      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-4' })
+      vi.mocked(inviteRevendedora).mockResolvedValue({ ok: false, reason: 'email-ya-registrado' })
+      vi.mocked(bajaRevendedora).mockResolvedValue({ ok: true })
+
+      const res = await crearRevendedoraUnificadaAction({
+        nombre: 'Lucia',
+        apellido: 'Vera',
+        email: 'lucia@test.com',
+        crear_acceso: true,
+        password_acceso: 'Password123!',
+      })
+
+      expect(bajaRevendedora).toHaveBeenCalledWith('rev-uuid-4')
+      expect(res).toEqual({ ok: false, reason: 'email-ya-registrado' })
+    })
+
+    it('si falla la comisión, devuelve ese error y NO da de baja', async () => {
+      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-5' })
+      vi.mocked(guardarComisionPropia).mockResolvedValue({ ok: false, reason: 'regla-superpuesta' })
+
+      const res = await crearRevendedoraUnificadaAction({
+        nombre: 'Lucia',
+        apellido: 'Vera',
+        email: 'lucia@test.com',
+        comision_propia: 15,
+      })
+
+      expect(bajaRevendedora).not.toHaveBeenCalled()
+      expect(res).toEqual({ ok: false, reason: 'regla-superpuesta' })
+    })
   })
 
   describe('crearRevendedoraAction', () => {
