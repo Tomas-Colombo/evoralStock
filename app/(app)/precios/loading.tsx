@@ -1,37 +1,37 @@
-import { SkeletonKpis, SkeletonTopbar } from '@/components/shell/PageSkeleton'
-import { Card } from '@/components/ui/Card'
+import { BandAction } from '@/components/shell/BandAction'
+import { SkeletonTopbar } from '@/components/shell/PageSkeleton'
+import { TarjetasConfigPrecios } from './_components/TarjetasConfigPrecios'
 
 /**
- * Estado de carga instantáneo de la home de Precios.
+ * Estado de carga instantáneo de la home de Precios y Cuentas.
  *
- * Solo los cuatro contadores dependen de datos. Las dos tarjetas de acceso son
- * estáticas, así que se pintan completas — el usuario puede leerlas y hasta
- * clickearlas mientras los números todavía están en vuelo.
+ * Solo los cuatro contadores de la franja dependen de datos; las tres tarjetas
+ * de acceso y la acción principal son estáticas y se pintan completas.
+ * La tabla de ganancia proyectada depende de un permiso, así que no se esboza.
  */
 export default function LoadingPrecios() {
   return (
     <>
-      <SkeletonTopbar title="Precios" />
+      <SkeletonTopbar
+        title="Precios y Cuentas"
+        subtitle="Cascada de precios: producto › categoría › proveedor › global"
+        actions={
+          <BandAction
+            href="/precios/control"
+            tone="primary"
+            title="Control de precios"
+            description="Ver productos desactualizados y aplicar recálculo (individual o masivo)."
+          />
+        }
+        kpis={[
+          { label: 'Reglas activas' },
+          { label: 'Precios desactualizados' },
+          { label: 'Sin precio' },
+          { label: 'Con margen aplicado' },
+        ]}
+      />
       <main className="flex-1 p-4 sm:p-6 space-y-6" aria-busy="true">
-        <SkeletonKpis />
-
-        <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Card padding="lg">
-            <div className="text-sm text-muted">Configurar</div>
-            <div className="mt-1 font-display text-xl">Reglas de precios</div>
-            <p className="mt-2 text-sm text-muted">
-              Margen, descuentos, recargos por forma de pago. Cascada: producto &gt; categoría &gt;
-              proveedor &gt; global.
-            </p>
-          </Card>
-          <Card padding="lg">
-            <div className="text-sm text-muted">Ejecutar</div>
-            <div className="mt-1 font-display text-xl">Control de precios</div>
-            <p className="mt-2 text-sm text-muted">
-              Ver productos desactualizados y aplicar recálculo (individual o masivo).
-            </p>
-          </Card>
-        </section>
+        <TarjetasConfigPrecios />
       </main>
     </>
   )

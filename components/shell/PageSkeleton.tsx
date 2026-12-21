@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { PageBand } from './PageBand'
 import { Card } from '@/components/ui/Card'
@@ -15,8 +16,29 @@ import { Card } from '@/components/ui/Card'
  */
 
 /** Encabezado con el título real. `Topbar` pide `session`, que acá no existe. */
-export function SkeletonTopbar({ title }: { title: string }) {
-  return <PageBand breadcrumb={[title]} title={title} />
+export function SkeletonTopbar({
+  title,
+  subtitle,
+  kpis,
+  actions,
+}: {
+  title: string
+  subtitle?: string
+  kpis?: Array<{ label: string }>
+  actions?: ReactNode
+}) {
+  return (
+    <PageBand
+      breadcrumb={[title]}
+      title={title}
+      subtitle={subtitle}
+      actions={actions}
+      kpis={kpis?.map((k) => ({
+        label: k.label,
+        value: <Skeleton width="45%" height="1.75rem" className="bg-band-ink/20!" />,
+      }))}
+    />
+  )
 }
 
 /** Grilla de KPIs. Coincide con `grid-cols-2 md:grid-cols-4` de las pages. */
