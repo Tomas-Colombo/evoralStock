@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import InventarioHome from './page'
 import * as guardModule from '@/lib/dal/guard'
 import * as sessionModule from '@/lib/dal/session'
+import * as productoDal from '@/lib/dal/inventario/producto'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -53,6 +54,14 @@ vi.mock('@/lib/dal/revendedoras/consignacion', () => ({
   obtenerStockPorTenencia: vi.fn().mockResolvedValue([]),
 }))
 
+const nuevoProductoModalSpy = vi.fn()
+vi.mock('./_components/NuevoProductoModalButton', () => ({
+  NuevoProductoModalButton: (props: Record<string, unknown>) => {
+    nuevoProductoModalSpy(props)
+    return <button type="button">Nuevo producto</button>
+  },
+}))
+
 const topbarPropsSpy = vi.fn()
 vi.mock('@/components/shell/Topbar', () => ({
   Topbar: (props: Record<string, unknown>) => {
@@ -60,6 +69,7 @@ vi.mock('@/components/shell/Topbar', () => ({
     return (
       <header>
         <h1>{String(props.title)}</h1>
+        <div>{props.filters as React.ReactNode}</div>
         <div>{props.actions as React.ReactNode}</div>
       </header>
     )
@@ -98,5 +108,46 @@ describe('InventarioHome', () => {
     expect(screen.queryByText('Escanear QR')).not.toBeInTheDocument()
     expect(screen.queryByText('Nuevo ingreso')).not.toBeInTheDocument()
     expect(topbarPropsSpy.mock.calls[0][0].actions).toBeUndefined()
+  })
+
+  it('por defecto pide estado "activos" y con valor inválido vuelve a "activos"', async () => {
+    vi.mocked(guardModule.hasModuleAccess).mockReturnValue(false)
+
+    await InventarioHome({ searchParams: Promise.resolve({}) })
+    expect(productoDal.listProductosSinCostoPaginado).toHaveBeenLastCalledWith(
+      expect.objectContaining({ estado: 'activos' }),
+    )
+
+    await InventarioHome({ searchParams: Promise.resolve({ estado: 'cualquier-cosa' }) })
+    expect(productoDal.listProductosSinCostoPaginado).toHaveBeenLastCalledWith(
+      expect.objectContaining({ estado: 'activos' }),
+    )
+  })
+
+  it('pasa estado "baja" o "todos" al DAL y mantiene solo activos para NuevoProductoModalButton', async () => {
+    vi.mocked(guardModule.hasModuleAccess).mockReturnValue(false)
+    const activos = [{ id_producto: 'a1', nombre: 'Activo', sku: 'A-1' }]
+    const bajas = [{ id_producto: 'b1', nombre: 'Baja', sku: 'B-1' }]
+
+    vi.mocked(productoDal.listProductosParaBuscador).mockImplementation(async (estado) =>
+      estado === 'baja' ? bajas : activos,
+    )
+
+    const jsxBaja = await InventarioHome({ searchParams: Promise.resolve({ estado: 'baja' }) })
+    render(jsxBaja)
+
+    expect(productoDal.listProductosSinCostoPaginado).toHaveBeenLastCalledWith(
+      expect.objectContaining({ estado: 'baja' }),
+    )
+    expect(productoDal.listProductosParaBuscador).toHaveBeenCalledWith('activos')
+    expect(productoDal.listProductosParaBuscador).toHaveBeenCalledWith('baja')
+    expect(nuevoProductoModalSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ productos: activos }),
+    )
+
+    await InventarioHome({ searchParams: Promise.resolve({ estado: 'todos' }) })
+    expect(productoDal.listProductosSinCostoPaginado).toHaveBeenLastCalledWith(
+      expect.objectContaining({ estado: 'todos' }),
+    )
   })
 })

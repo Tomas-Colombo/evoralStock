@@ -9,6 +9,7 @@ import {
   listProductosParaBuscador,
   PRODUCTOS_PAGE_SIZE,
 } from '@/lib/dal/inventario/producto'
+import { parsearEstadoProducto } from '@/lib/inventario/dominio/producto-estado'
 import { countProveedoresActivos, listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { NuevoProductoModalButton } from './_components/NuevoProductoModalButton'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
@@ -28,11 +29,12 @@ import { ProductosTableClient } from './_components/ProductosTableClient'
  * cifras rápidas y accesos directos a los demás sub-módulos.
  */
 export default async function InventarioHome(props: {
-  searchParams: Promise<{ q?: string; cat?: string; page?: string; tenencia?: string }>
+  searchParams: Promise<{ q?: string; cat?: string; page?: string; tenencia?: string; estado?: string }>
 }) {
   const session = await verifySession()
   const searchParams = await props.searchParams
   const page = Math.max(1, Number.parseInt(searchParams.page ?? '1', 10) || 1)
+  const estado = parsearEstadoProducto(searchParams.estado)
   const tieneModuloRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
   const verProveedores = puedeVerProveedores(session)
@@ -42,6 +44,7 @@ export default async function InventarioHome(props: {
 
   const [
     { rows: productosPagina, total },
+    catalogoActivos,
     catalogoBuscador,
     resumen,
     proveedoresActivos,
@@ -54,10 +57,12 @@ export default async function InventarioHome(props: {
     listProductosSinCostoPaginado({
       search: searchParams.q,
       idCategoria: searchParams.cat,
+      estado,
       page,
       pageSize: PRODUCTOS_PAGE_SIZE,
     }),
-    listProductosParaBuscador(),
+    listProductosParaBuscador('activos'),
+    estado === 'activos' ? Promise.resolve(null) : listProductosParaBuscador(estado),
     getInventarioResumen(),
     verProveedores ? countProveedoresActivos() : Promise.resolve(0),
     listCategoriasActivas(),
@@ -94,7 +99,7 @@ export default async function InventarioHome(props: {
             </Link>
             <NuevoProductoModalButton
               categorias={categorias}
-              productos={catalogoBuscador}
+              productos={catalogoActivos}
               proveedores={proveedores}
               puedeCargarCostos={puedeCargarCostos}
             />
@@ -165,10 +170,11 @@ export default async function InventarioHome(props: {
           </div>
           <ProductosTableClient
             rows={productosPagina}
-            catalogo={catalogoBuscador}
+            catalogo={catalogoBuscador ?? catalogoActivos}
             categorias={categorias}
             initialSearch={searchParams.q ?? ''}
             initialCategoria={searchParams.cat ?? ''}
+            initialEstado={estado}
             page={page}
             pageSize={PRODUCTOS_PAGE_SIZE}
             total={total}

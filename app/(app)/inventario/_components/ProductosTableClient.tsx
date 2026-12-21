@@ -4,13 +4,14 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState, useTransition, type ReactNode } from 'react'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
-import { useFiltrosUrl } from '@/components/filtros/useFiltrosUrl'
+import { useFiltrosUrl, useValorSincronizado } from '@/components/filtros/useFiltrosUrl'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
 import { EscanearCodigoButton } from '@/components/inventario/EscanearCodigoButton'
 import { Table, type Column } from '@/components/ui/Table'
 import { normalizar } from '@/lib/inventario/dominio/producto-match'
+import type { EstadoProductoFiltro } from '@/lib/inventario/dominio/producto-estado'
 import type { ProductoBuscadorItem } from '@/lib/dal/inventario/producto'
 import type { CategoriaRow, ProductoSinCosto } from '@/lib/types/inventario'
 import type { StockPorTenenciaRow } from '@/lib/types/revendedoras'
@@ -23,6 +24,7 @@ export function ProductosTableClient({
   categorias,
   initialSearch,
   initialCategoria,
+  initialEstado = 'activos',
   page,
   pageSize,
   total,
@@ -37,6 +39,7 @@ export function ProductosTableClient({
   categorias: CategoriaRow[]
   initialSearch: string
   initialCategoria: string
+  initialEstado?: EstadoProductoFiltro
   page: number
   pageSize: number
   total: number
@@ -51,9 +54,10 @@ export function ProductosTableClient({
 }) {
   const router = useRouter()
   const { aplicar: aplicarUrl, pendiente: pendienteUrl } = useFiltrosUrl({ paramPagina: 'page' })
-  const [q, setQ] = useState(initialSearch)
-  const [cat, setCat] = useState(initialCategoria)
-  const [tenencia, setTenencia] = useState(initialTenencia ?? '')
+  const [q, setQ] = useValorSincronizado(initialSearch)
+  const [cat, setCat] = useValorSincronizado(initialCategoria)
+  const [tenencia, setTenencia] = useValorSincronizado(initialTenencia ?? '')
+  const [estado, setEstado] = useValorSincronizado<EstadoProductoFiltro>(initialEstado)
   const [pending, startTransition] = useTransition()
   const [editing, setEditing] = useState<ProductoSinCosto | null>(null)
   const cargando = pending || pendienteUrl
@@ -84,16 +88,31 @@ export function ProductosTableClient({
   }, [rows, tenenciaStock, tenencia])
 
   // Cambiar filtros vuelve a la página 1 (useFiltrosUrl limpia `page`).
-  function applyFilters(nextQ = q, nextCat = cat, nextTenencia = tenencia) {
+  function applyFilters(
+    nextQ = q,
+    nextCat = cat,
+    nextTenencia = tenencia,
+    nextEstado = estado,
+  ) {
     aplicarUrl({
       q: nextQ.trim() || null,
       cat: nextCat || null,
       tenencia: tenenciaStock && nextTenencia ? nextTenencia : null,
+      estado: nextEstado === 'activos' ? null : nextEstado,
     })
   }
 
   const columns: Column<ProductoSinCosto>[] = [
-    { key: 'nombre', label: 'Producto', render: (r) => <span className="font-semibold text-ink">{r.nombre}</span> },
+    {
+      key: 'nombre',
+      label: 'Producto',
+      render: (r) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-ink">{r.nombre}</span>
+          {!r.activo && <Badge variant="neutral">De baja</Badge>}
+        </div>
+      ),
+    },
     {
       key: 'sku',
       label: 'SKU',
@@ -175,7 +194,7 @@ export function ProductosTableClient({
           >
             Ver
           </Link>
-          {puedeCrearIngreso && (
+          {puedeCrearIngreso && r.activo && (
             <Link
               href={`/inventario/ingresos/nuevo?producto=${r.id_producto}`}
               className="rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
@@ -210,13 +229,16 @@ export function ProductosTableClient({
           ? 'En revendedores'
           : null
       : null
-  const hayFiltros = Boolean(initialSearch || categoriaActiva || tenenciaActiva)
+  const estadoActivo =
+    initialEstado === 'baja' ? 'De baja' : initialEstado === 'todos' ? 'Todos' : null
+  const hayFiltros = Boolean(initialSearch || categoriaActiva || tenenciaActiva || estadoActivo)
 
   function limpiarFiltros() {
     setQ('')
     setCat('')
     setTenencia('')
-    applyFilters('', '', '')
+    setEstado('activos')
+    applyFilters('', '', '', 'activos')
   }
 
   // Elegir una sugerencia filtra la tabla a ese producto.
@@ -283,6 +305,20 @@ export function ProductosTableClient({
                 <option value="revendedoras">En revendedores</option>
               </Select>
             )}
+            <Select
+              aria-label="Estado"
+              value={estado}
+              onChange={(e) => {
+                const next = e.target.value as EstadoProductoFiltro
+                setEstado(next)
+                applyFilters(q, cat, tenencia, next)
+              }}
+              className="w-auto"
+            >
+              <option value="activos">Activos</option>
+              <option value="baja">De baja</option>
+              <option value="todos">Todos</option>
+            </Select>
             <Button variant="neutral" onClick={() => applyFilters()} className="shrink-0">
               Aplicar
             </Button>
@@ -296,6 +332,7 @@ export function ProductosTableClient({
           {initialSearch && <FiltroChip>“{initialSearch}”</FiltroChip>}
           {categoriaActiva && <FiltroChip>{categoriaActiva}</FiltroChip>}
           {tenenciaActiva && <FiltroChip>{tenenciaActiva}</FiltroChip>}
+          {estadoActivo && <FiltroChip>{estadoActivo}</FiltroChip>}
           <Button
             variant="bare"
             type="button"

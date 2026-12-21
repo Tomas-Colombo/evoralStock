@@ -11,7 +11,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'Ingresá a Inventario desde el menú principal.',
       'Revisá los indicadores de stock disponible, productos activos, productos bajo mínimo y cantidad de proveedores.',
       'Revisá los paneles de Reposición urgente y Rotación vencida en caso de requerir reponer mercadería o devolver unidades.',
-      'Utilizá el buscador para filtrar por nombre o código SKU, o seleccioná una categoría en el filtro.',
+      'Utilizá el buscador para filtrar por nombre o código SKU, o seleccioná una categoría y el estado (Activos, De baja o Todos) en los filtros.',
       'Hacé clic en cualquier producto de la tabla para abrir su ficha y ver el detalle.',
     ],
   },
@@ -89,7 +89,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     permisos: ['inventario.ver', 'inventario.editar'],
     alias: ['desactivar producto', 'reactivar producto', 'producto inactivo', 'dejar de vender producto', 'producto activo'],
     pasos: [
-      'En el listado de Inventario, hacé clic sobre el producto para abrir su ficha.',
+      'En el listado de Inventario, hacé clic sobre el producto para abrir su ficha (si estaba dado de baja, primero cambiá el filtro de estado a "De baja" o "Todos" para encontrarlo).',
       'En la parte superior derecha, hacé clic en "Dar de baja" (o "Reactivar" si estaba dado de baja).',
       'Leé la advertencia y hacé clic en "Sí, dar de baja" para confirmar.',
     ],

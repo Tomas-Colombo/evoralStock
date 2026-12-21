@@ -17,10 +17,14 @@ export type ProductoRowConCategoria = ProductoRow & {
   categoria: { id_categoria: string; nombre: string; talles: string[] } | null
 }
 
+import type { EstadoProductoFiltro } from '@/lib/inventario/dominio/producto-estado'
+export type { EstadoProductoFiltro }
+
 export interface ListProductosOpts {
   search?: string
   idCategoria?: string
   soloActivos?: boolean
+  estado?: EstadoProductoFiltro
   /** 1-based page. Pagination only kicks in when both page & pageSize are set. */
   page?: number
   pageSize?: number
@@ -59,12 +63,17 @@ async function queryProductos(
   const supabase = await createServerClient()
   const paginate = opts?.page != null && opts?.pageSize != null
 
+  const soloActivos =
+    opts?.estado !== undefined ? opts.estado === 'activos' : (opts?.soloActivos ?? false)
+  const soloBaja = opts?.estado === 'baja'
+
   const { data, error } = await supabase.rpc('sp_listar_productos', {
     p_search: opts?.search ?? null,
     p_id_categoria: opts?.idCategoria ?? null,
-    p_solo_activos: opts?.soloActivos ?? false,
+    p_solo_activos: soloActivos,
     p_limit: paginate ? opts!.pageSize! : null,
     p_offset: paginate ? (opts!.page! - 1) * opts!.pageSize! : 0,
+    p_solo_baja: soloBaja,
   })
   if (error) throw new Error(`listProductosConDetalle: ${error.message}`)
 
@@ -101,6 +110,7 @@ export async function listProductosConDetallePaginado(opts: {
   search?: string
   idCategoria?: string
   soloActivos?: boolean
+  estado?: EstadoProductoFiltro
   page: number
   pageSize: number
 }): Promise<{ rows: ProductoConDetalle[]; total: number }> {
@@ -129,6 +139,7 @@ export async function listProductosSinCostoPaginado(opts: {
   search?: string
   idCategoria?: string
   soloActivos?: boolean
+  estado?: EstadoProductoFiltro
   page: number
   pageSize: number
 }): Promise<{ rows: ProductoSinCosto[]; total: number }> {
@@ -179,13 +190,14 @@ export interface ProductoBuscadorItem {
  * hidrata costos ni stock (esas 2 queries extra no hacen falta para sugerir),
  * así que es barata aunque el catálogo sea grande.
  */
-export async function listProductosParaBuscador(): Promise<ProductoBuscadorItem[]> {
+export async function listProductosParaBuscador(
+  estado: EstadoProductoFiltro = 'activos',
+): Promise<ProductoBuscadorItem[]> {
   const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('producto')
-    .select('id_producto, nombre, sku')
-    .eq('activo', true)
-    .order('nombre', { ascending: true })
+  let query = supabase.from('producto').select('id_producto, nombre, sku')
+  if (estado === 'activos') query = query.eq('activo', true)
+  else if (estado === 'baja') query = query.eq('activo', false)
+  const { data, error } = await query.order('nombre', { ascending: true })
   if (error) throw new Error(`listProductosParaBuscador: ${error.message}`)
   return (data ?? []) as ProductoBuscadorItem[]
 }
