@@ -3,7 +3,7 @@ import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
 import type {
   ProductoConDetalle,
-  ProductoRow,
+  ProductoRowConCategoria,
   ProductoSinCosto,
   TipoIngreso,
 } from '@/lib/types/inventario'
@@ -12,10 +12,6 @@ import type {
 export const PRODUCTOS_PAGE_SIZE = 50
 
 export type { ProductoSinCosto } from '@/lib/types/inventario'
-
-export type ProductoRowConCategoria = ProductoRow & {
-  categoria: { id_categoria: string; nombre: string; talles: string[] } | null
-}
 
 import type { EstadoActivoFiltro } from '@/lib/utils/estadoActivo'
 export type { EstadoActivoFiltro }

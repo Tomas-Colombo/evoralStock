@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   armarRespuestaElegirTalle,
   decidirLookupPorTalle,
-  escaparPatronLike,
   parsearSku,
 } from './codigo'
 
@@ -25,16 +24,6 @@ describe('parsearSku', () => {
 
   it('deja entero un SKU cargado a mano que no sigue el patrón', () => {
     expect(parsearSku('ABC123')).toEqual({ baseSku: 'ABC123', talle: null })
-  })
-})
-
-describe('escaparPatronLike', () => {
-  it('escapa los comodines de LIKE y la barra invertida', () => {
-    expect(escaparPatronLike('50%_off\\x')).toBe('50\\%\\_off\\\\x')
-  })
-
-  it('no toca el texto sin comodines', () => {
-    expect(escaparPatronLike('Remera lisa, negra (M)')).toBe('Remera lisa, negra (M)')
   })
 })
 

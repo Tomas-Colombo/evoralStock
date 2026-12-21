@@ -4,10 +4,8 @@ import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { resolverCodigo } from '@/lib/dal/inventario/codigo'
 import { contarDisponiblesPorTalle, listItemsDisponibles } from '@/lib/dal/inventario/item'
-import {
-  getProductoConCategoria,
-  type ProductoRowConCategoria,
-} from '@/lib/dal/inventario/producto'
+import { getProductoConCategoria } from '@/lib/dal/inventario/producto'
+import type { ProductoRowConCategoria } from '@/lib/types/inventario'
 import { calcularSnapshotPrecio } from '@/lib/dal/precios/resolucion'
 import { getReservasActivasDeItems } from '@/lib/dal/reservas/reserva'
 import { parsearCantidadLookup, evaluarCantidadDisponible } from '@/lib/inventario/dominio/cantidades'

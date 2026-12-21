@@ -1,13 +1,10 @@
 import { createServerClient } from '../supabase'
-import { escaparPatronLike, parsearSku } from '../../inventario/dominio/codigo'
+import { parsearSku } from '../../inventario/dominio/codigo'
+import { escaparPatronLike } from '../../utils/patron-like'
 import { esEan13Valido } from '../../etiquetas/ean13'
-import type { ItemProductoRow } from '../../types/inventario'
+import type { CodigoResuelto, ProductoRowConCategoria } from '../../types/inventario'
 import { findItemByEan, findItemByQr } from './item'
-import { findProductoBySku, type ProductoRowConCategoria } from './producto'
-
-export type CodigoResuelto =
-  | { tipo: 'item'; item: ItemProductoRow }
-  | { tipo: 'producto'; producto: ProductoRowConCategoria; talle: string | null }
+import { findProductoBySku } from './producto'
 
 /**
  * Único resolvedor de "lo que se escaneó o tipeó" en un buscador de ítem.

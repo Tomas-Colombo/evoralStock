@@ -28,14 +28,6 @@ export function parsearSku(codigo: string): SkuParseado {
   return { baseSku: m?.[1] ?? upper, talle: m?.[2] ?? null }
 }
 
-/**
- * Escapa los comodines de LIKE para buscar el texto tal cual. Sin esto, un
- * `%` o un `_` tipeado matchea cualquier cosa.
- */
-export function escaparPatronLike(texto: string): string {
-  return texto.replace(/[\\%_]/g, (c) => `\\${c}`)
-}
-
 export type DecisionLookupPorTalle =
   | { modo: 'desambiguar' }
   | {

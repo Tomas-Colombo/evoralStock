@@ -6,26 +6,18 @@ import { Button } from '@/components/ui/Button'
 import { verifySession } from '@/lib/dal/session'
 import { hasModuleAccess, puedeVerHistorialVentas } from '@/lib/dal/guard'
 import {
-  buscarVentasPorProductoOItem,
-  buscarVentasPuntual,
   listVentasPaginado,
   resumenVentasPeriodo,
   type VentaListada,
 } from '@/lib/dal/ventas/venta'
-import { resolverCodigo } from '@/lib/dal/inventario/codigo'
 import { listProductosParaBuscador } from '@/lib/dal/inventario/producto'
 import { listReservas } from '@/lib/dal/reservas/reserva'
 import { listAlertasCuotasVencidas } from '@/lib/dal/reportes/reportes'
 import { waMeLink } from '@/lib/utils/waMeLink'
 import type { CanalVenta } from '@/lib/types/ventas'
-import { codigoResueltoAFiltroVenta, combinarResultadosBusqueda } from '@/lib/ventas/busqueda'
+import { buscarVentas } from '@/lib/ventas/aplicacion/buscar-ventas'
 import { OPCIONES_FILTRO_ESTADO, resolverFiltroEstado } from '@/lib/ventas/dominio/estado'
 import { resolverPeriodoVentas } from '@/lib/ventas/dominio/periodo'
-import {
-  BUSQUEDA_VENTA_MAX_RESULTADOS,
-  buscarVentasPorProductoSchema,
-  buscarVentasPuntualSchema,
-} from '@/lib/validation/ventas'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
 import { SelectUrl } from '@/components/filtros/SelectUrl'
@@ -115,53 +107,13 @@ export default async function VentasHome(props: {
   const talleRaw = searchParams.talle?.trim() ?? ''
   const esBusqueda = Boolean(busquedaRaw || productoRaw)
 
-  async function buscarPorCodigo(codigo: string): Promise<VentaListada[]> {
-    const traducido = codigoResueltoAFiltroVenta(
-      await resolverCodigo(codigo, { sku: true, nombre: true }),
-    )
-    if (!traducido.ok) return []
-    const parsed = buscarVentasPorProductoSchema.safeParse(
-      traducido.filtro.tipo === 'item'
-        ? { idItem: traducido.filtro.idItem, canal: canalBusqueda }
-        : { idProducto: traducido.filtro.idProducto, talle: traducido.filtro.talle, canal: canalBusqueda },
-    )
-    return parsed.success ? buscarVentasPorProductoOItem(parsed.data) : []
-  }
-
-  async function ejecutarBusqueda(): Promise<{ ventas: VentaListada[]; error: string | null }> {
-    if (busquedaRaw) {
-      const texto = buscarVentasPuntualSchema.safeParse({ q: busquedaRaw, canal: canalBusqueda })
-      const [porTexto, porCodigo] = await Promise.all([
-        texto.success ? buscarVentasPuntual(texto.data) : Promise.resolve([] as VentaListada[]),
-        buscarPorCodigo(busquedaRaw),
-      ])
-      if (!texto.success && porCodigo.length === 0) {
-        return { ventas: [], error: mensajeDeError(texto.error.issues[0]?.message ?? 'busqueda-invalida') }
-      }
-      return {
-        ventas: combinarResultadosBusqueda([porTexto, porCodigo], BUSQUEDA_VENTA_MAX_RESULTADOS),
-        error: null,
-      }
-    }
-
-    const parsed = buscarVentasPorProductoSchema.safeParse({
-      idProducto: productoRaw,
-      talle: talleRaw || undefined,
-      canal: canalBusqueda,
-    })
-    if (!parsed.success) {
-      return { ventas: [], error: mensajeDeError('payload-invalido') }
-    }
-    return { ventas: await buscarVentasPorProductoOItem(parsed.data), error: null }
-  }
-
   const [
     { rows: ventas, total },
     resumen,
     reservasActivas,
     alertasCuotas,
     productosBuscador,
-    resultadoBusqueda,
+    busquedaRes,
   ] = await Promise.all([
     listVentasPaginado({ ...periodo, page: pagina, pageSize: PAGE_SIZE, canal: canalFiltro, estado }),
     resumenVentasPeriodo({ ...periodo, canal: canalFiltro }),
@@ -169,9 +121,14 @@ export default async function VentasHome(props: {
     listAlertasCuotasVencidas(hoy),
     listProductosParaBuscador(),
     esBusqueda
-      ? ejecutarBusqueda()
-      : Promise.resolve({ ventas: [] as VentaListada[], error: null }),
+      ? buscarVentas({ q: busquedaRaw, producto: productoRaw, talle: talleRaw, canal: canalBusqueda })
+      : Promise.resolve({ ventas: [] as VentaListada[], reason: null }),
   ])
+
+  const resultadoBusqueda = {
+    ventas: busquedaRes.ventas,
+    error: busquedaRes.reason ? mensajeDeError(busquedaRes.reason) : null,
+  }
 
   const valorInicialBusqueda =
     busquedaRaw ||

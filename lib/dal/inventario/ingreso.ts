@@ -5,7 +5,7 @@ import {
 } from '@/lib/inventario/dominio/correccion-costo'
 import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
-import { escaparPatronLike } from '@/lib/inventario/dominio/codigo'
+import { escaparPatronLike } from '@/lib/utils/patron-like'
 import type {
   IngresoConResumen,
   IngresoMercaderiaDetalleRow,

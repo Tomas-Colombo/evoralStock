@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ItemProductoRow } from '@/lib/types/inventario'
-import type { ProductoRowConCategoria } from '../inventario/producto'
+import type { ProductoRowConCategoria } from '@/lib/types/inventario'
 
 const {
   createServerClientMock,

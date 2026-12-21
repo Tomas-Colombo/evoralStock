@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ItemProductoRow } from '@/lib/types/inventario'
-import type { ProductoRowConCategoria } from './producto'
+import type { ItemProductoRow, ProductoRowConCategoria } from '@/lib/types/inventario'
 
 const {
   findItemByQrMock,

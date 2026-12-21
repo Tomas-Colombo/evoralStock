@@ -268,6 +268,16 @@ export interface ItemConProducto extends ItemProductoRow {
   movimientos: MovimientoItemRow[]
 }
 
+/** Producto con su categoría (usado en lookup y resolución de códigos). */
+export type ProductoRowConCategoria = ProductoRow & {
+  categoria: { id_categoria: string; nombre: string; talles: string[] } | null
+}
+
+/** Resultado de resolver un código escaneado o tipeado (QR, EAN, SKU o nombre). */
+export type CodigoResuelto =
+  | { tipo: 'item'; item: ItemProductoRow }
+  | { tipo: 'producto'; producto: ProductoRowConCategoria; talle: string | null }
+
 /** Ingreso + proveedor + suma de líneas para el listado de ingresos. */
 export interface IngresoConResumen extends IngresoMercaderiaRow {
   proveedor: Pick<ProveedorRow, 'id_proveedor' | 'nombre'> | null

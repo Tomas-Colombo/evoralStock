@@ -1,26 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { CodigoResuelto } from '@/lib/dal/inventario/codigo'
-import type { ItemProductoRow } from '@/lib/types/inventario'
-import type { ProductoRowConCategoria } from '@/lib/dal/inventario/producto'
-import { codigoResueltoAFiltroVenta, escaparPatronIlike, combinarResultadosBusqueda } from './busqueda'
-
-describe('escaparPatronIlike', () => {
-  it('escapa porcentajes para que %%% no matchee todo', () => {
-    expect(escaparPatronIlike('%%%')).toBe('\\%\\%\\%')
-  })
-
-  it('escapa guiones bajos', () => {
-    expect(escaparPatronIlike('a_b')).toBe('a\\_b')
-  })
-
-  it('escapa barras invertidas antes que % y _', () => {
-    expect(escaparPatronIlike('a\\%_b')).toBe('a\\\\\\%\\_b')
-  })
-
-  it('deja intacto un nombre normal', () => {
-    expect(escaparPatronIlike('Ana Pérez')).toBe('Ana Pérez')
-  })
-})
+import type {
+  CodigoResuelto,
+  ItemProductoRow,
+  ProductoRowConCategoria,
+} from '@/lib/types/inventario'
+import { codigoResueltoAFiltroVenta, combinarResultadosBusqueda } from './busqueda'
 
 describe('codigoResueltoAFiltroVenta', () => {
   const itemStub = {
@@ -69,7 +53,10 @@ describe('combinarResultadosBusqueda', () => {
   const v = (id_venta: string, fecha: string) => ({ id_venta, fecha })
 
   it('no repite una venta que aparece en las dos búsquedas', () => {
-    const r = combinarResultadosBusqueda([[v('a', '2026-11-02')], [v('a', '2026-11-02'), v('b', '2026-11-01')]], 20)
+    const r = combinarResultadosBusqueda(
+      [[v('a', '2026-11-02')], [v('a', '2026-11-02'), v('b', '2026-11-01')]],
+      20,
+    )
     expect(r.map((x) => x.id_venta)).toEqual(['a', 'b'])
   })
 

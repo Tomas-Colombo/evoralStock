@@ -5,7 +5,7 @@ import {
   buscarVentasPorProductoSchema,
   buscarVentasPuntualSchema,
 } from '@/lib/validation/ventas'
-import { escaparPatronIlike } from '@/lib/ventas/busqueda'
+import { escaparPatronLike } from '@/lib/utils/patron-like'
 import type { FormaPago } from '@/lib/types/precios'
 import type {
   CanalVenta,
@@ -158,7 +158,7 @@ export async function buscarVentasPuntual(input: {
   const supabase = await createServerClient()
 
   const qOrSafe = q.replace(/[,()]/g, ' ').trim()
-  const pat = `%${escaparPatronIlike(qOrSafe)}%`
+  const pat = `%${escaparPatronLike(qOrSafe)}%`
 
   const [compRes, cliRes] = await Promise.all([
     supabase
