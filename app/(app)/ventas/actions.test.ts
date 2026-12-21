@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import {
   anularVentaAction,
   cambiarItemVentaAction,
+  corregirVentaAction,
   devolverItemVentaAction,
   registrarVentaAction,
 } from './actions'
@@ -26,6 +27,7 @@ vi.mock('@/lib/dal/guard', () => ({
 vi.mock('@/lib/dal/ventas/venta', () => ({
   spRegistrarVenta: vi.fn(),
   spAnularVenta: vi.fn(),
+  spCorregirVenta: vi.fn(),
   spRegistrarDevolucionCliente: vi.fn(),
   spRegistrarCambio: vi.fn(),
 }))
@@ -439,3 +441,49 @@ describe('anularVentaAction — 3 gates y revalidación', () => {
   })
 })
 
+describe('corregirVentaAction — 3 gates y revalidación', () => {
+  const VALIDO = {
+    idVenta: '1f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+    idCliente: UUID_REV,
+    observaciones: 'Pasa el lunes',
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(sessionModule.verifySession).mockResolvedValue({
+      tenantId: 'tenant-123',
+      user: { id: 'user-456' },
+    } as unknown as sessionModule.Session)
+    vi.mocked(guard.requireModuleRole).mockResolvedValue(undefined)
+  })
+
+  it('sin permiso ventas:editar no llega al DAL', async () => {
+    vi.mocked(guard.requireModuleRole).mockRejectedValueOnce(new AuthorizationError('no-permission'))
+
+    const res = await corregirVentaAction(VALIDO)
+
+    expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'ventas', 'editar')
+    expect(dalVentas.spCorregirVenta).not.toHaveBeenCalled()
+    expect(res).toEqual({ ok: false, reason: 'no-permission' })
+  })
+
+  it.each([
+    ['omitir el cliente', { idCliente: undefined }],
+    ['omitir la nota', { observaciones: undefined }],
+    ['un cliente que no es un id', { idCliente: 'ana' }],
+    ['una nota demasiado larga', { observaciones: 'x'.repeat(1001) }],
+    ['querer cambiar el total', { total: 1 }],
+  ])('rechaza %s sin llegar al DAL', async (_caso, cambios) => {
+    const res = await corregirVentaAction({ ...VALIDO, ...cambios })
+    expect(res.ok).toBe(false)
+    expect(dalVentas.spCorregirVenta).not.toHaveBeenCalled()
+  })
+
+  it('guarda y refresca también cuotas y clientes, porque la deuda cambia de dueño', async () => {
+    expect(await corregirVentaAction(VALIDO)).toEqual({ ok: true })
+    expect(dalVentas.spCorregirVenta).toHaveBeenCalledWith(VALIDO)
+    expect(revalidatePath).toHaveBeenCalledWith(`/ventas/${VALIDO.idVenta}`)
+    expect(revalidatePath).toHaveBeenCalledWith('/cuotas')
+    expect(revalidatePath).toHaveBeenCalledWith('/clientes', 'layout')
+  })
+})

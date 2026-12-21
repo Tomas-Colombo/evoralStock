@@ -4,9 +4,11 @@ import {
   editarEtiquetaPlantillaAction,
   eliminarEtiquetaPlantillaAction,
   marcarEtiquetaPlantillaPredeterminadaAction,
+  setAnchoTicketAction,
   setEtiquetaConfigAction,
 } from './actions'
 import * as etiquetasDal from '@/lib/dal/etiquetas/etiquetas'
+import * as ticketDal from '@/lib/dal/configuracion/ticket'
 import * as guard from '@/lib/dal/guard'
 import * as sessionModule from '@/lib/dal/session'
 import { AuthorizationError } from '@/lib/dal/errors'
@@ -21,6 +23,10 @@ vi.mock('@/lib/dal/session', () => ({
 
 vi.mock('@/lib/dal/guard', () => ({
   requireModuleRole: vi.fn(),
+}))
+
+vi.mock('@/lib/dal/configuracion/ticket', () => ({
+  spSetAnchoTicket: vi.fn(),
 }))
 
 vi.mock('@/lib/dal/etiquetas/etiquetas', () => ({
@@ -308,5 +314,37 @@ describe('Actions de etiquetas en administracion/actions.ts', () => {
       expect(etiquetasDal.spEliminarEtiquetaPlantilla).toHaveBeenCalledWith(UUID_PLANTILLA)
       expect(res).toEqual({ ok: true })
     })
+  })
+})
+
+describe('setAnchoTicketAction', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(sessionModule.verifySession).mockResolvedValue({
+      tenantId: 'tenant-123',
+      user: { id: 'user-456' },
+      modulosHabilitados: [],
+    } as unknown as sessionModule.Session)
+    vi.mocked(guard.requireModuleRole).mockResolvedValue(undefined)
+  })
+
+  it('sin permiso administracion:editar no llega al DAL', async () => {
+    vi.mocked(guard.requireModuleRole).mockRejectedValueOnce(new AuthorizationError('no-permission'))
+    expect(await setAnchoTicketAction({ anchoMm: 58 })).toEqual({ ok: false, reason: 'no-permission' })
+    expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'administracion', 'editar')
+    expect(ticketDal.spSetAnchoTicket).not.toHaveBeenCalled()
+  })
+
+  it.each([70, '58', null])('rechaza un ancho que no es de un rollo: %j', async (anchoMm) => {
+    expect(await setAnchoTicketAction({ anchoMm })).toMatchObject({
+      ok: false,
+      reason: 'ticket-ancho-invalido',
+    })
+    expect(ticketDal.spSetAnchoTicket).not.toHaveBeenCalled()
+  })
+
+  it.each([58, 80] as const)('guarda %d mm', async (anchoMm) => {
+    expect(await setAnchoTicketAction({ anchoMm })).toEqual({ ok: true })
+    expect(ticketDal.spSetAnchoTicket).toHaveBeenCalledWith(anchoMm)
   })
 })
