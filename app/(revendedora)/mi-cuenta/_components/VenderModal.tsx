@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { QrScanner } from '@/components/inventario/QrScanner'
 import { Button } from '@/components/ui/Button'
@@ -65,6 +65,9 @@ function VenderModalContenido({
   // Descarta respuestas viejas: si el usuario siguió tipeando, la búsqueda
   // anterior puede volver después y pisar las sugerencias del texto actual.
   const ultimaBusqueda = useRef(0)
+  // Qué artículo entró con cada código, para distinguir "ya lo cargaste" de
+  // "no es tuyo" cuando se vuelve a leer la misma etiqueta.
+  const itemPorCodigo = useRef(new Map<string, string>())
 
   const total = useMemo(
     () => calcularTotalCarrito(carrito, (item) => item.precio_venta),
@@ -141,6 +144,14 @@ function VenderModalContenido({
         excluir: carrito.map((i) => i.id_item),
       })
 
+      const idPrevio = itemPorCodigo.current.get(limpio)
+      const sinResultado = !res.ok || res.data.length === 0
+      if (sinResultado && carrito.some((i) => i.id_item === idPrevio)) {
+        setErrorMsg('Ese artículo ya está en la lista.')
+        setOpciones([])
+        return
+      }
+
       if (!res.ok) {
         setErrorMsg(mensajeDeError(res.reason))
         setOpciones([])
@@ -154,6 +165,7 @@ function VenderModalContenido({
       }
 
       if (res.data.length === 1) {
+        itemPorCodigo.current.set(limpio, res.data[0].id_item)
         agregarItem(res.data[0])
         return
       }
@@ -163,13 +175,6 @@ function VenderModalContenido({
       setBuscando(false)
     }
   }
-
-  // QrScanner fija `onDetected` al montar; sin este ref leería el carrito
-  // inicial y no excluiría los ítems agregados en lecturas anteriores.
-  const buscarRef = useRef(buscarCodigo)
-  useEffect(() => {
-    buscarRef.current = buscarCodigo
-  })
 
   function quitarItem(idItem: string) {
     setCarrito((prev) => prev.filter((i) => i.id_item !== idItem))
@@ -241,54 +246,54 @@ function VenderModalContenido({
       }
     >
       <div className="space-y-4">
-        <BuscadorProductos
-          id="vender-buscar"
-          label="Artículo"
-          placeholder="Escribí el nombre, SKU o código..."
-          value={codigo}
-          onChange={handleCambioCodigo}
-          sugerencias={sugerencias}
-          onElegir={(s) => {
-            const fila = sugeridos.find((f) => f.id_item === s.id)
-            if (fila) agregarItem(fila)
-          }}
-          onSubmit={(texto) => void buscarCodigo(texto)}
-          disabled={isPending}
-          actions={
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={!codigo.trim() || buscando || isPending}
-              className="min-h-[44px] shrink-0"
-            >
-              {buscando ? 'Buscando...' : 'Buscar'}
-            </Button>
-          }
-        />
-
-        {!camaraOpen ? (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setCamaraOpen(true)}
-            disabled={isPending}
-            className="w-full min-h-[44px] flex items-center justify-center gap-2"
-          >
-            <CameraIcon className="h-4 w-4" />
-            Usar cámara
-          </Button>
+        {camaraOpen ? (
+          <QrScanner
+            onDetected={buscarCodigo}
+            onClose={() => setCamaraOpen(false)}
+            agregados={carrito.map((i) => i.descripcion)}
+            aviso={errorMsg ?? (opciones.length > 1 ? 'Elegí abajo cuál querés agregar.' : null)}
+          />
         ) : (
-          <div className="w-full">
-            <QrScanner
-              onDetected={(text) => {
-                void buscarRef.current(text)
+          <>
+            <BuscadorProductos
+              id="vender-buscar"
+              label="Artículo"
+              placeholder="Escribí el nombre, SKU o código..."
+              value={codigo}
+              onChange={handleCambioCodigo}
+              sugerencias={sugerencias}
+              onElegir={(s) => {
+                const fila = sugeridos.find((f) => f.id_item === s.id)
+                if (fila) agregarItem(fila)
               }}
-              onClose={() => setCamaraOpen(false)}
+              onSubmit={(texto) => void buscarCodigo(texto)}
+              disabled={isPending}
+              actions={
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  disabled={!codigo.trim() || buscando || isPending}
+                  className="min-h-[44px] shrink-0"
+                >
+                  {buscando ? 'Buscando...' : 'Buscar'}
+                </Button>
+              }
             />
-          </div>
+
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setCamaraOpen(true)}
+              disabled={isPending}
+              className="w-full min-h-[44px] flex items-center justify-center gap-2"
+            >
+              <CameraIcon className="h-4 w-4" />
+              Usar cámara
+            </Button>
+          </>
         )}
 
-        {errorMsg && (
+        {errorMsg && !camaraOpen && (
           <p
             role="alert"
             className="rounded-md border border-alerta-line bg-alerta-bg px-3 py-2 text-sm text-alerta-ink"
@@ -345,7 +350,8 @@ function VenderModalContenido({
             </div>
           ) : (
             <ul className="max-h-60 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-card">
-              {carrito.map((item) => (
+              {/* La última arriba: es la que se acaba de cargar. */}
+              {[...carrito].reverse().map((item) => (
                 <li
                   key={item.id_item}
                   className="flex items-center justify-between gap-3 px-3 py-2.5"

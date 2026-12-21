@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
 import { QrScanner } from '@/components/inventario/QrScanner'
@@ -242,13 +242,6 @@ export function NuevaConsignacionRevendedoraForm({
     }
   }
 
-  // QrScanner fija `onDetected` al montar; sin este ref leería la lista de
-  // ítems de ese momento y no detectaría los repetidos.
-  const buscarRef = useRef(handleBuscarItem)
-  useEffect(() => {
-    buscarRef.current = handleBuscarItem
-  })
-
   function handleQuitarItem(idItem: string) {
     setItems((prev) => prev.filter((i) => i.id_item !== idItem))
   }
@@ -410,12 +403,12 @@ export function NuevaConsignacionRevendedoraForm({
         />
 
         {camaraOpen && (
-          <div className="mx-auto max-w-xs">
-            <QrScanner
-              onDetected={(text) => void buscarRef.current(text)}
-              onClose={() => setCamaraOpen(false)}
-            />
-          </div>
+          <QrScanner
+            onDetected={handleBuscarItem}
+            onClose={() => setCamaraOpen(false)}
+            agregados={items.map((i) => i.nombre_producto)}
+            aviso={errorItem ?? (selectorTalle && 'Elegí el talle para agregarlo.')}
+          />
         )}
 
         {selectorTalle && (

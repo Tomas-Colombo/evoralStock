@@ -418,12 +418,12 @@ export function NuevaReservaView({
           )}
 
           {camaraOpen && (
-            <div className="mx-auto max-w-xs">
-              <QrScanner
-                onDetected={(text) => void agregarPorCodigo(text)}
-                onClose={() => setCamaraOpen(false)}
-              />
-            </div>
+            <QrScanner
+              onDetected={agregarPorCodigo}
+              onClose={() => setCamaraOpen(false)}
+              agregados={items.map((l) => l.producto_nombre)}
+              aviso={errorBusqueda ?? (selectorTalle && 'Elegí el talle para agregarlo.')}
+            />
           )}
         </Card>
 

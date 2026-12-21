@@ -368,6 +368,22 @@
     }
   }
 
+  /* Tilde sobre la cámara al cargar una prenda: aparece, se lee y se va. */
+  @keyframes lecturaOk {
+    0% {
+      opacity: 0;
+      transform: scale(1.15);
+    }
+    15%,
+    65% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
   @keyframes fadeUp {
     from {
       opacity: 0;

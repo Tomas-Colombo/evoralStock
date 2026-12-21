@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
 import { QrScanner } from '@/components/inventario/QrScanner'
@@ -81,13 +81,6 @@ export function DevolucionRevendedoraForm({
     setErrorCodigo(null)
     setCodigo('')
   }
-
-  // QrScanner fija `onDetected` al montar; sin este ref vería los elegidos
-  // de ese momento y marcaría dos veces la misma pieza.
-  const marcarRef = useRef(marcar)
-  useEffect(() => {
-    marcarRef.current = marcar
-  })
 
   function alternar(idItem: string) {
     setElegidos((prev) => {
@@ -201,12 +194,12 @@ export function DevolucionRevendedoraForm({
         />
 
         {camaraOpen && (
-          <div className="mx-auto max-w-xs">
-            <QrScanner
-              onDetected={(text) => marcarRef.current(text)}
-              onClose={() => setCamaraOpen(false)}
-            />
-          </div>
+          <QrScanner
+            onDetected={marcar}
+            onClose={() => setCamaraOpen(false)}
+            agregados={[...elegidos].map((id) => items.find((i) => i.id_item === id)?.nombre_producto ?? '')}
+            aviso={errorCodigo}
+          />
         )}
 
         <div className="space-y-2">
