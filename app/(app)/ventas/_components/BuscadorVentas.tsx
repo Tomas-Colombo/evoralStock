@@ -1,12 +1,10 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
-import { QrScanner } from '@/components/inventario/QrScanner'
+import { EscanearCodigoButton } from '@/components/inventario/EscanearCodigoButton'
 import { useFiltrosUrl, useValorSincronizado } from '@/components/filtros/useFiltrosUrl'
 import { Button } from '@/components/ui/Button'
-import { CameraIcon } from '@/components/ui/CameraIcon'
-import { Modal } from '@/components/ui/Modal'
 import type { ProductoBuscadorItem } from '@/lib/dal/inventario/producto'
 import { rankearProductos } from '@/lib/inventario/dominio/producto-match'
 
@@ -32,7 +30,6 @@ export function BuscadorVentas({
 }) {
   const { aplicar, pendiente } = useFiltrosUrl()
   const [texto, setTexto] = useValorSincronizado(valorInicial)
-  const [camaraOpen, setCamaraOpen] = useState(false)
 
   const sugerencias = useMemo<SugerenciaProducto[]>(() => {
     const limpio = texto.trim()
@@ -69,46 +66,26 @@ export function BuscadorVentas({
   }
 
   return (
-    <>
-      <BuscadorProductos
-        id="ventas-buscador"
-        label="Buscar venta"
-        placeholder="N° de venta, cliente, producto, SKU o QR"
-        value={texto}
-        onChange={setTexto}
-        sugerencias={sugerencias}
-        onElegir={elegir}
-        onSubmit={buscarTexto}
-        disabled={pendiente}
-        actions={
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setCamaraOpen(true)}
-              aria-label="Escanear código con cámara"
-              title="Escanear código con cámara"
-            >
-              <CameraIcon />
+    <BuscadorProductos
+      id="ventas-buscador"
+      label="Buscar venta"
+      placeholder="N° de venta, cliente, producto, SKU o QR"
+      value={texto}
+      onChange={setTexto}
+      sugerencias={sugerencias}
+      onElegir={elegir}
+      onSubmit={buscarTexto}
+      disabled={pendiente}
+      actions={
+        <>
+          <EscanearCodigoButton onCodigo={buscarTexto} disabled={pendiente} />
+          {hayBusqueda && (
+            <Button type="button" variant="ghost" onClick={limpiar} disabled={pendiente}>
+              Limpiar
             </Button>
-            {hayBusqueda && (
-              <Button type="button" variant="ghost" onClick={limpiar} disabled={pendiente}>
-                Limpiar
-              </Button>
-            )}
-          </>
-        }
-      />
-
-      <Modal open={camaraOpen} title="Escanear código" onClose={() => setCamaraOpen(false)}>
-        <QrScanner
-          onDetected={(code) => {
-            setCamaraOpen(false)
-            buscarTexto(code)
-          }}
-          onClose={() => setCamaraOpen(false)}
-        />
-      </Modal>
-    </>
+          )}
+        </>
+      }
+    />
   )
 }

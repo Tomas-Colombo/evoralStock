@@ -28,7 +28,7 @@ export default async function FichaItemPage(props: {
   if (!resuelto || resuelto.tipo !== 'item') {
     return (
       <>
-        <Topbar title="Ítem no encontrado" session={session} backHref="/inventario/ficha" />
+        <Topbar title="Ítem no encontrado" session={session} backHref="/inventario" />
         <main className="flex-1 p-4 sm:p-6">
           <Card padding="none" className="mx-auto max-w-md p-6 text-center">
             <p className="font-display text-lg mb-2">QR no reconocido</p>
@@ -37,10 +37,10 @@ export default async function FichaItemPage(props: {
               este tenant.
             </p>
             <Link
-              href="/inventario/ficha"
+              href="/inventario"
               className="inline-flex items-center rounded-md bg-block px-4 py-2 text-sm font-semibold text-block-ink"
             >
-              Volver a escanear
+              Volver a Inventario
             </Link>
           </Card>
         </main>
@@ -72,7 +72,7 @@ export default async function FichaItemPage(props: {
 
   return (
     <>
-      <Topbar title="Ficha de ítem" session={session} backHref="/inventario/ficha" />
+      <Topbar title="Ficha de ítem" session={session} backHref="/inventario" />
       <main className="flex-1 p-4 sm:p-6">
         <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-[280px_minmax(0,1fr)]">
           {/* Código + estado */}

@@ -233,13 +233,13 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
   {
     id: 'inventario-ficha-escanear',
     titulo: 'Cómo escanear o buscar la ficha de un ítem',
-    ruta: '/inventario/ficha',
+    ruta: '/inventario',
     permisos: ['inventario.ver'],
     alias: ['escanear codigo', 'lector de codigo de barras', 'buscar por codigo', 'pistola lectora'],
     pasos: [
-      'Desde Inventario, hacé clic en "Escanear código" (o ingresá a la pantalla Escanear ítem).',
-      'Apuntá la cámara al código de la etiqueta para leerlo automáticamente.',
-      'Si no tenés cámara, ingresá el nombre o código en el campo "Buscar por nombre o código" y hacé clic en "Buscar ítem".',
+      'Desde Inventario, ubicá el buscador "Buscar producto".',
+      'Para escanear con la cámara, tocá el botón de cámara al lado del buscador y apuntá al código de la etiqueta.',
+      'Si usás pistola lectora o no tenés cámara, escribí el código QR o EAN en el buscador y presioná Enter para abrir su ficha; un nombre o SKU filtra la lista.',
       'El sistema abrirá la ficha del ítem mostrando su producto, talle, estado actual, proveedor e historial.',
     ],
     detalles: [
@@ -252,7 +252,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
   {
     id: 'inventario-ficha-transicionar-item',
     titulo: 'Cómo cambiar el estado de un ítem desde su ficha',
-    ruta: '/inventario/ficha',
+    ruta: '/inventario',
     permisos: ['inventario.ver', 'inventario.editar'],
     alias: ['fallada','ropa rota','sacar de venta','dar de baja prenda'],
     pasos: [
@@ -275,7 +275,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
   {
     id: 'inventario-ficha-ajuste-inventario',
     titulo: 'Cómo registrar un ajuste de inventario en un ítem',
-    ruta: '/inventario/ficha',
+    ruta: '/inventario',
     permisos: ['inventario.ver', 'inventario.editar'],
     alias: ['corregir stock', 'ajustar stock', 'faltante', 'sobrante'],
     pasos: [

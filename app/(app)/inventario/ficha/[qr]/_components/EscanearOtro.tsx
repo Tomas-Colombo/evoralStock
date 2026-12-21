@@ -7,7 +7,7 @@ import { QrScanner } from '@/components/inventario/QrScanner'
 
 /**
  * Escanear otro ítem sin volver al buscador: resuelve el código por
- * `/inventario/buscar/{codigo}`, igual que `BuscadorFicha`.
+ * `/inventario/buscar/{codigo}`, igual que el buscador de Inventario.
  */
 export function EscanearOtro() {
   const router = useRouter()

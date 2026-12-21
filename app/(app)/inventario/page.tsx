@@ -101,17 +101,14 @@ export default async function InventarioHome(props: {
           </div>
         }
         actions={
-          <>
-            {puedeCrearIngreso && (
-              <BandAction
-                href="/inventario/ingresos/nuevo"
-                tone="primary"
-                title="Nuevo ingreso"
-                description="Cargar mercadería de proveedor y actualizar stock."
-              />
-            )}
-            <BandAction href="/inventario/ficha" title="Escanear QR" description="Abre la ficha del producto" />
-          </>
+          puedeCrearIngreso ? (
+            <BandAction
+              href="/inventario/ingresos/nuevo"
+              tone="primary"
+              title="Nuevo ingreso"
+              description="Cargar mercadería de proveedor y actualizar stock."
+            />
+          ) : undefined
         }
       />
       <main className="flex-1 space-y-6 p-4 sm:p-6">

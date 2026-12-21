@@ -197,7 +197,7 @@ export function PageBand({ breadcrumb, title, subtitle, filters, kpis, actions, 
               </dl>
             )}
             {actions && (
-              <div className="flex flex-col gap-2 sm:grid sm:grid-cols-2 xl:flex xl:flex-col [&_a]:block [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-between">
+              <div className="flex flex-col gap-2 sm:grid sm:grid-cols-2 sm:[&>*:only-child]:col-span-2 xl:flex xl:flex-col [&_a]:block [&_button]:min-h-10 [&_button]:w-full [&_button]:justify-between">
                 {actions}
               </div>
             )}

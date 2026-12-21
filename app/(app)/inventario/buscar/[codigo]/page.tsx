@@ -34,7 +34,7 @@ export default async function BuscarCodigoPage(props: {
     const { baseSku } = parsearSku(decoded)
     return (
       <>
-        <Topbar title="Código no encontrado" session={session} backHref="/inventario/ficha" />
+        <Topbar title="Código no encontrado" session={session} backHref="/inventario" />
         <main className="flex-1 p-4 sm:p-6">
           <Card padding="none" className="mx-auto max-w-md p-6 text-center">
             <p className="font-display text-lg mb-2">Nada coincide</p>
@@ -43,10 +43,10 @@ export default async function BuscarCodigoPage(props: {
               <span className="font-mono">{baseSku}</span> en este tenant.
             </p>
             <Link
-              href="/inventario/ficha"
+              href="/inventario"
               className="inline-flex items-center rounded-md bg-block px-4 py-2 text-sm font-semibold text-block-ink"
             >
-              Volver a buscar
+              Volver a Inventario
             </Link>
           </Card>
         </main>
@@ -63,7 +63,7 @@ export default async function BuscarCodigoPage(props: {
 
   return (
     <>
-      <Topbar title="Resultado de búsqueda" session={session} backHref="/inventario/ficha" />
+      <Topbar title="Resultado de búsqueda" session={session} backHref="/inventario" />
       <main className="flex-1 p-4 sm:p-6">
         <div className="mx-auto max-w-3xl space-y-4">
           {/* Cabecera del producto */}

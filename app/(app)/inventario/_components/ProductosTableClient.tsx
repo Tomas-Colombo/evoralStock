@@ -8,6 +8,7 @@ import { useFiltrosUrl } from '@/components/filtros/useFiltrosUrl'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
+import { EscanearCodigoButton } from '@/components/inventario/EscanearCodigoButton'
 import { Table, type Column } from '@/components/ui/Table'
 import { normalizar } from '@/lib/inventario/dominio/producto-match'
 import type { ProductoBuscadorItem } from '@/lib/dal/inventario/producto'
@@ -242,7 +243,7 @@ export function ProductosTableClient({
       <BuscadorProductos
         id="inv-buscador"
         label="Buscar producto"
-        hint="Nombre, SKU o QR. Enter filtra; un QR abre la ficha."
+        hint="Nombre, SKU o QR. Enter filtra; un QR o la cámara abren la ficha."
         placeholder="Buscar por nombre, SKU o QR"
         value={q}
         onChange={setQ}
@@ -252,6 +253,7 @@ export function ProductosTableClient({
         disabled={cargando}
         actions={
           <>
+            <EscanearCodigoButton onCodigo={buscarLibre} disabled={cargando} />
             <Select
               value={cat}
               onChange={(e) => {
