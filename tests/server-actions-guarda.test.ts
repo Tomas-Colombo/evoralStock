@@ -52,14 +52,15 @@ function esUseServer(fuente: ts.SourceFile): boolean {
   )
 }
 
-/** `lib/dal/x` para un import de `lib/dal`, o null si es de otro lado. */
+/** `lib/dal/x` o `lib/<modulo>/aplicacion/x` para un import protegido, o null si es de otro lado. */
 function moduloDal(especificador: string, archivo: string): string | null {
   let ruta: string
   if (especificador.startsWith('@/')) ruta = especificador.slice(2)
   else if (especificador.startsWith('.')) ruta = relative(RAIZ, resolve(dirname(join(RAIZ, archivo)), especificador))
   else return null
   ruta = ruta.replace(/\\/g, '/').replace(/\.tsx?$/, '')
-  return ruta.startsWith('lib/dal/') ? ruta : null
+  if (ruta.startsWith('lib/dal/') || /^lib\/[^/]+\/aplicacion\//.test(ruta)) return ruta
+  return null
 }
 
 interface Action {
@@ -157,30 +158,39 @@ function helpersDeGuarda(fuente: ts.SourceFile, importsDal: Map<string, string>)
   return guardas
 }
 
+function analizarArchivo(archivo: string, texto: string): { violaciones: string[]; claves: string[] } {
+  const fuente = ts.createSourceFile(archivo, texto, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  if (!esUseServer(fuente)) return { violaciones: [], claves: [] }
+
+  const importsDal = new Map<string, string>()
+  for (const s of fuente.statements) {
+    if (!ts.isImportDeclaration(s) || !ts.isStringLiteral(s.moduleSpecifier)) continue
+    const modulo = moduloDal(s.moduleSpecifier.text, archivo)
+    const nombrados = s.importClause?.namedBindings
+    if (!modulo || !nombrados || !ts.isNamedImports(nombrados)) continue
+    for (const el of nombrados.elements) importsDal.set(el.name.text, modulo)
+  }
+
+  const guardas = helpersDeGuarda(fuente, importsDal)
+  const violaciones: string[] = []
+  const claves: string[] = []
+  for (const action of actionsExportadas(fuente, archivo)) {
+    claves.push(action.clave)
+    if (action.clave in SIN_GUARDA) continue
+    for (const p of problemas(action, importsDal, guardas)) violaciones.push(`${action.clave}: ${p}`)
+  }
+  return { violaciones, claves }
+}
+
 function analizar(): { violaciones: string[]; claves: Set<string> } {
   const violaciones: string[] = []
   const claves = new Set<string>()
   for (const archivo of DIRECTORIOS.flatMap(archivos)) {
     const texto = readFileSync(join(RAIZ, archivo), 'utf8')
     if (!texto.includes('use server')) continue
-    const fuente = ts.createSourceFile(archivo, texto, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-    if (!esUseServer(fuente)) continue
-
-    const importsDal = new Map<string, string>()
-    for (const s of fuente.statements) {
-      if (!ts.isImportDeclaration(s) || !ts.isStringLiteral(s.moduleSpecifier)) continue
-      const modulo = moduloDal(s.moduleSpecifier.text, archivo)
-      const nombrados = s.importClause?.namedBindings
-      if (!modulo || !nombrados || !ts.isNamedImports(nombrados)) continue
-      for (const el of nombrados.elements) importsDal.set(el.name.text, modulo)
-    }
-
-    const guardas = helpersDeGuarda(fuente, importsDal)
-    for (const action of actionsExportadas(fuente, archivo)) {
-      claves.add(action.clave)
-      if (action.clave in SIN_GUARDA) continue
-      for (const p of problemas(action, importsDal, guardas)) violaciones.push(`${action.clave}: ${p}`)
-    }
+    const res = analizarArchivo(archivo, texto)
+    for (const v of res.violaciones) violaciones.push(v)
+    for (const c of res.claves) claves.add(c)
   }
   return { violaciones, claves }
 }
@@ -194,6 +204,29 @@ describe('Server Actions: autorizar antes que nada', () => {
 
   it('cada action exportada autoriza con requireModuleRole antes del DAL y captura AuthorizationError', () => {
     expect(violaciones).toEqual([])
+  })
+
+  it('detecta llamada a aplicacion/ antes de autorizar en un caso sintético', () => {
+    const texto = `'use server'
+import { verifySession } from '@/lib/dal/session'
+import { classifyAuthError, requireModuleRole } from '@/lib/dal/guard'
+import { crearProducto } from '@/lib/inventario/aplicacion/crear-producto'
+
+export async function crearProductoMalAction(input: unknown) {
+  try {
+    const res = await crearProducto(input as never)
+    const session = await verifySession()
+    await requireModuleRole(session, 'inventario', 'crear')
+    return res
+  } catch (err) {
+    return classifyAuthError(err)
+  }
+}
+`
+    const res = analizarArchivo('app/(app)/inventario/_actions/sintetico.ts', texto)
+    expect(res.violaciones).toEqual([
+      'app/(app)/inventario/_actions/sintetico.ts#crearProductoMalAction: llama a crearProducto antes de autorizar',
+    ])
   })
 
   it('la lista de excepciones solo tiene actions que existen', () => {

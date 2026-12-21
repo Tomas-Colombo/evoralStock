@@ -14,7 +14,8 @@ import {
   toggleCategoriaActiva,
   updateCategoria,
 } from '@/lib/dal/inventario/categoria'
-import { type ActionResult, normalizarTalles } from './helpers'
+import { normalizarTalles } from '@/lib/inventario/dominio/talles'
+import type { ActionResult } from './helpers'
 
 async function guarded(
   accion: string,

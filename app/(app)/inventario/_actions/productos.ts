@@ -9,24 +9,10 @@ import {
   updateProductoSchema,
   extraerReasonZod,
 } from '@/lib/validation/inventario'
-import {
-  spCrearStockDirecto,
-  spCreateProducto,
-  spSetCostoProducto,
-  updateProducto,
-} from '@/lib/dal/inventario/producto'
-import {
-  type CotizacionVigente,
-  leerCotizacionVigente,
-} from '@/lib/dal/precios/cotizacion'
+import { updateProducto } from '@/lib/dal/inventario/producto'
 import { spAsignarTallesAProducto } from '@/lib/dal/inventario/item'
-import { spCrearIngresoConStock } from '@/lib/dal/inventario/ingreso'
-import {
-  excedeOperacion,
-  MAX_UNIDADES_OPERACION,
-  unidadesInvalidas,
-} from '@/lib/inventario/dominio/limites'
-import { type ActionResult, resolverConversionCarga } from './helpers'
+import { crearProducto } from '@/lib/inventario/aplicacion/crear-producto'
+import type { ActionResult } from './helpers'
 
 async function guarded(
   accion: string,
@@ -70,85 +56,15 @@ export async function createProductoAction(input: {
     return { ok: false, reason: 'sin-permiso-cargar-costos' }
   }
 
-  // Se valida ANTES de crear nada: si el stock viene mal, no queremos dejar
-  // el producto creado y fallar recién al generar las unidades.
-  const stock = (parsed.data.stock ?? []).filter((s) => s.cantidad !== 0)
-  let totalUnidades = 0
-  for (const s of stock) {
-    const err = unidadesInvalidas(s.cantidad, `talle ${s.talle ?? 'sin talle'}`)
-    if (err) return { ok: false, reason: err }
-    totalUnidades += s.cantidad
+  const res = await crearProducto(parsed.data)
+  if (!res.ok) return res
+
+  const { entroPorIngreso, ...data } = res.data
+  if (entroPorIngreso) {
+    revalidatePath('/inventario/ingresos')
   }
-  if (totalUnidades > MAX_UNIDADES_OPERACION) {
-    return { ok: false, reason: excedeOperacion(totalUnidades) }
-  }
-
-  const conversion = await resolverConversionCarga(
-    parsed.data.moneda,
-    parsed.data.costoInicial != null && parsed.data.costoInicial > 0 ? [{ costoUnitario: parsed.data.costoInicial }] : [],
-  )
-  if (!conversion.ok) return conversion
-
-  const { esUsd, cotizacionValor, cotizacionFechaValor, cotizacionDesactualizada } = conversion
-  const costoArs = conversion.lineas[0]?.costoUnitario ?? parsed.data.costoInicial ?? null
-  const costoOriginalUsd = conversion.lineas[0]?.costoOriginalUsd ?? null
-  const cotizacionAplicada = cotizacionValor
-
-  try {
-    const id = await spCreateProducto({
-      idCategoria: parsed.data.idCategoria,
-      nombre: parsed.data.nombre.trim(),
-      sku: parsed.data.sku?.trim() || null,
-      stockMinimo: parsed.data.stockMinimo ?? 0,
-      descripcion: parsed.data.descripcion?.trim() || null,
-      pesoGramos: parsed.data.pesoGramos ?? null,
-    })
-    const entraPorIngreso = stock.length > 0 && Boolean(parsed.data.idProveedor)
-    if (!entraPorIngreso && parsed.data.costoInicial != null && parsed.data.costoInicial > 0) {
-      await spSetCostoProducto({
-        idProducto: id,
-        costo: esUsd ? costoArs! : parsed.data.costoInicial,
-        moneda: parsed.data.moneda ?? 'ARS',
-        motivo: 'costo inicial',
-        costoOriginalUsd,
-        cotizacionAplicada,
-        cotizacionFechaValor,
-      })
-    }
-    let itemsCreados = 0
-    if (stock.length > 0) {
-      const costoParaStock = parsed.data.costoInicial != null && parsed.data.costoInicial > 0
-        ? (esUsd ? costoArs : parsed.data.costoInicial)
-        : null
-
-      if (parsed.data.idProveedor) {
-        // Ingreso "compra" dinámico: crea borrador, inserta todos los talles y
-        // confirma en una sola transacción. Mismo circuito que /inventario/ingresos.
-        itemsCreados = await spCrearIngresoConStock({
-          idProveedor: parsed.data.idProveedor,
-          idProducto: id,
-          tipoIngreso: 'compra',
-          observaciones: 'Ingreso automático al alta del producto',
-          items: stock,
-          costoUnitario: costoParaStock,
-          costoOriginalUsd,
-          cotizacionAplicada,
-          cotizacionFechaValor,
-        })
-        revalidatePath('/inventario/ingresos')
-      } else {
-        itemsCreados = await spCrearStockDirecto({
-          idProducto: id,
-          costo: costoParaStock,
-          items: stock,
-        })
-      }
-    }
-    revalidatePath('/inventario')
-    return { ok: true, data: { id, itemsCreados, cotizacionDesactualizada } }
-  } catch (e) {
-    return { ok: false, reason: (e as Error).message }
-  }
+  revalidatePath('/inventario')
+  return { ok: true, data }
 }
 
 export async function updateProductoAction(
