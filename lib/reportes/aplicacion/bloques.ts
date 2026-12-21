@@ -1,6 +1,8 @@
-import { Session } from '../dal/session'
-import { hasModuleAccess } from '../dal/guard'
-import { capacidades } from '../modulos/capacidades'
+import 'server-only'
+
+import type { Session } from '@/lib/dal/session'
+import { hasModuleAccess } from '@/lib/dal/guard'
+import { capacidades } from '@/lib/modulos/capacidades'
 
 export type TipoBloqueFinanzas =
   | 'resultados'

@@ -1,7 +1,7 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { capacidades } from '@/lib/modulos/capacidades'
-import { bloquesVisibles } from '@/lib/reportes/bloques'
+import { bloquesVisibles } from '@/lib/reportes/aplicacion/bloques'
 import { hasModuleAccess } from '@/lib/dal/guard'
 import {
   getContextoPeriodo,

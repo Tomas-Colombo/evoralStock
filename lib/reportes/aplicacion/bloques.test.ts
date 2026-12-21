@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { bloquesVisibles } from './bloques'
-import type { Session } from '../dal/session'
+import type { Session } from '@/lib/dal/session'
+
+vi.mock('server-only', () => ({}))
 
 describe('bloquesVisibles', () => {
   it('retorna bloques de ventas si tiene acceso', () => {
@@ -134,4 +136,3 @@ describe('bloquesVisibles', () => {
     expect(bloques.length).toBe(0)
   })
 })
-
