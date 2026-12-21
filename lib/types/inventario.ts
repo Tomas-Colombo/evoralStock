@@ -236,6 +236,14 @@ export interface IngresoMercaderiaDetalleInsert {
 
 // ─── Domain view models (agregados que la UI necesita frecuentemente) ─
 
+export interface CostoProductoVigente {
+  costo: number
+  moneda: 'ARS' | 'USD'
+  costoOriginalUsd: number | null
+  cotizacionAplicada: number | null
+  cotizacionFechaValor: string | null
+}
+
 /** Producto + su costo vigente + su categoría (lo que muestra el listado maestro). */
 export interface ProductoConDetalle extends ProductoRow {
   categoria: Pick<CategoriaRow, 'id_categoria' | 'nombre' | 'lleva_peso'> | null

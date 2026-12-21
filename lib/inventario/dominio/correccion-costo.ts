@@ -1,4 +1,88 @@
 import { convertirUsdEnArs } from '@/lib/cotizacion/convertir'
+import type { CostoProductoVigente } from '@/lib/types/inventario'
+
+export function redondearCosto(costo: number): number {
+  return Math.round(costo * 100) / 100
+}
+
+export type CostoProductoUsdConOriginal = CostoProductoVigente & {
+  moneda: 'USD'
+  costoOriginalUsd: number
+  cotizacionAplicada: number
+}
+
+export function esUsdConOriginal(
+  vigente: CostoProductoVigente | null | undefined,
+): vigente is CostoProductoUsdConOriginal {
+  return (
+    vigente != null &&
+    vigente.moneda === 'USD' &&
+    vigente.costoOriginalUsd != null &&
+    vigente.cotizacionAplicada != null
+  )
+}
+
+export type PayloadCorreccionProducto =
+  | {
+      costo: number
+      moneda: 'ARS'
+    }
+  | {
+      costo: number
+      moneda: 'USD'
+      costoOriginalUsd: number
+      cotizacionAplicada: number
+      cotizacionFechaValor: string | null
+    }
+
+export type ResultadoCorreccionProducto =
+  | { ok: true; costo: PayloadCorreccionProducto }
+  | { ok: false; reason: 'costo-sin-cambios' | 'costo-invalido' }
+
+/**
+ * Resuelve la corrección del costo vigente de un producto (camino A, REQ-CORR-01 y REQ-CORR-07).
+ * Compara en la moneda original cuando corresponde y no incluye claves USD en ARS.
+ */
+export function resolverCorreccionProducto(
+  vigente: CostoProductoVigente | null,
+  monto: number,
+): ResultadoCorreccionProducto {
+  const montoRedondeado = redondearCosto(monto)
+  if (!Number.isFinite(montoRedondeado) || montoRedondeado <= 0) {
+    return { ok: false, reason: 'costo-invalido' }
+  }
+
+  if (esUsdConOriginal(vigente)) {
+    if (montoRedondeado === redondearCosto(vigente.costoOriginalUsd)) {
+      return { ok: false, reason: 'costo-sin-cambios' }
+    }
+    const costoArs = convertirUsdEnArs(montoRedondeado, vigente.cotizacionAplicada)
+    if (costoArs <= 0) {
+      return { ok: false, reason: 'costo-invalido' }
+    }
+    return {
+      ok: true,
+      costo: {
+        costo: costoArs,
+        moneda: 'USD',
+        costoOriginalUsd: montoRedondeado,
+        cotizacionAplicada: vigente.cotizacionAplicada,
+        cotizacionFechaValor: vigente.cotizacionFechaValor,
+      },
+    }
+  }
+
+  if (vigente && montoRedondeado === redondearCosto(vigente.costo)) {
+    return { ok: false, reason: 'costo-sin-cambios' }
+  }
+  return {
+    ok: true,
+    costo: {
+      costo: montoRedondeado,
+      moneda: 'ARS',
+    },
+  }
+}
 
 export interface AvisosCorreccionInput {
   camino: 'producto' | 'ingreso'

@@ -1,13 +1,9 @@
+import 'server-only'
+
 import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
-
-export interface CostoProductoVigente {
-  costo: number
-  moneda: 'ARS' | 'USD'
-  costoOriginalUsd: number | null
-  cotizacionAplicada: number | null
-  cotizacionFechaValor: string | null
-}
+import { esUsdConOriginal } from '@/lib/inventario/dominio/correccion-costo'
+import type { CostoProductoVigente } from '@/lib/types/inventario'
 
 export interface ContextoCorreccionProducto {
   idProducto: string
@@ -160,19 +156,15 @@ export async function getAvisosCorreccionProducto(
   }
 
   const vigente = ctx.vigente
-  const esUsdConOriginal =
-    vigente != null &&
-    vigente.moneda === 'USD' &&
-    vigente.costoOriginalUsd != null &&
-    vigente.cotizacionAplicada != null
+  const usdConOriginal = esUsdConOriginal(vigente)
   const usdSinOriginal = Boolean(
     vigente != null && vigente.moneda === 'USD' && vigente.costoOriginalUsd == null,
   )
 
   return {
-    moneda: esUsdConOriginal ? 'USD' : 'ARS',
-    costoActual: vigente ? (esUsdConOriginal ? vigente.costoOriginalUsd : vigente.costo) : null,
-    cotizacionAplicada: esUsdConOriginal ? vigente!.cotizacionAplicada : null,
+    moneda: usdConOriginal ? 'USD' : 'ARS',
+    costoActual: vigente ? (usdConOriginal ? vigente.costoOriginalUsd : vigente.costo) : null,
+    cotizacionAplicada: usdConOriginal ? vigente.cotizacionAplicada : null,
     usdSinOriginal,
     unidadesACambiar: resCompraSinVender.count ?? 0,
     unidadesVendidas: resCompraVendidas.count ?? 0,

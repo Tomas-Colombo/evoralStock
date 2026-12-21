@@ -13,6 +13,7 @@ import { updateProductoAction } from '@/app/(app)/inventario/_actions/productos'
 import { buildEtiquetasProductoHref } from '@/lib/inventario/dominio/etiquetas'
 import type {
   CategoriaRow,
+  CostoProductoVigente,
   EstadoItem,
   ItemProductoRow,
   ProductoRow,
@@ -20,7 +21,6 @@ import type {
 import { AsignarTallesModal } from '../../../_components/AsignarTallesModal'
 import { EditarProductoModal } from '../../../../_components/EditarProductoModal'
 import { CorregirCostoModal } from '../../../../_components/CorregirCostoModal'
-import type { CostoProductoVigente } from '@/lib/dal/inventario/correccion-costo'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
 import type { TenenciaRevendedora } from '@/lib/types/revendedoras'

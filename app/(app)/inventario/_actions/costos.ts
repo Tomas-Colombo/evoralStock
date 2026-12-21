@@ -1,7 +1,6 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { convertirUsdEnArs } from '@/lib/cotizacion/convertir'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import {
@@ -15,6 +14,10 @@ import {
 } from '@/lib/dal/inventario/correccion-costo'
 import { spSetCostoProducto } from '@/lib/dal/inventario/producto'
 import { verifySession } from '@/lib/dal/session'
+import {
+  redondearCosto,
+  resolverCorreccionProducto,
+} from '@/lib/inventario/dominio/correccion-costo'
 import {
   corregirCostoIngresoSchema,
   corregirCostoProductoSchema,
@@ -115,7 +118,7 @@ export async function corregirCostoProductoAction(input: {
   }
 
   const { idProducto, costo, motivo } = parsed.data
-  const montoRedondeado = Math.round(costo * 100) / 100
+  const montoRedondeado = redondearCosto(costo)
   if (montoRedondeado <= 0) {
     return { ok: false, reason: 'costo-invalido' }
   }
@@ -126,44 +129,17 @@ export async function corregirCostoProductoAction(input: {
       return { ok: false, reason: 'producto-not-found' }
     }
 
-    const motivoFinal = motivo ? `corrección: ${motivo}` : 'corrección'
-    const vigente = ctx.vigente
-
-    const esUsdConOriginal =
-      vigente != null &&
-      vigente.moneda === 'USD' &&
-      vigente.costoOriginalUsd != null &&
-      vigente.cotizacionAplicada != null
-
-    let idCosto: string | null = null
-    if (esUsdConOriginal && vigente) {
-      if (montoRedondeado === Math.round(vigente.costoOriginalUsd! * 100) / 100) {
-        return { ok: false, reason: 'costo-sin-cambios' }
-      }
-      const costoArs = convertirUsdEnArs(montoRedondeado, vigente.cotizacionAplicada!)
-      if (costoArs <= 0) {
-        return { ok: false, reason: 'costo-invalido' }
-      }
-      idCosto = await spSetCostoProducto({
-        idProducto,
-        costo: costoArs,
-        moneda: 'USD',
-        motivo: motivoFinal,
-        costoOriginalUsd: montoRedondeado,
-        cotizacionAplicada: vigente.cotizacionAplicada!,
-        cotizacionFechaValor: vigente.cotizacionFechaValor,
-      })
-    } else {
-      if (vigente && montoRedondeado === Math.round(vigente.costo * 100) / 100) {
-        return { ok: false, reason: 'costo-sin-cambios' }
-      }
-      idCosto = await spSetCostoProducto({
-        idProducto,
-        costo: montoRedondeado,
-        moneda: 'ARS',
-        motivo: motivoFinal,
-      })
+    const resuelto = resolverCorreccionProducto(ctx.vigente, montoRedondeado)
+    if (!resuelto.ok) {
+      return resuelto
     }
+
+    const motivoFinal = motivo ? `corrección: ${motivo}` : 'corrección'
+    const idCosto = await spSetCostoProducto({
+      idProducto,
+      motivo: motivoFinal,
+      ...resuelto.costo,
+    })
 
     if (!idCosto) {
       return { ok: false, reason: 'costo-invalido' }

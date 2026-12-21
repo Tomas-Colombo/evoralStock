@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { construirAvisosCorreccionCosto } from './correccion-costo'
+import {
+  construirAvisosCorreccionCosto,
+  esUsdConOriginal,
+  redondearCosto,
+  resolverCorreccionProducto,
+} from './correccion-costo'
 
 describe('construirAvisosCorreccionCosto (REQ-CORR-05, REQ-CORR-07)', () => {
   it('camino producto ARS: informa unidades que cambian, vendidas, consignación y precio desactualizado', () => {
@@ -121,5 +126,136 @@ describe('construirAvisosCorreccionCosto (REQ-CORR-05, REQ-CORR-07)', () => {
     expect(resConsig.equivalenteArs).toBe(8000)
     expect(resConsig.equivalenteArsProducto).toBe(9600)
     expect(resConsig.avisos.some((a) => a.includes('3 unidades sin vender') && a.includes('8.000,00'))).toBe(true)
+  })
+})
+
+describe('resolverCorreccionProducto (REQ-CORR-01, REQ-CORR-07)', () => {
+  it('ARS: devuelve payload sin claves USD y redondea a 2 decimales', () => {
+    const res = resolverCorreccionProducto(
+      {
+        costo: 5000,
+        moneda: 'ARS',
+        costoOriginalUsd: null,
+        cotizacionAplicada: null,
+        cotizacionFechaValor: null,
+      },
+      4000.456,
+    )
+
+    expect(res).toEqual({
+      ok: true,
+      costo: {
+        costo: 4000.46,
+        moneda: 'ARS',
+      },
+    })
+    if (res.ok) {
+      expect('costoOriginalUsd' in res.costo).toBe(false)
+      expect('cotizacionAplicada' in res.costo).toBe(false)
+      expect('cotizacionFechaValor' in res.costo).toBe(false)
+    }
+  })
+
+  it('USD con original: convierte a ARS con la cotización guardada y conserva campos USD', () => {
+    const res = resolverCorreccionProducto(
+      {
+        costo: 10000,
+        moneda: 'USD',
+        costoOriginalUsd: 10,
+        cotizacionAplicada: 1000,
+        cotizacionFechaValor: '2026-12-10',
+      },
+      8,
+    )
+
+    expect(res).toEqual({
+      ok: true,
+      costo: {
+        costo: 8000,
+        moneda: 'USD',
+        costoOriginalUsd: 8,
+        cotizacionAplicada: 1000,
+        cotizacionFechaValor: '2026-12-10',
+      },
+    })
+  })
+
+  it('USD sin original: se corrige en pesos sin claves USD', () => {
+    const vigente = {
+      costo: 10000,
+      moneda: 'USD' as const,
+      costoOriginalUsd: null,
+      cotizacionAplicada: null,
+      cotizacionFechaValor: null,
+    }
+    expect(esUsdConOriginal(vigente)).toBe(false)
+
+    const res = resolverCorreccionProducto(vigente, 9500)
+    expect(res).toEqual({
+      ok: true,
+      costo: {
+        costo: 9500,
+        moneda: 'ARS',
+      },
+    })
+  })
+
+  it('sin cambios en ARS y en USD: devuelve costo-sin-cambios', () => {
+    expect(
+      resolverCorreccionProducto(
+        {
+          costo: 5000,
+          moneda: 'ARS',
+          costoOriginalUsd: null,
+          cotizacionAplicada: null,
+          cotizacionFechaValor: null,
+        },
+        5000.004,
+      ),
+    ).toEqual({ ok: false, reason: 'costo-sin-cambios' })
+
+    expect(
+      resolverCorreccionProducto(
+        {
+          costo: 10000,
+          moneda: 'USD',
+          costoOriginalUsd: 10,
+          cotizacionAplicada: 1000,
+          cotizacionFechaValor: '2026-12-10',
+        },
+        10,
+      ),
+    ).toEqual({ ok: false, reason: 'costo-sin-cambios' })
+  })
+
+  it('sin costo vigente: resuelve en ARS sin claves USD', () => {
+    expect(resolverCorreccionProducto(null, 3500)).toEqual({
+      ok: true,
+      costo: {
+        costo: 3500,
+        moneda: 'ARS',
+      },
+    })
+  })
+
+  it('USD que convierte a 0 en ARS o monto <= 0: devuelve costo-invalido', () => {
+    expect(
+      resolverCorreccionProducto(
+        {
+          costo: 10,
+          moneda: 'USD',
+          costoOriginalUsd: 10,
+          cotizacionAplicada: 0.1,
+          cotizacionFechaValor: '2026-12-10',
+        },
+        0.01,
+      ),
+    ).toEqual({ ok: false, reason: 'costo-invalido' })
+
+    expect(redondearCosto(0.004)).toBe(0)
+    expect(resolverCorreccionProducto(null, 0.004)).toEqual({
+      ok: false,
+      reason: 'costo-invalido',
+    })
   })
 })
