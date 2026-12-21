@@ -76,7 +76,8 @@ export function FiltroPeriodo({
   const [d, setD] = useValorSincronizado(desde)
   const [h, setH] = useValorSincronizado(hasta)
 
-  const rangoInvertido = d > h
+  // Un extremo vacío es un rango abierto, no uno invertido.
+  const rangoInvertido = Boolean(d && h) && d > h
   const timerFecha = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {

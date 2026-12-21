@@ -1,6 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
+import { escaparPatronLike } from '@/lib/inventario/dominio/codigo'
 import type {
   IngresoConResumen,
   IngresoMercaderiaDetalleRow,
@@ -88,20 +89,44 @@ function mapearIngresosConResumen(data: unknown[] | null | undefined): IngresoCo
 export async function listIngresosConResumen(opts?: {
   page?: number
   pageSize?: number
+  /** Instante inicial inclusivo. */
+  desde?: string
+  /** Instante final EXCLUSIVO (arranque del día siguiente). */
+  hastaExclusivo?: string
+  idProveedor?: string
+  tipoIngreso?: TipoIngreso
+  confirmado?: boolean
+  /** Busca por parte del número de remito. */
+  remito?: string
 }): Promise<{ rows: IngresoConResumen[]; total: number }> {
   const supabase = await createServerClient()
   const page = Math.max(1, opts?.page ?? 1)
   const pageSize = opts?.pageSize ?? INGRESOS_PAGE_SIZE
   const from = (page - 1) * pageSize
 
-  const { data, error, count } = await supabase
+  let query = supabase
     .from('ingreso_mercaderia')
     .select(SELECT_RESUMEN_INGRESO, { count: 'exact' })
     // Los cancelados se borran de verdad (00039); este filtro oculta cualquier
     // registro viejo que todavía tenga cancelado_at.
     .is('cancelado_at', null)
+
+  if (opts?.desde) query = query.gte('fecha', opts.desde)
+  if (opts?.hastaExclusivo) query = query.lt('fecha', opts.hastaExclusivo)
+  if (opts?.idProveedor) query = query.eq('id_proveedor', opts.idProveedor)
+  if (opts?.tipoIngreso) query = query.eq('tipo_ingreso', opts.tipoIngreso)
+  if (opts?.confirmado !== undefined) query = query.eq('confirmado', opts.confirmado)
+  if (opts?.remito) query = query.ilike('numero_remito', `%${escaparPatronLike(opts.remito)}%`)
+
+  const { data, error, count } = await query
     .order('fecha', { ascending: false })
+    // Desempate: con dos ingresos de la misma fecha, sin esto uno podría
+    // repetirse o faltar entre una página y la siguiente.
+    .order('id_ingreso', { ascending: false })
     .range(from, from + pageSize - 1)
+  // PostgREST responde 416 si la página pedida ya no existe (link viejo, o se
+  // canceló el último ingreso de la última página). No es una falla: no hay filas.
+  if (error?.code === 'PGRST103') return { rows: [], total: 0 }
   if (error) throw new Error(`listIngresosConResumen: ${error.message}`)
 
   return { rows: mapearIngresosConResumen(data), total: count ?? 0 }

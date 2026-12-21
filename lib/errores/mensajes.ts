@@ -208,7 +208,7 @@ const MENSAJES: Record<string, string> = {
   // ─── Inventario: ingresos ──────────────────────────────────────────
   'ingreso-not-found': 'Ese ingreso ya no existe. Recargá la página.',
   'ingreso-no-confirmado': 'El ingreso todavía no fue confirmado. Confirmalo primero.',
-  'ingreso-ya-cancelado': 'Este ingreso ya estaba cancelado.',
+  'ingreso-ya-cancelado': 'Este ingreso ya estaba eliminado.',
   'sin-permiso-cargar-costos':
     'Tu rol no te permite cargar costos en el inventario.',
   'costo-invalido': 'El costo ingresado no es válido: debe ser mayor a cero.',
@@ -466,9 +466,9 @@ const PREFIJOS: ReadonlyArray<{
     mensaje: (reason) => {
       const n = reason.match(/(\d+)/)?.[1]
       if (!n) {
-        return 'No se puede cancelar este ingreso porque tiene unidades que ya pasaron por una venta o reserva. Si necesitás cambiar el costo, corregilo desde el ingreso.'
+        return 'No se puede eliminar este ingreso porque tiene unidades que ya pasaron por una venta o reserva. Si necesitás cambiar el costo, corregilo desde el ingreso.'
       }
-      return `No se puede cancelar: ${n} ítem(s) ya se movieron (vendidos, reservados o apartados). Revertí esas operaciones primero.`
+      return `No se puede eliminar: ${n} ítem(s) ya se movieron (vendidos, reservados o apartados). Revertí esas operaciones primero.`
     },
   },
   {

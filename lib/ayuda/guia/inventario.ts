@@ -333,6 +333,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá a Ingresos desde el menú principal de navegación (o hacé clic en "Nuevo ingreso" en Inventario).',
       'Revisá la lista con fecha, proveedor, tipo de ingreso, remito, líneas, unidades, costo total y estado.',
+      'Usá los filtros de arriba para acotar por fecha, proveedor, tipo o estado, o buscá por número de remito.',
       'Hacé clic en "Abrir" para consultar o continuar la carga de un ingreso.',
     ],
     detalles: [
@@ -500,20 +501,20 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
   },
   {
     id: 'inventario-ingresos-cancelar',
-    titulo: 'Cómo cancelar o eliminar un ingreso de mercadería',
+    titulo: 'Cómo eliminar un ingreso de mercadería',
     ruta: '/inventario/ingresos',
     permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.eliminar'],
-    alias: ['anular ingreso', 'borrar ingreso', 'deshacer ingreso'],
+    alias: ['cancelar ingreso', 'anular ingreso', 'borrar ingreso', 'deshacer ingreso'],
     pasos: [
-      'En el listado de Ingresos de mercadería, localizá el ingreso a dar de baja.',
-      'En la columna de acciones hacé clic en "Cancelar" (si está confirmado) o en "Eliminar" (si es borrador).',
-      'Leé la advertencia en el diálogo de confirmación.',
-      'Hacé clic en "Cancelar ingreso" o "Eliminar" según corresponda para confirmar la baja.',
+      'En el listado de Ingresos de mercadería, localizá el ingreso que querés borrar.',
+      'En la columna de acciones hacé clic en "Eliminar".',
+      'Revisá en el aviso qué ingreso es y cuántas unidades salen del stock.',
+      'Hacé clic en "Eliminar" para confirmar.',
     ],
     detalles: [
       {
-        tema: 'Condición para cancelar ingresos confirmados',
-        texto: 'Solo se puede cancelar un ingreso confirmado si ninguno de sus ítems físicos fue vendido, reservado o apartado; la cancelación retira las unidades del inventario.',
+        tema: 'Condición para eliminar ingresos confirmados',
+        texto: 'Solo se puede eliminar un ingreso confirmado si ninguna de sus unidades fue vendida, reservada o apartada. Las unidades salen del stock y el ingreso desaparece de la lista; no se puede deshacer.',
       },
     ],
   },

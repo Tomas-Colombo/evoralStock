@@ -1,21 +1,91 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
+import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { Topbar } from '@/components/shell/Topbar'
 import { Button } from '@/components/ui/Button'
-import { hasModuleAccess } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeVerProveedores } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { proyectarIngresosConResumen } from '@/lib/inventario/dominio/proyeccion-costos'
 import { INGRESOS_PAGE_SIZE, listIngresosConResumen } from '@/lib/dal/inventario/ingreso'
+import { listProveedores } from '@/lib/dal/inventario/proveedor'
+import { esFechaValida, inicioDelDia, inicioDelDiaSiguiente } from '@/lib/fechas'
+import { capacidades, tiposIngresoPermitidos } from '@/lib/modulos/capacidades'
+import type { TipoIngreso } from '@/lib/types/inventario'
 import { IngresosTable } from './_components/IngresosTable'
 
+const TIPO_LABEL: Record<TipoIngreso, string> = {
+  compra: 'Compra',
+  consignacion: 'Consignación',
+}
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
+/**
+ * Listado de ingresos. Los filtros viven en la URL y se aplican en la query,
+ * porque la tabla se pagina en el servidor. Sin params muestra todo el
+ * historial; un param inválido se ignora.
+ */
 export default async function IngresosPage(props: {
-  searchParams: Promise<{ page?: string }>
+  searchParams: Promise<{
+    page?: string
+    desde?: string
+    hasta?: string
+    proveedor?: string
+    tipo?: string
+    estado?: string
+    remito?: string
+  }>
 }) {
   const session = await verifySession()
   const searchParams = await props.searchParams
   const page = Math.max(1, Number.parseInt(searchParams.page ?? '1', 10) || 1)
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
   const puedeCrear = hasModuleAccess(session, 'inventario', 'crear')
-  const { rows: rowsRaw, total } = await listIngresosConResumen({ page, pageSize: INGRESOS_PAGE_SIZE })
+  const puedeEliminar = hasModuleAccess(session, 'inventario', 'eliminar')
+  const verProveedores = puedeVerProveedores(session)
+  const tipos = tiposIngresoPermitidos(capacidades(session.modulosHabilitados))
+
+  const desde = esFechaValida(searchParams.desde) ? searchParams.desde : ''
+  const hastaCruda = esFechaValida(searchParams.hasta) ? searchParams.hasta : ''
+  const hasta = desde && hastaCruda && hastaCruda < desde ? desde : hastaCruda
+  const idProveedor =
+    verProveedores && searchParams.proveedor && UUID.test(searchParams.proveedor)
+      ? searchParams.proveedor
+      : ''
+  const tipo = tipos.find((t) => t === searchParams.tipo) ?? ''
+  const estado =
+    searchParams.estado === 'confirmado' || searchParams.estado === 'borrador'
+      ? searchParams.estado
+      : ''
+  const remito = searchParams.remito?.trim().slice(0, 60) ?? ''
+  const hayFiltros = Boolean(desde || hasta || idProveedor || tipo || estado || remito)
+
+  const [{ rows: rowsRaw, total }, proveedores] = await Promise.all([
+    listIngresosConResumen({
+      page,
+      pageSize: INGRESOS_PAGE_SIZE,
+      desde: desde ? inicioDelDia(desde) : undefined,
+      hastaExclusivo: hasta ? inicioDelDiaSiguiente(hasta) : undefined,
+      idProveedor: idProveedor || undefined,
+      tipoIngreso: tipo || undefined,
+      confirmado: estado ? estado === 'confirmado' : undefined,
+      remito: remito || undefined,
+    }),
+    // Incluye los dados de baja: su historial de ingresos se sigue consultando.
+    verProveedores ? listProveedores() : Promise.resolve([]),
+  ])
+
+  // Página que ya no existe: se vuelve a la primera sin perder los filtros.
+  if (page > 1 && rowsRaw.length === 0) {
+    const qs = new URLSearchParams(
+      Object.entries({ desde, hasta, proveedor: idProveedor, tipo, estado, remito }).filter(
+        ([, valor]) => valor,
+      ),
+    ).toString()
+    redirect(qs ? `/inventario/ingresos?${qs}` : '/inventario/ingresos')
+  }
+
   const rows = proyectarIngresosConResumen(rowsRaw, puedeVerCostos)
 
   return (
@@ -24,6 +94,66 @@ export default async function IngresosPage(props: {
         title="Ingresos de mercadería"
         session={session}
         backHref="/inventario"
+        filters={
+          <div className="flex flex-wrap items-end gap-3">
+            <FiltroPeriodo
+              ariaLabel="Filtrar ingresos"
+              idPrefix="ingresos"
+              desde={desde}
+              hasta={hasta}
+              paramPagina="page"
+              extras={[
+                ...(verProveedores
+                  ? [
+                      {
+                        param: 'proveedor',
+                        label: 'Proveedor',
+                        value: idProveedor,
+                        ancho: 'w-52',
+                        options: [
+                          { value: '', label: 'Todos' },
+                          ...proveedores.map((p) => ({ value: p.id_proveedor, label: p.nombre })),
+                        ],
+                      },
+                    ]
+                  : []),
+                ...(tipos.length > 1
+                  ? [
+                      {
+                        param: 'tipo',
+                        label: 'Tipo',
+                        value: tipo,
+                        ancho: 'w-36',
+                        options: [
+                          { value: '', label: 'Todos' },
+                          ...tipos.map((t) => ({ value: t, label: TIPO_LABEL[t] })),
+                        ],
+                      },
+                    ]
+                  : []),
+                {
+                  param: 'estado',
+                  label: 'Estado',
+                  value: estado,
+                  ancho: 'w-36',
+                  options: [
+                    { value: '', label: 'Todos' },
+                    { value: 'confirmado', label: 'Confirmado' },
+                    { value: 'borrador', label: 'Borrador' },
+                  ],
+                },
+              ]}
+            />
+            <div className="w-full sm:w-64">
+              <BusquedaUrl
+                param="remito"
+                valor={remito}
+                placeholder="Buscar por N° de remito"
+                paramPagina="page"
+              />
+            </div>
+          </div>
+        }
         actions={
           puedeCrear ? (
             <Link href="/inventario/ingresos/nuevo">
@@ -34,13 +164,14 @@ export default async function IngresosPage(props: {
       />
       <main className="flex-1 p-4 sm:p-6">
         <IngresosTable
-          key={page}
-          initial={rows}
+          rows={rows}
           page={page}
           pageSize={INGRESOS_PAGE_SIZE}
           total={total}
           puedeVerCostos={puedeVerCostos}
           puedeCrear={puedeCrear}
+          puedeEliminar={puedeEliminar}
+          hayFiltros={hayFiltros}
         />
       </main>
     </>

@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -14,28 +13,45 @@ import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 
+/** Abrir (link) y Eliminar (botón) van juntos en la fila: mismo aspecto. */
+const ACCION_FILA =
+  'rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink'
+
+/** Qué se borra, con los datos del ingreso: así se nota si es el equivocado. */
+function descripcionEliminar(r: IngresoConResumen): string {
+  const remito = r.numero_remito ? `, remito ${r.numero_remito}` : ''
+  const cual = `${r.proveedor?.nombre ?? 'sin proveedor'}${remito}, del ${new Date(r.fecha).toLocaleDateString('es-AR')}`
+  if (!r.confirmado) {
+    return `Se borra el borrador (${cual}) con sus líneas. Todavía no sumó stock, así que el inventario no cambia.`
+  }
+  const una = r.total_cantidad === 1
+  return `${una ? 'Sale' : 'Salen'} del stock ${una ? 'la unidad' : `las ${r.total_cantidad} unidades`} de este ingreso (${cual}) y se borran los productos que se crearon con él, si no tienen otro ingreso. Solo se puede si ninguna unidad se vendió, reservó o apartó. No se puede deshacer.`
+}
+
 export function IngresosTable({
-  initial,
+  rows,
   page,
   pageSize,
   total,
   puedeVerCostos,
   puedeCrear = true,
+  puedeEliminar,
+  hayFiltros = false,
 }: {
-  initial: IngresoConResumen[]
+  rows: IngresoConResumen[]
   page: number
   pageSize: number
   total: number
   puedeVerCostos: boolean
   puedeCrear?: boolean
+  puedeEliminar: boolean
+  hayFiltros?: boolean
 }) {
-  const router = useRouter()
   const toast = useToast()
-  const [rows, setRows] = useState(initial)
   const [pending, start] = useTransition()
   const [target, setTarget] = useState<IngresoConResumen | null>(null)
 
-  function cancelar() {
+  function eliminar() {
     const row = target
     setTarget(null)
     if (!row) return
@@ -43,12 +59,10 @@ export function IngresosTable({
       const res = await cancelarIngresoAction({ idIngreso: row.id_ingreso })
       if (!res.ok) {
         return toast.error(
-          'No se pudo cancelar',
-          mensajeDeError(res.reason, { accion: 'cancelar ingresos' }),
+          'No se pudo eliminar',
+          mensajeDeError(res.reason, { accion: 'eliminar ingresos' }),
         )
       }
-      // Cancelar borra el ingreso de verdad: sale de la lista en ambos casos.
-      setRows((rs) => rs.filter((r) => r.id_ingreso !== row.id_ingreso))
       if (res.data?.modo === 'borrador') {
         toast.success('Borrador eliminado')
       } else {
@@ -56,10 +70,21 @@ export function IngresosTable({
         if ((res.data?.productosEliminados ?? 0) > 0) {
           partes.push(`${res.data!.productosEliminados} producto(s) nuevo(s)`)
         }
-        toast.success('Ingreso cancelado', `Se eliminaron ${partes.join(' y ')} del inventario`)
+        toast.success('Ingreso eliminado', `Se eliminaron ${partes.join(' y ')} del inventario`)
       }
-      router.refresh()
+      // La action revalida el listado: la fila sale sola y la página se completa.
     })
+  }
+
+  if (rows.length === 0 && hayFiltros) {
+    return (
+      <Card padding="none" className="border-dashed p-10 text-center">
+        <p className="text-sm text-muted mb-4">Ningún ingreso coincide con los filtros.</p>
+        <Link href="/inventario/ingresos">
+          <Button variant="secondary" size="sm">Limpiar filtros</Button>
+        </Link>
+      </Card>
+    )
   }
 
   if (rows.length === 0) {
@@ -69,12 +94,11 @@ export function IngresosTable({
         <p className="text-sm text-muted mb-4">
           Registrá el primer ingreso de mercadería (compra o consignación).
         </p>
-        <Link
-          href="/inventario/ingresos/nuevo"
-          className="inline-flex items-center rounded-md bg-block px-4 py-2 text-sm font-semibold text-block-ink"
-        >
-          Nuevo ingreso
-        </Link>
+        {puedeCrear && (
+          <Link href="/inventario/ingresos/nuevo">
+            <Button>Nuevo ingreso</Button>
+          </Link>
+        )}
       </Card>
     )
   }
@@ -128,22 +152,22 @@ export function IngresosTable({
                   )}
                 </Td>
                 <Td align="right">
-                  <div className="flex justify-end gap-3">
+                  <div className="-mr-2 flex items-center justify-end gap-0.5 whitespace-nowrap">
                     <Link
                       href={`/inventario/ingresos/${r.id_ingreso}`}
-                      className="-mx-2 rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      className={ACCION_FILA}
                     >
                       Abrir
                     </Link>
-                    {!cancelado && (
+                    {!cancelado && puedeEliminar && (
                       <Button
                         variant="bare"
                         type="button"
                         onClick={() => setTarget(r)}
                         disabled={pending}
-                        className="text-sm text-muted hover:text-text"
+                        className={ACCION_FILA}
                       >
-                        {r.confirmado ? 'Cancelar' : 'Eliminar'}
+                        Eliminar
                       </Button>
                     )}
                   </div>
@@ -164,15 +188,12 @@ export function IngresosTable({
 
       <ConfirmDialog
         open={!!target}
-        title={target?.confirmado ? 'Cancelar ingreso' : 'Eliminar borrador'}
-        description={
-          target?.confirmado
-            ? 'Esto ELIMINA del inventario los ítems y los productos que se crearon en este ingreso, y borra el ingreso de la lista. Solo funciona si ningún ítem se vendió, reservó o apartó. No se puede deshacer.'
-            : 'Se elimina este borrador y sus líneas. No genera stock, así que no afecta al inventario.'
-        }
-        confirmLabel={target?.confirmado ? 'Cancelar ingreso' : 'Eliminar'}
+        title={target?.confirmado ? 'Eliminar ingreso' : 'Eliminar borrador'}
+        description={target ? descripcionEliminar(target) : undefined}
+        confirmLabel="Eliminar"
+        variant="danger"
         cancelLabel="Volver"
-        onConfirm={cancelar}
+        onConfirm={eliminar}
         onCancel={() => setTarget(null)}
       />
     </div>
