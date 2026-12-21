@@ -92,9 +92,12 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }: M
           onKeyDown={handleKeyDown}
           // max-h + scroll is a last-resort guard: content slots cap their own
           // height, but a short viewport must never clip the dialog chrome.
-          className={`flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-y-auto ${SIZE_CLASS[size]} rounded-lg border border-line bg-card shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35)] motion-safe:animate-[fadeUp_0.18s_ease-out]`}
+          // `dvh`, not `vh`: on phones 100vh ignores the browser's address bar,
+          // so a tall dialog put its confirm button behind it. Header and
+          // footer stick for the same reason: the action never scrolls away.
+          className={`flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-y-auto ${SIZE_CLASS[size]} rounded-lg border border-line bg-card shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35)] motion-safe:animate-[fadeUp_0.18s_ease-out]`}
         >
-          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-4 sm:px-6">
             <h2 id={titleId} className="font-display text-lg text-text">
               {title}
             </h2>
@@ -109,7 +112,7 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }: M
           </div>
           <div className="px-4 py-5 sm:px-6">{children}</div>
           {footer && (
-            <div className="flex flex-wrap justify-end gap-3 border-t border-border px-4 py-4 sm:px-6">{footer}</div>
+            <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-3 border-t border-border bg-card px-4 py-4 sm:px-6">{footer}</div>
           )}
         </div>
       </div>

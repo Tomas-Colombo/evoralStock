@@ -117,7 +117,7 @@ export function ConfirmDialog({
           // max-h + scroll: en una pantalla baja (o con una descripción larga)
           // el diálogo se recortaba y los botones quedaban fuera de vista, sin
           // forma de llegar a ellos. Mismo guard que `Modal`.
-          className="flex max-h-[calc(100vh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-lg border border-line bg-card p-5 sm:p-6 shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35)] motion-safe:animate-[fadeUp_0.18s_ease-out]"
+          className="flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-lg border border-line bg-card p-5 sm:p-6 shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35)] motion-safe:animate-[fadeUp_0.18s_ease-out]"
         >
           <h2 id={titleId} className="font-display text-lg text-text">
             {title}

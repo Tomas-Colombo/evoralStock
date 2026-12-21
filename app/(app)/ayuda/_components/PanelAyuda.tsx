@@ -445,7 +445,7 @@ export function PanelAyuda() {
           aria-label="Ayuda"
           aria-modal="false"
           onKeyDown={handlePanelKeyDown}
-          className="fixed bottom-20 right-4 z-40 flex h-[520px] max-h-[calc(100vh-6rem)] w-[calc(100vw-2rem)] sm:w-[380px] flex-col rounded-lg border border-line bg-panel shadow-2xl overflow-hidden motion-safe:animate-[fadeUp_0.18s_ease-out]"
+          className="fixed bottom-20 right-4 z-40 flex h-[520px] max-h-[calc(100dvh-6rem)] w-[calc(100vw-2rem)] sm:w-[380px] flex-col rounded-lg border border-line bg-panel shadow-2xl overflow-hidden motion-safe:animate-[fadeUp_0.18s_ease-out]"
         >
           {/* Cabecera */}
           <div className="flex items-center justify-between border-b border-line px-4 py-3 bg-panel">
