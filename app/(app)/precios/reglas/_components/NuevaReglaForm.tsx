@@ -1,9 +1,7 @@
 'use client'
 
-import { useId, useMemo, useRef, useState, useTransition } from 'react'
+import { useId, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
-import { EscanearCodigoButton } from '@/components/inventario/EscanearCodigoButton'
 import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
@@ -19,18 +17,15 @@ import {
   type TipoRegla,
   type TipoValorRegla,
 } from '@/lib/types/precios'
-import {
-  createReglaAction,
-  resolverProductoDeCodigoAction,
-} from '@/app/(app)/precios/_actions/reglas'
-import { mensajeDeError } from '@/lib/errores/mensajes'
-import { rankearProductos } from '@/lib/inventario/dominio/producto-match'
+import { createReglaAction } from '@/app/(app)/precios/_actions/reglas'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
-import { formatearMoneda, formatearPorcentaje } from '@/lib/utils/moneda'
+import { formatearMoneda } from '@/lib/utils/moneda'
 import { precioConRegla, valorDesdePrecioFinal } from '@/lib/precios/dominio/vistaPreviaRegla'
 import { conflictosDeReglaMargen, type ReglaVigente } from '@/lib/precios/dominio/conflictosRegla'
+import { ProductoDeReglaField } from './ProductoDeReglaField'
 import { ReglasEnConflicto } from './ReglasEnConflicto'
+import { VistaPreviaRegla } from './VistaPreviaRegla'
 
 /** `costo`/`precio` solo vienen en productos: alimentan la vista previa de la regla. */
 export interface Ref {
@@ -80,10 +75,6 @@ export function NuevaReglaForm({
   // aparecía antes de que la clienta eligiera nada.
   const [alcance, setAlcance] = useState<AlcanceRegla | ''>('')
   const [idProducto, setIdProducto] = useState('')
-  const [textoProducto, setTextoProducto] = useState('')
-  const [errorProducto, setErrorProducto] = useState<string | null>(null)
-  const [resolviendoCodigo, setResolviendoCodigo] = useState(false)
-  const codigoReqRef = useRef(0)
   const [idCategoria, setIdCategoria] = useState('')
   const [idProveedor, setIdProveedor] = useState('')
   const [acumulable, setAcumulable] = useState(false)
@@ -153,70 +144,16 @@ export function NuevaReglaForm({
         })
       : undefined
 
-  const sugerenciasProducto = useMemo<SugerenciaProducto[]>(() => {
-    if (alcance !== 'producto') return []
-    return rankearProductos(
-      productos.map((p) => ({ ...p, sku: p.sku ?? null })),
-      textoProducto,
-    ).map((p) => ({
-      id: p.id,
-      nombre: p.nombre,
-      sku: p.sku,
-    }))
-  }, [alcance, productos, textoProducto])
-
   function handleTipoRegla(t: TipoRegla) {
     setTipoRegla(t)
     if (t !== 'descuento') setAcumulable(false)
   }
   function handleAlcance(a: AlcanceRegla | '') {
     setAlcance(a)
-    codigoReqRef.current += 1
-    setResolviendoCodigo(false)
-    setTextoProducto('')
-    setErrorProducto(null)
     // Limpia refs que dejan de aplicar
     if (a !== 'producto') setIdProducto('')
     if (a !== 'categoria') setIdCategoria('')
     if (a !== 'proveedor') setIdProveedor('')
-  }
-
-  async function resolverCodigoProducto(codigo: string) {
-    const limpio = codigo.trim()
-    if (!limpio) return
-    const reqId = ++codigoReqRef.current
-    setIdProducto('')
-    setTextoProducto(limpio)
-    setResolviendoCodigo(true)
-    setErrorProducto(null)
-
-    try {
-      const res = await resolverProductoDeCodigoAction({ codigo: limpio })
-      if (codigoReqRef.current !== reqId) return
-      setResolviendoCodigo(false)
-
-      if (!res.ok) {
-        setIdProducto('')
-        setErrorProducto(mensajeDeError(res.reason))
-        return
-      }
-
-      const encontrado = productos.find((p) => p.id === res.data!.idProducto)
-      if (!encontrado) {
-        setIdProducto('')
-        setErrorProducto(mensajeDeError('producto-no-disponible-regla'))
-        return
-      }
-
-      setIdProducto(encontrado.id)
-      setTextoProducto(encontrado.nombre)
-      setErrorProducto(null)
-    } catch {
-      if (codigoReqRef.current !== reqId) return
-      setResolviendoCodigo(false)
-      setIdProducto('')
-      setErrorProducto(mensajeDeError('error-desconocido'))
-    }
   }
 
   function submit(e: React.FormEvent) {
@@ -331,43 +268,10 @@ export function NuevaReglaForm({
       </div>
 
       {alcance === 'producto' && (
-        <BuscadorProductos
-          id="r-prod"
-          label="Producto"
-          required
-          hint={
-            resolviendoCodigo
-              ? 'Buscando código…'
-              : 'Buscá por nombre o SKU, o escaneá el código.'
-          }
-          error={errorProducto ?? undefined}
-          placeholder="Nombre, SKU o código"
-          value={textoProducto}
-          onChange={(v) => {
-            codigoReqRef.current += 1
-            setResolviendoCodigo(false)
-            setTextoProducto(v)
-            setIdProducto('')
-            setErrorProducto(null)
-          }}
-          sugerencias={sugerenciasProducto}
-          onElegir={(s) => {
-            codigoReqRef.current += 1
-            setResolviendoCodigo(false)
-            setIdProducto(s.id)
-            setTextoProducto(s.nombre)
-            setErrorProducto(null)
-          }}
-          onSubmit={(codigo) => {
-            if (!idProducto) void resolverCodigoProducto(codigo)
-          }}
-          disabled={resolviendoCodigo}
-          actions={
-            <EscanearCodigoButton
-              onCodigo={(codigo) => void resolverCodigoProducto(codigo)}
-              disabled={resolviendoCodigo}
-            />
-          }
+        <ProductoDeReglaField
+          productos={productos}
+          idProducto={idProducto}
+          onElegir={setIdProducto}
         />
       )}
 
@@ -489,42 +393,12 @@ export function NuevaReglaForm({
       </div>
 
       {producto && (
-        <div className="space-y-2 rounded-md border border-border bg-card-2 p-3 text-sm">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
-            {costo != null && (
-              <div>
-                <dt className="text-xs text-muted">Costo vigente</dt>
-                <dd className="tabular-nums">{formatearMoneda(costo)}</dd>
-              </div>
-            )}
-            <div>
-              <dt className="text-xs text-muted">Precio actual</dt>
-              <dd className="tabular-nums">
-                {precioActual != null ? formatearMoneda(precioActual) : 'Sin precio'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Con esta regla queda en</dt>
-              <dd className="font-medium tabular-nums">
-                {precioResultante != null ? formatearMoneda(precioResultante) : '—'}
-              </dd>
-            </div>
-            {tipoRegla === 'margen' && costo != null && costo > 0 && precioResultante != null && (
-              <div>
-                <dt className="text-xs text-muted">Ganancia</dt>
-                <dd className="tabular-nums">
-                  {formatearMoneda(precioResultante - costo)} (
-                  {formatearPorcentaje(((precioResultante - costo) / costo) * 100)} sobre costo)
-                </dd>
-              </div>
-            )}
-          </dl>
-          {tipoRegla === 'margen' && costo == null && (
-            <p className="text-xs text-muted">
-              Este producto no tiene costo vigente a la vista: no se puede calcular cuánto va a quedar.
-            </p>
-          )}
-        </div>
+        <VistaPreviaRegla
+          tipoRegla={tipoRegla}
+          costo={costo}
+          precioActual={precioActual}
+          precioResultante={precioResultante}
+        />
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
