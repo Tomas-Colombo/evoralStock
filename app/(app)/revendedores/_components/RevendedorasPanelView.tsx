@@ -200,11 +200,20 @@ export function RevendedorasPanelView({
     },
   ]
 
-  // Asignar, recibir y liquidar son lo que más se hace en el módulo: van en
+  // Devolver, asignar y liquidar son lo que más se hace en el módulo: van en
   // la fila para no pasar por el perfil y sus pestañas. Juntos en una sola
-  // columna (en columnas separadas quedaban desparramados); el que no aplica
-  // deja su hueco invisible para que las filas no se desalineen.
+  // columna (en columnas separadas quedaban desparramados); Devolver va
+  // primero para que su hueco invisible (cuando no hay mercadería) quede a
+  // la izquierda y no entre medio, evitando que las filas se desalineen.
   const acciones = [
+    {
+      clave: 'devolver',
+      label: 'Devolver',
+      permitido: canDevolver,
+      aplica: (r: PanelRevendedoraRow) => r.items_en_poder > 0,
+      href: (r: PanelRevendedoraRow) => `/revendedores/${r.id_revendedora}/devolucion`,
+      clase: 'border-border text-ink hover:bg-card-2',
+    },
     {
       clave: 'asignar',
       label: 'Asignar',
@@ -214,14 +223,6 @@ export function RevendedorasPanelView({
       aplica: (r: PanelRevendedoraRow) => r.activo,
       href: (r: PanelRevendedoraRow) => `/revendedores/${r.id_revendedora}/consignaciones/nueva`,
       clase: 'bg-block text-block-ink border-transparent',
-    },
-    {
-      clave: 'devolver',
-      label: 'Devolver',
-      permitido: canDevolver,
-      aplica: (r: PanelRevendedoraRow) => r.items_en_poder > 0,
-      href: (r: PanelRevendedoraRow) => `/revendedores/${r.id_revendedora}/devolucion`,
-      clase: 'border-border text-ink hover:bg-card-2',
     },
     {
       clave: 'liquidar',
