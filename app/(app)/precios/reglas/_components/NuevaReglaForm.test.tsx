@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NuevaReglaForm, type Ref } from './NuevaReglaForm'
 import * as actions from '@/app/(app)/precios/_actions/reglas'
 import { mensajeDeError } from '@/lib/errores/mensajes'
@@ -367,7 +367,9 @@ describe('NuevaReglaForm', () => {
     )
 
     const selectAlcance = screen.getByLabelText(/alcance/i)
+    fireEvent.change(screen.getByLabelText(/nombre/i), { target: { value: 'Regla alcance' } })
     fireEvent.change(selectAlcance, { target: { value: 'producto' } })
+    fireEvent.change(screen.getByLabelText(/porcentaje/i), { target: { value: '25' } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Escanear código con cámara' }))
     fireEvent.click(screen.getByRole('button', { name: 'Simular lectura' }))
@@ -375,12 +377,19 @@ describe('NuevaReglaForm', () => {
     // Cambiar alcance antes de que resuelva
     fireEvent.change(selectAlcance, { target: { value: 'global' } })
 
-    resolverViejo({ ok: true, data: { idProducto: 'prod-1' } })
+    // Esperar a que la promesa se procese antes de volver al alcance producto y afirmar
+    await act(async () => {
+      resolverViejo({ ok: true, data: { idProducto: 'prod-1' } })
+    })
 
     // Volver a producto: no debe haber quedado seleccionado ni escrito el producto viejo
     fireEvent.change(selectAlcance, { target: { value: 'producto' } })
     const buscador = screen.getByRole('combobox', { name: /producto/i })
     expect(buscador).toHaveValue('')
     expect(buscador).not.toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Crear regla' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elegí un producto')
+    expect(actions.createReglaAction).not.toHaveBeenCalled()
   })
 })
