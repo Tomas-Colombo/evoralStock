@@ -1,7 +1,9 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useId, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
+import { EscanearCodigoButton } from '@/components/inventario/EscanearCodigoButton'
 import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
@@ -17,8 +19,12 @@ import {
   type TipoRegla,
   type TipoValorRegla,
 } from '@/lib/types/precios'
-import { createReglaAction } from '@/app/(app)/precios/_actions/reglas'
+import {
+  createReglaAction,
+  resolverProductoDeCodigoAction,
+} from '@/app/(app)/precios/_actions/reglas'
 import { mensajeDeError } from '@/lib/errores/mensajes'
+import { rankearProductos } from '@/lib/inventario/dominio/producto-match'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
 import { formatearMoneda, formatearPorcentaje } from '@/lib/utils/moneda'
@@ -60,6 +66,7 @@ export function NuevaReglaForm({
 }) {
   const router = useRouter()
   const toast = useToast()
+  const formId = useId()
   const [pending, start] = useTransition()
 
   const [nombre, setNombre] = useState('')
@@ -73,6 +80,10 @@ export function NuevaReglaForm({
   // aparecía antes de que la clienta eligiera nada.
   const [alcance, setAlcance] = useState<AlcanceRegla | ''>('')
   const [idProducto, setIdProducto] = useState('')
+  const [textoProducto, setTextoProducto] = useState('')
+  const [errorProducto, setErrorProducto] = useState<string | null>(null)
+  const [resolviendoCodigo, setResolviendoCodigo] = useState(false)
+  const codigoReqRef = useRef(0)
   const [idCategoria, setIdCategoria] = useState('')
   const [idProveedor, setIdProveedor] = useState('')
   const [acumulable, setAcumulable] = useState(false)
@@ -142,16 +153,70 @@ export function NuevaReglaForm({
         })
       : undefined
 
+  const sugerenciasProducto = useMemo<SugerenciaProducto[]>(() => {
+    if (alcance !== 'producto') return []
+    return rankearProductos(
+      productos.map((p) => ({ ...p, sku: p.sku ?? null })),
+      textoProducto,
+    ).map((p) => ({
+      id: p.id,
+      nombre: p.nombre,
+      sku: p.sku,
+    }))
+  }, [alcance, productos, textoProducto])
+
   function handleTipoRegla(t: TipoRegla) {
     setTipoRegla(t)
     if (t !== 'descuento') setAcumulable(false)
   }
   function handleAlcance(a: AlcanceRegla | '') {
     setAlcance(a)
+    codigoReqRef.current += 1
+    setResolviendoCodigo(false)
+    setTextoProducto('')
+    setErrorProducto(null)
     // Limpia refs que dejan de aplicar
     if (a !== 'producto') setIdProducto('')
     if (a !== 'categoria') setIdCategoria('')
     if (a !== 'proveedor') setIdProveedor('')
+  }
+
+  async function resolverCodigoProducto(codigo: string) {
+    const limpio = codigo.trim()
+    if (!limpio) return
+    const reqId = ++codigoReqRef.current
+    setIdProducto('')
+    setTextoProducto(limpio)
+    setResolviendoCodigo(true)
+    setErrorProducto(null)
+
+    try {
+      const res = await resolverProductoDeCodigoAction({ codigo: limpio })
+      if (codigoReqRef.current !== reqId) return
+      setResolviendoCodigo(false)
+
+      if (!res.ok) {
+        setIdProducto('')
+        setErrorProducto(mensajeDeError(res.reason))
+        return
+      }
+
+      const encontrado = productos.find((p) => p.id === res.data!.idProducto)
+      if (!encontrado) {
+        setIdProducto('')
+        setErrorProducto(mensajeDeError('producto-no-disponible-regla'))
+        return
+      }
+
+      setIdProducto(encontrado.id)
+      setTextoProducto(encontrado.nombre)
+      setErrorProducto(null)
+    } catch {
+      if (codigoReqRef.current !== reqId) return
+      setResolviendoCodigo(false)
+      setIdProducto('')
+      setErrorProducto(mensajeDeError('error-desconocido'))
+    }
   }
 
   function submit(e: React.FormEvent) {
@@ -211,11 +276,16 @@ export function NuevaReglaForm({
     })
   }
 
+  // `BuscadorProductos` monta su propio <form>; usamos `form={formId}` en los
+  // controles de la regla para no anidar formularios.
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <div className="space-y-4">
+      <form id={formId} onSubmit={submit} className="hidden" aria-hidden="true" />
+
       <Field htmlFor="r-nombre" label="Nombre" required>
         <Input
           id="r-nombre"
+          form={formId}
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
           placeholder='Ej. "Descuento efectivo 10%"'
@@ -227,6 +297,7 @@ export function NuevaReglaForm({
         <Field htmlFor="r-tipo" label="Tipo de regla" required>
           <Select
             id="r-tipo"
+            form={formId}
             value={tipoRegla}
             onChange={(e) => handleTipoRegla(e.target.value as TipoRegla)}
           >
@@ -245,6 +316,7 @@ export function NuevaReglaForm({
         <Field htmlFor="r-alcance" label="Alcance" required>
           <Select
             id="r-alcance"
+            form={formId}
             value={alcance}
             onChange={(e) => handleAlcance(e.target.value as AlcanceRegla | '')}
           >
@@ -259,26 +331,51 @@ export function NuevaReglaForm({
       </div>
 
       {alcance === 'producto' && (
-        <Field htmlFor="r-prod" label="Producto" required>
-          <Select
-            id="r-prod"
-            value={idProducto}
-            onChange={(e) => setIdProducto(e.target.value)}
-          >
-            <option value="">— Elegí un producto —</option>
-            {productos.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nombre}{p.sku ? ` · ${p.sku}` : ''}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <BuscadorProductos
+          id="r-prod"
+          label="Producto"
+          required
+          hint={
+            resolviendoCodigo
+              ? 'Buscando código…'
+              : 'Buscá por nombre o SKU, o escaneá el código.'
+          }
+          error={errorProducto ?? undefined}
+          placeholder="Nombre, SKU o código"
+          value={textoProducto}
+          onChange={(v) => {
+            codigoReqRef.current += 1
+            setResolviendoCodigo(false)
+            setTextoProducto(v)
+            setIdProducto('')
+            setErrorProducto(null)
+          }}
+          sugerencias={sugerenciasProducto}
+          onElegir={(s) => {
+            codigoReqRef.current += 1
+            setResolviendoCodigo(false)
+            setIdProducto(s.id)
+            setTextoProducto(s.nombre)
+            setErrorProducto(null)
+          }}
+          onSubmit={(codigo) => {
+            if (!idProducto) void resolverCodigoProducto(codigo)
+          }}
+          disabled={resolviendoCodigo}
+          actions={
+            <EscanearCodigoButton
+              onCodigo={(codigo) => void resolverCodigoProducto(codigo)}
+              disabled={resolviendoCodigo}
+            />
+          }
+        />
       )}
 
       {alcance === 'categoria' && (
         <Field htmlFor="r-cat" label="Categoría" required>
           <Select
             id="r-cat"
+            form={formId}
             value={idCategoria}
             onChange={(e) => setIdCategoria(e.target.value)}
           >
@@ -296,6 +393,7 @@ export function NuevaReglaForm({
         <Field htmlFor="r-prov" label="Proveedor" required>
           <Select
             id="r-prov"
+            form={formId}
             value={idProveedor}
             onChange={(e) => setIdProveedor(e.target.value)}
           >
@@ -315,6 +413,7 @@ export function NuevaReglaForm({
         <div className="rounded-md border border-border bg-card-2 p-3">
           <label className="flex items-center gap-2 text-sm">
             <Checkbox
+              form={formId}
               checked={acumulable}
               onChange={(e) => setAcumulable(e.target.checked)}
             />
@@ -332,6 +431,7 @@ export function NuevaReglaForm({
         <Field htmlFor="r-tv" label="Tipo de valor" required>
           <Select
             id="r-tv"
+            form={formId}
             value={modoPrecioFinal ? 'precio_final' : tipoValor}
             onChange={(e) => setTipoValorForm(e.target.value as TipoValorRegla | 'precio_final')}
           >
@@ -345,6 +445,7 @@ export function NuevaReglaForm({
           <Field htmlFor="r-pf" label="Precio final (ARS)" required>
             <NumberInput
               id="r-pf"
+              form={formId}
               thousands
               value={precioFinal}
               onChange={(e) => setPrecioFinal(e.target.value)}
@@ -360,6 +461,7 @@ export function NuevaReglaForm({
             <div className="flex items-center gap-2">
               <NumberInput
                 id="r-vpct"
+                form={formId}
                 min={0}
                 max={500}
                 step="0.01"
@@ -377,6 +479,7 @@ export function NuevaReglaForm({
           >
             <NumberInput
               id="r-vm"
+              form={formId}
               thousands
               value={valorMonto}
               onChange={(e) => setValorMonto(e.target.value)}
@@ -453,16 +556,17 @@ export function NuevaReglaForm({
 
       <div className="flex justify-end gap-2 pt-2">
         <Button
+          type="button"
           variant="secondary"
           onClick={() => (onCancel ? onCancel() : router.back())}
           disabled={pending}
         >
           Cancelar
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" form={formId} disabled={pending}>
           {pending ? 'Creando…' : 'Crear regla'}
         </Button>
       </div>
-    </form>
+    </div>
   )
 }

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { NuevaReglaForm } from './NuevaReglaForm'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { NuevaReglaForm, type Ref } from './NuevaReglaForm'
 import * as actions from '@/app/(app)/precios/_actions/reglas'
+import { mensajeDeError } from '@/lib/errores/mensajes'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -20,7 +21,21 @@ vi.mock('@/components/ui/Toast', () => ({
 
 vi.mock('@/app/(app)/precios/_actions/reglas', () => ({
   createReglaAction: vi.fn(),
+  resolverProductoDeCodigoAction: vi.fn(),
 }))
+
+vi.mock('@/components/inventario/QrScanner', () => ({
+  QrScanner: ({ onDetected }: { onDetected: (code: string) => void }) => (
+    <button type="button" onClick={() => onDetected('QR-CAM-001')}>
+      Simular lectura
+    </button>
+  ),
+}))
+
+const PRODUCTOS_FIXTURE: Ref[] = [
+  { id: 'prod-1', nombre: 'Remera Algodón', sku: 'REM-001', costo: 1000, precio: 2000 },
+  { id: 'prod-2', nombre: 'Jean Clásico', sku: 'JEA-002', costo: 2000, precio: 4000 },
+]
 
 describe('NuevaReglaForm', () => {
   beforeEach(() => {
@@ -82,5 +97,290 @@ describe('NuevaReglaForm', () => {
 
     // Se resuelve onSuccess
     resolverOnSuccess()
+  })
+
+  it('alcance producto: elige por nombre y por SKU, y editar el texto limpia la selección', async () => {
+    vi.mocked(actions.createReglaAction).mockResolvedValue({
+      ok: true,
+      data: { id: 'regla-prod-1' },
+    })
+
+    render(
+      <NuevaReglaForm
+        categorias={[]}
+        proveedores={[]}
+        productos={PRODUCTOS_FIXTURE}
+        puedeVerMargenes={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/nombre/i), { target: { value: 'Margen prod' } })
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'producto' } })
+    fireEvent.change(screen.getByLabelText(/porcentaje/i), { target: { value: '50' } })
+
+    const buscador = screen.getByRole('combobox', { name: /producto/i })
+
+    // Elegir por nombre
+    fireEvent.focus(buscador)
+    fireEvent.change(buscador, { target: { value: 'Remera' } })
+    fireEvent.mouseDown(screen.getByRole('option', { name: /Remera Algodón/ }))
+    expect(buscador).toHaveValue('Remera Algodón')
+
+    // Editar el texto limpia la selección (si intenta enviar, pide elegir producto)
+    fireEvent.change(buscador, { target: { value: 'Remera X' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear regla' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elegí un producto')
+    expect(actions.createReglaAction).not.toHaveBeenCalled()
+
+    // Elegir por SKU
+    fireEvent.change(buscador, { target: { value: 'JEA-002' } })
+    fireEvent.mouseDown(screen.getByRole('option', { name: /Jean Clásico/ }))
+    expect(buscador).toHaveValue('Jean Clásico')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Crear regla' }))
+    await waitFor(() => {
+      expect(actions.createReglaAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          alcance: 'producto',
+          id_producto: 'prod-2',
+        }),
+      )
+    })
+  })
+
+  it('escanear código elige el producto y muestra mensajes para código inexistente o producto fuera de lista', async () => {
+    vi.mocked(actions.resolverProductoDeCodigoAction)
+      .mockResolvedValueOnce({ ok: true, data: { idProducto: 'prod-1' } })
+      .mockResolvedValueOnce({ ok: false, reason: 'item-not-found' })
+      .mockResolvedValueOnce({ ok: true, data: { idProducto: 'prod-inactivo' } })
+
+    render(
+      <NuevaReglaForm
+        categorias={[]}
+        proveedores={[]}
+        productos={PRODUCTOS_FIXTURE}
+        puedeVerMargenes={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'producto' } })
+
+    // Escaneo exitoso
+    fireEvent.click(screen.getByRole('button', { name: 'Escanear código con cámara' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Simular lectura' }))
+
+    await waitFor(() => {
+      expect(actions.resolverProductoDeCodigoAction).toHaveBeenCalledWith({ codigo: 'QR-CAM-001' })
+      expect(screen.getByRole('combobox', { name: /producto/i })).toHaveValue('Remera Algodón')
+    })
+
+    // Código inexistente
+    fireEvent.click(screen.getByRole('button', { name: 'Escanear código con cámara' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Simular lectura' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(mensajeDeError('item-not-found'))
+    })
+
+    // Producto fuera de la lista (ej. inactivo)
+    fireEvent.click(screen.getByRole('button', { name: 'Escanear código con cámara' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Simular lectura' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        mensajeDeError('producto-no-disponible-regla'),
+      )
+    })
+  })
+
+  it('no anida formularios: Enter en el buscador NO crea la regla, Enter en nombre SÍ la envía', async () => {
+    vi.mocked(actions.resolverProductoDeCodigoAction).mockResolvedValue({
+      ok: true,
+      data: { idProducto: 'prod-1' },
+    })
+    vi.mocked(actions.createReglaAction).mockResolvedValue({
+      ok: true,
+      data: { id: 'regla-enter-1' },
+    })
+
+    const { container } = render(
+      <NuevaReglaForm
+        categorias={[]}
+        proveedores={[]}
+        productos={PRODUCTOS_FIXTURE}
+        puedeVerMargenes={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'producto' } })
+
+    // Verificar que ningún <form> está dentro de otro <form>
+    const forms = Array.from(container.querySelectorAll('form'))
+    expect(forms.length).toBe(2)
+    for (const f of forms) {
+      expect(f.parentElement?.closest('form')).toBeNull()
+    }
+
+    // Completar nombre y porcentaje
+    const inputNombre = screen.getByLabelText(/nombre/i)
+    fireEvent.change(inputNombre, { target: { value: 'Regla Enter' } })
+    fireEvent.change(screen.getByLabelText(/porcentaje/i), { target: { value: '20' } })
+
+    // Enter en el buscador (sin sugerencias) resuelve el código pero NO crea la regla
+    const buscador = screen.getByRole('combobox', { name: /producto/i })
+    fireEvent.change(buscador, { target: { value: 'QR-SIN-SUGERENCIAS' } })
+    fireEvent.submit(buscador.closest('form')!)
+
+    await waitFor(() => {
+      expect(actions.resolverProductoDeCodigoAction).toHaveBeenCalledWith({
+        codigo: 'QR-SIN-SUGERENCIAS',
+      })
+      expect(buscador).toHaveValue('Remera Algodón')
+    })
+    expect(actions.createReglaAction).not.toHaveBeenCalled()
+
+    // Enter / submit desde el form de la regla (por ejemplo desde Nombre) SÍ la envía
+    const formRegla = document.getElementById(inputNombre.getAttribute('form')!) as HTMLFormElement
+    expect(formRegla).not.toBeNull()
+    fireEvent.submit(formRegla)
+
+    await waitFor(() => {
+      expect(actions.createReglaAction).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('segundo Enter en el buscador con producto elegido conserva el producto y no llama a la action', () => {
+    render(
+      <NuevaReglaForm
+        categorias={[]}
+        proveedores={[]}
+        productos={PRODUCTOS_FIXTURE}
+        puedeVerMargenes={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'producto' } })
+
+    const buscador = screen.getByRole('combobox', { name: /producto/i })
+    fireEvent.focus(buscador)
+    fireEvent.change(buscador, { target: { value: 'Remera' } })
+    fireEvent.mouseDown(screen.getByRole('option', { name: /Remera Algodón/ }))
+    expect(buscador).toHaveValue('Remera Algodón')
+
+    // Con la lista cerrada y el producto ya elegido, Enter en el buscador no resuelve el nombre como código
+    fireEvent.submit(buscador.closest('form')!)
+
+    expect(actions.resolverProductoDeCodigoAction).not.toHaveBeenCalled()
+    expect(buscador).toHaveValue('Remera Algodón')
+  })
+
+  it('promesa rechazada muestra error-desconocido y vuelve a habilitar el buscador', async () => {
+    vi.mocked(actions.resolverProductoDeCodigoAction).mockRejectedValueOnce(
+      new Error('Network failure'),
+    )
+
+    render(
+      <NuevaReglaForm
+        categorias={[]}
+        proveedores={[]}
+        productos={PRODUCTOS_FIXTURE}
+        puedeVerMargenes={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'producto' } })
+
+    const buscador = screen.getByRole('combobox', { name: /producto/i })
+    fireEvent.change(buscador, { target: { value: 'QR-FALLA' } })
+    fireEvent.submit(buscador.closest('form')!)
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(mensajeDeError('error-desconocido'))
+    })
+    expect(buscador).not.toBeDisabled()
+    expect(buscador).toHaveValue('QR-FALLA')
+  })
+
+  it('con A elegido y escaneo de B pendiente, Crear regla pide elegir producto y no crea nada; al resolver queda B', async () => {
+    let resolverB!: (v: { ok: true; data: { idProducto: string } }) => void
+    vi.mocked(actions.resolverProductoDeCodigoAction).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverB = resolve
+      }),
+    )
+
+    render(
+      <NuevaReglaForm
+        categorias={[]}
+        proveedores={[]}
+        productos={PRODUCTOS_FIXTURE}
+        puedeVerMargenes={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/nombre/i), { target: { value: 'Regla B' } })
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'producto' } })
+    fireEvent.change(screen.getByLabelText(/porcentaje/i), { target: { value: '15' } })
+
+    // Elegir A primero
+    const buscador = screen.getByRole('combobox', { name: /producto/i })
+    fireEvent.focus(buscador)
+    fireEvent.change(buscador, { target: { value: 'Remera' } })
+    fireEvent.mouseDown(screen.getByRole('option', { name: /Remera Algodón/ }))
+    expect(buscador).toHaveValue('Remera Algodón')
+
+    // Iniciar escaneo de B con la cámara (queda pendiente)
+    fireEvent.click(screen.getByRole('button', { name: 'Escanear código con cámara' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Simular lectura' }))
+
+    expect(buscador).toBeDisabled()
+    expect(buscador).toHaveValue('QR-CAM-001')
+
+    // Intentar crear mientras resuelve: pide elegir producto y no crea nada
+    fireEvent.click(screen.getByRole('button', { name: 'Crear regla' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elegí un producto')
+    expect(actions.createReglaAction).not.toHaveBeenCalled()
+
+    // Resuelve B
+    resolverB({ ok: true, data: { idProducto: 'prod-2' } })
+    await waitFor(() => {
+      expect(buscador).not.toBeDisabled()
+      expect(buscador).toHaveValue('Jean Clásico')
+    })
+  })
+
+  it('ignora una respuesta vieja si mientras tanto se cambió el alcance', async () => {
+    let resolverViejo!: (v: { ok: true; data: { idProducto: string } }) => void
+    vi.mocked(actions.resolverProductoDeCodigoAction).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolverViejo = resolve
+      }),
+    )
+
+    render(
+      <NuevaReglaForm
+        categorias={[]}
+        proveedores={[]}
+        productos={PRODUCTOS_FIXTURE}
+        puedeVerMargenes={true}
+      />,
+    )
+
+    const selectAlcance = screen.getByLabelText(/alcance/i)
+    fireEvent.change(selectAlcance, { target: { value: 'producto' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Escanear código con cámara' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Simular lectura' }))
+
+    // Cambiar alcance antes de que resuelva
+    fireEvent.change(selectAlcance, { target: { value: 'global' } })
+
+    resolverViejo({ ok: true, data: { idProducto: 'prod-1' } })
+
+    // Volver a producto: no debe haber quedado seleccionado ni escrito el producto viejo
+    fireEvent.change(selectAlcance, { target: { value: 'producto' } })
+    const buscador = screen.getByRole('combobox', { name: /producto/i })
+    expect(buscador).toHaveValue('')
+    expect(buscador).not.toBeDisabled()
   })
 })

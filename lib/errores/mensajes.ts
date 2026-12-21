@@ -358,6 +358,8 @@ const MENSAJES: Record<string, string> = {
 
   'regla-not-found': 'Esa regla ya no existe. Recargá la página.',
   'regla-no-es-margen': 'Esta regla no es de margen.',
+  'producto-no-disponible-regla':
+    'Ese producto no está disponible para crear una regla. Revisá que esté activo.',
   'regla-comision-not-found': 'Esa regla de comisión ya no existe. Recargá la página.',
   'regla-solapada': 'Ya existe una regla de comisión activa con fechas solapadas.',
   'regla-comision-solapada': 'Ya existe una regla de comisión activa con fechas solapadas para este caso.',

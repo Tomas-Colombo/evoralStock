@@ -35,6 +35,7 @@ export function BuscadorProductos({
   onSubmit,
   disabled = false,
   autoFocus = false,
+  required = false,
   actions,
 }: {
   id: string
@@ -50,6 +51,7 @@ export function BuscadorProductos({
   onSubmit: (texto: string) => void
   disabled?: boolean
   autoFocus?: boolean
+  required?: boolean
   /** Botones a la derecha del input (Agregar, Cámara, Aplicar, etc.). */
   actions?: ReactNode
 }) {
@@ -87,7 +89,7 @@ export function BuscadorProductos({
 
   return (
     <form onSubmit={submit}>
-      <Field htmlFor={id} label={label} error={error} hint={hint}>
+      <Field htmlFor={id} label={label} error={error} hint={hint} required={required}>
         <div className="flex flex-wrap gap-2">
           <div className="relative min-w-[14rem] flex-1">
             <svg

@@ -200,7 +200,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
       'Ingresá a Reglas de precios y hacé clic en "Nueva regla" (o ingresá a Nueva regla de precio).',
       'Escribí un nombre descriptivo para identificar la regla.',
       'Elegí el tipo de regla entre Margen sobre costo, Descuento o Recargo.',
-      'Definí el alcance (Global, Por categoría, Por proveedor o Por producto) y seleccioná el ítem correspondiente.',
+      'Definí el alcance (Global, Por categoría, Por proveedor o Por producto). Si elegís Por producto, buscá el producto por nombre o SKU, o escaneá su código con la cámara.',
       'Ingresá el valor en porcentaje, monto fijo o precio final, y opcionalmente el rango de vigencia. En un margen el porcentaje es la ganancia que se suma al costo: 100% duplica el costo y 200% lo triplica.',
       'Hacé clic en "Crear regla" para guardar la configuración.',
       'Si creaste una regla de margen sobre costo, se abrirá el pop-up de confirmación mostrando el impacto de productos que suben o bajan de precio por categoría.',

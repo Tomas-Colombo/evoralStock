@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { aplicarReglaAction, impactoReglaAction } from './reglas'
+import {
+  aplicarReglaAction,
+  impactoReglaAction,
+  resolverProductoDeCodigoAction,
+} from './reglas'
 import * as dalRegla from '@/lib/dal/precios/regla'
+import * as dalCodigo from '@/lib/dal/inventario/codigo'
 import * as guard from '@/lib/dal/guard'
 import * as sessionModule from '@/lib/dal/session'
 import { AuthorizationError } from '@/lib/dal/errors'
@@ -24,6 +29,10 @@ vi.mock('@/lib/dal/precios/regla', () => ({
   spExtenderVigenciaRegla: vi.fn(),
   spImpactoReglaMargen: vi.fn(),
   spAplicarReglaMargen: vi.fn(),
+}))
+
+vi.mock('@/lib/dal/inventario/codigo', () => ({
+  resolverCodigo: vi.fn(),
 }))
 
 describe('Server Actions de Reglas de Margen (impacto y aplicar)', () => {
@@ -166,6 +175,63 @@ describe('Server Actions de Reglas de Margen (impacto y aplicar)', () => {
 
       const res = await aplicarReglaAction({ idRegla: validUuid })
       expect(res).toEqual({ ok: false, reason: 'regla-no-es-margen' })
+    })
+  })
+
+  describe('resolverProductoDeCodigoAction', () => {
+    it('gate 1: rechaza si no tiene permiso precios.crear y no llega al DAL', async () => {
+      vi.mocked(guard.requireModuleRole).mockRejectedValueOnce(
+        new AuthorizationError('no-permission'),
+      )
+
+      const res = await resolverProductoDeCodigoAction({ codigo: 'REM-001' })
+      expect(res).toEqual({ ok: false, reason: 'no-permission' })
+      expect(guard.requireModuleRole).toHaveBeenCalledWith(fakeSession, 'precios', 'crear')
+      expect(dalCodigo.resolverCodigo).not.toHaveBeenCalled()
+    })
+
+    it('gate 2: rechaza payload inválido o con claves de más sin llegar al DAL', async () => {
+      vi.mocked(guard.requireModuleRole).mockResolvedValue(undefined)
+
+      expect(await resolverProductoDeCodigoAction({ codigo: '   ' })).toEqual({
+        ok: false,
+        reason: 'payload-invalido',
+      })
+      expect(await resolverProductoDeCodigoAction({ codigo: 'x'.repeat(101) })).toEqual({
+        ok: false,
+        reason: 'payload-invalido',
+      })
+      expect(await resolverProductoDeCodigoAction({ codigo: 'REM-001', extra: true })).toEqual({
+        ok: false,
+        reason: 'payload-invalido',
+      })
+      expect(dalCodigo.resolverCodigo).not.toHaveBeenCalled()
+    })
+
+    it('gate 3: éxito devuelve únicamente idProducto', async () => {
+      vi.mocked(guard.requireModuleRole).mockResolvedValueOnce(undefined)
+      vi.mocked(dalCodigo.resolverCodigo).mockResolvedValueOnce({
+        tipo: 'item',
+        item: {
+          id_item: 'item-1',
+          id_producto: 'prod-1',
+          qr_code: 'QR-1',
+          costo_ingreso: 999,
+          id_proveedor: 'prov-1',
+        } as never,
+      })
+
+      const res = await resolverProductoDeCodigoAction({ codigo: '  QR-1  ' })
+      expect(dalCodigo.resolverCodigo).toHaveBeenCalledWith('QR-1', { nombre: false })
+      expect(res).toEqual({ ok: true, data: { idProducto: 'prod-1' } })
+    })
+
+    it('gate 3: devuelve item-not-found si el código no existe', async () => {
+      vi.mocked(guard.requireModuleRole).mockResolvedValueOnce(undefined)
+      vi.mocked(dalCodigo.resolverCodigo).mockResolvedValueOnce(null)
+
+      const res = await resolverProductoDeCodigoAction({ codigo: 'NO-EXISTE' })
+      expect(res).toEqual({ ok: false, reason: 'item-not-found' })
     })
   })
 })

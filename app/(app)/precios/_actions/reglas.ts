@@ -15,6 +15,7 @@ import {
   spRecalcularBatch,
   spRecalcularPrecioVenta,
 } from '@/lib/dal/precios/resolucion'
+import { resolverCodigo } from '@/lib/dal/inventario/codigo'
 import type {
   AlcanceRegla,
   FormaPago,
@@ -22,7 +23,7 @@ import type {
   TipoRegla,
   TipoValorRegla,
 } from '@/lib/types/precios'
-import { reglaIdSchema } from '@/lib/validation/precios'
+import { reglaIdSchema, resolverProductoCodigoSchema } from '@/lib/validation/precios'
 import { extractErrorSlug } from '@/lib/dal/revendedoras/slug-error'
 import type { ActionResult, Guarded } from './helpers'
 
@@ -143,6 +144,30 @@ export async function aplicarReglaAction(
     revalidatePath('/precios/reglas')
     revalidatePath('/precios/control')
     return { ok: true, data: { recalculados } }
+  } catch (e) {
+    return { ok: false, reason: extractErrorSlug(e) }
+  }
+}
+
+export async function resolverProductoDeCodigoAction(
+  input: unknown,
+): Promise<ActionResult<{ idProducto: string }>> {
+  const g = await guarded('crear')
+  if (!g.ok) return { ok: false, reason: g.error }
+
+  const parsed = resolverProductoCodigoSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, reason: 'payload-invalido' }
+  }
+
+  try {
+    const resuelto = await resolverCodigo(parsed.data.codigo, { nombre: false })
+    if (!resuelto) {
+      return { ok: false, reason: 'item-not-found' }
+    }
+    const idProducto =
+      resuelto.tipo === 'item' ? resuelto.item.id_producto : resuelto.producto.id_producto
+    return { ok: true, data: { idProducto } }
   } catch (e) {
     return { ok: false, reason: extractErrorSlug(e) }
   }
