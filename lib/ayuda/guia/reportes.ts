@@ -19,6 +19,10 @@ export const GUIA_REPORTES: readonly EntradaGuia[] = [
         tema: 'Comparativa de períodos',
         texto: 'Los indicadores del tablero comparan las cifras contra el período inmediatamente anterior de igual duración.',
       },
+      {
+        tema: 'Visibilidad de gastos',
+        texto: 'Los gastos operativos se ven solo si tu rol tiene permiso para ver Gastos. Sin él, la ganancia y el flujo se muestran antes de gastos.',
+      },
     ],
   },
   {

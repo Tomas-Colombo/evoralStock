@@ -69,9 +69,9 @@ export default async function ReportesPage(props: {
   const puedeVerVentas = hasModuleAccess(session, 'ventas', 'ver')
   const puedeVerInventario = hasModuleAccess(session, 'inventario', 'ver')
   const puedeVerRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
-  const tieneGastos = session.modulosHabilitados.includes('gastos')
   const cap = capacidades(session.modulosHabilitados)
   const bloques = bloquesVisibles(session)
+  const tieneGastos = bloques.includes('gastos')
   const puedeVerProveedores = bloques.includes('proveedores')
   const idRevendedora = parsed.success ? parsed.data.id_revendedora : undefined
 

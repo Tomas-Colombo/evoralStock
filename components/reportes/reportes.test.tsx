@@ -60,6 +60,13 @@ describe('Componentes de Reportes (Bloques 1-5)', () => {
 
     rerender(<BloqueMovimientoPlata flujo={mockFlujo} tieneGastos={true} tieneConsignacion={true} />)
     expect(screen.getByText('Pagos a proveedores')).toBeDefined()
+    expect(screen.getByText('Gastos operativos')).toBeDefined()
+    expect(screen.getByText('Flujo neto del período')).toBeDefined()
+
+    rerender(<BloqueMovimientoPlata flujo={mockFlujo} tieneGastos={false} tieneConsignacion={true} />)
+    expect(screen.queryByText('Gastos operativos')).toBeNull()
+    expect(screen.getByText('Flujo neto (antes de gastos)')).toBeDefined()
+    expect(screen.getByText('$ 550,00')).toBeDefined()
   })
 
   it('renderiza GraficoTendencia (estado vacío si no hay serie)', () => {

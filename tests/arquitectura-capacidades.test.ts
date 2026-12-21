@@ -17,9 +17,7 @@ import { describe, expect, it } from 'vitest'
 const RAIZ = process.cwd()
 const DIRECTORIOS = ['app', 'components']
 
-const EXCEPCIONES: Record<string, string> = {
-  'app/(app)/reportes/page.tsx': 'pendiente de decisión',
-}
+const EXCEPCIONES: Record<string, string> = {}
 
 function listarArchivos(dir: string): string[] {
   return readdirSync(path.join(RAIZ, dir), { withFileTypes: true }).flatMap((e) => {

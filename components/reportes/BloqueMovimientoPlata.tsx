@@ -1,5 +1,6 @@
 import React from 'react'
 import type { FinanzasFlujoRow } from '@/lib/types/reportes'
+import { flujoAntesDeGastos } from '@/lib/reportes/dominio/flujo'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
 
@@ -88,9 +89,13 @@ export function BloqueMovimientoPlata({
               </Tr>
             )}
             <Tr className="bg-panel font-bold text-base">
-              <Td className="text-ink">Flujo neto del período</Td>
+              <Td className="text-ink">
+                {tieneGastos ? 'Flujo neto del período' : 'Flujo neto (antes de gastos)'}
+              </Td>
               <Td className="text-muted hidden sm:table-cell">Diferencia entre entradas y salidas</Td>
-              <Td align="right">{formatMoney(flujo.flujo_neto)}</Td>
+              <Td align="right">
+                {formatMoney(tieneGastos ? flujo.flujo_neto : flujoAntesDeGastos(flujo))}
+              </Td>
             </Tr>
           </TBody>
         </DataTable>
