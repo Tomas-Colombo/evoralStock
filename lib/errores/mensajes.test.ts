@@ -135,10 +135,10 @@ describe('slug envuelto en el error del SP', () => {
     )
     expect(
       mensajeDeError('error: Un usuario con rol Revendedora debe estar enlazado a una revendedora'),
-    ).toBe('Un usuario con rol Revendedora debe estar enlazado a una revendedora.')
+    ).toBe('Un usuario con rol Revendedora debe estar enlazado a un revendedor.')
     expect(
       mensajeDeError('error: La revendedora enlazada debe tener un usuario con rol Revendedora'),
-    ).toBe('La revendedora enlazada debe tener un usuario con rol Revendedora.')
+    ).toBe('El revendedor enlazado debe tener un usuario con rol Revendedora.')
   })
 
   it('traduce constraints de revendedora', () => {

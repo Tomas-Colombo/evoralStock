@@ -83,14 +83,14 @@ describe('VentaDetalleView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Anular venta' }))
     expect(
-      screen.getByText(/en poder de la revendedora; las ya devueltas o cambiadas no se tocan/i),
+      screen.getByText(/en poder del revendedor; las ya devueltas o cambiadas no se tocan/i),
     ).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Sí, anular' }))
 
     await waitFor(() => {
       expect(mockToast.success).toHaveBeenCalledWith(
-        expect.stringMatching(/en poder de la revendedora.*reabrió la consignación/i),
+        expect.stringMatching(/en poder del revendedor.*reabrió la consignación/i),
       )
     })
   })

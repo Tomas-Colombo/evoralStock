@@ -55,21 +55,21 @@ import {
   editarRevendedoraAction,
   bajaRevendedoraAction,
   revocarAccesoRevendedoraAction,
-} from '@/app/(app)/revendedoras/actions'
+} from '@/app/(app)/revendedores/actions'
 import { darAccesoRevendedoraAction } from '@/lib/revendedoras/actions'
 
 import {
   crearReglaGeneralAction,
   guardarComisionPropiaAction,
   terminarReglaAction,
-} from '@/app/(app)/revendedoras/comisiones/actions'
+} from '@/app/(app)/revendedores/comisiones/actions'
 
 import {
   crearConsignacionRevendedoraAction,
   editarConsignacionRevendedoraAction,
   confirmarConsignacionRevendedoraAction,
   eliminarConsignacionRevendedoraAction,
-} from '@/app/(app)/revendedoras/[id]/consignaciones/actions'
+} from '@/app/(app)/revendedores/[id]/consignaciones/actions'
 
 import {
   previewLiquidacionAction,
@@ -77,7 +77,7 @@ import {
   excluirDetalleLiquidacionAction,
   reincluirDetalleLiquidacionAction,
   marcarLiquidacionPagadaAction,
-} from '@/app/(app)/revendedoras/[id]/liquidaciones/actions'
+} from '@/app/(app)/revendedores/[id]/liquidaciones/actions'
 
 import { cambiarItemVentaAction, registrarVentaAction } from '@/app/(app)/ventas/actions'
 

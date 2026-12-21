@@ -33,7 +33,7 @@ export const PAQUETES_INFO: Record<
   { nombre: string; descripcion: string }
 > = {
   revendedoras: {
-    nombre: 'Revendedor',
+    nombre: 'Revendedores',
     descripcion:
       'Módulo de venta por catálogo, asignación de stock en poder y liquidaciones.',
   },

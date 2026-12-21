@@ -13,7 +13,7 @@ export function FichaRevendedorasSection({ tenencias }: { tenencias: TenenciaRev
   return (
     <Card as="section" padding="none" className="p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">En poder de revendedoras</h3>
+        <h3 className="text-sm font-semibold">En poder de revendedores</h3>
         <span className="text-xs font-mono text-muted">
           {total} {total === 1 ? 'unidad' : 'unidades'}
         </span>
@@ -21,7 +21,7 @@ export function FichaRevendedorasSection({ tenencias }: { tenencias: TenenciaRev
       <div className="overflow-x-auto">
         <DataTable>
           <THead>
-            <Th className="py-2 pr-3">Revendedora</Th>
+            <Th className="py-2 pr-3">Revendedor</Th>
             <Th align="right" className="py-2 pr-3">Unidades</Th>
             <Th align="right" className="py-2 pl-3">Detalle</Th>
           </THead>
@@ -34,7 +34,7 @@ export function FichaRevendedorasSection({ tenencias }: { tenencias: TenenciaRev
                 <Td align="right" className="py-2 pr-3 font-mono">{t.cantidad}</Td>
                 <Td align="right" className="py-2 pl-3">
                   <Link
-                    href={`/revendedoras/${t.id_revendedora}/en-poder`}
+                    href={`/revendedores/${t.id_revendedora}/en-poder`}
                     className="text-xs font-semibold text-ink underline decoration-line-2 underline-offset-2 hover:decoration-ink"
                   >
                     Ver prendas

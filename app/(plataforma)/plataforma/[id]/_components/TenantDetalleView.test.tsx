@@ -151,7 +151,7 @@ describe('TenantDetalleView', () => {
     await user.click(checkRevendedoras)
 
     // Se debe abrir el diálogo de confirmación
-    expect(screen.getByText('¿Desactivar paquete Revendedor?')).toBeInTheDocument()
+    expect(screen.getByText('¿Desactivar paquete Revendedores?')).toBeInTheDocument()
     expect(mockTogglePaquete).not.toHaveBeenCalled()
 
     // Confirmar en el diálogo

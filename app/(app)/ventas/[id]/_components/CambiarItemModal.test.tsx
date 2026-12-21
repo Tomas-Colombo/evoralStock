@@ -133,7 +133,7 @@ describe('CambiarItemModal', () => {
     })
     await waitFor(() => {
       expect(mockToast.success).toHaveBeenCalledWith(
-        expect.stringMatching(/en poder de la revendedora.*reabrió la consignación/i),
+        expect.stringMatching(/en poder del revendedor.*reabrió la consignación/i),
       )
     })
   })

@@ -35,7 +35,7 @@ export default async function RevendedoraLayout({
 
   // Si entra un operador (sin claim de revendedora), redirigir al panel del local
   if (!session.idRevendedora) {
-    redirect('/revendedoras')
+    redirect('/revendedores')
   }
 
   // Módulo apagado: pantalla clara sin 500
@@ -49,7 +49,7 @@ export default async function RevendedoraLayout({
           </div>
           <h1 className="text-xl font-bold font-display">Módulo deshabilitado</h1>
           <p className="text-sm text-muted">
-            El módulo de revendedoras no está habilitado para este negocio. Si pensás que es un error, comunicate con el local.
+            El módulo de revendedores no está habilitado para este negocio. Si pensás que es un error, comunicate con el local.
           </p>
           <form action={logoutAction} className="pt-2">
             <Button

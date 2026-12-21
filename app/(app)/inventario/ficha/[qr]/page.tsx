@@ -158,17 +158,17 @@ export default async function FichaItemPage(props: {
             {enPoderDe && (
               <Card className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-display text-lg">En poder de revendedora</h3>
+                  <h3 className="font-display text-lg">En poder de revendedor</h3>
                   <Link
-                    href={`/revendedoras/${enPoderDe.id_revendedora}`}
+                    href={`/revendedores/${enPoderDe.id_revendedora}`}
                     className="text-sm font-semibold text-ink underline decoration-line-2 underline-offset-2 hover:decoration-ink"
                   >
-                    Ver revendedora
+                    Ver revendedor
                   </Link>
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <div className="text-xs uppercase font-mono text-muted">Revendedora</div>
+                    <div className="text-xs uppercase font-mono text-muted">Revendedor</div>
                     <div className="font-medium">
                       {enPoderDe.nombre} {enPoderDe.apellido}
                     </div>

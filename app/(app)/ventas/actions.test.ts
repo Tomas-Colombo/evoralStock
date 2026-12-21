@@ -430,8 +430,8 @@ describe('anularVentaAction — 3 gates y revalidación', () => {
     expect(revalidatePath).toHaveBeenCalledWith(`/ventas/${UUID_VENTA}`)
     expect(revalidatePath).toHaveBeenCalledWith('/inventario/productos')
     expect(revalidatePath).toHaveBeenCalledWith('/inventario')
-    expect(revalidatePath).toHaveBeenCalledWith('/revendedoras')
-    expect(revalidatePath).toHaveBeenCalledWith('/revendedoras', 'layout')
+    expect(revalidatePath).toHaveBeenCalledWith('/revendedores')
+    expect(revalidatePath).toHaveBeenCalledWith('/revendedores', 'layout')
     expect(res).toEqual({
       ok: true,
       data: { total_reintegrado: 0, consignaciones_reabiertas: 1 },

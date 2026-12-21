@@ -27,29 +27,29 @@ test.describe('Consignaciones a revendedora', () => {
     await expect(filaInicial.getByText('1', { exact: true })).toBeVisible()
 
     // 2. Dar de alta una revendedora para la prueba
-    await page.goto('/revendedoras/nuevo')
+    await page.goto('/revendedores/nuevo')
     const nombreRev = unique('Ana')
     const apellidoRev = 'Prueba'
     await page.getByLabel(/^Nombre/).fill(nombreRev)
     await page.getByLabel(/^Apellido/).fill(apellidoRev)
     await page.getByRole('button', { name: 'Guardar' }).click()
-    await page.waitForURL(/\/revendedoras(\?|$)/)
+    await page.waitForURL(/\/revendedores(\?|$)/)
 
     // Encontrar el ID de la revendedora creada
     const filaRev = page.getByRole('row', { name: new RegExp(`${nombreRev} ${apellidoRev}`) })
     await expect(filaRev).toBeVisible()
     await filaRev.getByRole('link', { name: new RegExp(`${nombreRev} ${apellidoRev}`) }).click()
-    await page.waitForURL(/\/revendedoras\/[0-9a-f-]+/)
+    await page.waitForURL(/\/revendedores\/[0-9a-f-]+/)
     const revendedoraUrl = page.url()
-    const idRevendedora = revendedoraUrl.split('/revendedoras/')[1]?.split('?')[0]?.split('/')[0]
+    const idRevendedora = revendedoraUrl.split('/revendedores/')[1]?.split('?')[0]?.split('/')[0]
 
     // 3. Asignar desde la fila del panel, sin pasar por el perfil
-    await page.goto('/revendedoras')
+    await page.goto('/revendedores')
     await page
       .getByRole('row', { name: new RegExp(`${nombreRev} ${apellidoRev}`) })
       .getByRole('link', { name: 'Asignar' })
       .click()
-    await page.waitForURL(`**/revendedoras/${idRevendedora}/consignaciones/nueva`)
+    await page.waitForURL(`**/revendedores/${idRevendedora}/consignaciones/nueva`)
     await page.getByLabel(/Escanear o ingresar código/i).fill(nombreProducto)
     await page.getByRole('button', { name: 'Agregar ítem' }).click()
 
@@ -62,9 +62,9 @@ test.describe('Consignaciones a revendedora', () => {
     await expect(dialogConfirmar).toBeVisible()
     await dialogConfirmar.getByRole('button', { name: 'Confirmar', exact: true }).click()
     await shell.expectSuccessToast('Consignación guardada')
-    await page.waitForURL(/\/revendedoras\/[0-9a-f-]+\/consignaciones$/)
+    await page.waitForURL(/\/revendedores\/[0-9a-f-]+\/consignaciones$/)
     await page.getByRole('link', { name: 'Ver detalle' }).first().click()
-    await page.waitForURL(/\/revendedoras\/[0-9a-f-]+\/consignaciones\/[0-9a-f-]+/)
+    await page.waitForURL(/\/revendedores\/[0-9a-f-]+\/consignaciones\/[0-9a-f-]+/)
     await expect(page.locator('span[data-variant]').filter({ hasText: 'Abierta' })).toBeVisible()
     await expect(page.locator('span[data-variant]').filter({ hasText: 'En poder' })).toBeVisible()
 
@@ -78,12 +78,12 @@ test.describe('Consignaciones a revendedora', () => {
     await expect(filaPostEntrega.getByText('En rev.: 1')).toBeVisible()
 
     // 6. Devolver desde la fila del panel: escanear lo que vuelve y confirmar
-    await page.goto('/revendedoras')
+    await page.goto('/revendedores')
     await page
       .getByRole('row', { name: new RegExp(`${nombreRev} ${apellidoRev}`) })
       .getByRole('link', { name: 'Devolver' })
       .click()
-    await page.waitForURL(`**/revendedoras/${idRevendedora}/devolucion`)
+    await page.waitForURL(`**/revendedores/${idRevendedora}/devolucion`)
     await page.getByLabel(/Escanear lo que vuelve/i).fill(nombreProducto)
     await page.getByRole('button', { name: 'Marcar', exact: true }).click()
     await expect(page.getByRole('checkbox', { name: `Marcar ${nombreProducto}` })).toBeChecked()
@@ -92,8 +92,10 @@ test.describe('Consignaciones a revendedora', () => {
     await expect(dialogDevolucion).toBeVisible()
     await dialogDevolucion.getByRole('button', { name: 'Confirmar', exact: true }).click()
     await shell.expectSuccessToast('1 pieza de vuelta en el local')
-    await page.waitForURL(`**/revendedoras/${idRevendedora}/en-poder`)
-    await expect(page.getByText('Sin artículos en su poder')).toBeVisible()
+    // Devolvió todo: la pantalla se queda y avisa que no le queda nada.
+    await expect(
+      page.getByText(`${nombreRev} ${apellidoRev} no tiene mercadería en su poder.`),
+    ).toBeVisible()
 
     // 7. Verificar que el ítem vuelve a disponibilidad central
     await page.goto('/inventario')

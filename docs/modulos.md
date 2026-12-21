@@ -16,7 +16,7 @@ de la tabla `modulo`. Si cambia el mapeo, se actualiza acá en el mismo commit.
 | `proveedores` | `inventario.ver_proveedores` | (dentro de `inventario`) |
 | `rendiciones` | `rendiciones` | `rendiciones` |
 | `reportes` | `reportes` | `reportes` |
-| `revendedoras` | `revendedoras` | `revendedoras` |
+| `revendedores` | `revendedoras` | `revendedoras` |
 | `app/(revendedora)/mi-cuenta` | `revendedoras` (`ver_propio`, `vender`) | `revendedoras` (portal) |
 | `ventas` | `ventas` | `ventas` |
 | — (sin ruta propia) | — | `reservas` |
@@ -36,7 +36,7 @@ verificado (revisar antes de afirmarlo).
 ## Provisión de nuevos clientes (Tenants)
 
 Al ejecutar el script de provisión de tenants (`pnpm provision-tenant`), el comportamiento por defecto (sin pasar la opción `--modulos`) habilita **todo** el catálogo de módulos.
-Es importante notar que **Revendedoras** es un módulo opcional y vendible por separado. Si un cliente no contrata este módulo, se debe aprovisionar pasando explícitamente la bandera `--modulos` con la lista exacta de módulos que sí contrató, excluyendo a `revendedoras` (por ejemplo: `--modulos ventas,inventario,administracion,precios`).
+Es importante notar que **Revendedores** es un módulo opcional y vendible por separado. Si un cliente no contrata este módulo, se debe aprovisionar pasando explícitamente la bandera `--modulos` con la lista exacta de módulos que sí contrató, excluyendo a `revendedoras` (por ejemplo: `--modulos ventas,inventario,administracion,precios`).
 
 
 ## Núcleo y paquetes opcionales
@@ -54,7 +54,7 @@ Los 6 módulos base del sistema:
 
 ### Paquetes opcionales
 Cada paquete agrupa uno o más códigos de módulo de `tenant_modulo`:
-- **`revendedoras`**: código `['revendedoras']`. Portal de revendedoras, stock en poder, venta directa y liquidaciones.
+- **`revendedoras`**: código `['revendedoras']`. Portal de revendedores, stock en poder, venta directa y liquidaciones.
 - **`consignacionProveedor`**: códigos `['consignaciones', 'rendiciones']`. Ingreso de mercadería por consignación, tipo de proveedor consignatario, devoluciones a proveedor y rendiciones de ventas. Se habilitan y apagan siempre de a par (invariante en DB).
 - **`ayuda`**: código `['ayuda']`. Panel flotante de consulta con asistente IA (permiso `ayuda.consultar`). Sin ruta propia: es un panel flotante y sus actions viven en `app/(app)/ayuda/actions.ts` sin `page.tsx`.
 

@@ -82,7 +82,7 @@ const ACCIONES_POR_ESTADO: Record<EstadoItem, Accion[]> = {
   ],
   devuelto: [], // terminal
   baja: [], // terminal
-  en_revendedora: [], // Las transiciones se hacen desde el módulo de revendedoras/consignaciones
+  en_revendedora: [], // Las transiciones se hacen desde el módulo de revendedores/consignaciones
 }
 
 export function FichaActions({

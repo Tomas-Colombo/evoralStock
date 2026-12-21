@@ -231,7 +231,7 @@ export default async function VentasHome(props: {
                           options: [
                             { value: '', label: 'Todos' },
                             { value: 'local', label: 'Local' },
-                            { value: 'revendedora', label: 'Revendedora' },
+                            { value: 'revendedora', label: 'Revendedor' },
                           ],
                         },
                       ]

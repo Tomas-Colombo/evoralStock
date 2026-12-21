@@ -112,7 +112,7 @@ export function VentaDetalleView({
       const reabiertas = res.data?.consignaciones_reabiertas ?? 0
       const donde =
         venta.canal === 'revendedora'
-          ? 'Las prendas volvieron a estar en poder de la revendedora.'
+          ? 'Las prendas volvieron a estar en poder del revendedor.'
           : 'Las prendas volvieron a estar disponibles para vender.'
       const partes = [
         reintegro > 0
@@ -121,7 +121,7 @@ export function VentaDetalleView({
         donde,
       ]
       if (reabiertas > 0) {
-        partes.push('Se reabrió la consignación de la revendedora.')
+        partes.push('Se reabrió la consignación del revendedor.')
       }
       toast.success(partes.join(' '))
       router.refresh()
@@ -397,7 +397,7 @@ export function VentaDetalleView({
         title="Anular venta"
         description={
           venta.canal === 'revendedora'
-            ? 'Las prendas vuelven a estar en poder de la revendedora; las ya devueltas o cambiadas no se tocan. Si alguna línea ya fue rendida al proveedor, no se puede anular.'
+            ? 'Las prendas vuelven a estar en poder del revendedor; las ya devueltas o cambiadas no se tocan. Si alguna línea ya fue rendida al proveedor, no se puede anular.'
             : 'Las prendas vuelven a estar disponibles para vender; las ya devueltas o cambiadas no se tocan. Si alguna línea ya fue rendida al proveedor, no se puede anular.'
         }
         variant="danger"

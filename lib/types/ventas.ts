@@ -22,7 +22,7 @@ export const ESTADO_VENTA_LABEL: Record<EstadoVenta, string> = {
 }
 export const CANAL_VENTA_LABEL: Record<CanalVenta, string> = {
   local: 'Local',
-  revendedora: 'Revendedora',
+  revendedora: 'Revendedor',
   online: 'Online',
 }
 export const ESTADO_RESERVA_LABEL: Record<EstadoReserva, string> = {
@@ -44,7 +44,7 @@ export const MEDIO_PAGO_LABEL: Record<MedioPago, string> = {
   transferencia: 'Transferencia',
   tarjeta_debito: 'Tarjeta de débito',
   tarjeta_credito: 'Tarjeta de crédito',
-  cuenta_revendedora: 'Cuenta revendedora',
+  cuenta_revendedora: 'Cuenta revendedor',
 }
 export const TIPO_CUENTA_DESTINO_LABEL: Record<TipoCuentaDestino, string> = {
   efectivo: 'Efectivo',

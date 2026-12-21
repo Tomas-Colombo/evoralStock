@@ -54,21 +54,21 @@ export const GUIA_REPORTES: readonly EntradaGuia[] = [
   },
   {
     id: 'reportes-revendedoras',
-    titulo: 'Cómo consultar el rendimiento del canal de revendedoras en reportes',
+    titulo: 'Cómo consultar el rendimiento del canal de revendedores en reportes',
     ruta: '/reportes',
     permisos: ['reportes.ver', 'revendedoras.ver'],
     alias: ['ventas de revendedoras', 'rendimiento de vendedoras'],
     pasos: [
-      'Ingresá a Reportes teniendo contratado el paquete de revendedoras.',
-      'Desplazate hasta el bloque inferior Canal revendedoras.',
+      'Ingresá a Reportes teniendo contratado el paquete de revendedores.',
+      'Desplazate hasta el bloque inferior Canal Revendedor.',
       'Consultá la facturación total del canal, comisiones generadas y ganancia neta aportada.',
-      'Revisá la tabla de cumplimiento de objetivos por revendedora y su estado en el período.',
-      'Filtrá opcionalmente por una revendedora específica para ver su perfil y métricas individuales.',
+      'Revisá la tabla de cumplimiento de objetivos por revendedor y su estado en el período.',
+      'Filtrá opcionalmente por un revendedor específico para ver su perfil y métricas individuales.',
     ],
     detalles: [
       {
-        tema: 'Paquete de revendedoras',
-        texto: 'Las métricas y el cumplimiento de objetivos del canal revendedoras solo están disponibles con el paquete contratado.',
+        tema: 'Paquete de revendedores',
+        texto: 'Las métricas y el cumplimiento de objetivos del canal revendedores solo están disponibles con el paquete contratado.',
       },
     ],
   },

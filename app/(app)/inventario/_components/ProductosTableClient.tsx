@@ -206,7 +206,7 @@ export function ProductosTableClient({
       ? initialTenencia === 'central'
         ? 'Stock central'
         : initialTenencia === 'revendedoras'
-          ? 'En revendedoras'
+          ? 'En revendedores'
           : null
       : null
   const hayFiltros = Boolean(initialSearch || categoriaActiva || tenenciaActiva)
@@ -278,7 +278,7 @@ export function ProductosTableClient({
               >
                 <option value="">Todas las tenencias</option>
                 <option value="central">Stock central</option>
-                <option value="revendedoras">En revendedoras</option>
+                <option value="revendedoras">En revendedores</option>
               </Select>
             )}
             <Button variant="neutral" onClick={() => applyFilters()} className="shrink-0">

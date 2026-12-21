@@ -59,7 +59,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'Buscá el producto en la tabla y hacé clic en su fila.',
       'Consultá en la cabecera los indicadores de stock disponible, stock total, stock mínimo y precio de venta.',
       'Revisá la tabla de stock por talle para verificar cantidades disponibles, reservadas y vendidas.',
-      'Si trabajás con revendedoras y alguna tiene unidades del producto, mirá en "En poder de revendedoras" quién las tiene y cuántas.',
+      'Si trabajás con revendedores y alguno tiene unidades del producto, mirá en "En poder de revendedores" quién las tiene y cuántas.',
       'Si necesitás analizar un período histórico puntual, ajustá los filtros de fecha Desde y Hasta.',
       'Consultá el listado de códigos individuales para reimprimir etiquetas o rastrear unidades.',
     ],
@@ -151,7 +151,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     alias: ['costo promedio', 'precio al reponer'],
     pasos: [
       'Al confirmar un nuevo ingreso de mercadería, el costo vigente del producto pasa a ser el costo de esa última compra.',
-      'Todas las unidades propias en stock (disponibles, reservadas o en revendedora) se sincronizan automáticamente al nuevo costo de reposición.',
+      'Todas las unidades propias en stock (disponibles, reservadas o en revendedor) se sincronizan automáticamente al nuevo costo de reposición.',
       'Las unidades ya vendidas, dadas de baja o devueltas conservan su costo histórico para preservar la ganancia real registrada.',
       'Si el nuevo costo difiere del anterior, el precio de venta del producto se marca como desactualizado para su revisión.',
       'Ingresá a Precios > Control de precios para recalcular el precio de venta con la regla de margen correspondiente.',

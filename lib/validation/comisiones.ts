@@ -14,7 +14,7 @@ export const crearReglaGeneralSchema = z.strictObject({
 })
 
 export const guardarComisionPropiaSchema = z.strictObject({
-  id_revendedora: z.string().uuid('ID de revendedora inválido.'),
+  id_revendedora: z.string().uuid('ID de revendedor inválido.'),
   tipo: z.enum(['fijo', 'escala']),
   porcentajeFijo: z.number().min(0, 'El porcentaje no puede ser negativo.').max(100, 'El porcentaje no puede superar 100.').optional(),
   escalas: z.array(tramoEscalaSchema).optional(),

@@ -37,7 +37,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/cuotas', label: 'Cuotas', icon: 'cuotas', moduloCodigo: 'ventas', group: 'OPERACIONES' },
   // Proveedores vive bajo el módulo 'inventario', pero exige acción propia (`ver_proveedores`).
   { href: '/proveedores', label: 'Proveedores', icon: 'proveedores', moduloCodigo: 'inventario', accion: 'ver_proveedores', group: 'OPERACIONES' },
-  { href: '/revendedoras', label: 'Revendedor', icon: 'revendedoras', moduloCodigo: 'revendedoras', group: 'OPERACIONES' },
+  { href: '/revendedores', label: 'Revendedores', icon: 'revendedoras', moduloCodigo: 'revendedoras', group: 'OPERACIONES' },
   // Módulo `consignaciones` en DB, pero UI-visible como "Devoluciones a
   // proveedor" — es lo que la sección hace (lote de devolución). Label
   // abreviado para que entre en el rail sin truncar.

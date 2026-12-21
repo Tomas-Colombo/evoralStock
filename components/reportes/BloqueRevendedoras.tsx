@@ -69,9 +69,9 @@ export function BloqueRevendedoras({
       subtitulo: `${desde} al ${hasta}`,
       hojas: [
         {
-          nombre: 'Revendedoras',
+          nombre: 'Revendedores',
           columnas: [
-            { clave: 'revendedora', titulo: 'Revendedora', tipo: 'texto' },
+            { clave: 'revendedora', titulo: 'Revendedor', tipo: 'texto' },
             { clave: 'estado', titulo: 'Estado', tipo: 'texto' },
             { clave: 'piezas_en_poder', titulo: 'Piezas en poder', tipo: 'numero' },
             { clave: 'valor_en_poder', titulo: 'Valor en poder', tipo: 'moneda' },
@@ -125,7 +125,7 @@ export function BloqueRevendedoras({
           </div>
 
           <div className="bg-panel p-4 rounded-lg border border-border">
-            <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-1">Ventas por Revendedoras</p>
+            <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-1">Ventas por Revendedores</p>
             <p className="text-2xl font-bold tabular-nums text-ink">{formatMoney(resumenCanal.ventas_revendedora_monto)}</p>
             <p className="text-xs text-muted mt-1">
               {resumenCanal.ventas_revendedora_cant} ventas · {formatMoney(resumenCanal.comision_revendedora_monto)} en comisiones
@@ -139,7 +139,7 @@ export function BloqueRevendedoras({
           </div>
 
           <div className="bg-panel p-4 rounded-lg border border-border">
-            <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-1">Stock en Revendedoras</p>
+            <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-1">Stock en Revendedores</p>
             <p className="text-2xl font-bold tabular-nums text-ink">{resumenCanal.stock_revendedoras_cant} piezas</p>
             <p className="text-xs text-muted mt-1">Valor en poder: {formatMoney(resumenCanal.stock_revendedoras_valor)}</p>
           </div>
@@ -150,7 +150,7 @@ export function BloqueRevendedoras({
       <TableFrame>
         <DataTable>
           <THead>
-            <Th scope="col">Revendedora</Th>
+            <Th scope="col">Revendedor</Th>
             <Th align="right" scope="col">Vendido período</Th>
             <Th align="right" scope="col">Comisión (Liq. / Est.)</Th>
             <Th align="right" scope="col">Adeudado</Th>
@@ -161,7 +161,7 @@ export function BloqueRevendedoras({
             {perfiles.length === 0 ? (
               <Tr>
                 <Td align="center" colSpan={6} className="px-4 py-8 text-muted">
-                  No hay revendedoras registradas en este período.
+                  No hay revendedores registrados en este período.
                 </Td>
               </Tr>
             ) : (

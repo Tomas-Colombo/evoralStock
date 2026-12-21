@@ -34,7 +34,7 @@ describe('NuevoTenantModal', () => {
     expect(screen.getByLabelText(/Subdominio/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/Nombre del administrador/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/Email del administrador/i)).toBeInTheDocument()
-    expect(screen.getByText('Revendedor')).toBeInTheDocument()
+    expect(screen.getByText('Revendedores')).toBeInTheDocument()
     expect(screen.getByText('Consignación de proveedor')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Crear tenant' })).toBeInTheDocument()
   })

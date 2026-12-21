@@ -437,7 +437,7 @@ export function FichaProductoView({
             <p className="mt-2 text-xs text-muted">
               {filtroActivo
                 ? 'Se cuentan los ítems cuyo último movimiento relevante (ingreso, venta o devolución) cae en el período.'
-                : '«Otros» incluye unidades en revendedoras, devoluciones al proveedor, devoluciones de cliente y bajas.'}
+                : '«Otros» incluye unidades en revendedores, devoluciones al proveedor, devoluciones de cliente y bajas.'}
             </p>
           </div>
         )}

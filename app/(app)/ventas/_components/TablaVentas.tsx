@@ -41,7 +41,7 @@ export function TablaVentas({
                       v.canal === 'revendedora' ? 'text-ink' : 'text-petrol'
                     }`}
                   >
-                    {v.canal === 'revendedora' ? 'Revendedora' : 'Local'}
+                    {v.canal === 'revendedora' ? 'Revendedor' : 'Local'}
                   </span>
                 </Td>
               )}

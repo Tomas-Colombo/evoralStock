@@ -48,12 +48,12 @@ test.describe('Liquidaciones de revendedora', () => {
     await expect(filaRev).toBeVisible()
     const linkRev = filaRev.getByRole('link', { name: new RegExp(`${nombreRev} ${apellidoRev}`) })
     const href = await linkRev.getAttribute('href')
-    const idRevendedora = href?.split('/revendedoras/')[1]?.split('/')[0]?.split('?')[0]
+    const idRevendedora = href?.split('/revendedores/')[1]?.split('/')[0]?.split('?')[0]
     await linkRev.click()
-    await page.waitForURL(new RegExp(`/revendedoras/${idRevendedora}(\\?|$)`))
+    await page.waitForURL(new RegExp(`/revendedores/${idRevendedora}(\\?|$)`))
 
     // 3. Crear consignación para ambos productos y confirmar entrega
-    await page.goto(`/revendedoras/${idRevendedora}/consignaciones/nueva`)
+    await page.goto(`/revendedores/${idRevendedora}/consignaciones/nueva`)
     await page.getByLabel(/Escanear o ingresar código/i).fill(nombreProd1)
     await page.getByRole('button', { name: 'Agregar ítem' }).click()
     await expect(page.getByText(nombreProd1)).toBeVisible()
@@ -67,7 +67,7 @@ test.describe('Liquidaciones de revendedora', () => {
     await expect(dialogConfirmar).toBeVisible()
     await dialogConfirmar.getByRole('button', { name: 'Confirmar', exact: true }).click()
     await shell.expectSuccessToast('Consignación guardada')
-    await page.waitForURL(/\/revendedoras\/[0-9a-f-]+\/consignaciones$/)
+    await page.waitForURL(/\/revendedores\/[0-9a-f-]+\/consignaciones$/)
 
     // 4. Registrar ventas desde el portal de revendedora para ambos productos
     // Sin storageState explícito, browser.newContext hereda la sesión de admin
@@ -105,10 +105,10 @@ test.describe('Liquidaciones de revendedora', () => {
     }
 
     // 5. Ir a Liquidaciones de la revendedora
-    await page.goto(`/revendedoras/${idRevendedora}/liquidaciones`)
+    await page.goto(`/revendedores/${idRevendedora}/liquidaciones`)
     await expect(page.getByRole('link', { name: /Nueva liquidación/i })).toBeVisible()
     await page.getByRole('link', { name: /Nueva liquidación/i }).click()
-    await page.waitForURL(/\/revendedoras\/[0-9a-f-]+\/liquidaciones\/nueva/)
+    await page.waitForURL(/\/revendedores\/[0-9a-f-]+\/liquidaciones\/nueva/)
 
     // 6. Preview: verificar que ambas líneas aparecen
     await expect(page.getByText(nombreProd1)).toBeVisible()
@@ -132,7 +132,7 @@ test.describe('Liquidaciones de revendedora', () => {
     await shell.expectSuccessToast('Liquidación generada')
 
     // 9. Redirige a detalle de liquidación
-    await page.waitForURL(/\/revendedoras\/[0-9a-f-]+\/liquidaciones\/[0-9a-f-]+/)
+    await page.waitForURL(/\/revendedores\/[0-9a-f-]+\/liquidaciones\/[0-9a-f-]+/)
     await expect(page.locator('span[data-variant]').filter({ hasText: 'Pendiente' })).toBeVisible()
     await expect(page.getByText(nombreProd1)).toBeVisible()
 
@@ -148,7 +148,7 @@ test.describe('Liquidaciones de revendedora', () => {
     await expect(page.getByRole('button', { name: 'Registrar pago' })).toHaveCount(0)
 
     // 12. Verificar pestaña Cuenta Corriente
-    await page.goto(`/revendedoras/${idRevendedora}/cuenta`)
+    await page.goto(`/revendedores/${idRevendedora}/cuenta`)
     await expect(page.getByText('Saldo adeudado')).toBeVisible()
     await expect(page.getByText('Total pagado', { exact: true })).toBeVisible()
   })

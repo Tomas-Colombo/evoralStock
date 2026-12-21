@@ -110,8 +110,8 @@ export async function anularVentaAction(input: {
     revalidatePath(`/ventas/${parsed.data.idVenta}`)
     revalidatePath('/inventario/productos')
     revalidatePath('/inventario')
-    revalidatePath('/revendedoras')
-    revalidatePath('/revendedoras', 'layout')
+    revalidatePath('/revendedores')
+    revalidatePath('/revendedores', 'layout')
     return { ok: true, data: res }
   } catch (e) {
     return { ok: false, reason: (e as Error).message }
@@ -203,9 +203,9 @@ export async function cambiarItemVentaAction(
     revalidatePath('/inventario/productos')
     revalidatePath('/inventario')
     if (parsed.data.canal === 'revendedora') {
-      revalidatePath('/revendedoras')
+      revalidatePath('/revendedores')
       if (parsed.data.idRevendedora) {
-        revalidatePath(`/revendedoras/${parsed.data.idRevendedora}`)
+        revalidatePath(`/revendedores/${parsed.data.idRevendedora}`)
       }
     }
     return { ok: true, data: res }

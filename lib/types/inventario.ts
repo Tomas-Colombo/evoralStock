@@ -29,7 +29,7 @@ export const ESTADO_ITEM_LABEL: Record<EstadoItem, string> = {
   devuelto: 'Devuelto',
   devuelto_cliente: 'Devuelto por cliente',
   baja: 'Dado de baja',
-  en_revendedora: 'En revendedora',
+  en_revendedora: 'En revendedor',
 }
 
 export const ESTADO_ITEM_VARIANT: Record<EstadoItem, 'success' | 'info' | 'warning' | 'danger' | 'neutral'> = {

@@ -5,7 +5,7 @@ test.describe('Panel de gestión de revendedoras (Slice 4b)', () => {
     page,
   }) => {
     // 1. Dar de alta una revendedora
-    await page.goto('/revendedoras/nuevo')
+    await page.goto('/revendedores/nuevo')
     const nombreRev = unique('Silvia')
     const apellidoRev = 'Panel'
     const emailRev = `${nombreRev.toLowerCase().replace(/\s+/g, '')}@test.com`
@@ -14,10 +14,10 @@ test.describe('Panel de gestión de revendedoras (Slice 4b)', () => {
     await page.getByLabel(/^Apellido/).fill(apellidoRev)
     await page.getByLabel(/^Email/).fill(emailRev)
     await page.getByRole('button', { name: 'Guardar' }).click()
-    await page.waitForURL(/\/revendedoras(\?|$)/)
+    await page.waitForURL(/\/revendedores(\?|$)/)
 
     // 2. Verificar tarjetas de resumen KPI
-    await expect(page.getByText(/Mercadería en revendedoras/i)).toBeVisible()
+    await expect(page.getByText(/Mercadería en revendedores/i)).toBeVisible()
     await expect(page.getByText(/Total adeudado al local/i)).toBeVisible()
     await expect(page.getByText(/Liquidaciones pendientes/i)).toBeVisible()
 
@@ -35,7 +35,7 @@ test.describe('Panel de gestión de revendedoras (Slice 4b)', () => {
 
     // Limpiar filtro
     await page.getByRole('link', { name: 'Limpiar' }).click()
-    await page.waitForURL(/\/revendedoras(\?|$)/)
+    await page.waitForURL(/\/revendedores(\?|$)/)
     await expect(filaRev).toBeVisible()
 
     // 5. Exportar Excel
@@ -64,7 +64,7 @@ test.describe('Panel de gestión de revendedoras (Slice 4b)', () => {
     await controlPrecios.recalcular(nombreProd)
 
     // 2. Crear revendedora
-    await page.goto('/revendedoras/nuevo')
+    await page.goto('/revendedores/nuevo')
     const nombreRev = unique('Carla')
     const apellidoRev = 'Tenencia'
     const emailRev = `${nombreRev.toLowerCase().replace(/\s+/g, '')}@test.com`
@@ -73,17 +73,17 @@ test.describe('Panel de gestión de revendedoras (Slice 4b)', () => {
     await page.getByLabel(/^Apellido/).fill(apellidoRev)
     await page.getByLabel(/^Email/).fill(emailRev)
     await page.getByRole('button', { name: 'Guardar' }).click()
-    await page.waitForURL(/\/revendedoras(\?|$)/)
+    await page.waitForURL(/\/revendedores(\?|$)/)
 
     const filaRev = page.getByRole('row', { name: new RegExp(`${nombreRev} ${apellidoRev}`) })
     await expect(filaRev).toBeVisible()
     await filaRev.getByRole('link', { name: new RegExp(`${nombreRev} ${apellidoRev}`) }).click()
-    await page.waitForURL(/\/revendedoras\/[0-9a-f-]+/)
+    await page.waitForURL(/\/revendedores\/[0-9a-f-]+/)
     const revendedoraUrl = page.url()
-    const idRevendedora = revendedoraUrl.split('/revendedoras/')[1]?.split('?')[0]?.split('/')[0]
+    const idRevendedora = revendedoraUrl.split('/revendedores/')[1]?.split('?')[0]?.split('/')[0]
 
     // 3. Consignar ítem y confirmar entrega
-    await page.goto(`/revendedoras/${idRevendedora}/consignaciones/nueva`)
+    await page.goto(`/revendedores/${idRevendedora}/consignaciones/nueva`)
     await page.getByLabel(/Escanear o ingresar código/i).fill(nombreProd)
     await page.getByRole('button', { name: 'Agregar ítem' }).click()
     await expect(page.getByText(nombreProd)).toBeVisible()
@@ -92,29 +92,29 @@ test.describe('Panel de gestión de revendedoras (Slice 4b)', () => {
     await expect(dialogConfirmar).toBeVisible()
     await dialogConfirmar.getByRole('button', { name: 'Confirmar', exact: true }).click()
     await shell.expectSuccessToast('Consignación guardada')
-    await page.waitForURL(/\/revendedoras\/[0-9a-f-]+\/consignaciones$/)
+    await page.waitForURL(/\/revendedores\/[0-9a-f-]+\/consignaciones$/)
     await page.getByRole('link', { name: 'Ver detalle' }).first().click()
-    await page.waitForURL(/\/revendedoras\/[0-9a-f-]+\/consignaciones\/[0-9a-f-]+/)
+    await page.waitForURL(/\/revendedores\/[0-9a-f-]+\/consignaciones\/[0-9a-f-]+/)
 
     // Obtener el código de barras (QR) del ítem entregado desde la fila de la tabla
     const filaItemConsig = page.getByRole('row', { name: new RegExp(nombreProd) })
     const qrCode = (await filaItemConsig.locator('div.font-mono.text-xs.text-muted').innerText()).trim()
 
     // 4. Ir a la pestaña "En su poder" de la ficha de revendedora
-    await page.goto(`/revendedoras/${idRevendedora}/en-poder`)
+    await page.goto(`/revendedores/${idRevendedora}/en-poder`)
     await expect(page.getByText(nombreProd)).toBeVisible()
     await expect(page.getByText('1', { exact: true })).toBeVisible() // 1 pieza en su poder
 
     // 5. Ir a la pestaña "Ventas"
-    await page.goto(`/revendedoras/${idRevendedora}/ventas`)
+    await page.goto(`/revendedores/${idRevendedora}/ventas`)
     await expect(
       page.getByRole('heading', { name: new RegExp(`Ventas · ${nombreRev} ${apellidoRev}`) }),
     ).toBeVisible()
 
     // 6. Consultar la ficha del ítem en inventario: debe mostrar "En poder de revendedora"
     await page.goto(`/inventario/ficha/${encodeURIComponent(qrCode)}`)
-    await expect(page.getByText('En poder de revendedora')).toBeVisible()
+    await expect(page.getByText('En poder de revendedor')).toBeVisible()
     await expect(page.getByText(`${nombreRev} ${apellidoRev}`)).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Ver revendedora' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Ver revendedor' })).toBeVisible()
   })
 })

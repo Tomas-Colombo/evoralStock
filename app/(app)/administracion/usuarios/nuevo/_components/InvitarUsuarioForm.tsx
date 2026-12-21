@@ -149,9 +149,9 @@ export function InvitarUsuarioForm({
       {isRevendedoraRole && revendedorasLibres && (
         <Field
           htmlFor="idRev"
-          label="Revendedora a enlazar"
+          label="Revendedor a enlazar"
           required
-          hint="Solo se muestran revendedoras activas sin usuario"
+          hint="Solo se muestran revendedores activos sin usuario"
           error={errorDe('idRevendedora')}
         >
           {revendedorasLibres.length > 0 ? (
@@ -162,7 +162,7 @@ export function InvitarUsuarioForm({
               invalid={!!errorDe('idRevendedora')}
               className="px-2 py-1"
             >
-              <option value="">— Elegí la revendedora —</option>
+              <option value="">— Elegí el revendedor —</option>
               {revendedorasLibres.map((r) => (
                 <option key={r.id_revendedora} value={r.id_revendedora}>
                   {r.nombre} {r.apellido}
@@ -170,7 +170,7 @@ export function InvitarUsuarioForm({
               ))}
             </Select>
           ) : (
-            <div className="text-sm text-muted-2">No hay revendedoras libres para invitar.</div>
+            <div className="text-sm text-muted-2">No hay revendedores libres para invitar.</div>
           )}
         </Field>
       )}

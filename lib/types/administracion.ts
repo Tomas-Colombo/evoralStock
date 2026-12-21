@@ -100,7 +100,7 @@ export const MODULO_NOMBRE: Record<string, string> = {
   gastos: 'Gastos',
   reportes: 'Reportes',
   administracion: 'Administración',
-  revendedoras: 'Revendedor',
+  revendedoras: 'Revendedores',
   ayuda: 'Ayuda',
 }
 
@@ -137,6 +137,6 @@ export const ACCION_AYUDA: Record<string, string> = {
     'Permite modificar la cotización del dólar y alternar entre modo automático o manual.',
   ver_historial:
     'Permite ver ventas y totales de días anteriores. Sin este permiso solo se ven las ventas de hoy y se puede buscar una venta puntual.',
-  liquidar: 'Permite generar liquidaciones de comisiones para revendedoras.',
+  liquidar: 'Permite generar liquidaciones de comisiones para revendedores.',
   consultar: 'Permite consultar al asistente de ayuda.',
 }

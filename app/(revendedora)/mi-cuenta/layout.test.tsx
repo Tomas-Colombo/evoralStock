@@ -71,7 +71,7 @@ describe('RevendedoraLayout (portal)', () => {
   it('un operador sin claim de revendedora va al panel del local', async () => {
     verifySessionMock.mockResolvedValue({ ...SESSION_REVENDEDORA, idRevendedora: null })
 
-    await expect(renderLayout()).rejects.toThrow('REDIRECT:/revendedoras')
+    await expect(renderLayout()).rejects.toThrow('REDIRECT:/revendedores')
   })
 
   it('sin sesión va a /login', async () => {

@@ -31,11 +31,11 @@ import { spRegistrarVenta } from '@/lib/dal/ventas/venta'
 import { registrarVentaAction } from '@/app/(app)/ventas/actions'
 import {
   crearRevendedoraAction,
-} from '@/app/(app)/revendedoras/actions'
+} from '@/app/(app)/revendedores/actions'
 import {
   generarLiquidacionAction,
   marcarLiquidacionPagadaAction,
-} from '@/app/(app)/revendedoras/[id]/liquidaciones/actions'
+} from '@/app/(app)/revendedores/[id]/liquidaciones/actions'
 
 function mockSession(overrides: Partial<sessionModule.Session> = {}): sessionModule.Session {
   return {
@@ -57,8 +57,8 @@ describe('C.3: Matriz de bloqueo REQ-RV-MOD (un test por fila)', () => {
     vi.resetAllMocks()
   })
 
-  // Fila 1: Ruta /revendedoras/** (layout ver)
-  describe('Fila 1: Ruta /revendedoras/** (layout exige revendedoras/ver)', () => {
+  // Fila 1: Ruta /revendedores/** (layout ver)
+  describe('Fila 1: Ruta /revendedores/** (layout exige revendedoras/ver)', () => {
     it('Módulo apagado -> lanza module-disabled', async () => {
       const sessionSinModulo = mockSession({
         modulosHabilitados: ['ventas', 'inventario'],

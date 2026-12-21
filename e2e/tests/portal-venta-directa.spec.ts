@@ -52,11 +52,11 @@ test.describe('Portal de revendedora — venta directa (mobile 375x812)', () => 
     await expect(filaRev1).toBeVisible()
     const linkRev1 = filaRev1.getByRole('link', { name: new RegExp(`${nombreRev1} Portal`) })
     const href1 = await linkRev1.getAttribute('href')
-    const idRevendedora1 = href1?.split('/revendedoras/')[1]?.split('/')[0]?.split('?')[0]
+    const idRevendedora1 = href1?.split('/revendedores/')[1]?.split('/')[0]?.split('?')[0]
     expect(idRevendedora1).toBeDefined()
 
     // Consignar Producto 1 y Producto 2 a Revendedora 1
-    await page.goto(`/revendedoras/${idRevendedora1}/consignaciones/nueva`)
+    await page.goto(`/revendedores/${idRevendedora1}/consignaciones/nueva`)
     await page.getByLabel(/Escanear o ingresar código/i).fill(nombreProd1)
     await page.getByRole('button', { name: 'Agregar ítem' }).click()
     await expect(page.getByText(nombreProd1)).toBeVisible()
@@ -70,7 +70,7 @@ test.describe('Portal de revendedora — venta directa (mobile 375x812)', () => 
     await expect(dialogConfirmar).toBeVisible()
     await dialogConfirmar.getByRole('button', { name: 'Confirmar', exact: true }).click()
     await shell.expectSuccessToast('Consignación guardada')
-    await page.waitForURL(/\/revendedoras\/[0-9a-f-]+\/consignaciones$/)
+    await page.waitForURL(/\/revendedores\/[0-9a-f-]+\/consignaciones$/)
 
     // Obtener SKUs de los productos para búsqueda en el modal
     const sr = serviceRoleClient()
@@ -180,7 +180,7 @@ test.describe('Portal de revendedora — venta directa (mobile 375x812)', () => 
       await modal2.getByRole('button', { name: /Confirmar venta/i }).click()
       await expect(rev1Page.getByText('Venta registrada')).toBeVisible()
 
-      await page.goto(`/revendedoras/${idRevendedora1}/ventas`)
+      await page.goto(`/revendedores/${idRevendedora1}/ventas`)
       // El link al detalle es la fecha de la fila (orden: más reciente primero).
       // Un /Ver/i suelto matcheaba "Volver" de la barra superior.
       const linkDetalle = page.getByRole('table').locator('a[href^="/ventas/"]').first()
@@ -211,7 +211,7 @@ test.describe('Portal de revendedora — venta directa (mobile 375x812)', () => 
       await rev1Page.waitForURL(/\/mi-cuenta/)
       await rev1Page.goto('/inventario')
       await rev1Page.waitForURL(/\/mi-cuenta/)
-      await rev1Page.goto('/revendedoras')
+      await rev1Page.goto('/revendedores')
       await rev1Page.waitForURL(/\/mi-cuenta/)
       // El módulo apagado no se prueba acá: la guarda de 00118 no deja apagarlo en
       // el tenant E2E compartido (tiene revendedoras con stock). La pantalla

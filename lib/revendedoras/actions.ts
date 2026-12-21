@@ -27,7 +27,7 @@ export async function darAccesoRevendedoraAction(input: unknown) {
 
     const res = await dal.inviteRevendedora(session, parsed.data)
     if (res.ok) {
-      revalidatePath('/revendedoras')
+      revalidatePath('/revendedores')
       revalidatePath('/administracion/usuarios')
     }
     return res

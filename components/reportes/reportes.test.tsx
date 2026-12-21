@@ -239,7 +239,7 @@ describe('BloqueRevendedoras (Reportes)', () => {
     const ExcelJS = (await import('exceljs')).default
     const wb = new ExcelJS.Workbook()
     await wb.xlsx.load(capturedBuffer!)
-    const ws = wb.getWorksheet('Revendedoras')
+    const ws = wb.getWorksheet('Revendedores')
     expect(ws).toBeDefined()
 
     // Fila 5: Lucía Gómez (adeudado 8000 -> -8000 en col 8)

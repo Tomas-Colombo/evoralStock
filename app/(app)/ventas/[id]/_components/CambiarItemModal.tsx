@@ -86,7 +86,7 @@ export function CambiarItemModal({
     try {
       const url =
         canal === 'revendedora' && idRevendedora
-          ? `/api/revendedoras/lookup-item?code=${encodeURIComponent(codigo)}&id_revendedora=${idRevendedora}&modo=venta`
+          ? `/api/revendedores/lookup-item?code=${encodeURIComponent(codigo)}&id_revendedora=${idRevendedora}&modo=venta`
           : `/api/ventas/lookup-item?code=${encodeURIComponent(codigo)}`
       const res = await fetch(url)
       const data = await res.json()
@@ -139,7 +139,7 @@ export function CambiarItemModal({
       }
       const base =
         canal === 'revendedora' && idRevendedora
-          ? '/api/revendedoras/lookup-item'
+          ? '/api/revendedores/lookup-item'
           : '/api/ventas/lookup-item'
       const res = await fetch(`${base}?${qs.toString()}`)
       const data = await res.json()
@@ -185,14 +185,14 @@ export function CambiarItemModal({
       }
       const partes = ['Cambio registrado.']
       if (canal === 'revendedora') {
-        partes.push('La prenda original volvió a estar en poder de la revendedora.')
+        partes.push('La prenda original volvió a estar en poder del revendedor.')
       } else if (marcadaFallada) {
         partes.push('La prenda original quedó en revisión hasta reponerla o darla de baja desde su ficha.')
       } else {
         partes.push('La prenda original volvió a estar disponible para vender.')
       }
       if ((res.data?.consignaciones_reabiertas ?? 0) > 0) {
-        partes.push('Se reabrió la consignación de la revendedora.')
+        partes.push('Se reabrió la consignación del revendedor.')
       }
       toast.success(partes.join(' '))
       cerrar()
@@ -338,7 +338,7 @@ export function CambiarItemModal({
                       Diferencia a cobrar: $ {diferenciaCambio.toLocaleString('es-AR')}
                       {canal === 'revendedora' && (
                         <span className="block text-xs font-normal text-muted mt-0.5">
-                          Se cargará a la cuenta de la revendedora sin entrar a caja directa.
+                          Se cargará a la cuenta del revendedor sin entrar a caja directa.
                         </span>
                       )}
                     </div>
