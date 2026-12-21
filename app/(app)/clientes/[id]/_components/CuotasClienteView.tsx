@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/components/ui/Toast'
 import { cuotasArrastradas, saldoCuota, saldoTotal } from '@/lib/cuotas/dominio/generar-plan'
 import { agruparPorCompra, agruparPorMes } from '@/lib/cuotas/dominio/agrupar'
+import { coincide, esDeuda } from '@/lib/cuotas/dominio/filtrar'
 import {
   ESTADO_CUOTA_LABEL,
   FILTRO_ESTADO_CUOTAS_LABEL,
@@ -591,30 +592,6 @@ export function CuotasClienteView({
       </Modal>
     </div>
   )
-}
-
-/** Espeja el filtro del panel (`aplicarFiltro` en el DAL). */
-function coincide(c: CuotaListada, f: FiltroEstadoCuotas, hoy: string): boolean {
-  switch (f) {
-    case 'todas':
-      return true
-    case 'con_deuda':
-      return esDeuda(c.estado)
-    case 'vencidas':
-      return esDeuda(c.estado) && c.fecha_vencimiento < hoy
-    case 'vence_este_mes':
-      return esDeuda(c.estado) && c.fecha_vencimiento.slice(0, 7) === hoy.slice(0, 7)
-    case 'parciales':
-      return c.estado === 'parcial'
-    case 'pagadas':
-      return c.estado === 'pagada'
-    case 'incobrables':
-      return c.estado === 'incobrable'
-  }
-}
-
-function esDeuda(e: EstadoCuota): boolean {
-  return e === 'pendiente' || e === 'parcial'
 }
 
 function fecha(iso: string): string {

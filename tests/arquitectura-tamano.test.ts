@@ -24,7 +24,7 @@ const LIMITE_LINEAS = 500
 const TOPES: Record<string, number> = {
   'app/(app)/administracion/_components/PlantillasEtiquetaCard.tsx': 590,
   'app/(app)/ayuda/_components/PanelAyuda.tsx': 656,
-  'app/(app)/clientes/[id]/_components/CuotasClienteView.tsx': 638,
+  'app/(app)/clientes/[id]/_components/CuotasClienteView.tsx': 615,
   'app/(app)/consignaciones/[id]/_components/ConsignacionDetalleView.tsx': 512,
   'app/(app)/inventario/ingresos/nuevo/_components/NuevoIngresoView.tsx': 856,
   'app/(app)/inventario/ingresos/[id]/_components/RemitoImportPanel.tsx': 501,

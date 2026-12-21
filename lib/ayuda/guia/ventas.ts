@@ -375,6 +375,10 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
         tema: 'Cobros parciales',
         texto: 'Si el cliente entrega un importe menor al total adeudado, el sistema descuenta el pago y mantiene la cuota en estado parcial.',
       },
+      {
+        tema: 'Cuotas anuladas',
+        texto: 'La ficha del cliente no muestra cuotas anuladas (tampoco en "Todas"). Si necesitás consultarlas, podés verlas en el detalle de la venta.',
+      },
     ],
   },
   {
