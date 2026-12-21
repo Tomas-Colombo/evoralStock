@@ -3,6 +3,7 @@ import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
 import type {
   ProductoConDetalle,
+  ProductoRow,
   ProductoRowConCategoria,
   ProductoSinCosto,
   TipoIngreso,

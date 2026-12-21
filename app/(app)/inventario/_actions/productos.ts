@@ -10,6 +10,10 @@ import {
   extraerReasonZod,
 } from '@/lib/validation/inventario'
 import { updateProducto } from '@/lib/dal/inventario/producto'
+import {
+  type CotizacionVigente,
+  leerCotizacionVigente,
+} from '@/lib/dal/precios/cotizacion'
 import { spAsignarTallesAProducto } from '@/lib/dal/inventario/item'
 import { crearProducto } from '@/lib/inventario/aplicacion/crear-producto'
 import type { ActionResult } from './helpers'

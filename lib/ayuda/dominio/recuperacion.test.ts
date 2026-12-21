@@ -9,10 +9,10 @@ const entrada = (id: string, titulo = `Título ${id}`): EntradaGuia => ({
   titulo,
   pasos: ['Paso 1'],
   ruta: `/${id}`,
-  permisos: ['ventas:ver'],
+  permisos: ['ventas.ver'],
 })
 
-const permisos = new Set<Permiso>(['ventas:ver'])
+const permisos = new Set<Permiso>(['ventas.ver'])
 
 describe('decidirRecuperacion', () => {
   afterEach(() => {
@@ -99,11 +99,11 @@ describe('decidirRecuperacion', () => {
     decidirRecuperacion({
       pregunta: 'y cómo la anulo?',
       historial: [
-        { rol: 'usuario', texto: 'primera', citasPrevias: ['ignorar'] },
-        { rol: 'asistente', texto: 'resp 1', citasPrevias: ['vieja'] },
-        { rol: 'usuario', texto: 'segunda' },
-        { rol: 'asistente', texto: 'resp 2', citasPrevias: ['ventas-nueva', 'ventas-caja'] },
-        { rol: 'usuario', texto: 'tercera', citasPrevias: ['no-es-asistente'] },
+        { rol: 'usuario', citasPrevias: ['ignorar'] },
+        { rol: 'asistente', citasPrevias: ['vieja'] },
+        { rol: 'usuario' },
+        { rol: 'asistente', citasPrevias: ['ventas-nueva', 'ventas-caja'] },
+        { rol: 'usuario', citasPrevias: ['no-es-asistente'] },
       ],
       permisos,
     })

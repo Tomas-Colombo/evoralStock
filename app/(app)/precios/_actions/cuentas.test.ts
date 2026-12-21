@@ -51,10 +51,10 @@ describe('precios cuentas actions', () => {
 
     const res = await crearCuentaDestinoAction({
       nombre: 'Cuenta MP',
-      tipo: 'billetera',
+      tipo: 'billetera_virtual',
       aranceles: [
-        { medio: 'debito', arancelPct: 2.5, ivaArancelPct: 21, diasAcreditacion: 1 },
-        { medio: 'credito', arancelPct: 5, ivaArancelPct: 21, diasAcreditacion: 14 },
+        { medio: 'tarjeta_debito', arancelPct: 2.5, ivaArancelPct: 21, diasAcreditacion: 1 },
+        { medio: 'tarjeta_credito', arancelPct: 5, ivaArancelPct: 21, diasAcreditacion: 14 },
       ],
     })
 
