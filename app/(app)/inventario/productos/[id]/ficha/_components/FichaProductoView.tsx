@@ -455,6 +455,7 @@ export function FichaProductoView({
         open={editing}
         producto={producto}
         categorias={categorias}
+        puedeCorregirCosto={puedeCorregirCosto}
         onClose={() => setEditing(false)}
       />
 

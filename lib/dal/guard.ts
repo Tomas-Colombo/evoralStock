@@ -85,6 +85,16 @@ export function puedeVerProveedores(session: Session): boolean {
 }
 
 /**
+ * Indica si la sesión puede corregir costos ya cargados (DR-CORR-05). Hacen
+ * falta los tres permisos: es la misma condición que exigen las Actions.
+ */
+export function puedeCorregirCostos(session: Session): boolean {
+  return (['crear', 'cargar_costos', 'ver_costos'] as const).every((accion) =>
+    hasModuleAccess(session, 'inventario', accion),
+  )
+}
+
+/**
  * Indica si la sesión puede ver el listado histórico y totales de ventas de
  * días anteriores. Sin `ventas.ver_historial`, solo ve las ventas de hoy y
  * puede buscar una venta puntual.

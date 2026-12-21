@@ -6,7 +6,7 @@ import { EditarProductoForm, type ProductoEditable } from './EditarProductoForm'
 
 /**
  * Edición inline del producto en un modal — antes vivía en una página propia
- * pero son cinco campos y el usuario prefiere no perder el contexto del listado
+ * pero son pocos campos y el usuario prefiere no perder el contexto del listado
  * o de la ficha. Al guardar, el formulario refresca el árbol para que el
  * listado y la ficha se re-hidraten con los nuevos datos.
  *
@@ -18,11 +18,13 @@ export function EditarProductoModal({
   open,
   producto,
   categorias,
+  puedeCorregirCosto,
   onClose,
 }: {
   open: boolean
   producto: ProductoEditable | null
   categorias: CategoriaRow[]
+  puedeCorregirCosto?: boolean
   onClose: () => void
 }) {
   return (
@@ -37,6 +39,7 @@ export function EditarProductoModal({
           key={producto.id_producto}
           producto={producto}
           categorias={categorias}
+          puedeCorregirCosto={puedeCorregirCosto}
           onSuccess={onClose}
           onCancel={onClose}
         />

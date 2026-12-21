@@ -71,10 +71,15 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     permisos: ['inventario.ver', 'inventario.editar'],
     alias: ['modificar producto', 'cambiar nombre de producto', 'corregir articulo', 'editar prenda'],
     pasos: [
-      'En el listado de Inventario, hacé clic sobre el producto para abrir su ficha.',
-      'En la parte superior derecha, hacé clic en "Editar".',
+      'En el listado de Inventario, hacé clic en "Editar" en la fila del producto (o abrí su ficha y usá "Editar" arriba a la derecha).',
       'Modificá el Nombre, la Categoría, el Stock mínimo, el Peso en gramos (si la categoría lleva peso) o la Descripción en el formulario.',
       'Hacé clic en "Guardar cambios" para actualizar el producto.',
+    ],
+    detalles: [
+      {
+        tema: 'Costo',
+        texto: 'Si tu rol puede corregir costos, el formulario muestra también el costo vigente. Al cambiarlo aparecen un motivo opcional y las unidades afectadas, y se guarda junto con los demás datos.',
+      },
     ],
   },
   {
@@ -647,16 +652,15 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     permisos: ['inventario.ver', 'inventario.crear', 'inventario.cargar_costos', 'inventario.ver_costos'],
     alias: ['corregir costo', 'cambiar costo de producto', 'error de costo', 'editar costo'],
     pasos: [
-      'Ingresá a Inventario y abrí la ficha del producto.',
-      'En el bloque "Datos del producto", hacé clic en "Corregir costo".',
+      'Ingresá a Inventario y hacé clic en "Editar" en la fila del producto. También podés abrir su ficha y usar "Corregir costo".',
       'Ingresá el costo nuevo en la moneda original del producto (pesos o dólares) y, si querés, un motivo.',
-      'Revisá el resumen de unidades afectadas y hacé clic en "Guardar corrección".',
+      'Revisá el resumen de unidades afectadas y hacé clic en "Guardar cambios" (o "Guardar corrección" desde la ficha).',
       'Si el precio de venta quedó desactualizado, usá el enlace a Control de precios para aplicarlo.',
     ],
     detalles: [
       {
         tema: 'Unidades en consignación',
-        texto: 'Corregir desde la ficha actualiza las unidades de compra sin vender; las unidades en consignación se corrigen desde su ingreso.',
+        texto: 'Corregir desde "Editar" o desde la ficha actualiza las unidades de compra sin vender; las unidades en consignación se corrigen desde su ingreso.',
       },
     ],
   },

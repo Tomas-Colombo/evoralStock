@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Session } from './session'
-import { puedeVerHistorialVentas, puedeVerProveedores } from './guard'
+import { puedeCorregirCostos, puedeVerHistorialVentas, puedeVerProveedores } from './guard'
 
 function makeSession(
   permisos: Record<string, string[]>,
@@ -60,5 +60,19 @@ describe('puedeVerHistorialVentas', () => {
     expect(puedeVerHistorialVentas(makeSession({ ventas: ['ver', 'ver_historial'] }, []))).toBe(
       false,
     )
+  })
+})
+
+describe('puedeCorregirCostos', () => {
+  const TODOS = ['crear', 'cargar_costos', 'ver_costos']
+
+  it('devuelve true con los tres permisos que exige la corrección', () => {
+    expect(puedeCorregirCostos(makeSession({ inventario: TODOS }))).toBe(true)
+  })
+
+  it.each(TODOS)('devuelve false si falta inventario.%s', (falta) => {
+    expect(
+      puedeCorregirCostos(makeSession({ inventario: TODOS.filter((a) => a !== falta) })),
+    ).toBe(false)
   })
 })

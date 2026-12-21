@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { hasModuleAccess } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeCorregirCostos } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { proyectarIngresoDetalle } from '@/lib/inventario/dominio/proyeccion-costos'
 import { omitirCostoProducto } from '@/lib/inventario/dominio/proyeccion-costos'
@@ -29,8 +29,7 @@ export default async function IngresoDetallePage(props: {
   const { from } = await props.searchParams
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
-  const puedeCrear = hasModuleAccess(session, 'inventario', 'crear')
-  const puedeCorregirCosto = puedeCrear && puedeCargarCostos && puedeVerCostos
+  const puedeCorregirCosto = puedeCorregirCostos(session)
   const ingresoRaw = await getIngreso(id)
   const ingreso = proyectarIngresoDetalle(ingresoRaw, puedeVerCostos)
   if (!ingreso) notFound()

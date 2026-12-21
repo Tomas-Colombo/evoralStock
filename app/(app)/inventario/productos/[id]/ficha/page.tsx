@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
-import { hasModuleAccess } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeCorregirCostos } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { getCategoria, listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { getContextoCorreccionProducto } from '@/lib/dal/inventario/correccion-costo'
@@ -20,9 +20,8 @@ export default async function FichaProductoPage(props: {
   const session = await verifySession()
   const { id } = await props.params
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
-  const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
   const puedeCrear = hasModuleAccess(session, 'inventario', 'crear')
-  const puedeCorregirCosto = puedeCrear && puedeCargarCostos && puedeVerCostos
+  const puedeCorregirCosto = puedeCorregirCostos(session)
   const puedeVerRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
   const puedeCrearIngreso =
     hasModuleAccess(session, 'inventario', 'ver_ingresos') && puedeCrear

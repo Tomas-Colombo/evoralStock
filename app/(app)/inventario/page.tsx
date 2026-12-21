@@ -16,7 +16,7 @@ import {
   listAlertaReposicion,
   listAlertaRotacionVencida,
 } from '@/lib/dal/reportes/reportes'
-import { hasModuleAccess, puedeVerProveedores } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeCorregirCostos, puedeVerProveedores } from '@/lib/dal/guard'
 import { obtenerStockPorTenencia } from '@/lib/dal/revendedoras/consignacion'
 import type { StockPorTenenciaRow } from '@/lib/types/revendedoras'
 import { AlertasReposicion } from './_components/AlertasReposicion'
@@ -179,6 +179,7 @@ export default async function InventarioHome(props: {
             tenenciaStock={tenenciaStockMap}
             initialTenencia={tieneModuloRevendedoras ? (searchParams.tenencia ?? '') : ''}
             puedeCrearIngreso={puedeCrearIngreso}
+            puedeCorregirCosto={puedeCorregirCostos(session)}
           />
         </section>
       </main>

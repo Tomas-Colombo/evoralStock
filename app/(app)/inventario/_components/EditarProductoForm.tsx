@@ -13,6 +13,8 @@ import { useToast } from '@/components/ui/Toast'
 import type { CategoriaRow, ProductoRow } from '@/lib/types/inventario'
 import { updateProductoAction } from '@/app/(app)/inventario/_actions/productos'
 import { Select } from '@/components/ui/Select'
+import { CampoCosto, MotivoYAvisosCosto, PrecioDesactualizado } from './CamposCorreccionCosto'
+import { useCorreccionCosto } from './useCorreccionCosto'
 
 /** Campos mínimos que la UI toca para editar un producto. Toma `ProductoRow`
  *  o cualquier subtipo (p. ej. `ProductoConDetalle` de la tabla). */
@@ -27,15 +29,21 @@ export type ProductoEditable = Pick<
  * antes eran dos copias casi idénticas. Sin `onSuccess` vuelve al inventario.
  * Siembra el estado al montar, así que quien lo reutiliza con otro producto
  * tiene que remontarlo (`key`).
+ *
+ * Con `puedeCorregirCosto` suma el costo vigente. Se guarda aparte de los demás
+ * datos, por la misma vía que "Corregir costo", y solo si cambió. Un producto que
+ * todavía no tiene costo no muestra el campo: ahí no hay nada que corregir.
  */
 export function EditarProductoForm({
   producto,
   categorias,
+  puedeCorregirCosto = false,
   onSuccess,
   onCancel,
 }: {
   producto: ProductoEditable
   categorias: CategoriaRow[]
+  puedeCorregirCosto?: boolean
   onSuccess?: () => void
   onCancel?: () => void
 }) {
@@ -51,9 +59,17 @@ export function EditarProductoForm({
   )
   const [descripcion, setDescripcion] = useState(producto.descripcion ?? '')
 
+  const correccion = useCorreccionCosto(
+    puedeCorregirCosto
+      ? { camino: 'producto', idProducto: producto.id_producto, nombreProducto: producto.nombre }
+      : null,
+  )
+  const muestraCosto = correccion.cargando || correccion.costoActual != null
+  const [costoCorregido, setCostoCorregido] = useState(false)
+
   const llevaPeso = categorias.find((c) => c.id_categoria === idCategoria)?.lleva_peso ?? false
 
-  const [errors, setErrors] = useState<{ nombre?: string; categoria?: string }>({})
+  const [errors, setErrors] = useState<{ nombre?: string; categoria?: string; costo?: string }>({})
   const { errorDe, errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   function submit(e: React.FormEvent) {
@@ -62,6 +78,7 @@ export function EditarProductoForm({
     const errs: typeof errors = {}
     if (nombre.trim().length < 2) errs.nombre = 'Mínimo 2 caracteres'
     if (!idCategoria) errs.categoria = 'Elegí una categoría'
+    if (correccion.cambio && !correccion.montoValido) errs.costo = 'Ingresá un costo mayor a cero'
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
 
@@ -74,12 +91,32 @@ export function EditarProductoForm({
         ...(llevaPeso ? { peso_gramos: pesoGramos.trim() ? Number(pesoGramos) : null } : {}),
       })
       if (!res.ok) return aplicarFallo(res)
+
+      if (correccion.cambio) {
+        const costo = await correccion.guardar()
+        if (!costo.ok) {
+          setErrors({ costo: `Los demás datos se guardaron, pero el costo no. ${costo.mensaje}` })
+          router.refresh()
+          return
+        }
+        toast.success('Producto y costo actualizados')
+        setCostoCorregido(true)
+        router.refresh()
+        return
+      }
+
       toast.success('Producto actualizado')
-      if (onSuccess) onSuccess()
-      else router.push('/inventario')
+      terminar()
       router.refresh()
     })
   }
+
+  function terminar() {
+    if (onSuccess) onSuccess()
+    else router.push('/inventario')
+  }
+
+  if (costoCorregido) return <PrecioDesactualizado onCerrar={terminar} />
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -107,6 +144,19 @@ export function EditarProductoForm({
           ))}
         </Select>
       </Field>
+
+      {muestraCosto && (
+        <CampoCosto
+          correccion={correccion}
+          etiqueta="Costo"
+          error={errors.costo}
+          disabled={pending}
+        />
+      )}
+      <FormError message={correccion.errorCarga} />
+      {muestraCosto && correccion.cambio && (
+        <MotivoYAvisosCosto correccion={correccion} disabled={pending} />
+      )}
 
       <Field htmlFor="prod-stock" label="Stock mínimo">
         <NumberInput
