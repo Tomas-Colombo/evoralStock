@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { costoVigenteDeLinea } from '@/lib/inventario/dominio/correccion-costo'
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
@@ -110,7 +111,10 @@ export function IngresoDetalleView({
   const hayCostoPendiente = lineasMostradas.some((d) => d.costo_unitario == null)
   const totalCosto = mostrarCostos && !hayCostoPendiente
     ? lineasMostradas.reduce(
-        (a, d) => a + d.cantidad * (correccionesPorDetalle[d.id_detalle]?.costoNuevo ?? d.costo_unitario ?? 0),
+        (a, d) =>
+          a +
+          d.cantidad *
+            (costoVigenteDeLinea(d.costo_unitario, correccionesPorDetalle[d.id_detalle]?.costoNuevo) ?? 0),
         0,
       )
     : null

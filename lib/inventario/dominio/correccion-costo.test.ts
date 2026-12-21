@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   construirAvisosCorreccionCosto,
+  costoVigenteDeLinea,
   esUsdConOriginal,
   redondearCosto,
   resolverCorreccionProducto,
+  ultimaCorreccion,
 } from './correccion-costo'
 
 describe('construirAvisosCorreccionCosto (REQ-CORR-05, REQ-CORR-07)', () => {
@@ -257,5 +259,38 @@ describe('resolverCorreccionProducto (REQ-CORR-01, REQ-CORR-07)', () => {
       ok: false,
       reason: 'costo-invalido',
     })
+  })
+})
+
+describe('ultimaCorreccion y costoVigenteDeLinea (REQ-CORR-04)', () => {
+  it('original null: siempre devuelve null incluso si hubiera un corregido', () => {
+    expect(costoVigenteDeLinea(null, 800)).toBeNull()
+    expect(costoVigenteDeLinea(null, null)).toBeNull()
+    expect(costoVigenteDeLinea(undefined, 800)).toBeNull()
+  })
+
+  it('sin corrección: devuelve el costo original', () => {
+    expect(costoVigenteDeLinea(1000, null)).toBe(1000)
+    expect(costoVigenteDeLinea(1000, undefined)).toBe(1000)
+  })
+
+  it('con corrección: devuelve el costo corregido', () => {
+    expect(costoVigenteDeLinea(1000, 800)).toBe(800)
+  })
+
+  it('varias correcciones desordenadas: elige la de mayor created_at sin mutar el array', () => {
+    expect(ultimaCorreccion([])).toBeNull()
+    expect(ultimaCorreccion(null)).toBeNull()
+
+    const lista = [
+      { id: '1', costo_nuevo: 900, created_at: '2026-12-10T10:00:00Z' },
+      { id: '3', costo_nuevo: 750, created_at: '2026-12-12T08:00:00Z' },
+      { id: '2', costo_nuevo: 800, created_at: '2026-12-11T15:00:00Z' },
+    ]
+    const snapshot = [...lista]
+
+    const ultima = ultimaCorreccion(lista)
+    expect(ultima).toEqual({ id: '3', costo_nuevo: 750, created_at: '2026-12-12T08:00:00Z' })
+    expect(lista).toEqual(snapshot)
   })
 })

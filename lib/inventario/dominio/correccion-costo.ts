@@ -84,6 +84,35 @@ export function resolverCorreccionProducto(
   }
 }
 
+/**
+ * Devuelve la corrección más reciente (mayor `created_at`), o `null` si no hay.
+ * No muta el array recibido.
+ */
+export function ultimaCorreccion<T extends { created_at: string }>(
+  correcciones: readonly T[] | null | undefined,
+): T | null {
+  if (!correcciones || correcciones.length === 0) return null
+  let ultima = correcciones[0]
+  for (let i = 1; i < correcciones.length; i++) {
+    if (correcciones[i].created_at > ultima.created_at) {
+      ultima = correcciones[i]
+    }
+  }
+  return ultima
+}
+
+/**
+ * Costo vigente de una línea de ingreso (REQ-CORR-04): vale el último corregido;
+ * si no hay, el original. Si el original es `null` (costo pendiente), siempre `null`.
+ */
+export function costoVigenteDeLinea(
+  original: number | null | undefined,
+  corregido: number | null | undefined,
+): number | null {
+  if (original == null) return null
+  return corregido ?? original
+}
+
 export interface AvisosCorreccionInput {
   camino: 'producto' | 'ingreso'
   tipoIngreso?: 'compra' | 'consignacion'

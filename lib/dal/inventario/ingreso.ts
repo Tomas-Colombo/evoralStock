@@ -1,4 +1,8 @@
 import 'server-only'
+import {
+  costoVigenteDeLinea,
+  ultimaCorreccion,
+} from '@/lib/inventario/dominio/correccion-costo'
 import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
 import { escaparPatronLike } from '@/lib/inventario/dominio/codigo'
@@ -58,12 +62,11 @@ function mapearIngresosConResumen(data: unknown[] | null | undefined): IngresoCo
         ? d.ingreso_detalle_costo[0]
         : d.ingreso_detalle_costo
       const raw = embed?.costo_unitario
-      const correcciones = [...(d.ingreso_detalle_costo_correccion ?? [])].sort((a, b) =>
-        a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0,
+      const ultima = ultimaCorreccion(d.ingreso_detalle_costo_correccion)
+      const costoEfectivo = costoVigenteDeLinea(
+        raw == null ? null : Number(raw),
+        ultima != null ? Number(ultima.costo_nuevo) : null,
       )
-      const ultima = correcciones[0]
-      const costoEfectivo =
-        raw == null ? null : ultima != null ? Number(ultima.costo_nuevo) : Number(raw)
       return {
         cantidad: d.cantidad,
         costo_unitario: costoEfectivo,

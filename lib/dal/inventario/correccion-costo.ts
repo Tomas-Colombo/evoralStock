@@ -2,7 +2,11 @@ import 'server-only'
 
 import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
-import { esUsdConOriginal } from '@/lib/inventario/dominio/correccion-costo'
+import {
+  costoVigenteDeLinea,
+  esUsdConOriginal,
+  ultimaCorreccion,
+} from '@/lib/inventario/dominio/correccion-costo'
 import type { CostoProductoVigente } from '@/lib/types/inventario'
 
 export interface ContextoCorreccionProducto {
@@ -336,12 +340,11 @@ export async function getAvisosCorreccionIngresoProducto(
 
   // Último costo corregido (si existe) sobre el costo original de la línea
   const correcciones = lineasIngreso.flatMap((l) => l.ingreso_detalle_costo_correccion ?? [])
-  correcciones.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
-  const ultimaCorr = correcciones[0] ?? null
+  const ultimaCorr = ultimaCorreccion(correcciones)
 
   const costoActual = esUsd
-    ? num(ultimaCorr?.costo_nuevo_usd ?? primerCosto?.costo_original_usd)
-    : num(ultimaCorr?.costo_nuevo ?? primerCosto?.costo_unitario)
+    ? costoVigenteDeLinea(num(primerCosto?.costo_original_usd), num(ultimaCorr?.costo_nuevo_usd))
+    : costoVigenteDeLinea(num(primerCosto?.costo_unitario), num(ultimaCorr?.costo_nuevo))
 
   // 2. ¿Existe algún ingreso confirmado con costo posterior? (acotado a fecha >= actual, sin traer toda la historia)
   const { data: posteriores, error: errPost } = await supabase

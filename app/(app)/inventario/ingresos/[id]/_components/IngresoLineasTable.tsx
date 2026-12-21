@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/Button'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
+import { costoVigenteDeLinea } from '@/lib/inventario/dominio/correccion-costo'
 import type { CorreccionCostoDetalle } from '@/lib/dal/inventario/correccion-costo'
 import type { IngresoMercaderiaDetalleRow } from '@/lib/types/inventario'
 
@@ -84,7 +85,7 @@ export function IngresoLineasTable({
           ) : (
             detalles.map((d) => {
               const corr = correccionesPorDetalle[d.id_detalle]
-              const costoEfectivo = corr?.costoNuevo ?? d.costo_unitario
+              const costoEfectivo = costoVigenteDeLinea(d.costo_unitario, corr?.costoNuevo)
               const nombre = productoNombre(d.id_producto)
 
               return (
