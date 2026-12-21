@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { crearClienteAction } from '@/lib/clientes/actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
+import { nombrePropio } from '@/lib/utils/nombrePropio'
 
 /** Lo que el selector de cliente necesita para listar y preseleccionar al nuevo. */
 export interface ClienteCreado {
@@ -55,9 +56,10 @@ export function ClienteQuickCreate({
       if (!res.ok) return setError(mensajeDeError(res.reason))
       if (!res.data) return setError(mensajeDeError(''))
       // Mismo armado que la columna generada `nombre_completo` (00058):
-      // nombre y después apellido. Si divergen, el cliente recién creado se
-      // vería distinto que al recargar la página.
-      const completo = `${n} ${a}`
+      // nombre y después apellido, ya normalizados como en el alta.
+      const nombreNorm = res.data.nombre ?? nombrePropio(n)
+      const apellidoNorm = res.data.apellido ?? nombrePropio(a)
+      const completo = `${nombreNorm} ${apellidoNorm}`
       toast.success('Cliente creado', completo)
       onCreated({ id: res.data.id, nombre: completo, telefono: telefono.trim() || null })
     })

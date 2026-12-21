@@ -5,6 +5,7 @@ import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { createCliente } from '@/lib/dal/clientes/cliente'
+import { nombrePropio } from '@/lib/utils/nombrePropio'
 import { normalizarTelefono } from '@/lib/utils/telefono'
 
 type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; reason: string }
@@ -39,22 +40,24 @@ export async function crearClienteAction(input: {
   telefono?: string | null
   email?: string | null
   notas?: string | null
-}): Promise<ActionResult<{ id: string }>> {
+}): Promise<ActionResult<{ id: string; nombre: string; apellido: string }>> {
   const g = await guardedVentas('crear')
   if (!g.ok) return { ok: false, reason: g.error }
-  if (input.nombre.trim().length < 2) return { ok: false, reason: 'nombre-invalido' }
-  if (input.apellido.trim().length < 2) return { ok: false, reason: 'apellido-invalido' }
+  const nombre = nombrePropio(input.nombre)
+  const apellido = nombrePropio(input.apellido)
+  if (nombre.length < 2) return { ok: false, reason: 'nombre-invalido' }
+  if (apellido.length < 2) return { ok: false, reason: 'apellido-invalido' }
   try {
     const row = await createCliente({
       id_tenant: g.tenantId,
-      nombre: input.nombre.trim(),
-      apellido: input.apellido.trim(),
+      nombre,
+      apellido,
       telefono: normalizarTelefono(input.telefono) ?? null,
       email: input.email?.trim() || null,
       notas: input.notas?.trim() || null,
     })
     revalidatePath('/clientes')
-    return { ok: true, data: { id: row.id_cliente } }
+    return { ok: true, data: { id: row.id_cliente, nombre, apellido } }
   } catch (e) {
     return { ok: false, reason: (e as Error).message }
   }

@@ -327,4 +327,68 @@ describe('revendedoras actions', () => {
       expect(res).toEqual({ ok: false, reason: 'no-permission' })
     })
   })
+
+  describe('normalización de nombre propio en altas (y no en edición)', () => {
+    it('crearRevendedoraUnificadaAction normaliza nombre y apellido antes de crear y armar nombreCompleto', async () => {
+      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-10' })
+      vi.mocked(inviteRevendedora).mockResolvedValue({ ok: true, data: { idUsuario: 'u-10' } } as never)
+
+      const res = await crearRevendedoraUnificadaAction({
+        nombre: '  ANA   lucía ',
+        apellido: "o'connor-gil",
+        crear_acceso: true,
+        email: 'ana@test.com',
+        password_acceso: 'secret123',
+      })
+
+      expect(res).toEqual({ ok: true, data: 'rev-10' })
+      expect(crearRevendedora).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nombre: 'Ana Lucía',
+          apellido: "O'Connor-Gil",
+        }),
+      )
+      expect(inviteRevendedora).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          nombreCompleto: "Ana Lucía O'Connor-Gil",
+        }),
+      )
+    })
+
+    it('crearRevendedoraAction normaliza nombre y apellido antes de enviar al DAL', async () => {
+      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-11' })
+
+      const res = await crearRevendedoraAction({
+        nombre: 'JUAN pablo',
+        apellido: 'ñáñez',
+      })
+
+      expect(res).toEqual({ ok: true, data: 'rev-11' })
+      expect(crearRevendedora).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nombre: 'Juan Pablo',
+          apellido: 'Ñáñez',
+        }),
+      )
+    })
+
+    it('editarRevendedoraAction NO normaliza nombre ni apellido', async () => {
+      vi.mocked(editarRevendedora).mockResolvedValue({ ok: true })
+      const id = '123e4567-e89b-12d3-a456-426614174000'
+
+      await editarRevendedoraAction(id, {
+        nombre: 'JUAN pablo',
+        apellido: 'de la cruz',
+      })
+
+      expect(editarRevendedora).toHaveBeenCalledWith(
+        id,
+        expect.objectContaining({
+          nombre: 'JUAN pablo',
+          apellido: 'de la cruz',
+        }),
+      )
+    })
+  })
 })

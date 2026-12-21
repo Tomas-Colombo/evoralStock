@@ -17,6 +17,7 @@ import {
   revocarAccesoRevendedora,
 } from '@/lib/dal/revendedoras/acceso'
 import { guardarComisionPropia } from '@/lib/dal/revendedoras/comisiones'
+import { nombrePropio } from '@/lib/utils/nombrePropio'
 import { z } from 'zod'
 
 export async function crearRevendedoraUnificadaAction(input: unknown) {
@@ -30,8 +31,8 @@ export async function crearRevendedoraUnificadaAction(input: unknown) {
     }
 
     const {
-      nombre,
-      apellido,
+      nombre: nombreRaw,
+      apellido: apellidoRaw,
       telefono,
       email,
       notas,
@@ -39,6 +40,9 @@ export async function crearRevendedoraUnificadaAction(input: unknown) {
       password_acceso,
       comision_propia,
     } = parsed.data
+
+    const nombre = nombrePropio(nombreRaw)
+    const apellido = nombrePropio(apellidoRaw)
 
     if (crear_acceso) {
       await requireModuleRole(session, 'administracion', 'crear')
@@ -116,7 +120,12 @@ export async function crearRevendedoraAction(formData: unknown) {
       return { ok: false as const, reason: 'payload-invalido' }
     }
 
-    const res = await crearRevendedora(parsed.data.payload)
+    const payload = {
+      ...parsed.data.payload,
+      nombre: nombrePropio(parsed.data.payload.nombre),
+      apellido: nombrePropio(parsed.data.payload.apellido),
+    }
+    const res = await crearRevendedora(payload)
     if (res.ok) {
       revalidatePath('/revendedores')
     }
