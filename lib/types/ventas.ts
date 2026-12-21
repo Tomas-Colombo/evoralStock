@@ -158,7 +158,7 @@ export interface VentaConDetalle extends VentaRow {
   lineas: Array<
     DetalleVentaRow & {
       producto: { id_producto: string; nombre: string; sku: string | null } | null
-      item: { qr_code: string } | null
+      item: { qr_code: string; talle: string | null } | null
       devolucion?: { id_devolucion: string } | null
       cambio?: { id_cambio: string; diferencia: number } | null
     }

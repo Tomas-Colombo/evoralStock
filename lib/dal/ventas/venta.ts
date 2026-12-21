@@ -282,7 +282,7 @@ export async function getVentaConDetalle(id: string): Promise<VentaConDetalle | 
       lineas:detalle_venta(
         ${COLUMNAS_DETALLE_VENTA},
         producto:producto(id_producto, nombre, sku),
-        item:item_producto(qr_code),
+        item:item_producto(qr_code, talle),
         devolucion:devolucion_venta(id_devolucion),
         cambio:cambio_venta(id_cambio, diferencia)
       ),

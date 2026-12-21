@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
 import { Etiqueta } from '@/components/etiquetas/Etiqueta'
+import { cssAislarHoja } from '@/components/impresion/cssAislarHoja'
 import { calcularLayout } from '@/lib/etiquetas/layout'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import type { ItemParaEtiqueta } from '@/lib/dal/inventario/item'
@@ -17,56 +18,8 @@ export interface PaginacionTandaClient {
   siguienteHref?: string | null
 }
 
-/**
- * CSS de impresión.
- *
- * Está anclado a `[data-hoja-etiquetas]` y NO a `.grid`, que es una utility de
- * Tailwind usada en cuarenta y cinco archivos: la regla es global al documento
- * mientras esta página está montada, así que apuntarla a una utility significa
- * que el día que alguien ponga un `grid` en el shell o en un modal, la
- * impresión se rompe sin que nadie sepa por qué.
- *
- * Antes se ocultaba el shell con `visibility: hidden`, pero eso conserva el
- * espacio: en rollo, con páginas de 20 × 11 mm, la altura del sidebar y del
- * header se partía en decenas de páginas en blanco (17 páginas para 3
- * etiquetas). Ahora todo lo que no es la hoja ni un ancestro suyo va con
- * `display: none`, y a los ancestros se les saca padding, alto y overflow
- * para que el documento mida exactamente lo que miden las etiquetas.
- */
-const cssImpresion = (reglaPage: string, impresoraTipo: string) => `
-@media print {
-  html, body {
-    margin: 0;
-    padding: 0;
-    height: auto;
-    min-height: 0;
-    overflow: visible;
-  }
-  body *:not(:has([data-hoja-etiquetas])):not([data-hoja-etiquetas]):not([data-hoja-etiquetas] *) {
-    display: none !important;
-  }
-  body *:has([data-hoja-etiquetas]) {
-    display: block !important;
-    position: static !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: auto !important;
-    max-width: none !important;
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-    transform: none !important;
-  }
-  [data-hoja-etiquetas] {
-    position: relative;
-    left: 0;
-    top: 0;
-    margin: 0;
-  }
-  @page { ${reglaPage} }
-  ${
-    impresoraTipo === 'rollo'
-      ? `
+/** En rollo cada etiqueta es una página; la última no deja una en blanco. */
+const CSS_ROLLO = `
     [data-etiqueta-wrap] {
       page-break-after: always;
       break-after: page;
@@ -76,10 +29,6 @@ const cssImpresion = (reglaPage: string, impresoraTipo: string) => `
       break-after: auto;
     }
   `
-      : ''
-  }
-}
-`
 
 export function ImprimirEtiquetasClient({
   items,
@@ -245,7 +194,11 @@ export function ImprimirEtiquetasClient({
 
       <style
         dangerouslySetInnerHTML={{
-          __html: cssImpresion(layout.reglaPage, layout.impresoraTipo),
+          __html: cssAislarHoja(
+            'data-hoja-etiquetas',
+            layout.reglaPage,
+            layout.impresoraTipo === 'rollo' ? CSS_ROLLO : '',
+          ),
         }}
       />
     </main>

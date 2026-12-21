@@ -59,7 +59,7 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
     titulo: 'Cómo emitir un comprobante de venta',
     ruta: '/ventas',
     permisos: ['ventas.ver', 'ventas.crear'],
-    alias: ['ticket', 'factura', 'factura fiscal', 'comprobante fiscal'],
+    alias: ['factura', 'factura fiscal', 'comprobante fiscal', 'numero de factura'],
     pasos: [
       'Desde el listado de Ventas, buscá la venta y hacé clic en "Ver" para abrir su ficha.',
       'En la tarjeta superior de datos de la venta, hacé clic en "Emitir comprobante".',
@@ -71,6 +71,28 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
       {
         tema: 'Comprobante único',
         texto: 'Solo se puede emitir un comprobante por venta y no está disponible si la venta se encuentra anulada.',
+      },
+    ],
+  },
+  {
+    id: 'ventas-imprimir-ticket',
+    titulo: 'Cómo imprimir el ticket de una venta',
+    ruta: '/ventas',
+    permisos: ['ventas.ver'],
+    alias: ['ticket', 'imprimir comprobante', 'imprimir venta', 'recibo', 'ticketera', 'impresora termica'],
+    pasos: [
+      'Desde el listado de Ventas, buscá la venta y hacé clic en "Ver" para abrir su ficha.',
+      'Hacé clic en "Imprimir ticket".',
+      'En la ventana del navegador, elegí la ticketera (o "Guardar como PDF") y confirmá.',
+    ],
+    detalles: [
+      {
+        tema: 'Qué muestra el ticket',
+        texto: 'El logo de la tienda, la fecha y la hora, el cliente, los productos con su talle, el total, cómo pagó y, si financió, el vencimiento de cada cuota. No incluye costos ni la nota interna de la venta. Si la tienda no tiene logo cargado, sale su nombre.',
+      },
+      {
+        tema: 'Papel y validez',
+        texto: 'Sale en rollo de 58 u 80 mm, según lo elegido en Configuración, tarjeta "Ticket de venta". No reemplaza a la factura. Las ventas anuladas no se pueden imprimir.',
       },
     ],
   },

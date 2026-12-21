@@ -6,6 +6,7 @@ import { hasModuleAccess } from '@/lib/dal/guard'
 import { getVentaConDetalle } from '@/lib/dal/ventas/venta'
 import { listClientes } from '@/lib/dal/clientes/cliente'
 import { listCuotasPorVenta } from '@/lib/dal/cuotas/cuota'
+import { getAnchoTicket } from '@/lib/dal/configuracion/ticket'
 import { listCuentasDestino } from '@/lib/dal/ventas/cuenta-destino'
 import { nombreCliente } from '@/lib/types/ventas'
 import { VentaDetalleView } from './_components/VentaDetalleView'
@@ -20,9 +21,10 @@ export default async function VentaDetallePage(props: {
 
   const puedeEditar =
     venta.estado_venta !== 'anulada' && hasModuleAccess(session, 'ventas', 'editar')
-  const [cuotas, cuentas, clientes] = await Promise.all([
+  const [cuotas, cuentas, anchoTicket, clientes] = await Promise.all([
     listCuotasPorVenta(id),
     listCuentasDestino({ soloActivas: true }),
+    getAnchoTicket(),
     // La cartera sólo hace falta para el selector de "Editar".
     puedeEditar ? listClientes({ soloActivos: true }) : Promise.resolve([]),
   ])
@@ -47,6 +49,7 @@ export default async function VentaDetallePage(props: {
           cuentas={cuentas}
           puedeVerInventario={puedeVerInventario}
           puedeEditar={puedeEditar}
+          tienda={{ ...session.marca, anchoTicketMm: anchoTicket }}
           clientes={clientes.map((c) => ({
             id: c.id_cliente,
             nombre: nombreCliente(c),

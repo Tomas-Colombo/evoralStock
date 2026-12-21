@@ -50,6 +50,8 @@ function crearVenta(canal: 'local' | 'revendedora'): VentaConDetalle {
   } as unknown as VentaConDetalle
 }
 
+const TIENDA = { nombre: 'Tienda', logoUrl: null, anchoTicketMm: 80 } as const
+
 describe('VentaDetalleView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -57,13 +59,13 @@ describe('VentaDetalleView', () => {
 
   it('enlaza el QR a la ficha solo si puedeVerInventario es true', () => {
     const { rerender } = render(
-      <VentaDetalleView venta={crearVenta('local')} cuotas={[]} cuentas={[]} puedeVerInventario={false} />,
+      <VentaDetalleView tienda={TIENDA} venta={crearVenta('local')} cuotas={[]} cuentas={[]} puedeVerInventario={false} />,
     )
     expect(screen.queryByRole('link', { name: 'QR/001' })).not.toBeInTheDocument()
     expect(screen.getByText('QR/001')).toBeInTheDocument()
 
     rerender(
-      <VentaDetalleView venta={crearVenta('local')} cuotas={[]} cuentas={[]} puedeVerInventario={true} />,
+      <VentaDetalleView tienda={TIENDA} venta={crearVenta('local')} cuotas={[]} cuentas={[]} puedeVerInventario={true} />,
     )
     const link = screen.getByRole('link', { name: 'QR/001' })
     expect(link).toHaveAttribute('href', '/inventario/ficha/QR%2F001')
@@ -76,7 +78,7 @@ describe('VentaDetalleView', () => {
     })
 
     render(
-      <VentaDetalleView venta={crearVenta('revendedora')} cuotas={[]} cuentas={[]} />,
+      <VentaDetalleView tienda={TIENDA} venta={crearVenta('revendedora')} cuotas={[]} cuentas={[]} />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Anular venta' }))

@@ -30,6 +30,7 @@ import { CambiarItemModal } from './CambiarItemModal'
 import { EditarVentaModal } from './EditarVentaModal'
 import { EmitirComprobanteModal } from './EmitirComprobanteModal'
 import type { ClienteOption } from '../../_components/SelectorCliente'
+import { ImprimirTicketButton, type TiendaTicket } from '../../_components/ImprimirTicketButton'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
@@ -49,6 +50,7 @@ export function VentaDetalleView({
   puedeVerInventario = false,
   puedeEditar = false,
   clientes = [],
+  tienda,
 }: {
   venta: VentaConDetalle
   cuotas: CuotaFinanciadaRow[]
@@ -56,6 +58,7 @@ export function VentaDetalleView({
   puedeVerInventario?: boolean
   puedeEditar?: boolean
   clientes?: ClienteOption[]
+  tienda: TiendaTicket
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -153,6 +156,7 @@ export function VentaDetalleView({
           </div>
         </div>
         <div className="flex flex-wrap items-end justify-end gap-2">
+          {!readonly && <ImprimirTicketButton venta={venta} cuotas={cuotas} tienda={tienda} />}
           {puedeEditar && (
             <Button size="sm" variant="secondary" onClick={() => setEditarOpen(true)}>
               Editar
