@@ -1,5 +1,6 @@
 import 'server-only'
 import { PAQUETES_OPCIONALES, type PaqueteOpcional } from '@/lib/modulos/catalogo'
+import { capacidades } from '@/lib/modulos/capacidades'
 
 import { createServiceClient } from '@/lib/dal/supabase'
 import { requireSuperAdmin } from '@/lib/dal/plataforma/guard'
@@ -29,24 +30,17 @@ interface ModuloRelacion {
 function calcularPaquetesHabilitados(
   modulos: ModuloRelacion[] | null | undefined,
 ): { habilitadosList: PaqueteOpcional[]; paquetesMap: Record<PaqueteOpcional, boolean> } {
-  const activos = new Set<string>()
+  const activos: string[] = []
   for (const m of modulos ?? []) {
     if (m.habilitado && m.modulo?.codigo) {
-      activos.add(m.modulo.codigo)
+      activos.push(m.modulo.codigo)
     }
   }
 
-  const paquetesMap = {} as Record<PaqueteOpcional, boolean>
-  const habilitadosList: PaqueteOpcional[] = []
-
-  for (const [paqueteKey, codigos] of Object.entries(PAQUETES_OPCIONALES)) {
-    const pkg = paqueteKey as PaqueteOpcional
-    const activo = codigos.every((c) => activos.has(c))
-    paquetesMap[pkg] = activo
-    if (activo) {
-      habilitadosList.push(pkg)
-    }
-  }
+  const paquetesMap = capacidades(activos)
+  const habilitadosList = (Object.keys(PAQUETES_OPCIONALES) as PaqueteOpcional[]).filter(
+    (pkg) => paquetesMap[pkg],
+  )
 
   return { habilitadosList, paquetesMap }
 }
