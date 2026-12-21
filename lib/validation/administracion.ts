@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { CATALOGO_PERMISOS } from '@/lib/types/administracion'
 import { requisitosFaltantes, type PermisosRol } from '@/lib/permisos/dependencias'
 import { LOGO_MAX_BYTES, LOGO_MIME } from '@/lib/tenant/logo'
+import { ANCHOS_TICKET_MM } from '@/lib/ventas/dominio/ancho-ticket'
 
 /**
  * Validación de runtime para los payloads de roles. Los Server Actions son un
@@ -137,6 +138,11 @@ export const updateTenantLogoSchema = z.strictObject(
       .max(LOGO_MAX_BYTES, 'logo-muy-grande')
       .mime([...LOGO_MIME], 'logo-formato-invalido'),
   },
+  payloadParams,
+)
+
+export const anchoTicketSchema = z.strictObject(
+  { anchoMm: z.literal([...ANCHOS_TICKET_MM], 'ticket-ancho-invalido') },
   payloadParams,
 )
 

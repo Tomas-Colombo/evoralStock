@@ -16,6 +16,7 @@ import {
 } from '@/lib/validation/etiquetas'
 
 import { revalidatePath } from 'next/cache'
+import { spSetAnchoTicket } from '@/lib/dal/configuracion/ticket'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
@@ -34,6 +35,7 @@ import {
 } from '@/lib/dal/administracion/administracion'
 import { falloDeValidacion } from '@/lib/validation/fallo'
 import {
+  anchoTicketSchema,
   compactarPermisos,
   createRolSchema,
   deleteRolSchema,
@@ -228,6 +230,23 @@ export async function setEtiquetaConfigAction(raw: unknown): Promise<ActionResul
     await spSetEtiquetaConfig(parsed.data)
     revalidatePath('/administracion')
     revalidatePath('/inventario/imprimir-etiquetas')
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, reason: (e as Error).message }
+  }
+}
+
+export async function setAnchoTicketAction(raw: unknown): Promise<ActionResult> {
+  const g = await guarded('editar')
+  if (!g.ok) return { ok: false, reason: g.error }
+
+  const parsed = anchoTicketSchema.safeParse(raw)
+  if (!parsed.success) return falloDeValidacion(parsed.error)
+
+  try {
+    await spSetAnchoTicket(parsed.data.anchoMm)
+    revalidatePath('/administracion')
+    revalidatePath('/ventas', 'layout')
     return { ok: true }
   } catch (e) {
     return { ok: false, reason: (e as Error).message }

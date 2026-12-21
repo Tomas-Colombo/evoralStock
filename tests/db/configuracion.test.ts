@@ -74,3 +74,29 @@ describe.skipIf(!hasTestDb)('configuracion — 00004', () => {
     expect(second.error).not.toBeNull()
   })
 })
+
+describe.skipIf(!hasTestDb)('sp_set_ticket_ancho_mm (00186)', () => {
+  it('guarda el ancho, lo reemplaza y rechaza un rollo que no existe', async () => {
+    const f = await createTenantWithUser('config-ticket')
+    const cliente = await signInAs(f)
+    const guardado = async () => {
+      const { data } = await f.serviceRole
+        .from('configuracion')
+        .select('valor')
+        .eq('id_tenant', f.tenantId)
+        .eq('seccion', 'ventas')
+        .eq('clave', 'ticket_ancho_mm')
+      return (data ?? []).map((c) => c.valor)
+    }
+
+    for (const ancho of [58, 80]) {
+      const { error } = await cliente.rpc('sp_set_ticket_ancho_mm', { p_ancho_mm: ancho })
+      expect(error).toBeNull()
+      expect(await guardado()).toEqual([ancho])
+    }
+
+    const { error } = await cliente.rpc('sp_set_ticket_ancho_mm', { p_ancho_mm: 70 })
+    expect(error?.message).toContain('ticket-ancho-invalido')
+    expect(await guardado()).toEqual([80])
+  })
+})

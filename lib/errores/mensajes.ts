@@ -409,6 +409,7 @@ const MENSAJES: Record<string, string> = {
   'usuario-invalido': 'El usuario administrador especificado no es válido.',
   'estado-invalido': 'El estado indicado no es válido.',
   'formato-ean12-invalido': 'El formato del código base EAN debe contener exactamente 12 dígitos numéricos.',
+  'ticket-ancho-invalido': 'Elegí un rollo de 58 o de 80 mm.',
   'etiqueta-config-invalida': 'La configuración de etiquetas contiene valores fuera de rango.',
   'plantilla-nombre-duplicado': 'Ya existe una plantilla con ese nombre.',
   'plantilla-nombre-invalido': 'El nombre de la plantilla debe tener entre 1 y 40 caracteres y no contener espacios al inicio o al final.',

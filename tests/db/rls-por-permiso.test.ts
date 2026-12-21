@@ -3090,7 +3090,7 @@ describe.skipIf(!hasTestDb)('Fase 5b-M5 - Chequeo de permisos en sp_* de Revende
 })
 
 describe.skipIf(!hasTestDb)('Fase 5b-M6 - Chequeo de permisos en sp_* de Gastos y Administración', () => {
-  it('un rol con solo permisos de lectura recibe no-permission en los 11 sp', async () => {
+  it('un rol con solo permisos de lectura recibe no-permission en los 12 sp', async () => {
     const fixture = await createTenantWithUser('rlsp_m6_ver')
     const { error: errRol } = await fixture.serviceRole
       .from('rol')
@@ -3159,6 +3159,12 @@ describe.skipIf(!hasTestDb)('Fase 5b-M6 - Chequeo de permisos en sp_* de Gastos 
           p_impresora_tipo: 'hoja',
           p_margen_mm: 10,
           p_separacion_mm: 2,
+        },
+      },
+      {
+        sp: 'sp_set_ticket_ancho_mm',
+        params: {
+          p_ancho_mm: 58,
         },
       },
       {

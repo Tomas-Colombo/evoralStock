@@ -10,7 +10,7 @@ export const GUIA_ADMINISTRACION: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá a Administración desde el menú principal de navegación.',
       'Revisá los accesos a "Usuarios", "Roles" y "Auditoría".',
-      'Consultá la configuración en "Logo del negocio", "Configuración de etiquetas e impresora" y "Plantillas de etiquetas".',
+      'Consultá la configuración en "Logo del negocio", "Ticket de venta", "Configuración de etiquetas e impresora" y "Plantillas de etiquetas".',
       'Revisá la tarjeta "Seguridad de la cuenta" para cambiar tu clave personal.',    ],
   },
   {
@@ -105,6 +105,18 @@ export const GUIA_ADMINISTRACION: readonly EntradaGuia[] = [
       'En Administración, localizá la tarjeta "Logo del negocio".',
       'En la parte inferior de la tarjeta, hacé clic en "Quitar logo".',
       'El sistema removerá la imagen y mostrará el nombre comercial del negocio en texto.',
+    ],
+  },
+  {
+    id: 'administracion-ticket-ancho',
+    titulo: 'Cómo elegir el ancho del ticket de venta',
+    ruta: '/administracion',
+    permisos: ['administracion.ver', 'administracion.editar'],
+    alias: ['ancho del rollo', 'ticketera', 'papel del ticket', 'ticket de 58', 'ticket de 80'],
+    pasos: [
+      'En Administración, localizá la tarjeta "Ticket de venta".',
+      'En "Ancho del rollo", elegí 58 mm u 80 mm según el papel de tu ticketera.',
+      'Hacé clic en "Guardar ancho". Vale para todos los tickets que se impriman desde ese momento.',
     ],
   },
   {

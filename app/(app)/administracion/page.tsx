@@ -11,9 +11,11 @@ import {
   getEtiquetaConfig,
   listEtiquetaPlantillas,
 } from '@/lib/dal/etiquetas/etiquetas'
+import { getAnchoTicket } from '@/lib/dal/configuracion/ticket'
 import { CambiarPasswordCard } from './_components/CambiarPasswordCard'
 import { ConfiguracionLogoCard } from './_components/ConfiguracionLogoCard'
 import { ConfiguracionEtiquetasCard } from './_components/ConfiguracionEtiquetasCard'
+import { ConfiguracionTicketCard } from './_components/ConfiguracionTicketCard'
 import { PlantillasEtiquetaCard } from './_components/PlantillasEtiquetaCard'
 import { RolesModal } from './_components/RolesModal'
 import { TARJETA_ACCESO_CLASS, TarjetaAccesoContenido } from './_components/TarjetaAcceso'
@@ -30,11 +32,12 @@ export default async function AdministracionHome() {
   const session = await verifySession()
   const cap = capacidades(session.modulosHabilitados)
   const modulosVisibles = modulosDePermisoVisibles(cap)
-  const [usuarios, roles, etiquetaConfig, plantillas] = await Promise.all([
+  const [usuarios, roles, etiquetaConfig, plantillas, anchoTicket] = await Promise.all([
     listUsuarios(),
     listRoles(),
     getEtiquetaConfig(),
     listEtiquetaPlantillas(),
+    getAnchoTicket(),
   ])
   const canCreate = hasModuleAccess(session, 'administracion', 'crear')
   const canEdit = hasModuleAccess(session, 'administracion', 'editar')
@@ -62,6 +65,7 @@ export default async function AdministracionHome() {
         </section>
 
         <ConfiguracionLogoCard logoActual={session.marca.logoUrl} canEdit={canEdit} />
+        <ConfiguracionTicketCard inicial={anchoTicket} canEdit={canEdit} />
         <ConfiguracionEtiquetasCard inicial={etiquetaConfig} canEdit={canEdit} />
         <PlantillasEtiquetaCard
           plantillas={plantillas}
