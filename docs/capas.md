@@ -1,0 +1,25 @@
+# Capas bajo `lib/<modulo>/`
+
+Separa reglas puras, coordinación de pasos y acceso a datos para que cada pieza se pueda probar y cambiar sin arrastrar al resto.
+
+## Qué va en cada capa
+
+- **`lib/<modulo>/dominio/`**: lógica pura (cálculos, normalización, validaciones de negocio, decisiones). Sin `server-only`, sin `lib/dal`, sin `next/*`, `@supabase/*` ni `@google/genai`. Se testea directo sin mocks de red ni base de datos (`tests/arquitectura-dominio.test.ts`).
+- **`lib/<modulo>/aplicacion/`**: casos de uso que coordinan varios pasos (DAL + dominio + compensaciones/rollbacks). Empieza con `import 'server-only'`, sin `index.ts`. Recibe datos ya validados y devuelve `{ ok: true, data } | { ok: false, reason }`. Prohibido importar `next`, `react`, `@supabase/*`, `lib/dal/supabase*`, `app/` o `components/`, y prohibido llamar a `verifySession`, `requireModuleRole` o `requireSuperAdmin` (puede recibir `Session` y usar `hasModuleAccess`). Ni `lib/dal` ni `dominio/` importan `aplicacion/` (`tests/arquitectura-aplicacion.test.ts`).
+- **`lib/dal/`**: único lugar que consulta Supabase o llama a `sp_*`.
+- **Server Actions (`app/**`)**: autorizan (`requireModuleRole`), validan con Zod, llaman al caso de uso (o al DAL si es un solo paso) y ejecutan `revalidatePath` (`tests/server-actions-guarda.test.ts`).
+
+## Ejemplo real: alta completa de ingreso
+
+1. [`crearIngresoCompletoAction`](../app/(app)/inventario/_actions/ingresos.ts) autoriza (`inventario.crear` y `cargar_costos`), valida con Zod y revalida rutas al terminar.
+2. [`crearIngresoCompleto`](../lib/inventario/aplicacion/crear-ingreso-completo.ts) coordina: normaliza líneas, convierte USD si aplica, chequea remito duplicado, crea borrador, importa, confirma y llama a `spCancelarIngreso` si falla a mitad de camino.
+3. [`normalizarLineasRemito`](../lib/inventario/dominio/lineas-remito.ts) valida cantidades, talles y límites en memoria, sin tocar la base.
+4. `lib/dal/inventario/ingreso.ts` ejecuta las lecturas y `sp_*` en Supabase.
+
+## Cuándo NO crear un caso de uso
+
+Si una Server Action solo autoriza, valida con Zod y hace **una sola llamada** al DAL más `revalidatePath` (ej. `updateProductoAction`, `crearRevendedoraAction`), no crees un archivo en `aplicacion/`: llamá al DAL directo desde la action.
+
+## Excepción: `lib/ayuda`
+
+`lib/ayuda` no tiene carpeta `aplicacion/` porque por invariante de aislamiento (`REQ-AYUDA-V2-14`, verificado en `lib/ayuda/imports.test.ts`) ningún archivo bajo `lib/ayuda/**` (salvo `config.ts` y tests) puede importar `lib/dal`. La decisión BM25 vive en [`lib/ayuda/dominio/recuperacion.ts`](../lib/ayuda/dominio/recuperacion.ts) y la coordinación con sesión y cuota vive en [`app/api/ayuda/chat/compuertas.ts`](../app/api/ayuda/chat/compuertas.ts).

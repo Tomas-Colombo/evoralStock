@@ -29,24 +29,21 @@ Where docs disagree with code, code wins. Protocol: `docs/protocolo-agentes.md`.
 | E2E | `pnpm test:e2e` | dev server + DB |
 | New customer | `pnpm provision-tenant` | `.env.local` |
 
-Run `pnpm gate` (fast), `pnpm gate:db` (touching SQL) or `pnpm gate:full` (closing a slice).
-Report only the content of `.gate/report.txt`. Exit code 2 means "not verified"
-(no Docker, Supabase stopped, DB suites skipped): report it as such, never as passing.
+Run `pnpm gate` (fast), `pnpm gate:db` (touching SQL) or `pnpm gate:full` (closing a slice). Report only `.gate/report.txt`. Exit code 2 means "not verified" (no Docker, Supabase stopped, DB suites skipped): report it as such, never as passing.
 
 # Architecture (non-negotiable)
 
 ```
-app/**         routes, pages, Server Actions   — no SQL
-components/**  UI                               — no SQL
-lib/dal/**     the ONLY place that queries Supabase
-supabase/      migrations + stored procedures  — business invariants live here
+app/**               routes, pages, Server Actions   — no SQL
+components/**        UI                               — no SQL
+lib/<m>/dominio/     pure rules (no DAL/Next/Supabase)
+lib/<m>/aplicacion/  use cases (DAL + dominio; server-only)
+lib/dal/**           the ONLY place that queries Supabase
+supabase/            migrations + stored procedures  — business invariants live here
 ```
+Layers detail: `docs/capas.md`.
 
-- **Tenant isolation is the one invariant.** Every domain table has `id_tenant`;
-  RLS filters by JWT `tenant_id`, plus restrictive policies for revendedoras and
-  per permission (a read from another module returns 0 rows, no error). The
-  service-role key bypasses RLS: only `lib/dal/supabase*.ts`,
-  `scripts/provision-tenant.mts`, `tests/db/`, `e2e/` may touch it.
+- **Tenant isolation is the one invariant.** Every domain table has `id_tenant`; RLS filters by JWT `tenant_id`, plus restrictive policies for revendedoras and per permission (a read from another module returns 0 rows, no error). The service-role key bypasses RLS: only `lib/dal/supabase*.ts`, `scripts/provision-tenant.mts`, `tests/db/`, `e2e/` may touch it.
 - **Every `sp_*` checks `auth_tiene_permiso`**, as the OR of all its entry points:
   a new Action on one widens that OR. Detail: `supabase/README.md`.
 - **Writes go through `sp_*` stored procedures** called from `lib/dal`. A
