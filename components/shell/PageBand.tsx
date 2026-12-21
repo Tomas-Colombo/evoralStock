@@ -33,6 +33,45 @@ interface PageBandProps {
   backLabel?: string
 }
 
+/** Relative widths of the KPI columns from `lg`: the first one is the headline. */
+const FIRST_KPI_FR = 1.7
+
+/**
+ * Approximate width of a KPI value in `em`, from the advance widths of Archivo
+ * at the weight and stretch the <dd> uses, rounded up.
+ */
+function valueWidthEm(value: ReactNode): number {
+  if (typeof value !== 'string' && typeof value !== 'number') return 4
+  let em = 0
+  for (const c of String(value)) {
+    if (c >= '0' && c <= '9') em += 0.58
+    else if (c === '.' || c === ',') em += 0.29
+    else if (c === ' ' || c === '\u00A0') em += 0.18
+    else if (c === '%' || c === '—') em += 1
+    else em += 0.62
+  }
+  return Math.max(em, 1)
+}
+
+/**
+ * Largest font size at which EVERY value fits its own cell, so the row keeps one
+ * shared size. It has to look at the text: sizing by column count alone fitted
+ * "$ 255.442" and let "$ 255.442,04" run over the next KPI.
+ */
+function kpiFontSizes(kpis: BandKpi[]) {
+  const totalFr = FIRST_KPI_FR + kpis.length - 1
+  const widths = kpis.map((k) => valueWidthEm(k.value))
+  // 2.3125rem = pl-5 + pr-4 + the 1px separator; below `lg` only pr-4 applies.
+  const wide = widths.map((em, i) => {
+    const share = (100 * (i === 0 ? FIRST_KPI_FR : 1)) / totalFr
+    return `(${share.toFixed(3)}cqi - 2.3125rem) / ${em.toFixed(2)}`
+  })
+  return {
+    narrow: `calc((50cqi - 1rem) / ${Math.max(...widths).toFixed(2)})`,
+    wide: `min(${wide.join(', ')})`,
+  }
+}
+
 /**
  * Dark strip on top of a page (tema Petróleo): breadcrumb, title, period
  * filters, KPIs separated by `band-line`, and the page actions on the right.
@@ -50,6 +89,7 @@ interface PageBandProps {
  */
 export function PageBand({ breadcrumb, title, subtitle, filters, kpis, actions, backHref, backLabel }: PageBandProps) {
   const hasKpis = !!kpis && kpis.length > 0
+  const kpiSize = hasKpis ? kpiFontSizes(kpis) : null
   const filasKpi = kpis?.some((k) => k.sub || k.viz) ? 'row-span-3' : 'row-span-2'
   return (
     <header
@@ -112,20 +152,21 @@ export function PageBand({ breadcrumb, title, subtitle, filters, kpis, actions, 
         {hasKpis && (
           // Single KPI row from lg and the actions column from xl: at md the sidebar
           // leaves ~190px for 4-5 KPIs plus the 260px column, and the eyebrow labels
-          // overflowed into the next cell.
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_260px]">
+          // overflowed into the next cell. Without actions the KPIs take the full width.
+          <div className={`grid gap-4 ${actions ? 'xl:grid-cols-[minmax(0,1fr)_260px]' : ''}`}>
             {kpis && (
               <dl
                 style={{
-                  ["--kpi-cols" as string]: `minmax(0,1.7fr) repeat(${kpis.length - 1},minmax(0,1fr))`,
-                  ["--kpi-count" as string]: kpis.length,
+                  ["--kpi-cols" as string]: `minmax(0,${FIRST_KPI_FR}fr) repeat(${kpis.length - 1},minmax(0,1fr))`,
+                  ["--kpi-size-narrow" as string]: kpiSize?.narrow,
+                  ["--kpi-size-wide" as string]: kpiSize?.wide,
                 }}
                 // Each KPI spans the same row tracks (subgrid): a label that wraps to two
                 // lines in a narrow column grows the shared label row instead of pushing
                 // only its own number down, so every value stays on one baseline.
                 // `content-start self-start`: the grid row is as tall as the actions
                 // column, and stretched auto tracks left a tall gap between label and value.
-                className="@container grid grid-cols-2 content-start self-start border-t border-band-line [--kpi-n:2] lg:[--kpi-n:var(--kpi-count)] lg:[grid-template-columns:var(--kpi-cols)]"
+                className="@container grid grid-cols-2 content-start self-start border-t border-band-line [--kpi-size:var(--kpi-size-narrow)] lg:[--kpi-size:var(--kpi-size-wide)] lg:[grid-template-columns:var(--kpi-cols)]"
               >
                 {kpis.map((k) => (
                   <div
@@ -140,10 +181,8 @@ export function PageBand({ breadcrumb, title, subtitle, filters, kpis, actions, 
                     </dt>
                     <dd
                       // Sized from the whole strip (cqi of the <dl>), not per cell, so every
-                      // value keeps the same height and baseline. `--kpi-n` divides by the
-                      // actual column count (2 below `lg`, `kpis.length` from `lg`) so 6 KPIs
-                      // or narrow mobile columns don't overflow their cell.
-                      className={`font-figure whitespace-nowrap text-[clamp(1.5rem,calc(100cqi/(5.5*var(--kpi-n)+4)),2.5rem)] font-bold leading-none [font-stretch:100%] ${
+                      // value keeps the same height and baseline. See `kpiFontSizes`.
+                      className={`font-figure whitespace-nowrap text-[clamp(1rem,var(--kpi-size),2.5rem)] font-bold leading-none [font-stretch:100%] ${
                         k.tone === 'warn' ? 'text-warn-on-dark' : 'text-band-ink'
                       }`}
                     >
