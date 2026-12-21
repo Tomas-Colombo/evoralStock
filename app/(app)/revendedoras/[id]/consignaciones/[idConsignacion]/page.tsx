@@ -16,7 +16,6 @@ export default async function ConsignacionRevendedoraDetallePage(props: {
   if (!cons || cons.id_revendedora !== id) notFound()
 
   const puedeCrear = hasPermission(session, 'revendedoras', 'crear')
-  const puedeEditar = hasPermission(session, 'revendedoras', 'editar')
   const puedeEliminar = hasPermission(session, 'revendedoras', 'eliminar')
 
   return (
@@ -30,7 +29,6 @@ export default async function ConsignacionRevendedoraDetallePage(props: {
         <ConsignacionRevendedoraDetalleView
           cons={cons}
           puedeCrear={puedeCrear}
-          puedeEditar={puedeEditar}
           puedeEliminar={puedeEliminar}
         />
       </main>

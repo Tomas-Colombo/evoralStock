@@ -5,12 +5,6 @@ import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Field } from '@/components/ui/Field'
-import { Input } from '@/components/ui/Input'
-import { Modal } from '@/components/ui/Modal'
-import { FormError } from '@/components/ui/FormError'
-import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
-import { Select } from '@/components/ui/Select'
 import { Table, type Column } from '@/components/ui/Table'
 import { useToast } from '@/components/ui/Toast'
 import { mensajeDeError } from '@/lib/errores/mensajes'
@@ -21,11 +15,8 @@ import type {
 } from '@/lib/types/revendedoras'
 import {
   confirmarConsignacionRevendedoraAction,
-  registrarDevolucionRevendedoraAction,
-  cerrarConsignacionRevendedoraAction,
   eliminarConsignacionRevendedoraAction,
 } from '../../actions'
-import { Checkbox } from '@/components/ui/Checkbox'
 import { Card } from '@/components/ui/Card'
 
 const DETALLE_VARIANT: Record<
@@ -47,15 +38,18 @@ const DETALLE_LABEL: Record<EstadoConsignacionRevendedoraDetalle, string> = {
   baja: 'Baja',
 }
 
+/**
+ * Historial de una entrega: qué prendas salieron y cómo terminó cada una. Las
+ * devoluciones se registran en "Devolver", que junta todas las entregas, y la
+ * consignación se cierra sola cuando no le queda nada (00187).
+ */
 export function ConsignacionRevendedoraDetalleView({
   cons,
   puedeCrear,
-  puedeEditar,
   puedeEliminar,
 }: {
   cons: ConsignacionRevendedoraConDetalle
   puedeCrear: boolean
-  puedeEditar: boolean
   puedeEliminar: boolean
 }) {
   const router = useRouter()
@@ -64,32 +58,9 @@ export function ConsignacionRevendedoraDetalleView({
 
   const [confirmarOpen, setConfirmarOpen] = useState(false)
   const [eliminarOpen, setEliminarOpen] = useState(false)
-  const [cerrarOpen, setCerrarOpen] = useState(false)
-
-  // Devolución state
-  const [devolucionOpen, setDevolucionOpen] = useState(false)
-  const [selectedItems, setSelectedItems] = useState<string[]>([])
-  const [estadoDestino, setEstadoDestino] = useState<'disponible' | 'devuelto' | 'baja'>('disponible')
-  const [motivoDevolucion, setMotivoDevolucion] = useState('')
-  const { errorGeneral, limpiarErrores, aplicarFallo, fijarErrorGeneral } =
-    useErroresDeFormulario()
 
   const itemsEnPoder = cons.detalles.filter((d) => d.estado_detalle === 'en_poder')
   const itemsPendientes = cons.detalles.filter((d) => d.estado_detalle === 'pendiente')
-
-  function handleSelectAllEnPoder() {
-    if (selectedItems.length === itemsEnPoder.length) {
-      setSelectedItems([])
-    } else {
-      setSelectedItems(itemsEnPoder.map((i) => i.id_item))
-    }
-  }
-
-  function handleToggleItem(idItem: string) {
-    setSelectedItems((prev) =>
-      prev.includes(idItem) ? prev.filter((id) => id !== idItem) : [...prev, idItem]
-    )
-  }
 
   function handleConfirmarEntrega() {
     startTransition(async () => {
@@ -125,72 +96,7 @@ export function ConsignacionRevendedoraDetalleView({
     })
   }
 
-  function handleRegistrarDevolucion() {
-    limpiarErrores()
-    if (selectedItems.length === 0) {
-      fijarErrorGeneral('items-vacios')
-      return
-    }
-
-    startTransition(async () => {
-      const res = await registrarDevolucionRevendedoraAction(cons.id_revendedora, {
-        id_consignacion_revendedora: cons.id_consignacion_revendedora,
-        items: selectedItems,
-        estado_destino: estadoDestino,
-        motivo: motivoDevolucion || null,
-      })
-
-      if (!res.ok) {
-        aplicarFallo(res)
-        return
-      }
-
-      toast.success(
-        `Devolución de ${selectedItems.length} ítem${
-          selectedItems.length === 1 ? '' : 's'
-        } registrada correctamente.`
-      )
-      setDevolucionOpen(false)
-      setSelectedItems([])
-      setMotivoDevolucion('')
-      router.refresh()
-    })
-  }
-
-  function handleCerrarConsignacion() {
-    startTransition(async () => {
-      const res = await cerrarConsignacionRevendedoraAction(cons.id_revendedora, {
-        id_consignacion_revendedora: cons.id_consignacion_revendedora,
-      })
-
-      if (!res.ok) {
-        toast.error(mensajeDeError(res.reason))
-        return
-      }
-
-      toast.success('Consignación cerrada correctamente.')
-      setCerrarOpen(false)
-      router.refresh()
-    })
-  }
-
   const columns: Column<ConsignacionRevendedoraItemDetalle>[] = [
-    ...(cons.confirmada && cons.estado === 'abierta' && puedeEditar
-      ? [
-          {
-            key: 'seleccion',
-            label: 'Sel.',
-            render: (r: ConsignacionRevendedoraItemDetalle) =>
-              r.estado_detalle === 'en_poder' ? (
-                <Checkbox
-                  aria-label={`Seleccionar ítem ${r.sku}`}
-                  checked={selectedItems.includes(r.id_item)}
-                  onChange={() => handleToggleItem(r.id_item)}
-                />
-              ) : null,
-          },
-        ]
-      : []),
     {
       key: 'sku',
       label: 'Código / SKU',
@@ -258,7 +164,7 @@ export function ConsignacionRevendedoraDetalleView({
       <Card padding="none" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
-            <h2 className="font-display text-xl">Lote de consignación</h2>
+            <h2 className="font-display text-xl">Entrega de mercadería</h2>
             {!cons.confirmada && <Badge variant="warning">Sin confirmar</Badge>}
             {cons.confirmada && cons.estado === 'abierta' && <Badge variant="success">Abierta</Badge>}
             {cons.estado === 'cerrada' && <Badge variant="neutral">Cerrada</Badge>}
@@ -288,29 +194,6 @@ export function ConsignacionRevendedoraDetalleView({
               Eliminar
             </Button>
           )}
-
-          {cons.confirmada && cons.estado === 'abierta' && puedeEditar && (
-            <>
-              <Button
-                onClick={() => setDevolucionOpen(true)}
-                disabled={pending || itemsEnPoder.length === 0}
-              >
-                Registrar devolución {selectedItems.length > 0 && `(${selectedItems.length})`}
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => setCerrarOpen(true)}
-                disabled={pending || itemsEnPoder.length > 0}
-                title={
-                  itemsEnPoder.length > 0
-                    ? 'No se puede cerrar mientras queden ítems en poder de la revendedora'
-                    : 'Cerrar consignación'
-                }
-              >
-                Cerrar lote
-              </Button>
-            </>
-          )}
         </div>
       </Card>
 
@@ -338,26 +221,7 @@ export function ConsignacionRevendedoraDetalleView({
       </div>
 
       <Card padding="none" className="p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display text-lg">Ítems del lote</h3>
-          {cons.confirmada && cons.estado === 'abierta' && puedeEditar && itemsEnPoder.length > 0 && (
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-muted">
-                Seleccioná ítems en poder para registrar su devolución al local.
-              </span>
-              <Button
-                variant="bare"
-                type="button"
-                onClick={handleSelectAllEnPoder}
-                className="text-xs text-ink underline decoration-line-2 underline-offset-2 hover:decoration-ink font-medium"
-              >
-                {selectedItems.length === itemsEnPoder.length
-                  ? 'Deseleccionar todos'
-                  : 'Seleccionar todos'}
-              </Button>
-            </div>
-          )}
-        </div>
+        <h3 className="font-display text-lg">Prendas entregadas</h3>
 
         <div className="overflow-x-auto">
           <Table
@@ -389,84 +253,6 @@ export function ConsignacionRevendedoraDetalleView({
         onConfirm={handleEliminarBorrador}
       />
 
-      {/* Cerrar consignación Dialog */}
-      <ConfirmDialog
-        open={cerrarOpen}
-        onCancel={() => setCerrarOpen(false)}
-        title="Cerrar consignación"
-        description="Se marcará este lote de consignación como cerrado definitivamente."
-        confirmLabel="Cerrar consignación"
-        onConfirm={handleCerrarConsignacion}
-      />
-
-      {/* Esc, clic afuera y la × no cierran mientras se registra: cerrar a mitad
-          del envío escondería el resultado de la devolución. */}
-      <Modal
-        open={devolucionOpen}
-        onClose={() => {
-          if (!pending) setDevolucionOpen(false)
-        }}
-        title="Registrar devolución de ítems"
-        footer={
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setDevolucionOpen(false)}
-              disabled={pending}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              onClick={handleRegistrarDevolucion}
-              disabled={pending || selectedItems.length === 0}
-            >
-              {pending ? 'Registrando...' : 'Confirmar devolución'}
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-muted">
-            {selectedItems.length > 0
-              ? `Devolviendo ${selectedItems.length} ítem(s) seleccionado(s).`
-              : 'Seleccioná los ítems a devolver de la lista antes de continuar.'}
-          </p>
-
-          <Field htmlFor="estado-destino" label="Estado de destino de la mercadería">
-            <Select
-              id="estado-destino"
-              value={estadoDestino}
-              onChange={(e) =>
-                setEstadoDestino(e.target.value as 'disponible' | 'devuelto' | 'baja')
-              }
-            >
-              <option value="disponible">
-                Mercadería en perfecto estado (vuelve a stock disponible central)
-              </option>
-              <option value="devuelto">
-                Devuelto al proveedor (mercadería apartada / defectuosa)
-              </option>
-              <option value="baja">
-                Baja definitiva (mercadería rota, manchada o inutilizable)
-              </option>
-            </Select>
-          </Field>
-
-          <Field htmlFor="motivo-devolucion" label="Motivo o detalle (opcional)">
-            <Input
-              id="motivo-devolucion"
-              value={motivoDevolucion}
-              onChange={(e) => setMotivoDevolucion(e.target.value)}
-              placeholder="Ej: Baja rotación, artículo dañado..."
-            />
-          </Field>
-
-          <FormError message={errorGeneral} />
-
-        </div>
-      </Modal>
     </div>
   )
 }

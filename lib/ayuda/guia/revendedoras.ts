@@ -147,6 +147,10 @@ export const GUIA_REVENDEDORAS: readonly EntradaGuia[] = [
     ],
     detalles: [
       {
+        tema: 'Para qué sirve la pestaña Consignaciones',
+        texto: 'Es el historial de entregas: qué prendas llevó, qué día y cómo terminó cada una (en su poder, vendida, devuelta o de baja). No hay que cerrarlas a mano: cada consignación se cierra sola cuando no le queda ninguna prenda.',
+      },
+      {
         tema: 'Reapertura automática de consignación',
         texto: 'Si una venta de revendedora se anula o se cambia una prenda cuando la consignación ya estaba cerrada, el sistema la reabre automáticamente para que la revendedora pueda volver a vender o devolver esa prenda al local.',
       },
@@ -164,6 +168,12 @@ export const GUIA_REVENDEDORAS: readonly EntradaGuia[] = [
       'Indicá la condición en "¿Cómo vuelve la mercadería?" y escribí un "Motivo (opcional)".',
       'Hacé clic en "Guardar" para abrir la confirmación.',
       'Hacé clic en "Confirmar" para reingresar las piezas al local.',
+    ],
+    detalles: [
+      {
+        tema: 'Si devuelve todo',
+        texto: 'Las consignaciones que quedan sin prendas se cierran solas. Devolver no mueve plata: si tiene ventas sin liquidar, la pantalla te ofrece ir a "Liquidar".',
+      },
     ],
   },
   {

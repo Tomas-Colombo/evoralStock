@@ -7,8 +7,6 @@ import {
   crearConsignacionRevendedoraSchema,
   editarConsignacionRevendedoraSchema,
   confirmarConsignacionRevendedoraSchema,
-  registrarDevolucionRevendedoraSchema,
-  cerrarConsignacionRevendedoraSchema,
   eliminarConsignacionRevendedoraSchema,
 } from '@/lib/validation/revendedoras'
 import * as dal from '@/lib/dal/revendedoras/consignacion'
@@ -77,55 +75,6 @@ export async function confirmarConsignacionRevendedoraAction(idRevendedora: stri
       revalidatePath(`/revendedoras/${idRevendedora}/consignaciones`)
       revalidatePath(`/revendedoras/${idRevendedora}/consignaciones/${parsed.data.id_consignacion_revendedora}`)
       revalidatePath('/inventario')
-    }
-    return res
-  } catch (err) {
-    const auth = classifyAuthError(err)
-    if (auth.kind === 'auth') return { ok: false as const, reason: auth.reason }
-    throw err
-  }
-}
-
-export async function registrarDevolucionRevendedoraAction(idRevendedora: string, input: unknown) {
-  try {
-    const session = await verifySession()
-    await requireModuleRole(session, 'revendedoras', 'editar')
-
-    const parsed = registrarDevolucionRevendedoraSchema.safeParse(input)
-    if (!parsed.success) {
-      return { ok: false as const, reason: 'payload-invalido' }
-    }
-
-    const res = await dal.registrarDevolucionRevendedora(parsed.data)
-    if (res.ok) {
-      revalidatePath(`/revendedoras/${idRevendedora}`)
-      revalidatePath(`/revendedoras/${idRevendedora}/consignaciones`)
-      revalidatePath(`/revendedoras/${idRevendedora}/consignaciones/${parsed.data.id_consignacion_revendedora}`)
-      revalidatePath('/inventario')
-    }
-    return res
-  } catch (err) {
-    const auth = classifyAuthError(err)
-    if (auth.kind === 'auth') return { ok: false as const, reason: auth.reason }
-    throw err
-  }
-}
-
-export async function cerrarConsignacionRevendedoraAction(idRevendedora: string, input: unknown) {
-  try {
-    const session = await verifySession()
-    await requireModuleRole(session, 'revendedoras', 'editar')
-
-    const parsed = cerrarConsignacionRevendedoraSchema.safeParse(input)
-    if (!parsed.success) {
-      return { ok: false as const, reason: 'payload-invalido' }
-    }
-
-    const res = await dal.cerrarConsignacionRevendedora(parsed.data.id_consignacion_revendedora)
-    if (res.ok) {
-      revalidatePath(`/revendedoras/${idRevendedora}`)
-      revalidatePath(`/revendedoras/${idRevendedora}/consignaciones`)
-      revalidatePath(`/revendedoras/${idRevendedora}/consignaciones/${parsed.data.id_consignacion_revendedora}`)
     }
     return res
   } catch (err) {

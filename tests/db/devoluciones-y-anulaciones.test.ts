@@ -854,7 +854,9 @@ describe.skipIf(!hasTestDb)('devoluciones-y-anulaciones (REQ-DEV-01..04)', () =>
   })
 
   test('REQ-DEV-04 N1: consignación abierta → no cambia, no se audita reabrir, consignaciones_reabiertas 0', async () => {
-    const f = await ventaFixture('Req04N1', 1)
+    // Dos prendas y se vende una: con una sola, la consignación se cierra al
+    // vender la última (00187) y ya no sería el caso "abierta".
+    const f = await ventaFixture('Req04N1', 2)
     await habilitarModuloRevendedoras(f.tenantId)
     const { data: idRev } = await f.authenticated.rpc('sp_crear_revendedora', {
       p_nombre: 'Clara',
@@ -862,7 +864,7 @@ describe.skipIf(!hasTestDb)('devoluciones-y-anulaciones (REQ-DEV-01..04)', () =>
     })
     const { data: k1 } = await f.authenticated.rpc('sp_crear_consignacion_revendedora_con_items', {
       p_id_revendedora: idRev,
-      p_items: [f.items[0]],
+      p_items: f.items,
       p_periodo_desde: hoyISO(),
     })
     await f.authenticated.rpc('sp_confirmar_consignacion_revendedora', {
@@ -1128,5 +1130,166 @@ describe.skipIf(!hasTestDb)('devoluciones-y-anulaciones (REQ-DEV-01..04)', () =>
 
     const { error: errAnul } = await f.authenticated.rpc('sp_anular_venta', { p_id_venta: idVenta })
     expect(errAnul).toBeNull()
+  })
+})
+
+describe.skipIf(!hasTestDb)('cierre automático de la consignación de un revendedor (00187)', () => {
+  type Fixture = Awaited<ReturnType<typeof ventaFixture>>
+
+  async function entregar(f: Fixture, items: string[]) {
+    await habilitarModuloRevendedoras(f.tenantId)
+    const idRev = unwrapFixture(
+      'crear revendedor',
+      await f.authenticated.rpc('sp_crear_revendedora', { p_nombre: 'Ana', p_apellido: 'Cierre' }),
+    )
+    const idConsig = unwrapFixture(
+      'crear consignacion',
+      await f.authenticated.rpc('sp_crear_consignacion_revendedora_con_items', {
+        p_id_revendedora: idRev,
+        p_items: items,
+        p_periodo_desde: hoyISO(),
+      }),
+    )
+    const { error } = await f.authenticated.rpc('sp_confirmar_consignacion_revendedora', {
+      p_id_consignacion_revendedora: idConsig,
+    })
+    expect(error).toBeNull()
+    return { idRev: idRev as string, idConsig: idConsig as string }
+  }
+
+  async function vender(
+    cliente: Fixture['authenticated'],
+    idRev: string,
+    items: string[],
+  ): Promise<string> {
+    return unwrapFixture(
+      'venta revendedora',
+      await cliente.rpc('sp_registrar_venta', {
+        p_lineas: items.map((id_item) => ({ id_item })),
+        p_canal: 'revendedora',
+        p_id_revendedora: idRev,
+      }),
+    )
+  }
+
+  async function devolver(f: Fixture, idConsig: string, items: string[], destino = 'disponible') {
+    const { error } = await f.authenticated.rpc('sp_registrar_devolucion_revendedora', {
+      p_id_consignacion_revendedora: idConsig,
+      p_items: items,
+      p_estado_destino: destino,
+    })
+    expect(error).toBeNull()
+  }
+
+  async function consignacion(f: Fixture, idConsig: string) {
+    return unwrapFixture(
+      'consignacion',
+      await f.serviceRole
+        .from('consignacion_revendedora')
+        .select('estado, fecha_cierre')
+        .eq('id_consignacion_revendedora', idConsig)
+        .single(),
+    )
+  }
+
+  async function cierresAuditados(f: Fixture, idConsig: string) {
+    const { data, error } = await f.serviceRole
+      .from('auditoria')
+      .select('id_usuario, cambios')
+      .eq('entidad', 'consignacion_revendedora')
+      .eq('entidad_id', idConsig)
+      .eq('accion', 'cerrar')
+    expect(error).toBeNull()
+    return data!
+  }
+
+  test('sigue abierta mientras quede una prenda y se cierra al vender la última', async () => {
+    const f = await ventaFixture('CierreVenta', 2)
+    const { idRev, idConsig } = await entregar(f, f.items)
+
+    await vender(f.authenticated, idRev, [f.items[0]])
+    expect(await consignacion(f, idConsig)).toEqual({ estado: 'abierta', fecha_cierre: null })
+    expect(await cierresAuditados(f, idConsig)).toHaveLength(0)
+
+    await vender(f.authenticated, idRev, [f.items[1]])
+    const cerrada = await consignacion(f, idConsig)
+    expect(cerrada.estado).toBe('cerrada')
+    expect(cerrada.fecha_cierre).not.toBeNull()
+
+    const cierres = await cierresAuditados(f, idConsig)
+    expect(cierres).toHaveLength(1)
+    expect(cierres[0].cambios).toEqual({ automatico: true })
+    expect(cierres[0].id_usuario).toBeTruthy()
+  })
+
+  test('devolver todo junto, o dar de baja lo último, también la cierra una sola vez', async () => {
+    const f = await ventaFixture('CierreDev', 3)
+    const { idConsig: conDevolucion } = await entregar(f, [f.items[0], f.items[1]])
+    const { idConsig: conBaja } = await entregar(f, [f.items[2]])
+
+    await devolver(f, conDevolucion, [f.items[0], f.items[1]])
+    await devolver(f, conBaja, [f.items[2]], 'baja')
+
+    for (const id of [conDevolucion, conBaja]) {
+      expect((await consignacion(f, id)).estado).toBe('cerrada')
+      expect(await cierresAuditados(f, id)).toHaveLength(1)
+    }
+  })
+
+  test('vaciar una consignación no cierra otra del mismo revendedor', async () => {
+    const f = await ventaFixture('CierreOtra', 2)
+    const { idRev, idConsig: vacia } = await entregar(f, [f.items[0]])
+    const conPrenda = unwrapFixture(
+      'segunda consignacion',
+      await f.authenticated.rpc('sp_crear_consignacion_revendedora_con_items', {
+        p_id_revendedora: idRev,
+        p_items: [f.items[1]],
+        p_periodo_desde: hoyISO(),
+      }),
+    ) as string
+    const { error } = await f.authenticated.rpc('sp_confirmar_consignacion_revendedora', {
+      p_id_consignacion_revendedora: conPrenda,
+    })
+    expect(error).toBeNull()
+
+    await vender(f.authenticated, idRev, [f.items[0]])
+    expect((await consignacion(f, vacia)).estado).toBe('cerrada')
+    expect((await consignacion(f, conPrenda)).estado).toBe('abierta')
+  })
+
+  test('se cierra igual si vende una empleada sin permiso sobre revendedores', async () => {
+    const f = await ventaFixture('CierreEmpleada', 1)
+    const { idRev, idConsig } = await entregar(f, f.items)
+    const empleada = await crearOperadorConPermisos(f.serviceRole, f.tenantId, 'SoloVende', {
+      ventas: ['ver', 'crear'],
+    })
+
+    await vender(empleada, idRev, f.items)
+    expect((await consignacion(f, idConsig)).estado).toBe('cerrada')
+  })
+
+  test('se cierra al vender desde el portal del revendedor', async () => {
+    const f = await ventaFixture('CierrePortal', 1)
+    await habilitarModuloRevendedoras(f.tenantId)
+    const { k1, portalClient } = await crearRevendedoraPortal(f, 'PortalCierre', f.items)
+
+    const { error } = await portalClient.rpc('sp_registrar_venta_revendedora', { p_items: f.items })
+    expect(error).toBeNull()
+    expect((await consignacion(f, k1)).estado).toBe('cerrada')
+  })
+
+  test('anular la venta la reabre y devolver la prenda la vuelve a cerrar', async () => {
+    const f = await ventaFixture('CierreReabre', 1)
+    const { idRev, idConsig } = await entregar(f, f.items)
+    const idVenta = await vender(f.authenticated, idRev, f.items)
+    expect((await consignacion(f, idConsig)).estado).toBe('cerrada')
+
+    const { data, error } = await f.authenticated.rpc('sp_anular_venta', { p_id_venta: idVenta })
+    expect(error).toBeNull()
+    expect(data?.consignaciones_reabiertas).toBe(1)
+    expect(await consignacion(f, idConsig)).toEqual({ estado: 'abierta', fecha_cierre: null })
+
+    await devolver(f, idConsig, f.items)
+    expect((await consignacion(f, idConsig)).estado).toBe('cerrada')
   })
 })

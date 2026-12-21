@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { Topbar } from '@/components/shell/Topbar'
-import { requireModuleRole } from '@/lib/dal/guard'
+import { hasPermission, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { obtenerRevendedora } from '@/lib/dal/revendedoras/revendedora'
+import { primeraVentaPendienteLiquidacion } from '@/lib/dal/revendedoras/liquidacion'
 import { listarItemsEnPoderRevendedora } from '@/lib/dal/revendedoras/panel'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { DevolucionRevendedoraForm } from './_components/DevolucionRevendedoraForm'
 
@@ -26,6 +28,14 @@ export default async function DevolucionRevendedoraPage(props: { params: Promise
   const nombre = `${revendedora.nombre} ${revendedora.apellido}`
   const items = res.ok ? res.data : []
 
+  // Sin piezas es también donde queda la pantalla después de devolver todo:
+  // es el momento de cerrar cuentas, si vendió algo que todavía no se liquidó.
+  const quedaPorLiquidar =
+    items.length === 0 &&
+    revendedora.activo &&
+    hasPermission(session, 'revendedoras', 'liquidar') &&
+    (await primeraVentaPendienteLiquidacion(id)) !== null
+
   return (
     <>
       <Topbar title={`Devolución · ${nombre}`} session={session} backHref="/revendedoras" />
@@ -33,13 +43,22 @@ export default async function DevolucionRevendedoraPage(props: { params: Promise
         {items.length === 0 ? (
           <Card padding="none" className="border-dashed p-10 text-center">
             <p className="font-display text-lg mb-2">Sin piezas para devolver</p>
-            <p className="text-sm text-muted mb-4">{nombre} no tiene mercadería en su poder.</p>
-            <Link
-              href="/revendedoras"
-              className="inline-flex items-center rounded-md bg-block px-4 py-2 text-sm font-semibold text-block-ink"
-            >
-              Volver a revendedoras
-            </Link>
+            <p className="text-sm text-muted mb-4">
+              {nombre} no tiene mercadería en su poder.
+              {quedaPorLiquidar && ' Tiene ventas sin liquidar.'}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {quedaPorLiquidar && (
+                <Link href={`/revendedoras/${id}/liquidaciones/nueva`}>
+                  <Button>Liquidar</Button>
+                </Link>
+              )}
+              <Link href="/revendedoras">
+                <Button variant={quedaPorLiquidar ? 'secondary' : 'primary'}>
+                  Volver a revendedoras
+                </Button>
+              </Link>
+            </div>
           </Card>
         ) : (
           <Card padding="none" className="p-6">

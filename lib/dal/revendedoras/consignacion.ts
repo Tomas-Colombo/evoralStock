@@ -8,7 +8,6 @@ import type {
 import type {
   CrearConsignacionRevendedoraPayload,
   EditarConsignacionRevendedoraPayload,
-  RegistrarDevolucionRevendedoraPayload,
   DevolverItemsRevendedoraPayload,
 } from '../../validation/revendedoras'
 import { extractErrorSlug, type ReglaSlug } from './slug-error'
@@ -303,24 +302,6 @@ export async function confirmarConsignacionRevendedora(
   return { ok: true, itemsConfirmados: Number(data) }
 }
 
-export async function registrarDevolucionRevendedora(
-  payload: RegistrarDevolucionRevendedoraPayload
-): Promise<{ ok: true; itemsDevueltos: number } | { ok: false; reason: string }> {
-  const supabase = await createServerClient()
-  const { data, error } = await supabase.rpc('sp_registrar_devolucion_revendedora', {
-    p_id_consignacion_revendedora: payload.id_consignacion_revendedora,
-    p_items: payload.items,
-    p_estado_destino: payload.estado_destino,
-    p_motivo: payload.motivo || null,
-  })
-
-  if (error) {
-    return { ok: false, reason: extractErrorSlug(error, REGLAS_SLUG) }
-  }
-
-  return { ok: true, itemsDevueltos: Number(data) }
-}
-
 export async function devolverItemsRevendedora(
   payload: DevolverItemsRevendedoraPayload
 ): Promise<{ ok: true; itemsDevueltos: number } | { ok: false; reason: string }> {
@@ -337,21 +318,6 @@ export async function devolverItemsRevendedora(
   }
 
   return { ok: true, itemsDevueltos: Number(data) }
-}
-
-export async function cerrarConsignacionRevendedora(
-  idConsignacion: string
-): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const supabase = await createServerClient()
-  const { error } = await supabase.rpc('sp_cerrar_consignacion_revendedora', {
-    p_id_consignacion_revendedora: idConsignacion,
-  })
-
-  if (error) {
-    return { ok: false, reason: extractErrorSlug(error, REGLAS_SLUG) }
-  }
-
-  return { ok: true }
 }
 
 export async function eliminarConsignacionRevendedora(

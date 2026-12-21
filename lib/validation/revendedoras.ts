@@ -70,25 +70,6 @@ export const confirmarConsignacionRevendedoraSchema = z.strictObject({
 
 export type ConfirmarConsignacionRevendedoraPayload = z.infer<typeof confirmarConsignacionRevendedoraSchema>
 
-export const registrarDevolucionRevendedoraSchema = z.strictObject({
-  id_consignacion_revendedora: z.string().uuid('id-consignacion-invalido'),
-  items: z
-    .array(z.string().uuid('id-item-invalido'))
-    .min(1, 'items-vacios')
-    .max(200, 'demasiados-items')
-    .transform((items) => Array.from(new Set(items))),
-  estado_destino: z.enum(['disponible', 'devuelto', 'baja']),
-  motivo: z
-    .string()
-    .trim()
-    .max(500, 'motivo-largo')
-    .nullable()
-    .optional()
-    .transform((val) => (val ? val : null)),
-})
-
-export type RegistrarDevolucionRevendedoraPayload = z.infer<typeof registrarDevolucionRevendedoraSchema>
-
 export const devolverItemsRevendedoraSchema = z.strictObject({
   id_revendedora: z.string().uuid('id-revendedora-invalido'),
   items: z
@@ -107,12 +88,6 @@ export const devolverItemsRevendedoraSchema = z.strictObject({
 })
 
 export type DevolverItemsRevendedoraPayload = z.infer<typeof devolverItemsRevendedoraSchema>
-
-export const cerrarConsignacionRevendedoraSchema = z.strictObject({
-  id_consignacion_revendedora: z.string().uuid('id-consignacion-invalido'),
-})
-
-export type CerrarConsignacionRevendedoraPayload = z.infer<typeof cerrarConsignacionRevendedoraSchema>
 
 export const eliminarConsignacionRevendedoraSchema = z.strictObject({
   id_consignacion_revendedora: z.string().uuid('id-consignacion-invalido'),

@@ -3,8 +3,6 @@ import {
   crearConsignacionRevendedoraAction,
   editarConsignacionRevendedoraAction,
   confirmarConsignacionRevendedoraAction,
-  registrarDevolucionRevendedoraAction,
-  cerrarConsignacionRevendedoraAction,
   eliminarConsignacionRevendedoraAction,
 } from './actions'
 import * as dal from '@/lib/dal/revendedoras/consignacion'
@@ -29,8 +27,6 @@ vi.mock('@/lib/dal/revendedoras/consignacion', () => ({
   crearConsignacionRevendedora: vi.fn(),
   editarConsignacionRevendedora: vi.fn(),
   confirmarConsignacionRevendedora: vi.fn(),
-  registrarDevolucionRevendedora: vi.fn(),
-  cerrarConsignacionRevendedora: vi.fn(),
   eliminarConsignacionRevendedora: vi.fn(),
 }))
 
@@ -144,60 +140,6 @@ describe('consignaciones revendedoras actions', () => {
 
       expect(dal.confirmarConsignacionRevendedora).not.toHaveBeenCalled()
       expect(res).toEqual({ ok: false, reason: 'payload-invalido' })
-    })
-  })
-
-  describe('registrarDevolucionRevendedoraAction', () => {
-    it('exige revendedoras/editar y llama a registrarDevolucion en DAL', async () => {
-      vi.mocked(dal.registrarDevolucionRevendedora).mockResolvedValue({
-        ok: true,
-        itemsDevueltos: 1,
-      })
-
-      const payload = {
-        id_consignacion_revendedora: consignacionId,
-        items: [itemId],
-        estado_destino: 'disponible',
-        motivo: 'Devuelto sano',
-      }
-
-      const res = await registrarDevolucionRevendedoraAction(revendedoraId, payload)
-
-      expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'editar')
-      expect(dal.registrarDevolucionRevendedora).toHaveBeenCalledWith(
-        expect.objectContaining({
-          id_consignacion_revendedora: consignacionId,
-          items: [itemId],
-          estado_destino: 'disponible',
-        })
-      )
-      expect(res.ok).toBe(true)
-      expect(revalidatePath).toHaveBeenCalledWith(`/revendedoras/${revendedoraId}/consignaciones/${consignacionId}`)
-    })
-
-    it('falla con payload-invalido si estado_destino es inválido', async () => {
-      const res = await registrarDevolucionRevendedoraAction(revendedoraId, {
-        id_consignacion_revendedora: consignacionId,
-        items: [itemId],
-        estado_destino: 'vendido', // no es destino válido de devolución
-      })
-
-      expect(dal.registrarDevolucionRevendedora).not.toHaveBeenCalled()
-      expect(res).toEqual({ ok: false, reason: 'payload-invalido' })
-    })
-  })
-
-  describe('cerrarConsignacionRevendedoraAction', () => {
-    it('exige revendedoras/editar y llama a cerrar en DAL', async () => {
-      vi.mocked(dal.cerrarConsignacionRevendedora).mockResolvedValue({ ok: true })
-
-      const res = await cerrarConsignacionRevendedoraAction(revendedoraId, {
-        id_consignacion_revendedora: consignacionId,
-      })
-
-      expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'editar')
-      expect(dal.cerrarConsignacionRevendedora).toHaveBeenCalledWith(consignacionId)
-      expect(res.ok).toBe(true)
     })
   })
 

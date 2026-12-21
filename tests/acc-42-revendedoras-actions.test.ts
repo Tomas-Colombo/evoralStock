@@ -24,8 +24,6 @@ vi.mock('@/lib/dal/revendedoras/consignacion', () => ({
   crearConsignacionRevendedora: vi.fn(),
   editarConsignacionRevendedora: vi.fn(),
   confirmarConsignacionRevendedora: vi.fn(),
-  registrarDevolucionRevendedora: vi.fn(),
-  cerrarConsignacionRevendedora: vi.fn(),
   eliminarConsignacionRevendedora: vi.fn(),
 }))
 
@@ -70,8 +68,6 @@ import {
   crearConsignacionRevendedoraAction,
   editarConsignacionRevendedoraAction,
   confirmarConsignacionRevendedoraAction,
-  registrarDevolucionRevendedoraAction,
-  cerrarConsignacionRevendedoraAction,
   eliminarConsignacionRevendedoraAction,
 } from '@/app/(app)/revendedoras/[id]/consignaciones/actions'
 
@@ -184,21 +180,6 @@ describe('ACC-42: Cada Server Action administrativa invocada con sesión de reve
 
     it('confirmarConsignacionRevendedoraAction -> no-permission', async () => {
       const res = await confirmarConsignacionRevendedoraAction('00000000-0000-0000-0000-000000000001', {
-        id_consignacion_revendedora: '00000000-0000-0000-0000-000000000002',
-      })
-      expect(res).toEqual({ ok: false, reason: 'no-permission' })
-    })
-
-    it('registrarDevolucionRevendedoraAction -> no-permission', async () => {
-      const res = await registrarDevolucionRevendedoraAction('00000000-0000-0000-0000-000000000001', {
-        id_consignacion_revendedora: '00000000-0000-0000-0000-000000000002',
-        id_item: '00000000-0000-0000-0000-000000000003',
-      })
-      expect(res).toEqual({ ok: false, reason: 'no-permission' })
-    })
-
-    it('cerrarConsignacionRevendedoraAction -> no-permission', async () => {
-      const res = await cerrarConsignacionRevendedoraAction('00000000-0000-0000-0000-000000000001', {
         id_consignacion_revendedora: '00000000-0000-0000-0000-000000000002',
       })
       expect(res).toEqual({ ok: false, reason: 'no-permission' })

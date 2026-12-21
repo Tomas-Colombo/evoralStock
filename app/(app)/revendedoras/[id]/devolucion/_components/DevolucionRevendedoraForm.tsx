@@ -117,9 +117,15 @@ export function DevolucionRevendedoraForm({
         return
       }
 
-      toast.success(
-        `${res.itemsDevueltos} pieza${res.itemsDevueltos === 1 ? '' : 's'} de vuelta en el local.`,
-      )
+      const vuelta = `${res.itemsDevueltos} pieza${res.itemsDevueltos === 1 ? '' : 's'} de vuelta en el local.`
+      if (todos) {
+        // No le queda nada: esta misma pantalla se recarga sin piezas y ofrece
+        // liquidar si hay ventas pendientes.
+        toast.success(vuelta, 'Ya no tiene mercadería en su poder.')
+        router.refresh()
+        return
+      }
+      toast.success(vuelta)
       router.push(volver)
     })
   }
