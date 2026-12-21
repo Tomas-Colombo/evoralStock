@@ -29,6 +29,8 @@ import { MAX_PDF_BYTES } from '@/lib/inventario/dominio/limites'
 import { crearIngresoCompletoAction, parseRemitoPdfAction } from '../../../_actions/ingresos'
 import { NuevoProveedorModal } from '@/components/inventario/NuevoProveedorModal'
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
+import { CampoCosto } from '@/components/inventario/CampoCosto'
+import { costoUnitarioDeLinea, type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
 import { NuevaCategoriaModal } from './NuevaCategoriaModal'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { IconButton } from '@/components/ui/IconButton'
@@ -47,7 +49,8 @@ const NUEVA_CATEGORIA = '__nueva__'
 type Fila = {
   nombre: string
   cantidad: string
-  costoUnitario: string
+  costo: string // lo tipeado: por unidad o total, según modoCosto
+  modoCosto: ModoCosto
   // El costo vino precargado del producto (siempre en ARS): en un comprobante
   // USD se mandaba como dólares y se convertía otra vez, dando costos millonarios.
   costoPrecargado?: boolean
@@ -57,6 +60,9 @@ type Fila = {
   talles: LineaTalle[] // desglose por talle (opcional)
   tallesAbierto: boolean
 }
+
+/** Costo por unidad de la fila, que es lo que se guarda. */
+const unitarioDe = (f: Fila) => costoUnitarioDeLinea(f.modoCosto, f.costo, f.cantidad)
 
 /**
  * Alta de ingreso en UNA sola pantalla: cabecera (proveedor/tipo/remito/obs) +
@@ -138,7 +144,8 @@ export function NuevoIngresoView({
         nombre: prod.nombre,
         cantidad: '1',
         // Prefill del costo: solo si puedeCargarCostos
-        costoUnitario:
+        modoCosto: 'unitario',
+        costo:
           puedeCargarCostos && prefill.costoUnitario != null
             ? String(prefill.costoUnitario)
             : puedeCargarCostos && prodConCosto?.costo_vigente != null
@@ -175,7 +182,7 @@ export function NuevoIngresoView({
 
   const totalUnidades = filas.reduce((a, f) => a + Number(f.cantidad || 0), 0)
   const totalCosto = filas.reduce(
-    (a, f) => a + Number(f.cantidad || 0) * Number(f.costoUnitario || 0),
+    (a, f) => a + Number(f.cantidad || 0) * Number(unitarioDe(f) || 0),
     0,
   )
 
@@ -191,7 +198,8 @@ export function NuevoIngresoView({
       {
         nombre: '',
         cantidad: '1',
-        costoUnitario: '',
+        costo: '',
+        modoCosto: 'unitario',
         esNuevo: true,
         idProducto: '',
         idCategoria: '', // sin sugerencia hasta que haya nombre
@@ -233,7 +241,8 @@ export function NuevoIngresoView({
           return {
             nombre: l.nombre,
             cantidad: String(l.cantidad),
-            costoUnitario: puedeCargarCostos ? String(l.costoUnitario) : '',
+            costo: puedeCargarCostos ? String(l.costoUnitario) : '',
+            modoCosto: 'unitario' as const,
             esNuevo: !match,
             idProducto: match?.id_producto ?? '',
             // Producto nuevo: sugerimos categoría por el nombre; vinculado: da igual.
@@ -257,7 +266,7 @@ export function NuevoIngresoView({
     if (m === 'USD') {
       setFilas((fs) =>
         fs.map((f) =>
-          f.costoPrecargado ? { ...f, costoUnitario: '', costoPrecargado: false } : f,
+          f.costoPrecargado ? { ...f, costo: '', costoPrecargado: false } : f,
         ),
       )
     }
@@ -301,7 +310,9 @@ export function NuevoIngresoView({
               esNuevo: false,
               idProducto,
               nombre: prod?.nombre ?? '',
-              costoUnitario: costoArs ?? f.costoUnitario,
+              costo: costoArs ?? f.costo,
+              // El costo vigente es por unidad: no puede quedar leído como total.
+              modoCosto: costoArs != null ? 'unitario' : f.modoCosto,
               costoPrecargado: costoArs != null || f.costoPrecargado,
               talles: [],
               tallesAbierto: false,
@@ -389,7 +400,7 @@ export function NuevoIngresoView({
           idCategoria: f.esNuevo ? f.idCategoria || null : null,
           nombre: f.nombre.trim(),
           cantidad: Number(f.cantidad || 0),
-          costoUnitario: puedeCargarCostos && f.costoUnitario ? Number(f.costoUnitario) : null,
+          costoUnitario: puedeCargarCostos && unitarioDe(f) ? Number(unitarioDe(f)) : null,
           talles: f.talles.length > 0 ? f.talles : undefined,
         })),
       })
@@ -664,23 +675,16 @@ export function NuevoIngresoView({
                     </div>
 
                     {puedeCargarCostos && (
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <span className="text-xs text-muted">{moneda === 'USD' ? 'USD' : '$'}</span>
-                        <NumberInput
-                          thousands
-                          value={f.costoUnitario}
-                          onChange={(e) =>
-                            actualizar(i, { costoUnitario: e.target.value, costoPrecargado: false })
-                          }
-                          aria-label="Precio unitario"
-                          className="w-24 text-right"
-                        />
-                        {moneda === 'USD' && cotizacion?.valor && Number(f.costoUnitario || 0) > 0 && (
-                          <span className="text-xs text-muted shrink-0">
-                            ≈ ${Math.round(Number(f.costoUnitario) * cotizacion.valor).toLocaleString('es-AR')} ARS
-                          </span>
-                        )}
-                      </div>
+                      <CampoCosto
+                        modo={f.modoCosto}
+                        costo={f.costo}
+                        cantidad={f.cantidad}
+                        moneda={moneda}
+                        cotizacion={cotizacion?.valor}
+                        disabled={pending}
+                        onCostoChange={(costo) => actualizar(i, { costo, costoPrecargado: false })}
+                        onModoChange={(modoCosto, costo) => actualizar(i, { modoCosto, costo })}
+                      />
                     )}
 
                     <IconButton
@@ -698,12 +702,13 @@ export function NuevoIngresoView({
                   {puedeCargarCostos && llevaPeso && (
                     <div className="mt-2">
                       <CalculadoraCostoPorPeso
-                        key={prodLinea?.id_producto ?? (f.esNuevo ? 'nuevo' : 'sin-prod')}
-                        pesoInicial={pesoInicialLinea}
+                        key={`${prodLinea?.id_producto ?? (f.esNuevo ? 'nuevo' : 'sin-prod')}-${f.modoCosto}`}
+                        modo={f.modoCosto}
+                        pesoInicial={f.modoCosto === 'unitario' ? pesoInicialLinea : null}
                         moneda={moneda}
                         disabled={pending}
                         onCostoCalculado={(costo) =>
-                          actualizar(i, { costoUnitario: costo, costoPrecargado: false })
+                          actualizar(i, { costo, costoPrecargado: false })
                         }
                       />
                     </div>

@@ -11,6 +11,8 @@ import {
   StockTalleLoader,
   type LineaTalle,
 } from '@/components/inventario/StockTalleLoader'
+import { CampoCosto } from '@/components/inventario/CampoCosto'
+import { costoUnitarioDeLinea, type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
 import type { CategoriaRow, ProductoConDetalle, ProductoSinCosto } from '@/lib/types/inventario'
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { MAX_PDF_BYTES } from '@/lib/inventario/dominio/limites'
@@ -32,13 +34,17 @@ export type DetalleImportado = {
 type Fila = {
   nombre: string
   cantidad: string
-  costoUnitario: string
+  costo: string // lo tipeado: por unidad o total, según modoCosto
+  modoCosto: ModoCosto
   esNuevo: boolean
   idProducto: string // producto vinculado cuando esNuevo=false
   idCategoria: string // categoría del producto nuevo (por línea)
   talles: LineaTalle[] // desglose por talle (opcional)
   tallesAbierto: boolean
 }
+
+/** Costo por unidad de la fila, que es lo que se guarda. */
+const unitarioDe = (f: Fila) => costoUnitarioDeLinea(f.modoCosto, f.costo, f.cantidad)
 
 export function RemitoImportPanel({
   idIngreso,
@@ -116,7 +122,8 @@ export function RemitoImportPanel({
           return {
             nombre: l.nombre,
             cantidad: String(l.cantidad),
-            costoUnitario: String(l.costoUnitario),
+            costo: String(l.costoUnitario),
+            modoCosto: 'unitario' as const,
             esNuevo: !match,
             idProducto: match?.id_producto ?? '',
             idCategoria: catInicial,
@@ -167,7 +174,7 @@ export function RemitoImportPanel({
   }
 
   const totalMonto = filas.reduce(
-    (a, f) => a + Number(f.cantidad || 0) * Number(f.costoUnitario || 0),
+    (a, f) => a + Number(f.cantidad || 0) * Number(unitarioDe(f) || 0),
     0,
   )
   const totalEstimadoArs =
@@ -197,7 +204,7 @@ export function RemitoImportPanel({
           idCategoria: f.esNuevo ? f.idCategoria || null : null,
           nombre: f.nombre.trim(),
           cantidad: Number(f.cantidad || 0),
-          costoUnitario: puedeCargarCostos && f.costoUnitario ? Number(f.costoUnitario) : null,
+          costoUnitario: puedeCargarCostos && unitarioDe(f) ? Number(unitarioDe(f)) : null,
           talles: f.talles.length > 0 ? f.talles : undefined,
         })),
       })
@@ -277,11 +284,6 @@ export function RemitoImportPanel({
               const conTalles = f.talles.length > 0
               const cantNum = Number(f.cantidad || 0)
               const match = matchDe(f)
-              const costoNum = Number(f.costoUnitario || 0)
-              const estLinea =
-                moneda === 'USD' && cotizacion?.valor && costoNum > 0
-                  ? Math.round(costoNum * cotizacion.valor)
-                  : null
 
               return (
                 <div key={i} className="rounded-lg border border-border bg-card-2 px-3 py-2.5">
@@ -370,21 +372,16 @@ export function RemitoImportPanel({
                     </div>
 
                     {puedeCargarCostos && (
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <span className="text-xs text-muted">{moneda === 'USD' ? 'USD' : '$'}</span>
-                        <NumberInput
-                          thousands
-                          value={f.costoUnitario}
-                          onChange={(e) => actualizar(i, { costoUnitario: e.target.value })}
-                          aria-label="Precio unitario"
-                          className="w-24 text-right"
-                        />
-                        {estLinea != null && (
-                          <span className="text-xs text-muted shrink-0">
-                            ≈ ${estLinea.toLocaleString('es-AR')} ARS
-                          </span>
-                        )}
-                      </div>
+                      <CampoCosto
+                        modo={f.modoCosto}
+                        costo={f.costo}
+                        cantidad={f.cantidad}
+                        moneda={moneda}
+                        cotizacion={cotizacion?.valor}
+                        disabled={pending}
+                        onCostoChange={(costo) => actualizar(i, { costo })}
+                        onModoChange={(modoCosto, costo) => actualizar(i, { modoCosto, costo })}
+                      />
                     )}
 
                     <IconButton

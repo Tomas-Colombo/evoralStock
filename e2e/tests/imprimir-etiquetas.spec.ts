@@ -30,7 +30,7 @@ test.describe('Impresión de etiquetas', () => {
       .getByLabel('Categoría del producto nuevo')
       .selectOption({ label: seed.categoriaSimple.nombre })
     await contenido(page).getByLabel('Cantidad').fill(String(cantidadItems))
-    await contenido(page).getByLabel('Precio unitario').fill('2500')
+    await contenido(page).getByLabel('Costo unitario').fill('2500')
 
     await page.getByRole('button', { name: /^(Guardar|Guardando)/ }).click()
 

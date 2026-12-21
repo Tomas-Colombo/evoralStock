@@ -358,7 +358,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'Seleccioná el Proveedor en el desplegable (o dejalo vacío para alta directa sin proveedor).',
       'Ingresá opcionalmente el Número de remito y las Observaciones.',
       'Si tenés el remito en PDF, hacé clic en "Importar PDF", o hacé clic en "+ Agregar producto" para cargar líneas a mano.',
-      'En cada línea definí si el producto es nuevo o del inventario, su talle, cantidad y costo unitario.',
+      'En cada línea definí si el producto es nuevo o del inventario, su talle, cantidad y costo (unitario o total).',
       'Hacé clic en "Guardar" y luego en "Confirmar" en el diálogo para generar los ítems físicos con código único.',
     ],
     detalles: [
@@ -372,7 +372,11 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       },
       {
         tema: 'Cálculo de costo por peso en líneas',
-        texto: 'En productos cuya categoría tiene marcado "Lleva peso", cada línea muestra el toggle "Calcular por peso" (con el peso del producto precargado si existe) para calcular el costo unitario multiplicando gramos por costo por gramo.',
+        texto: 'En productos cuya categoría tiene marcado "Lleva peso", cada línea muestra el toggle "Calcular por peso" para calcular el costo multiplicando gramos por costo por gramo. Con "Unitario" va el peso de una sola unidad, precargado si el producto ya lo tiene. Con "Total" va el peso de todas juntas y el costo se reparte en partes iguales según la cantidad. Si las unidades pesan distinto y querés el costo real de cada una, cargalas en líneas separadas.',
+      },
+      {
+        tema: 'Costo unitario o total',
+        texto: 'En cada línea podés elegir si cargás el costo "Unitario" (lo que vale cada unidad) o "Total" (lo que pagaste por todas). Con "Total", el sistema lo divide por la cantidad y guarda el costo unitario, redondeado a centavos.',
       },
     ],
   },
@@ -482,7 +486,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     pasos: [
       'En Ingresos, hacé clic en "Abrir" sobre el ingreso borrador.',
       'En el formulario "Agregar producto a mano", seleccioná si el artículo "Es nuevo" o "Del inventario".',
-      'Ingresá o elegí el nombre del producto, la categoría (si es nuevo), el talle, la cantidad y el costo unitario.',
+      'Ingresá o elegí el nombre del producto, la categoría (si es nuevo), el talle, la cantidad y el costo (unitario o total).',
       'Hacé clic en "Agregar línea" para sumarlo a la tabla del ingreso.',
     ],
   },

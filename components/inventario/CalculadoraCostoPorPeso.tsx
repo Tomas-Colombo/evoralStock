@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Checkbox } from '@/components/ui/Checkbox'
+import type { ModoCosto } from '@/lib/inventario/dominio/costo-linea'
 
 /**
  * Calculadora discreta de costo por peso (peso en gramos × costo por gramo).
@@ -20,6 +21,7 @@ export function CalculadoraCostoPorPeso({
   onPesoChange,
   activo: activoControlado,
   onActivoChange,
+  modo = 'unitario',
   moneda = 'ARS',
   disabled,
   onCostoCalculado,
@@ -29,6 +31,8 @@ export function CalculadoraCostoPorPeso({
   onPesoChange?: (peso: string) => void
   activo?: boolean
   onActivoChange?: (activo: boolean) => void
+  /** Si el peso (y el costo que resulta) es de una unidad o de toda la línea. */
+  modo?: ModoCosto
   moneda?: string
   disabled?: boolean
   onCostoCalculado: (costo: string) => void
@@ -83,7 +87,7 @@ export function CalculadoraCostoPorPeso({
         <div className="grid grid-cols-2 gap-2 rounded-md border border-border bg-card-2 p-2.5">
           <div>
             <label htmlFor={`${uid}-peso`} className="mb-1 block text-xs text-muted">
-              Peso (g)
+              {modo === 'total' ? 'Peso total (g)' : 'Peso por unidad (g)'}
             </label>
             <NumberInput
               id={`${uid}-peso`}
@@ -109,6 +113,11 @@ export function CalculadoraCostoPorPeso({
               placeholder="Ej: 1500"
             />
           </div>
+          <p className="col-span-2 text-xs text-muted">
+            {modo === 'total'
+              ? 'Pesá todas las unidades juntas. El costo se reparte en partes iguales según la cantidad; si pesan distinto, cargalas en líneas separadas.'
+              : 'Pesá una sola unidad, no todas juntas.'}
+          </p>
         </div>
       )}
     </div>

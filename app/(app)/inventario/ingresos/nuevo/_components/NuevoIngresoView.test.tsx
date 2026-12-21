@@ -106,7 +106,7 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
     const inputNombre = screen.getByPlaceholderText('Producto')
     fireEvent.change(inputNombre, { target: { value: 'Pantalón Cargo' } })
 
-    const inputPrecio = screen.getByLabelText(/precio unitario/i)
+    const inputPrecio = screen.getByLabelText(/costo unitario/i)
     fireEvent.change(inputPrecio, { target: { value: '20' } })
 
     // Estimado por línea (20 * 1550 = 31000)
@@ -143,7 +143,7 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
     fireEvent.change(screen.getByPlaceholderText('Producto'), {
       target: { value: 'Pantalón Jean' },
     })
-    fireEvent.change(screen.getByLabelText(/precio unitario/i), { target: { value: '15' } })
+    fireEvent.change(screen.getByLabelText(/costo unitario/i), { target: { value: '15' } })
 
     // Abrir modal de confirmación y confirmar
     const btnGuardar = screen.getByRole('button', { name: 'Guardar' })
@@ -192,7 +192,7 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
     const btnAgregar = screen.getByRole('button', { name: /\+ agregar producto/i })
     fireEvent.click(btnAgregar)
 
-    expect(screen.queryByLabelText(/precio unitario/i)).toBeNull()
+    expect(screen.queryByLabelText(/costo unitario/i)).toBeNull()
 
     fireEvent.change(screen.getByPlaceholderText('Producto'), {
       target: { value: 'Pantalón Cargo' },

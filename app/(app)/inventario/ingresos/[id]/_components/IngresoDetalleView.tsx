@@ -11,6 +11,8 @@ import { NumberInput } from '@/components/ui/NumberInput'
 import { useToast } from '@/components/ui/Toast'
 import { clampUnidades, MAX_UNIDADES_LINEA } from '@/components/inventario/StockTalleLoader'
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
+import { CampoCosto } from '@/components/inventario/CampoCosto'
+import { costoUnitarioDeLinea, type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
 import { buildEtiquetasIngresoHref } from '@/lib/inventario/dominio/etiquetas'
 import type {
   CategoriaRow,
@@ -84,7 +86,8 @@ export function IngresoDetalleView({
   const catInicial = categorias[0]?.id_categoria ?? ''
   const [idCategoriaAdd, setIdCategoriaAdd] = useState(catInicial)
   const [cantidad, setCantidad] = useState('1')
-  const [costoUnitario, setCostoUnitario] = useState('')
+  const [costoLinea, setCostoLinea] = useState('')
+  const [modoCosto, setModoCosto] = useState<ModoCosto>('unitario')
   const [talleAdd, setTalleAdd] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [costosPendientes, setCostosPendientes] = useState<Record<string, string>>({})
@@ -132,7 +135,8 @@ export function IngresoDetalleView({
       return toast.error('Elegí un producto del inventario', 'O marcá "es nuevo" si no existe')
     }
     const cant = Number(cantidad || 0)
-    const costo = puedeCargarCostos && costoUnitario.trim() ? Number(costoUnitario) : null
+    const unitario = costoUnitarioDeLinea(modoCosto, costoLinea, cantidad)
+    const costo = puedeCargarCostos && unitario.trim() ? Number(unitario) : null
     if (cant <= 0) return toast.error('Cantidad inválida')
     if (costo != null && costo < 0) return toast.error('Costo inválido')
 
@@ -156,7 +160,7 @@ export function IngresoDetalleView({
       setLinea({ nombre: '', idProducto: '', esNuevo: true })
       setIdCategoriaAdd(catInicial)
       setCantidad('1')
-      setCostoUnitario('')
+      setCostoLinea('')
       setTalleAdd('')
     })
   }
@@ -398,14 +402,22 @@ export function IngresoDetalleView({
             </Field>
 
             {puedeCargarCostos && (
-              <Field htmlFor="l-costo" label="Costo unitario">
-                <NumberInput
-                  id="l-costo"
-                  thousands
-                  value={costoUnitario}
-                  onChange={(e) => setCostoUnitario(e.target.value)}
-                />
-              </Field>
+              <div className="md:col-span-2">
+                <Field htmlFor="l-costo" label="Costo">
+                  <CampoCosto
+                    id="l-costo"
+                    modo={modoCosto}
+                    costo={costoLinea}
+                    cantidad={cantidad}
+                    disabled={pending}
+                    onCostoChange={setCostoLinea}
+                    onModoChange={(modo, costo) => {
+                      setModoCosto(modo)
+                      setCostoLinea(costo)
+                    }}
+                  />
+                </Field>
+              </div>
             )}
 
             <Button type="submit" disabled={pending}>
@@ -426,11 +438,12 @@ export function IngresoDetalleView({
             if (!catLinea?.lleva_peso) return null
             return (
               <CalculadoraCostoPorPeso
-                key={prodLinea?.id_producto ?? (linea.esNuevo ? 'nuevo' : 'sin-prod')}
-                pesoInicial={prodLinea?.peso_gramos ?? null}
+                key={`${prodLinea?.id_producto ?? (linea.esNuevo ? 'nuevo' : 'sin-prod')}-${modoCosto}`}
+                modo={modoCosto}
+                pesoInicial={modoCosto === 'unitario' ? (prodLinea?.peso_gramos ?? null) : null}
                 moneda="ARS"
                 disabled={pending}
-                onCostoCalculado={setCostoUnitario}
+                onCostoCalculado={setCostoLinea}
               />
             )
           })()}

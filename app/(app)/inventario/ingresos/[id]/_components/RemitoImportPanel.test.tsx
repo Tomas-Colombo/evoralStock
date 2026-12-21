@@ -140,7 +140,7 @@ describe('RemitoImportPanel — Selector de moneda y cotización USD', () => {
     await abrirPanelConPdf(false)
 
     expect(screen.queryByLabelText(/moneda del remito/i)).toBeNull()
-    expect(screen.queryByLabelText(/precio unitario/i)).toBeNull()
+    expect(screen.queryByLabelText(/costo unitario/i)).toBeNull()
 
     const btnImportar = screen.getByRole('button', { name: /importar 1 línea\(s\)/i })
     fireEvent.click(btnImportar)
