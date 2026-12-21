@@ -4,6 +4,7 @@ import { puedeVerHistorialVentas, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listVentasPeriodo } from '@/lib/dal/ventas/venta'
 import { nombreCliente, type CanalVenta } from '@/lib/types/ventas'
+import { resolverFiltroEstado } from '@/lib/ventas/dominio/estado'
 import { resolverPeriodoVentas } from '@/lib/ventas/dominio/periodo'
 import { formaPagoLabel } from '@/lib/types/precios'
 import { construirLibroExcel } from '@/lib/export/excel'
@@ -14,6 +15,7 @@ import { construirLibroExcel } from '@/lib/export/excel'
  * Excel (.xlsx) del período COMPLETO (no de la página visible del listado).
  * El rango es el mismo que el de `/ventas`: días calendario inclusivos, con el
  * mismo default (mes en curso) y la misma tolerancia a params inválidos.
+ * `estado` también sigue al listado: sin param, exporta sin las anuladas.
  * Sin `ventas.ver_historial`, se fuerza al día de hoy.
  */
 export async function GET(req: NextRequest) {
@@ -48,6 +50,7 @@ export async function GET(req: NextRequest) {
     desde: desdeIso,
     hastaExclusivo: hastaExclusivoIso,
     canal,
+    estado: resolverFiltroEstado(params.get('estado')).estado,
   })
 
   const filas = ventas.map((v) => ({

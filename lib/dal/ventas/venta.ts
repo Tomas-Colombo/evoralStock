@@ -8,6 +8,7 @@ import { escaparPatronIlike } from '@/lib/ventas/busqueda'
 import type { FormaPago } from '@/lib/types/precios'
 import type {
   CanalVenta,
+  EstadoVenta,
   MedioPago,
   RegistrarVentaInput,
   VentaConDetalle,
@@ -33,6 +34,8 @@ export interface PeriodoVentas {
   hastaExclusivo?: string
   canal?: CanalVenta
   idRevendedora?: string
+  /** Sin valor, trae registradas y anuladas. */
+  estado?: EstadoVenta
 }
 
 /** Filas por request al recorrer un período completo (KPIs y export). */
@@ -73,6 +76,7 @@ export async function listVentasPaginado(
   if (opts.hastaExclusivo) q = q.lt('fecha', opts.hastaExclusivo)
   if (opts.canal) q = q.eq('canal', opts.canal)
   if (opts.idRevendedora) q = q.eq('id_revendedora', opts.idRevendedora)
+  if (opts.estado) q = q.eq('estado_venta', opts.estado)
   const { data, count, error } = await q
   if (error) throw new Error(`listVentasPaginado: ${error.message}`)
   return {
@@ -98,6 +102,7 @@ async function recorrerPeriodo<T>(select: string, opts: PeriodoVentas): Promise<
     if (opts.desde) q = q.gte('fecha', opts.desde)
     if (opts.hastaExclusivo) q = q.lt('fecha', opts.hastaExclusivo)
     if (opts.canal) q = q.eq('canal', opts.canal)
+    if (opts.estado) q = q.eq('estado_venta', opts.estado)
     const { data, error } = await q
     if (error) throw new Error(`recorrerPeriodo: ${error.message}`)
     const chunk = (data ?? []) as unknown as T[]

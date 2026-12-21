@@ -18,6 +18,7 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
       'Si tu rol tiene permiso para ver historial, ajustá el filtro de período con las fechas desde y hasta para definir el rango a consultar.',
       'Sin permiso de historial, el listado muestra solo las ventas de hoy, pero con o sin ese permiso podés usar el buscador de ventas: escribí un número de venta, un cliente (mínimo 3 caracteres), un SKU o un QR, o elegí un producto de las sugerencias; también podés escanear con la cámara. Mientras buscás, la pantalla muestra solo las ventas encontradas, de cualquier fecha.',
       'Si tenés el módulo de revendedoras activo, podés filtrar además por canal local o revendedora.',
+      'Las ventas anuladas no aparecen en el listado: para verlas, elegí "Anuladas" o "Todas" en el filtro Estado. El Excel exporta lo mismo que muestra el listado, y el buscador encuentra también las anuladas.',
       'Revisá los indicadores de operaciones registradas y facturación del período en la cabecera.',
       'Hacé clic en "Ver" en la fila correspondiente para abrir el detalle completo de una venta.',
     ],

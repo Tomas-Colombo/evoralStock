@@ -19,6 +19,7 @@ import { listAlertasCuotasVencidas } from '@/lib/dal/reportes/reportes'
 import { waMeLink } from '@/lib/utils/waMeLink'
 import type { CanalVenta } from '@/lib/types/ventas'
 import { codigoResueltoAFiltroVenta, combinarResultadosBusqueda } from '@/lib/ventas/busqueda'
+import { OPCIONES_FILTRO_ESTADO, resolverFiltroEstado } from '@/lib/ventas/dominio/estado'
 import { resolverPeriodoVentas } from '@/lib/ventas/dominio/periodo'
 import {
   BUSQUEDA_VENTA_MAX_RESULTADOS,
@@ -27,6 +28,7 @@ import {
 } from '@/lib/validation/ventas'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
+import { SelectUrl } from '@/components/filtros/SelectUrl'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { hoyISO } from '@/lib/utils/hoy'
 import { Card } from '@/components/ui/Card'
@@ -47,6 +49,10 @@ const PAGE_SIZE = 50
  * período activo confunde más de lo que informa. `Reservas activas` es la
  * excepción — no depende del rango, son las que están vivas ahora.
  *
+ * Las anuladas se ocultan por defecto (`?estado=anuladas|todas` las muestra).
+ * El buscador puntual ignora ese filtro: quien busca una venta concreta tiene
+ * que encontrarla aunque esté anulada.
+ *
  * La tabla está paginada server-side (`?pagina=`), pero los KPIs y el export
  * CSV se calculan sobre el período COMPLETO: si dependieran de la página
  * visible, cambiarían al pasar de página, que es exactamente lo contrario de
@@ -58,6 +64,7 @@ export default async function VentasHome(props: {
     hasta?: string
     pagina?: string
     canal?: string
+    estado?: string
     q?: string
     producto?: string
     talle?: string
@@ -74,6 +81,8 @@ export default async function VentasHome(props: {
       canalFiltro = searchParams.canal
     }
   }
+
+  const { filtro: filtroEstado, estado } = resolverFiltroEstado(searchParams.estado)
 
   // La alerta de deuda NO se recorta por el período del filtro: una cuota
   // vencida en julio sigue vencida aunque estés mirando agosto.
@@ -154,7 +163,7 @@ export default async function VentasHome(props: {
     productosBuscador,
     resultadoBusqueda,
   ] = await Promise.all([
-    listVentasPaginado({ ...periodo, page: pagina, pageSize: PAGE_SIZE, canal: canalFiltro }),
+    listVentasPaginado({ ...periodo, page: pagina, pageSize: PAGE_SIZE, canal: canalFiltro, estado }),
     resumenVentasPeriodo({ ...periodo, canal: canalFiltro }),
     listReservas({ estado: 'activa' }),
     listAlertasCuotasVencidas(hoy),
@@ -176,6 +185,7 @@ export default async function VentasHome(props: {
   if (pagina > ultimaPagina && total > 0) {
     const params = new URLSearchParams({ desde, hasta })
     if (canalFiltro) params.set('canal', canalFiltro)
+    if (filtroEstado !== 'registradas') params.set('estado', filtroEstado)
     if (ultimaPagina > 1) params.set('pagina', String(ultimaPagina))
     redirect(`/ventas?${params.toString()}`)
   }
@@ -196,14 +206,22 @@ export default async function VentasHome(props: {
         }
         filters={
           <div className="flex flex-wrap items-end gap-3">
-            {puedeVerHistorial && (
+            {puedeVerHistorial ? (
               <FiltroPeriodo
                 ariaLabel="Filtrar ventas por período"
                 idPrefix="ventas"
                 desde={desde}
                 hasta={hasta}
-                extras={
-                  tieneModuloRevendedoras
+                extras={[
+                  {
+                    param: 'estado',
+                    label: 'Estado',
+                    value: filtroEstado,
+                    valorPorDefecto: 'registradas',
+                    ancho: 'w-36',
+                    options: OPCIONES_FILTRO_ESTADO,
+                  },
+                  ...(tieneModuloRevendedoras
                     ? [
                         {
                           param: 'canal',
@@ -217,9 +235,20 @@ export default async function VentasHome(props: {
                           ],
                         },
                       ]
-                    : []
-                }
+                    : []),
+                ]}
               />
+            ) : (
+              <div className="w-36">
+                <SelectUrl
+                  id="ventas-estado"
+                  param="estado"
+                  label="Estado"
+                  valor={filtroEstado}
+                  valorPorDefecto="registradas"
+                  opciones={OPCIONES_FILTRO_ESTADO}
+                />
+              </div>
             )}
             <div className="w-full sm:w-96">
               <BuscadorVentas
@@ -370,7 +399,7 @@ export default async function VentasHome(props: {
                   </span>
                   {/* Exporta el período completo, no la página visible. */}
                   <a
-                    href={`/api/ventas/export?desde=${desde}&hasta=${hasta}${canalFiltro ? `&canal=${canalFiltro}` : ''}`}
+                    href={`/api/ventas/export?desde=${desde}&hasta=${hasta}&estado=${filtroEstado}${canalFiltro ? `&canal=${canalFiltro}` : ''}`}
                     download
                     aria-disabled={total === 0}
                   >
@@ -382,7 +411,9 @@ export default async function VentasHome(props: {
               </div>
               {ventas.length === 0 ? (
                 <div className="p-6 text-center text-sm text-muted">
-                  No hay ventas en el período seleccionado.
+                  {filtroEstado === 'anuladas'
+                    ? 'No hay ventas anuladas en el período seleccionado.'
+                    : 'No hay ventas en el período seleccionado.'}
                 </div>
               ) : (
                 <TablaVentas ventas={ventas} mostrarCanal={tieneModuloRevendedoras} />
