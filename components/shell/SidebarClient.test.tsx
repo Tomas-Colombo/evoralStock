@@ -53,4 +53,22 @@ describe('SidebarClient en el celular', () => {
     rerender(menu())
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
+
+  it.each([
+    [30, true],
+    [48, true],
+    [0, false],
+    [300, false],
+  ])('al cambiar de pantalla con %i px de scroll, vuelve arriba: %s', (scroll, vuelve) => {
+    // Hasta el alto de la barra Next no scrollea: el título quedaba tapado.
+    const { rerender } = render(menu())
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(scroll)
+    rerender(menu())
+    expect(scrollTo).not.toHaveBeenCalled()
+    ruta.actual = '/inventario'
+    rerender(menu())
+    expect(scrollTo.mock.calls).toEqual(vuelve ? [[0, 0]] : [])
+    vi.restoreAllMocks()
+  })
 })

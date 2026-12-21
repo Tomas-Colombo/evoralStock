@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { logoutAction } from '@/lib/auth/actions'
 import { ThemeToggle } from '@/components/theming/ThemeToggle'
 import { Logo } from './Logo'
@@ -17,6 +17,9 @@ export interface SidebarNavGroup {
 }
 
 const STORAGE_KEY = 'utopia-sidebar-collapsed'
+
+/** Height of the mobile bar (`h-12`), in px. */
+const MOBILE_BAR_HEIGHT = 48
 
 /**
  * Presentational shell of the primary navigation. Receives the ALREADY
@@ -64,6 +67,14 @@ export function SidebarClient({
     setDrawerRoute(pathname)
     setMobileOpen(false)
   }
+
+  // On navigation Next only scrolls to the top when the page's first element is
+  // above the viewport. That element starts below the mobile bar, so a leftover
+  // scroll of up to the bar's height counts as "visible" while the bar is
+  // covering the title. Layout effect: corrected before the new page paints.
+  useLayoutEffect(() => {
+    if (window.scrollY > 0 && window.scrollY <= MOBILE_BAR_HEIGHT) window.scrollTo(0, 0)
+  }, [pathname])
 
   // While the drawer is open: close on Escape and lock body scroll.
   useEffect(() => {
