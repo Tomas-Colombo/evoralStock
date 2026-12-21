@@ -5,7 +5,7 @@ import { verifySession, type Session } from '@/lib/dal/session'
 import { reservarCuotaAyuda } from '@/lib/dal/ayuda/cuota'
 import { leerConfigAyuda, type ConfigAyuda } from '@/lib/ayuda/config'
 import { permisosEfectivos } from '@/lib/ayuda/dominio/permisos'
-import { buscarBM25, UMBRAL_MINIMO_BM25, UMBRAL_SUGERENCIAS_BM25 } from '@/lib/ayuda/dominio/bm25'
+import { decidirRecuperacion } from '@/lib/ayuda/dominio/recuperacion'
 import type { EntradaGuia } from '@/lib/ayuda/dominio/tipos'
 import type { Permiso } from '@/lib/types/administracion'
 import {
@@ -123,30 +123,19 @@ export async function ejecutarCompuertas(req: NextRequest): Promise<ResultadoCom
   const permisos = permisosEfectivos(session)
 
   // 6. Retrieval BM25 local
-  const ultimoAsistente = [...parsed.data.historial].reverse().find((m) => m.rol === 'asistente')
-  const citasPrevias = ultimoAsistente?.citasPrevias
-
-  const resultados = buscarBM25(parsed.data.pregunta, permisos, {
-    citasPrevias,
-    topK: 5,
+  const recuperacion = decidirRecuperacion({
+    pregunta: parsed.data.pregunta,
+    historial: parsed.data.historial,
+    permisos,
   })
 
-  if (resultados.length === 0 || resultados[0].scoreNormalizado < UMBRAL_MINIMO_BM25) {
-    const sugerencias = resultados
-      .filter((r) => r.scoreNormalizado >= UMBRAL_SUGERENCIAS_BM25)
-      .slice(0, 3)
-      .map((r) => ({
-      id: r.entrada.id,
-      titulo: r.entrada.titulo,
-      ruta: r.entrada.ruta,
-    }))
-
+  if (recuperacion.modo === 'sin_llm') {
     return {
       ok: true,
       modo: 'sin_llm',
       idConversacion: parsed.data.idConversacion,
       pregunta: parsed.data.pregunta,
-      sugerencias,
+      sugerencias: recuperacion.sugerencias,
       permisos,
     }
   }
@@ -164,7 +153,7 @@ export async function ejecutarCompuertas(req: NextRequest): Promise<ResultadoCom
     pregunta: parsed.data.pregunta,
     historial: parsed.data.historial,
     config,
-    topEntradas: resultados.slice(0, 5).map((r) => r.entrada),
+    topEntradas: recuperacion.topEntradas,
     permisos,
   }
 }
