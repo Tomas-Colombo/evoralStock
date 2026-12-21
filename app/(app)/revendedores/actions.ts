@@ -12,11 +12,8 @@ import {
   editarRevendedora,
   bajaRevendedora,
 } from '@/lib/dal/revendedoras/revendedora'
-import {
-  inviteRevendedora,
-  revocarAccesoRevendedora,
-} from '@/lib/dal/revendedoras/acceso'
-import { guardarComisionPropia } from '@/lib/dal/revendedoras/comisiones'
+import { revocarAccesoRevendedora } from '@/lib/dal/revendedoras/acceso'
+import { crearRevendedoraConAccesoYComision } from '@/lib/revendedoras/aplicacion/crear-revendedora'
 import { nombrePropio } from '@/lib/utils/nombrePropio'
 import { z } from 'zod'
 
@@ -60,47 +57,23 @@ export async function crearRevendedoraUnificadaAction(input: unknown) {
       await requireModuleRole(session, 'revendedoras', 'editar')
     }
 
-    const res = await crearRevendedora({
+    const res = await crearRevendedoraConAccesoYComision({
+      session,
       nombre,
       apellido,
       telefono: telefono ?? undefined,
       email: email ?? undefined,
       notas: notas ?? undefined,
+      crearAcceso: crear_acceso,
+      passwordAcceso: password_acceso ?? undefined,
+      comisionPropia: comision_propia,
     })
-
     if (!res.ok) {
       return res
     }
 
-    const idRevendedora = res.data
-
-    if (crear_acceso && email && password_acceso) {
-      const inviteRes = await inviteRevendedora(session, {
-        idRevendedora,
-        email,
-        nombreCompleto: `${nombre} ${apellido}`,
-        password: password_acceso,
-      })
-      if (!inviteRes.ok) {
-        await bajaRevendedora(idRevendedora).catch(() => {})
-        return inviteRes
-      }
-    }
-
-    if (comision_propia !== undefined) {
-      const comRes = await guardarComisionPropia({
-        id_revendedora: idRevendedora,
-        tipo: 'fijo',
-        porcentajeFijo: comision_propia,
-        vigente_desde: new Date().toISOString().slice(0, 10),
-      })
-      if (!comRes.ok) {
-        return comRes
-      }
-    }
-
     revalidatePath('/revendedores')
-    return { ok: true as const, data: idRevendedora }
+    return res
   } catch (err) {
     const auth = classifyAuthError(err)
     if (auth.kind === 'auth') return { ok: false as const, reason: auth.reason }

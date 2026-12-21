@@ -5,7 +5,6 @@ import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import {
-  createCuentaDestino,
   setCuentaPredeterminada,
   updateCuentaDestino,
 } from '@/lib/dal/ventas/cuenta-destino'
@@ -14,6 +13,7 @@ import {
   createArancelCobro,
   updateArancelCobro,
 } from '@/lib/dal/ventas/arancel'
+import { crearCuentaDestinoConAranceles } from '@/lib/precios/aplicacion/crear-cuenta-destino'
 import type { MedioPago, TipoCuentaDestino } from '@/lib/types/ventas'
 import { hoyISO } from '@/lib/utils/hoy'
 import type { ActionResult, Guarded } from './helpers'
@@ -77,40 +77,20 @@ export async function crearCuentaDestinoAction(input: {
     if (a.diasAcreditacion < 0) return { ok: false, reason: 'dias-invalidos' }
   }
 
-  try {
-    const row = await createCuentaDestino({
-      id_tenant: g.tenantId,
-      nombre: input.nombre.trim(),
-      tipo: input.tipo,
-      titular: input.titular?.trim() || null,
-      identificador: input.identificador?.trim() || null,
-      ...(ret ?? {}),
-    })
+  const res = await crearCuentaDestinoConAranceles({
+    tenantId: g.tenantId,
+    nombre: input.nombre,
+    tipo: input.tipo,
+    titular: input.titular,
+    identificador: input.identificador,
+    retenciones: input.retenciones,
+    aranceles: input.aranceles,
+  })
+  if (!res.ok) return res
 
-    let arancelesFallidos = 0
-    for (const a of input.aranceles ?? []) {
-      try {
-        await createArancelCobro(g.tenantId, {
-          id_cuenta_destino: row.id_cuenta_destino,
-          medio: a.medio,
-          // Comodín: aplica a cualquier plan. El tarifario por plan se afina
-          // después, desde el panel de la cuenta.
-          cuotas: null,
-          arancel_pct: a.arancelPct,
-          iva_arancel_pct: a.ivaArancelPct,
-          dias_acreditacion: a.diasAcreditacion,
-        })
-      } catch {
-        arancelesFallidos++
-      }
-    }
-
-    revalidatePath('/precios/cuentas')
-    revalidatePath('/ventas/nueva')
-    return { ok: true, data: { id: row.id_cuenta_destino, arancelesFallidos } }
-  } catch (e) {
-    return { ok: false, reason: (e as Error).message }
-  }
+  revalidatePath('/precios/cuentas')
+  revalidatePath('/ventas/nueva')
+  return res
 }
 
 export async function actualizarCuentaDestinoAction(input: {
