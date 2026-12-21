@@ -26,8 +26,9 @@ const STORAGE_KEY = 'utopia-sidebar-collapsed'
  *
  * Renders TWO surfaces:
  *   - Desktop (`md+`): a persistent, collapsible `<aside>` rail.
- *   - Mobile (`< md`): a fixed hamburger button that opens a slide-in drawer,
- *     since the rail is hidden on small screens.
+ *   - Mobile (`< md`): a slim sticky bar whose hamburger opens a slide-in
+ *     drawer, since the rail is hidden on small screens. The layout must be
+ *     `flex-col md:flex-row` so the bar sits above the page.
  */
 export function SidebarClient({
   groups,
@@ -123,17 +124,22 @@ export function SidebarClient({
         />
       </aside>
 
-      {/* Mobile hamburger — only below md, where the rail is hidden */}
-      <button
-        type="button"
-        onClick={() => setMobileOpen(true)}
-        aria-label="Abrir menú"
-        aria-expanded={mobileOpen}
-        aria-controls="mobile-nav-drawer"
-        className="fixed left-3 top-3 z-40 inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/10 bg-sidebar text-sidebar-ink-hi-2 shadow-[0_4px_12px_rgb(0_0_0/0.25)] transition-colors hover:bg-band focus:outline-none focus-visible:ring-2 focus-visible:ring-ink active:translate-y-px md:hidden"
-      >
-        <MenuIcon />
-      </button>
+      {/* Mobile bar — only below md, where the rail is hidden. It has its own
+          row and the colour of the band below: the button used to float over the
+          page and covered the fields as they scrolled past it. */}
+      <div className="sticky top-0 z-30 flex h-12 w-full shrink-0 items-center gap-2 border-b border-band-line bg-band px-2 text-band-ink md:hidden print:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-label="Abrir menú"
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-nav-drawer"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-band-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-band-ink"
+        >
+          <MenuIcon />
+        </button>
+        <span className="eyebrow min-w-0 truncate text-band-muted">{marca.nombre}</span>
+      </div>
 
       {/* Mobile drawer */}
       {mobileOpen && (

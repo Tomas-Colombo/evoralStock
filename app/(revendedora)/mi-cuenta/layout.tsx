@@ -74,9 +74,9 @@ export default async function RevendedoraLayout({
 
   return (
     <ToastProvider>
-      <div className="flex min-h-screen w-full bg-bg text-text">
+      <div className="flex min-h-screen w-full flex-col bg-bg text-text md:flex-row">
         {/* Mismo menú lateral que la app: barra colapsable en escritorio y
-            hamburguesa con cajón en el celular, con el logo del tenant. */}
+            barra fina con cajón en el celular, con el logo del tenant. */}
         <SidebarClient
           groups={PORTAL_NAV}
           email={session.user.email}

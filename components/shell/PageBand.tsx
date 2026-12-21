@@ -80,8 +80,7 @@ function kpiFontSizes(kpis: BandKpi[]) {
  *
  * It replaces `Topbar` on the pages that adopt it, so it keeps the same
  * contract: ONE `<h1>` holding exactly the title (e2e asserts it), the
- * `Barra superior` landmark, the left gutter that leaves room for the mobile
- * hamburger, and the date chip.
+ * `Barra superior` landmark, and the date chip.
  *
  * `band-scope` (globals.css) remaps --ink/--muted/--control/... inside the
  * strip, which is what lets the shared form components work on a dark surface
@@ -99,10 +98,9 @@ export function PageBand({ breadcrumb, title, subtitle, filters, kpis, actions, 
       className="page-band band-scope relative isolate w-full min-w-full rounded-b-[28px] bg-band text-band-ink"
     >
       <div className="relative z-10 flex flex-col gap-3.5 px-4 pt-3 sm:px-6">
-        {/* Only this row makes room for the fixed mobile hamburger (left-3 top-3,
-            40px): it sits beside the button, and everything below takes the full
-            width instead of the whole band being pushed 64px right. */}
-        <div className="flex min-h-10 items-center justify-between gap-4 pl-12 sm:pl-10 md:pl-0">
+        {/* From md only: below it the sticky menu bar takes this row's place, and
+            the title right under it already says where you are. */}
+        <div className="hidden min-h-10 items-center justify-between gap-4 md:flex">
           <nav aria-label="Ubicación" className="min-w-0">
             <ol className="eyebrow flex flex-wrap items-center gap-x-2 gap-y-1 text-band-label">
               {breadcrumb.map((item, i) => {
@@ -145,7 +143,7 @@ export function PageBand({ breadcrumb, title, subtitle, filters, kpis, actions, 
           {/* Without KPIs there is no column to hang the actions on: they sit on the title row. */}
           {/* Below sm the `size="sm"` buttons are the page's main tap target: 40px minimum. */}
           {!hasKpis && actions && (
-            <div className="flex flex-wrap items-center gap-2 [&_button]:min-h-10 sm:[&_button]:min-h-0">{actions}</div>
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full [&_button]:min-h-10 sm:[&_button]:min-h-0">{actions}</div>
           )}
         </div>
 

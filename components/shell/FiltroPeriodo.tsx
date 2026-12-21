@@ -57,19 +57,12 @@ export function FiltroPeriodo({
   desde,
   hasta,
   extras = [],
-  apilado = false,
   paramPagina,
 }: RangoFechas & {
   ariaLabel: string
   /** Prefijo de los ids de los controles (únicos por page). */
   idPrefix: string
   extras?: FiltroExtra[]
-  /**
-   * Para una card angosta (portal revendedor) en vez de la franja: campos en
-   * grilla pareja y presets en su propia fila. En la fila suelta, los
-   * presets caían solos a la derecha y quedaba desordenado.
-   */
-  apilado?: boolean
   paramPagina?: string
 }) {
   const { aplicar: aplicarUrl, pendiente } = useFiltrosUrl({ paramPagina })
@@ -117,14 +110,12 @@ export function FiltroPeriodo({
         e.preventDefault()
         if (!rangoInvertido) aplicarFechas(d, h)
       }}
-      className={apilado ? 'flex w-full flex-col gap-3' : 'flex w-full flex-wrap items-end gap-3 lg:w-auto'}
+      // En el celular, grilla de dos columnas: en la fila suelta los campos
+      // quedaban de anchos distintos y los presets caían corridos.
+      className="grid w-full grid-cols-2 items-start gap-3 sm:flex sm:flex-wrap sm:items-end lg:w-auto"
       aria-label={ariaLabel}
     >
-      {/* `contents` keeps the band layout untouched: the fields stay direct
-          flex items of the form. */}
-      <div className={apilado ? 'grid grid-cols-2 items-start gap-3 sm:grid-cols-3' : 'contents'}>
-      {/* Desde/Hasta side by side at 375px instead of one per row. */}
-      <div className={apilado ? undefined : 'w-[calc(50%-0.375rem)] sm:w-40'}>
+      <div className="min-w-0 sm:w-40">
         <Field
           htmlFor={`${idPrefix}-desde`}
           label="Desde"
@@ -140,7 +131,7 @@ export function FiltroPeriodo({
           />
         </Field>
       </div>
-      <div className={apilado ? undefined : 'w-[calc(50%-0.375rem)] sm:w-40'}>
+      <div className="min-w-0 sm:w-40">
         <Field htmlFor={`${idPrefix}-hasta`} label="Hasta">
           <DatePicker
             id={`${idPrefix}-hasta`}
@@ -151,8 +142,14 @@ export function FiltroPeriodo({
         </Field>
       </div>
 
-      {extras.map((x) => (
-        <div key={x.param} className={apilado ? 'col-span-2 sm:col-span-1' : `max-w-full ${x.ancho ?? 'w-40'}`}>
+      {extras.map((x, i) => (
+        <div
+          key={x.param}
+          // El último sin compañero ocupa la fila entera.
+          className={`min-w-0 max-w-full max-sm:w-full! ${
+            i === extras.length - 1 && extras.length % 2 === 1 ? 'max-sm:col-span-2' : ''
+          } ${x.ancho ?? 'w-40'}`}
+        >
           <SelectUrl
             id={`${idPrefix}-${x.param}`}
             param={x.param}
@@ -164,16 +161,16 @@ export function FiltroPeriodo({
           />
         </div>
       ))}
-      </div>
 
-      <div className={apilado ? 'flex flex-wrap items-center justify-between gap-2' : 'ml-auto flex flex-wrap items-center gap-2'}>
-        <div className="flex flex-wrap rounded-md border border-control-line p-[3px]">
+      <div className="col-span-2 flex flex-wrap items-center gap-2 sm:ml-auto">
+        <div className="grid w-full grid-cols-4 rounded-md border border-control-line p-[3px] sm:flex sm:w-auto">
         {PRESETS.map((p) => (
           <Button
             key={p.id}
             type="button"
             variant="ghost"
             size="sm"
+            className="whitespace-nowrap max-sm:min-h-10 max-sm:px-1"
             onClick={() => aplicarPreset(p.id)}
             disabled={pendiente}
           >
@@ -181,7 +178,7 @@ export function FiltroPeriodo({
           </Button>
         ))}
         </div>
-        {pendiente && <span className="text-xs text-muted" role="status">Filtrando…</span>}
+        {pendiente && <span className="text-xs text-muted max-sm:sr-only" role="status">Filtrando…</span>}
       </div>
     </form>
   )

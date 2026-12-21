@@ -368,6 +368,14 @@
     }
   }
 
+  /* La barra del menú queda fija arriba en el celular (SidebarClient): sin este
+     margen, saltar a un campo lo dejaba escondido detrás. */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-top: 3.5rem;
+    }
+  }
+
   /* Tilde sobre la cámara al cargar una prenda: aparece, se lee y se va. */
   @keyframes lecturaOk {
     0% {
