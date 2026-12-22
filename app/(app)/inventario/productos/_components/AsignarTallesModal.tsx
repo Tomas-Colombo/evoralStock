@@ -7,7 +7,12 @@ import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
-import { StockTalleLoader, type LineaTalle } from '@/components/inventario/StockTalleLoader'
+import {
+  StockTalleLoader,
+  type BorradorTalle,
+  type LineaTalle,
+} from '@/components/inventario/StockTalleLoader'
+import { esBorradorTallePendiente } from '@/lib/inventario/dominio/talles'
 import { asignarTallesProductoAction } from '../../_actions/productos'
 
 /**
@@ -33,7 +38,7 @@ export function AsignarTallesModal({
   const toast = useToast()
   const [pending, start] = useTransition()
   const [lineas, setLineas] = useState<LineaTalle[]>([])
-  const [tallePendiente, setTallePendiente] = useState(false)
+  const [borradorTalle, setBorradorTalle] = useState<BorradorTalle | null>(null)
   const { errorGeneral, limpiarErrores, aplicarFallo, fijarErrorGeneral } =
     useErroresDeFormulario()
 
@@ -46,10 +51,12 @@ export function AsignarTallesModal({
     setWasOpen(open)
     if (open) {
       setLineas([])
-      setTallePendiente(false)
+      setBorradorTalle(null)
       limpiarErrores()
     }
   }
+
+  const tallePendiente = esBorradorTallePendiente(borradorTalle, lineas, disponiblesSinTalle)
 
   const total = lineas.reduce((a, l) => a + l.cantidad, 0)
   const restante = Math.max(0, disponiblesSinTalle - total)
@@ -107,7 +114,8 @@ export function AsignarTallesModal({
           talles={tallesCategoria}
           value={lineas}
           onChange={setLineas}
-          onPendienteChange={setTallePendiente}
+          borrador={borradorTalle}
+          onBorradorChange={setBorradorTalle}
           max={disponiblesSinTalle}
           disabled={pending}
         />

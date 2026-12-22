@@ -295,4 +295,142 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(mockCrearIngresoCompletoAction).not.toHaveBeenCalled()
   })
+
+  it('elegir talle, vaciar la cantidad de la línea y escribir 5 mantiene el aviso y el bloqueo', () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={productos}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        cotizacion={cotizacion}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /\+ agregar producto/i }))
+    fireEvent.change(screen.getByPlaceholderText('Producto'), { target: { value: 'Pantalón Uno' } })
+    fireEvent.click(screen.getByRole('button', { name: /cargar talles/i }))
+    fireEvent.change(screen.getByLabelText('Talle'), { target: { value: '38' } })
+
+    const inputCant = screen.getAllByLabelText('Cantidad')[0]
+    fireEvent.change(inputCant, { target: { value: '' } })
+    fireEvent.change(inputCant, { target: { value: '5' } })
+
+    expect(screen.getByRole('status')).toHaveTextContent('Falta agregar 1 × 38.')
+    expect(screen.getByRole('button', { name: 'Listo' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(mockCrearIngresoCompletoAction).not.toHaveBeenCalled()
+  })
+
+  it('cantidad 3, agregar 2 × 38, elegir 40 y bajar cantidad a 2 quita aviso y bloqueo', async () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={productos}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        cotizacion={cotizacion}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /\+ agregar producto/i }))
+    fireEvent.change(screen.getByPlaceholderText('Producto'), { target: { value: 'Pantalón Uno' } })
+    const inputCant = screen.getByLabelText('Cantidad')
+    fireEvent.change(inputCant, { target: { value: '3' } })
+
+    fireEvent.click(screen.getByRole('button', { name: /cargar talles/i }))
+    fireEvent.change(screen.getByLabelText('Talle'), { target: { value: '38' } })
+    const cants = screen.getAllByLabelText('Cantidad')
+    fireEvent.change(cants[cants.length - 1], { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar' }))
+
+    fireEvent.change(screen.getByLabelText('Talle'), { target: { value: '40' } })
+    expect(screen.getByRole('status')).toBeInTheDocument()
+
+    fireEvent.change(inputCant, { target: { value: '2' } })
+
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Listo' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => {
+      expect(mockCrearIngresoCompletoAction).toHaveBeenCalled()
+    })
+  })
+
+  it('elegir talle y escribir el nombre de un producto existente sin talles quita aviso y bloqueo', async () => {
+    const categoriasConSinTalles: CategoriaRow[] = [
+      ...categorias,
+      {
+        id_categoria: 'cat-sin',
+        id_tenant: 't-1',
+        nombre: 'Accesorios',
+        descripcion: null,
+        talles: [],
+        lleva_peso: false,
+        activa: true,
+        created_at: '',
+        updated_at: '',
+      },
+    ]
+    const prodSinTalles: ProductoConDetalle[] = [
+      {
+        id_producto: 'p-acc',
+        id_tenant: 't-1',
+        id_categoria: 'cat-sin',
+        sku: 'ACC-1',
+        nombre: 'Cinturón Cuero',
+        descripcion: null,
+        stock_minimo: 0,
+        peso_gramos: null,
+        activo: true,
+        es_nuevo: false,
+        precio_venta: 1000,
+        precio_venta_resuelto_at: null,
+        precio_venta_desactualizado: false,
+        costo_vigente: 500,
+        moneda_vigente: 'ARS',
+        id_regla_margen_aplicada: null,
+        created_at: '',
+        updated_at: '',
+        categoria: { id_categoria: 'cat-sin', nombre: 'Accesorios', lleva_peso: false },
+        stock_disponible: 5,
+        stock_total: 5,
+      },
+    ]
+
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={prodSinTalles}
+        categorias={categoriasConSinTalles}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        cotizacion={cotizacion}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /\+ agregar producto/i }))
+    fireEvent.change(screen.getByLabelText('Categoría del producto nuevo'), {
+      target: { value: 'cat-1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /cargar talles/i }))
+    fireEvent.change(screen.getByLabelText('Talle'), { target: { value: '38' } })
+    expect(screen.getByRole('status')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByPlaceholderText('Producto'), { target: { value: 'Cinturón Cuero' } })
+
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => {
+      expect(mockCrearIngresoCompletoAction).toHaveBeenCalled()
+    })
+  })
 })

@@ -14,8 +14,10 @@ import {
   clampUnidades,
   MAX_UNIDADES_LINEA,
   StockTalleLoader,
+  type BorradorTalle,
   type LineaTalle,
 } from '@/components/inventario/StockTalleLoader'
+import { esBorradorTallePendiente } from '@/lib/inventario/dominio/talles'
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
 import type { CategoriaRow, ProveedorRow } from '@/lib/types/inventario'
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
@@ -54,8 +56,10 @@ export function NuevoProductoForm({
   const [costoInicial, setCostoInicial] = useState('')
   const [moneda, setMoneda] = useState('ARS')
   const [stock, setStock] = useState<LineaTalle[]>([])
-  const [tallePendiente, setTallePendiente] = useState(false)
+  const [borradorTalle, setBorradorTalle] = useState<BorradorTalle | null>(null)
   const [stockTotalDeclarado, setStockTotalDeclarado] = useState('')
+
+  const tallePendiente = esBorradorTallePendiente(borradorTalle, stock)
 
   const stockCargado = stock.reduce((a, l) => a + l.cantidad, 0)
   const totalDeclaradoNum = stockTotalDeclarado === '' ? null : Number(stockTotalDeclarado)
@@ -176,7 +180,7 @@ export function NuevoProductoForm({
               const nextCatId = e.target.value
               setIdCategoria(nextCatId)
               setStock([]) // los talles son propios de cada categoría
-              setTallePendiente(false)
+              setBorradorTalle(null)
               if (!categorias.find((c) => c.id_categoria === nextCatId)?.lleva_peso) {
                 setPesoGramos('')
                 setCalcPorPesoActivo(false)
@@ -323,7 +327,8 @@ export function NuevoProductoForm({
           talles={tallesCategoria}
           value={stock}
           onChange={setStock}
-          onPendienteChange={setTallePendiente}
+          borrador={borradorTalle}
+          onBorradorChange={setBorradorTalle}
           disabled={pending}
         />
       </Field>

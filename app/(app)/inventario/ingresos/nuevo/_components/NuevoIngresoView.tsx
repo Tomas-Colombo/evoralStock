@@ -12,9 +12,11 @@ import { useToast } from '@/components/ui/Toast'
 import {
   clampUnidades,
   MAX_UNIDADES_LINEA,
+  type BorradorTalle,
   type LineaTalle,
 } from '@/components/inventario/StockTalleLoader'
 import { LineaTallesField, mensajeTallePendiente } from '@/components/inventario/LineaTallesField'
+import { NuevoReestockToggle } from '@/components/inventario/NuevoReestockToggle'
 import { AdvertenciasPdf } from '@/components/inventario/AdvertenciasPdf'
 import type {
   CategoriaRow,
@@ -51,7 +53,8 @@ const NUEVA_CATEGORIA = '__nueva__'
 
 /** Línea en edición: producto (nuevo o vinculado) + cantidad + costo + talles. */
 type Fila = {
-  clave: string; nombre: string
+  clave: string
+  nombre: string
   cantidad: string
   costo: string // lo tipeado: por unidad o total, según modoCosto
   modoCosto: ModoCosto
@@ -63,7 +66,7 @@ type Fila = {
   idCategoria: string // categoría del producto nuevo (por línea)
   talles: LineaTalle[] // desglose por talle (opcional)
   tallesAbierto: boolean
-  tallePendiente?: boolean
+  borradorTalle?: BorradorTalle | null
 }
 
 /** Costo por unidad de la fila, que es lo que se guarda. */
@@ -146,7 +149,8 @@ export function NuevoIngresoView({
     const prodConCosto = 'costo_vigente' in prod ? (prod as ProductoConDetalle) : null
     return [
       {
-        clave: `prefill-${prod.id_producto}`, nombre: prod.nombre,
+        clave: `prefill-${prod.id_producto}`,
+        nombre: prod.nombre,
         cantidad: '1',
         // Prefill del costo: solo si puedeCargarCostos
         modoCosto: 'unitario',
@@ -172,7 +176,10 @@ export function NuevoIngresoView({
 
   // Índice nombre-normalizado → producto existente, para auto-match.
   const porNombre = useMemo(() => indexarPorNombre(productos), [productos])
-  const productosBuscador = useMemo(() => productos.map((p) => ({ id: p.id_producto, nombre: p.nombre, sku: p.sku })), [productos])
+  const productosBuscador = useMemo(
+    () => productos.map((p) => ({ id: p.id_producto, nombre: p.nombre, sku: p.sku })),
+    [productos],
+  )
   /** Producto existente con el mismo nombre que la fila (match vivo). */
   const matchDe = (f: Fila) => buscarMatchNombre(porNombre, f.nombre)
 
@@ -202,7 +209,8 @@ export function NuevoIngresoView({
     setFilas((fs) => [
       ...fs,
       {
-        clave: crypto.randomUUID(), nombre: '',
+        clave: crypto.randomUUID(),
+        nombre: '',
         cantidad: '1',
         costo: '',
         modoCosto: 'unitario',
@@ -245,7 +253,8 @@ export function NuevoIngresoView({
         ...parsed.lineas.map((l) => {
           const match = buscarMatchNombre(porNombre, l.nombre)
           return {
-            clave: crypto.randomUUID(), nombre: l.nombre,
+            clave: crypto.randomUUID(),
+            nombre: l.nombre,
             cantidad: String(l.cantidad),
             costo: puedeCargarCostos ? String(l.costoUnitario) : '',
             modoCosto: 'unitario' as const,
@@ -288,12 +297,25 @@ export function NuevoIngresoView({
       fs.map((f) => {
         if (f.clave !== clave) return f
         const match = buscarMatchNombre(porNombre, nombre)
-        if (match) return { ...f, nombre, esNuevo: false, idProducto: match.id_producto }
+        if (match) {
+          const cambioVinculo = f.esNuevo || f.idProducto !== match.id_producto
+          return cambioVinculo
+            ? {
+                ...f,
+                nombre,
+                esNuevo: false,
+                idProducto: match.id_producto,
+                talles: [],
+                tallesAbierto: false,
+                borradorTalle: null,
+              }
+            : { ...f, nombre }
+        }
         if (!f.esNuevo) return { ...f, nombre }
         const idCategoria = sugerirCategoria(nombre, categorias) ?? f.idCategoria
         return idCategoria === f.idCategoria
           ? { ...f, nombre }
-          : { ...f, nombre, idCategoria, talles: [], tallesAbierto: false, tallePendiente: false }
+          : { ...f, nombre, idCategoria, talles: [], tallesAbierto: false, borradorTalle: null }
       }),
     )
   }
@@ -322,7 +344,7 @@ export function NuevoIngresoView({
               costoPrecargado: costoArs != null || f.costoPrecargado,
               talles: [],
               tallesAbierto: false,
-              tallePendiente: false,
+              borradorTalle: null,
             }
           : f,
       ),
@@ -338,12 +360,10 @@ export function NuevoIngresoView({
       fs.map((f) => {
         if (f.clave !== clave) return f
         const sum = f.talles.reduce((a, t) => a + t.cantidad, 0)
-        const resetTalles = f.talles.length > 0 && sum > n
         return {
           ...f,
           cantidad: limpio,
-          talles: resetTalles ? [] : f.talles,
-          tallePendiente: resetTalles || n <= 0 ? false : f.tallePendiente,
+          talles: f.talles.length > 0 && sum > n ? [] : f.talles,
         }
       }),
     )
@@ -607,34 +627,19 @@ export function NuevoIngresoView({
                       />
                     )}
 
-                    <div className="inline-flex shrink-0 overflow-hidden rounded-md border border-border text-xs">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          actualizar(f.clave, {
-                            esNuevo: true,
-                            idCategoria: sugerirCategoria(f.nombre, categorias) ?? '',
-                            talles: [],
-                            tallesAbierto: false,
-                            tallePendiente: false,
-                          })
-                        }
-                        className={`px-3 py-1.5 font-medium transition-colors ${
-                          f.esNuevo ? 'bg-block text-block-ink' : 'text-muted hover:bg-card'
-                        }`}
-                      >
-                        Nuevo
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => vincularProducto(f.clave, match?.id_producto ?? f.idProducto)}
-                        className={`px-3 py-1.5 font-medium transition-colors ${
-                          !f.esNuevo ? 'bg-block text-block-ink' : 'text-muted hover:bg-card'
-                        }`}
-                      >
-                        Reestock
-                      </button>
-                    </div>
+                    <NuevoReestockToggle
+                      esNuevo={f.esNuevo}
+                      onNuevo={() =>
+                        actualizar(f.clave, {
+                          esNuevo: true,
+                          idCategoria: sugerirCategoria(f.nombre, categorias) ?? '',
+                          talles: [],
+                          tallesAbierto: false,
+                          borradorTalle: null,
+                        })
+                      }
+                      onReestock={() => vincularProducto(f.clave, match?.id_producto ?? f.idProducto)}
+                    />
 
                     {f.esNuevo && (
                       <Select
@@ -646,7 +651,12 @@ export function NuevoIngresoView({
                             setNuevaCatParaFila(f.clave)
                             return
                           }
-                          actualizar(f.clave, { idCategoria: e.target.value, talles: [], tallesAbierto: false, tallePendiente: false })
+                          actualizar(f.clave, {
+                            idCategoria: e.target.value,
+                            talles: [],
+                            tallesAbierto: false,
+                            borradorTalle: null,
+                          })
                         }}
                         aria-label="Categoría del producto nuevo"
                         className="min-w-[8rem] flex-1"
@@ -705,11 +715,14 @@ export function NuevoIngresoView({
                   {!f.esNuevo && (
                     <div className="mt-2">
                       <ProductoBuscadorField
-                        id={`prod-buscador-${f.clave}`} label="Producto existente"
-                        productos={productosBuscador} idProducto={f.idProducto}
+                        id={`prod-buscador-${f.clave}`}
+                        label="Producto existente"
+                        productos={productosBuscador}
+                        idProducto={f.idProducto}
                         onElegir={(id) => vincularProducto(f.clave, id)}
                         resolverCodigo={resolverProductoDeCodigoAction}
-                        slugNoDisponible="producto-no-disponible-ingreso" disabled={pending}
+                        slugNoDisponible="producto-no-disponible-ingreso"
+                        disabled={pending}
                       />
                     </div>
                   )}
@@ -741,11 +754,11 @@ export function NuevoIngresoView({
                         value={f.talles}
                         max={cantNum}
                         abierto={f.tallesAbierto}
-                        pendiente={!!f.tallePendiente}
+                        borrador={f.borradorTalle ?? null}
                         disabled={pending}
                         onToggleAbierto={(abierto) => actualizar(f.clave, { tallesAbierto: abierto })}
                         onChange={(v) => actualizar(f.clave, { talles: v })}
-                        onPendienteChange={(p) => actualizar(f.clave, { tallePendiente: p })}
+                        onBorradorChange={(b) => actualizar(f.clave, { borradorTalle: b })}
                       />
                     </div>
                   ) : null}
@@ -796,7 +809,7 @@ export function NuevoIngresoView({
               idCategoria: cat.id_categoria,
               talles: [],
               tallesAbierto: false,
-              tallePendiente: false,
+              borradorTalle: null,
             })
           }
           setNuevaCatParaFila(null)

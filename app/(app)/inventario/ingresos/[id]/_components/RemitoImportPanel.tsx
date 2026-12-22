@@ -8,9 +8,11 @@ import { useToast } from '@/components/ui/Toast'
 import {
   clampUnidades,
   MAX_UNIDADES_LINEA,
+  type BorradorTalle,
   type LineaTalle,
 } from '@/components/inventario/StockTalleLoader'
 import { LineaTallesField, mensajeTallePendiente } from '@/components/inventario/LineaTallesField'
+import { NuevoReestockToggle } from '@/components/inventario/NuevoReestockToggle'
 import { AdvertenciasPdf } from '@/components/inventario/AdvertenciasPdf'
 import { CampoCosto } from '@/components/inventario/CampoCosto'
 import { costoUnitarioDeLinea, type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
@@ -45,7 +47,7 @@ type Fila = {
   idCategoria: string // categoría del producto nuevo (por línea)
   talles: LineaTalle[] // desglose por talle (opcional)
   tallesAbierto: boolean
-  tallePendiente?: boolean
+  borradorTalle?: BorradorTalle | null
 }
 
 /** Costo por unidad de la fila, que es lo que se guarda. */
@@ -155,8 +157,18 @@ export function RemitoImportPanel({
       fs.map((f) => {
         if (f.clave !== clave) return f
         const match = buscarMatchNombre(porNombre, nombre)
-        return match
-          ? { ...f, nombre, esNuevo: false, idProducto: match.id_producto }
+        if (!match) return { ...f, nombre }
+        const cambioVinculo = f.esNuevo || f.idProducto !== match.id_producto
+        return cambioVinculo
+          ? {
+              ...f,
+              nombre,
+              esNuevo: false,
+              idProducto: match.id_producto,
+              talles: [],
+              tallesAbierto: false,
+              borradorTalle: null,
+            }
           : { ...f, nombre }
       }),
     )
@@ -171,13 +183,7 @@ export function RemitoImportPanel({
       fs.map((f) => {
         if (f.clave !== clave) return f
         const sum = f.talles.reduce((a, t) => a + t.cantidad, 0)
-        const resetTalles = f.talles.length > 0 && sum > n
-        return {
-          ...f,
-          cantidad: limpio,
-          talles: resetTalles ? [] : f.talles,
-          tallePendiente: resetTalles || n <= 0 ? false : f.tallePendiente,
-        }
+        return { ...f, cantidad: limpio, talles: f.talles.length > 0 && sum > n ? [] : f.talles }
       }),
     )
   }
@@ -311,22 +317,26 @@ export function RemitoImportPanel({
                       className="min-w-[9rem] flex-[2]"
                     />
 
-                    <div className="inline-flex shrink-0 overflow-hidden rounded-md border border-border text-xs">
-                      <button
-                        type="button"
-                        onClick={() => actualizar(f.clave, { esNuevo: true, idCategoria: f.idCategoria || catInicial, talles: [], tallesAbierto: false, tallePendiente: false })}
-                        className={`px-3 py-1.5 font-medium transition-colors ${f.esNuevo ? 'bg-block text-block-ink' : 'text-muted hover:bg-card'}`}
-                      >
-                        Nuevo
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => actualizar(f.clave, { esNuevo: false, talles: [], tallesAbierto: false, tallePendiente: false })}
-                        className={`px-3 py-1.5 font-medium transition-colors ${!f.esNuevo ? 'bg-block text-block-ink' : 'text-muted hover:bg-card'}`}
-                      >
-                        Reestock
-                      </button>
-                    </div>
+                    <NuevoReestockToggle
+                      esNuevo={f.esNuevo}
+                      onNuevo={() =>
+                        actualizar(f.clave, {
+                          esNuevo: true,
+                          idCategoria: f.idCategoria || catInicial,
+                          talles: [],
+                          tallesAbierto: false,
+                          borradorTalle: null,
+                        })
+                      }
+                      onReestock={() =>
+                        actualizar(f.clave, {
+                          esNuevo: false,
+                          talles: [],
+                          tallesAbierto: false,
+                          borradorTalle: null,
+                        })
+                      }
+                    />
 
                     {f.esNuevo && (
                       <Select
@@ -336,7 +346,7 @@ export function RemitoImportPanel({
                             idCategoria: e.target.value,
                             talles: [],
                             tallesAbierto: false,
-                            tallePendiente: false,
+                            borradorTalle: null,
                           })
                         }
                         aria-label="Categoría del producto nuevo"
@@ -390,7 +400,8 @@ export function RemitoImportPanel({
                   {!f.esNuevo && (
                     <div className="mt-2">
                       <ProductoBuscadorField
-                        id={`prod-buscador-${f.clave}`} label="Producto existente"
+                        id={`prod-buscador-${f.clave}`}
+                        label="Producto existente"
                         productos={productosBuscador}
                         idProducto={f.idProducto}
                         onElegir={(id) =>
@@ -398,7 +409,7 @@ export function RemitoImportPanel({
                             idProducto: id,
                             talles: [],
                             tallesAbierto: false,
-                            tallePendiente: false,
+                            borradorTalle: null,
                           })
                         }
                         resolverCodigo={resolverProductoDeCodigoAction}
@@ -421,11 +432,11 @@ export function RemitoImportPanel({
                         value={f.talles}
                         max={cantNum}
                         abierto={f.tallesAbierto}
-                        pendiente={!!f.tallePendiente}
+                        borrador={f.borradorTalle ?? null}
                         disabled={pending}
                         onToggleAbierto={(abierto) => actualizar(f.clave, { tallesAbierto: abierto })}
                         onChange={(v) => actualizar(f.clave, { talles: v })}
-                        onPendienteChange={(p) => actualizar(f.clave, { tallePendiente: p })}
+                        onBorradorChange={(b) => actualizar(f.clave, { borradorTalle: b })}
                       />
                     </div>
                   ) : null}

@@ -1,13 +1,25 @@
 'use client'
 
 import { Button } from '@/components/ui/Button'
-import { StockTalleLoader, type LineaTalle } from './StockTalleLoader'
+import {
+  esBorradorTallePendiente,
+  type BorradorTalle,
+  type LineaTalle,
+} from '@/lib/inventario/dominio/talles'
+import { StockTalleLoader } from './StockTalleLoader'
 
 /** Mensaje de bloqueo cuando alguna línea tiene un talle a medio cargar. */
 export function mensajeTallePendiente(
-  filas: ReadonlyArray<{ nombre: string; tallePendiente?: boolean }>,
+  filas: ReadonlyArray<{
+    nombre: string
+    talles: LineaTalle[]
+    cantidad: string
+    borradorTalle?: BorradorTalle | null
+  }>,
 ): string | null {
-  const fila = filas.find((f) => f.tallePendiente)
+  const fila = filas.find((f) =>
+    esBorradorTallePendiente(f.borradorTalle ?? null, f.talles, Number(f.cantidad || 0)),
+  )
   if (!fila) return null
   if (filas.length > 1 && fila.nombre.trim()) {
     return `En "${fila.nombre.trim()}" tenés un talle sin agregar. Tocá "Agregar" o "Descartar".`
@@ -24,24 +36,25 @@ export function LineaTallesField({
   value,
   max,
   abierto,
-  pendiente,
+  borrador,
   disabled,
   onToggleAbierto,
   onChange,
-  onPendienteChange,
+  onBorradorChange,
 }: {
   talles: string[]
   value: LineaTalle[]
   max: number
   abierto: boolean
-  pendiente: boolean
+  borrador: BorradorTalle | null
   disabled?: boolean
   onToggleAbierto: (abierto: boolean) => void
   onChange: (lineas: LineaTalle[]) => void
-  onPendienteChange: (pendiente: boolean) => void
+  onBorradorChange: (borrador: BorradorTalle | null) => void
 }) {
   if (talles.length === 0) return null
   const conTalles = value.length > 0
+  const pendiente = esBorradorTallePendiente(borrador, value, max)
 
   return (
     <div className="flex flex-1 flex-wrap items-center gap-2">
@@ -74,7 +87,8 @@ export function LineaTallesField({
             value={value}
             max={max}
             onChange={onChange}
-            onPendienteChange={onPendienteChange}
+            borrador={borrador}
+            onBorradorChange={onBorradorChange}
             disabled={disabled}
           />
         </div>

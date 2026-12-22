@@ -1,13 +1,17 @@
 'use client'
 
-import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { MAX_UNIDADES_LINEA } from '@/lib/inventario/dominio/limites'
+import {
+  esBorradorTallePendiente,
+  type BorradorTalle,
+  type LineaTalle,
+} from '@/lib/inventario/dominio/talles'
 import { IconButton } from '@/components/ui/IconButton'
 import { Select } from '@/components/ui/Select'
 
-export type LineaTalle = { talle: string | null; cantidad: number }
+export type { BorradorTalle, LineaTalle }
 
 const SIN_TALLE = '__sin_talle__'
 
@@ -28,8 +32,8 @@ export function clampUnidades(val: string): string {
 }
 
 /**
- * Carga dinámica de stock por talle: se elige un talle (o "sin talle"),
- * una cantidad, y se agrega. Se acumula por talle (merge).
+ * Carga dinámica de stock por talle: componente controlado mediante
+ * `borrador` y `onBorradorChange` (`null` = sin cambios pendientes).
  *
  * `max` (opcional): tope total. En el import de remito, la cantidad de la
  * línea manda — no se pueden asignar más unidades que esa cantidad. Sin
@@ -39,21 +43,21 @@ export function StockTalleLoader({
   talles,
   value,
   onChange,
-  onPendienteChange,
+  borrador,
+  onBorradorChange,
   disabled,
   max,
 }: {
   talles: string[]
   value: LineaTalle[]
   onChange: (lineas: LineaTalle[]) => void
-  onPendienteChange: (pendiente: boolean) => void
+  borrador: BorradorTalle | null
+  onBorradorChange: (borrador: BorradorTalle | null) => void
   disabled?: boolean
   max?: number
 }) {
-  // Por defecto arranca en "sin talle"; el usuario elige un talle si lo necesita.
-  const [talle, setTalle] = useState<string>(SIN_TALLE)
-  const [cantidad, setCantidad] = useState('1')
-  const [tocado, setTocado] = useState(false)
+  const talle = borrador?.talle != null ? borrador.talle : SIN_TALLE
+  const cantidad = borrador ? borrador.cantidad : '1'
 
   const total = value.reduce((a, l) => a + l.cantidad, 0)
   const conTope = max != null
@@ -64,31 +68,25 @@ export function StockTalleLoader({
   const maxInput = conTope ? Math.min(restante, MAX_UNIDADES_LINEA) : MAX_UNIDADES_LINEA
 
   const cantNum = Math.floor(Number(cantidad || 0))
-  const pendiente = tocado && Number.isFinite(cantNum) && cantNum > 0 && !sinCupo
-
-  function calcularPendiente(nextTocado: boolean, nextCant: string): boolean {
-    const n = Math.floor(Number(nextCant || 0))
-    return nextTocado && Number.isFinite(n) && n > 0 && !sinCupo
-  }
+  const pendiente = esBorradorTallePendiente(borrador, value, max)
 
   function handleCantidadChange(val: string) {
     const limpio = clampUnidades(val)
-    setCantidad(limpio)
-    setTocado(true)
-    onPendienteChange(calcularPendiente(true, limpio))
+    onBorradorChange({
+      talle: borrador?.talle ?? null,
+      cantidad: limpio,
+    })
   }
 
   function handleTalleChange(val: string) {
-    setTalle(val)
-    setTocado(true)
-    onPendienteChange(calcularPendiente(true, cantidad))
+    onBorradorChange({
+      talle: val === SIN_TALLE ? null : val,
+      cantidad: borrador?.cantidad ?? '1',
+    })
   }
 
   function descartar() {
-    setCantidad('1')
-    setTalle(SIN_TALLE)
-    setTocado(false)
-    onPendienteChange(false)
+    onBorradorChange(null)
   }
 
   function agregar() {
@@ -110,9 +108,7 @@ export function StockTalleLoader({
     } else {
       onChange([...value, { talle: t, cantidad: cant }])
     }
-    setCantidad('1')
-    setTocado(false)
-    onPendienteChange(false)
+    onBorradorChange(null)
   }
 
   function quitar(t: string | null) {

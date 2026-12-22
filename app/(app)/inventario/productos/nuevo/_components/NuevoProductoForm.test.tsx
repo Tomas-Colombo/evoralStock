@@ -176,4 +176,41 @@ describe('NuevoProductoForm — Moneda USD y cotización', () => {
     fireEvent.submit(btnSubmit.closest('form')!)
     expect(mockCreateProductoAction).not.toHaveBeenCalled()
   })
+
+  it('elegir talle y cambiar de categoría quita aviso y bloqueo y vuelve el talle a Sin talle', () => {
+    const dosCategorias: CategoriaRow[] = [
+      ...categorias,
+      {
+        id_categoria: 'cat-2',
+        id_tenant: 't-1',
+        nombre: 'Buzos',
+        descripcion: null,
+        talles: ['M', 'L'],
+        lleva_peso: false,
+        activa: true,
+        created_at: '',
+        updated_at: '',
+      },
+    ]
+
+    render(
+      <NuevoProductoForm
+        categorias={dosCategorias}
+        productos={productos}
+        proveedores={proveedores}
+        cotizacion={cotizacion}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('Talle'), { target: { value: 'S' } })
+    expect(screen.getByRole('status')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /crear producto/i })).toBeDisabled()
+
+    fireEvent.change(screen.getByLabelText(/categoría/i), { target: { value: 'cat-2' } })
+
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByLabelText('Talle')).toHaveValue('__sin_talle__')
+    expect(screen.getByRole('button', { name: /crear producto/i })).toBeEnabled()
+  })
 })
