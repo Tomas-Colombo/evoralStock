@@ -43,13 +43,13 @@ export function ProductoBuscadorField({
   const [errorProducto, setErrorProducto] = useState<string | null>(null)
   const [resolviendoCodigo, setResolviendoCodigo] = useState(false)
   const codigoReqRef = useRef(0)
-  const ultimoIdEmitidoRef = useRef(idProducto)
+  const [ultimoIdEmitido, setUltimoIdEmitido] = useState(idProducto)
   const [prevIdProducto, setPrevIdProducto] = useState(idProducto)
 
   if (idProducto !== prevIdProducto) {
     setPrevIdProducto(idProducto)
-    if (idProducto !== ultimoIdEmitidoRef.current) {
-      ultimoIdEmitidoRef.current = idProducto
+    if (idProducto !== ultimoIdEmitido) {
+      setUltimoIdEmitido(idProducto)
       setTextoProducto(nombreDe(idProducto))
       setErrorProducto(null)
     }
@@ -65,7 +65,7 @@ export function ProductoBuscadorField({
   }, [])
 
   function emitir(nuevoId: string) {
-    ultimoIdEmitidoRef.current = nuevoId
+    setUltimoIdEmitido(nuevoId)
     onElegir(nuevoId)
   }
 
