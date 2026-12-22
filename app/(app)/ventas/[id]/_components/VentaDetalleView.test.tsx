@@ -21,13 +21,20 @@ vi.mock('../../actions', () => ({
   emitirComprobanteAction: vi.fn(),
 }))
 
-function crearVenta(canal: 'local' | 'revendedora'): VentaConDetalle {
+function crearVenta(
+  canal: 'local' | 'revendedora',
+  revendedora: { id_revendedora: string; nombre: string; apellido: string } | null = canal === 'revendedora'
+    ? { id_revendedora: 'rev-1', nombre: 'Ana', apellido: 'Pérez' }
+    : null,
+): VentaConDetalle {
   return {
     id_venta: 'venta-1',
+    numero: 125,
     fecha: '2026-12-18T12:00:00Z',
     estado_venta: 'registrada',
     canal,
     id_revendedora: canal === 'revendedora' ? 'rev-1' : null,
+    revendedora,
     forma_pago: 'efectivo',
     total: 10000,
     cliente: null,
@@ -93,5 +100,64 @@ describe('VentaDetalleView', () => {
         expect.stringMatching(/en poder del revendedor.*reabrió la consignación/i),
       )
     })
+  })
+
+  it('muestra Revendedor con link si puedeVerRevendedores es true y texto plano si es false', () => {
+    const ventaRev = crearVenta('revendedora')
+    const { rerender } = render(
+      <VentaDetalleView
+        tienda={TIENDA}
+        venta={ventaRev}
+        cuotas={[]}
+        cuentas={[]}
+        puedeVerRevendedores={true}
+      />,
+    )
+
+    expect(screen.getByText('Revendedor')).toBeInTheDocument()
+    const link = screen.getByRole('link', { name: 'Ana Pérez' })
+    expect(link).toHaveAttribute('href', '/revendedores/rev-1')
+
+    rerender(
+      <VentaDetalleView
+        tienda={TIENDA}
+        venta={ventaRev}
+        cuotas={[]}
+        cuentas={[]}
+        puedeVerRevendedores={false}
+      />,
+    )
+
+    expect(screen.queryByRole('link', { name: 'Ana Pérez' })).not.toBeInTheDocument()
+    expect(screen.getByText('Ana Pérez')).toBeInTheDocument()
+  })
+
+  it('muestra "Sin acceso al nombre" si canal es revendedora pero revendedora es null', () => {
+    render(
+      <VentaDetalleView
+        tienda={TIENDA}
+        venta={crearVenta('revendedora', null)}
+        cuotas={[]}
+        cuentas={[]}
+        puedeVerRevendedores={true}
+      />,
+    )
+
+    expect(screen.getByText('Revendedor')).toBeInTheDocument()
+    expect(screen.getByText('Sin acceso al nombre')).toBeInTheDocument()
+  })
+
+  it('no muestra el campo Revendedor en ventas del canal local', () => {
+    render(
+      <VentaDetalleView
+        tienda={TIENDA}
+        venta={crearVenta('local')}
+        cuotas={[]}
+        cuentas={[]}
+        puedeVerRevendedores={true}
+      />,
+    )
+
+    expect(screen.queryByText('Revendedor')).not.toBeInTheDocument()
   })
 })

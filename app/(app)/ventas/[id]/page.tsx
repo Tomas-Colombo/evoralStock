@@ -30,6 +30,7 @@ export default async function VentaDetallePage(props: {
     puedeEditar ? listClientes({ soloActivos: true }) : Promise.resolve([]),
   ])
   const puedeVerInventario = hasModuleAccess(session, 'inventario', 'ver')
+  const puedeVerRevendedores = hasModuleAccess(session, 'revendedoras', 'ver')
 
   return (
     <>
@@ -49,6 +50,7 @@ export default async function VentaDetallePage(props: {
           cuotas={cuotas}
           cuentas={cuentas}
           puedeVerInventario={puedeVerInventario}
+          puedeVerRevendedores={puedeVerRevendedores}
           puedeEditar={puedeEditar}
           tienda={{ ...session.marca, anchoTicketMm: anchoTicket }}
           clientes={clientes.map((c) => ({

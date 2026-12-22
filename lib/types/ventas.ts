@@ -156,6 +156,7 @@ export interface DetalleVentaRow {
 
 export interface VentaConDetalle extends VentaRow {
   cliente: Pick<ClienteRow, 'id_cliente' | 'nombre' | 'nombre_completo' | 'telefono'> | null
+  revendedora?: { id_revendedora: string; nombre: string; apellido: string } | null
   lineas: Array<
     DetalleVentaRow & {
       producto: { id_producto: string; nombre: string; sku: string | null } | null

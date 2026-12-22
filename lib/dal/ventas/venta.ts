@@ -299,6 +299,7 @@ export async function getVentaConDetalle(id: string): Promise<VentaConDetalle | 
     .select(`
       *,
       cliente:cliente(id_cliente, nombre, nombre_completo, telefono),
+      revendedora:revendedora(id_revendedora, nombre, apellido),
       lineas:detalle_venta(
         ${COLUMNAS_DETALLE_VENTA},
         producto:producto(id_producto, nombre, sku),

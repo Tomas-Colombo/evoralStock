@@ -10,17 +10,25 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
       'historial de operaciones',
       'movimientos de venta',
       'ventas del mes',
+      'numero de venta',
+      'buscar venta por numero',
       'buscar venta por producto',
       'buscar venta por qr',
     ],
     pasos: [
-      'Ingresá a Ventas desde el menú principal.',
+      'Ingresá a Ventas desde el menú principal. Cada operación tiene un número corrido por tienda ("N° 125") visible en la primera columna de la tabla, en el título del detalle, en el ticket impreso, en el Excel exportado y en las fichas de cliente y revendedor.',
       'Si tu rol tiene permiso para ver historial, ajustá el filtro de período con las fechas desde y hasta para definir el rango a consultar.',
-      'Sin permiso de historial, el listado muestra solo las ventas de hoy, pero con o sin ese permiso podés usar el buscador de ventas: escribí un número de venta, un cliente (mínimo 3 caracteres), un SKU o un QR, o elegí un producto de las sugerencias; también podés escanear con la cámara. Mientras buscás, la pantalla muestra solo las ventas encontradas, de cualquier fecha.',
+      'Sin permiso de historial, el listado muestra solo las ventas de hoy, pero con o sin ese permiso podés usar el buscador de ventas: escribí el número de venta (como "7", "#7", "N° 7", "Nº7" o "nro 7", sin mínimo de 3 caracteres), un número de comprobante, un cliente (mínimo 3 caracteres), un SKU o un QR, o elegí un producto de las sugerencias; también podés escanear con la cámara. Mientras buscás, la pantalla muestra solo las ventas encontradas, de cualquier fecha.',
       'Si tenés el módulo de revendedores activo, podés filtrar además por canal local o revendedor.',
       'Las ventas anuladas no aparecen en el listado: para verlas, elegí "Anuladas" o "Todas" en el filtro Estado. El Excel exporta lo mismo que muestra el listado, y el buscador encuentra también las anuladas.',
       'Revisá los indicadores de operaciones registradas y facturación del período en la cabecera.',
       'Hacé clic en "Ver" en la fila correspondiente para abrir el detalle completo de una venta.',
+    ],
+    detalles: [
+      {
+        tema: 'Número de venta vs. comprobante',
+        texto: 'El número de venta es una referencia interna correlativa por tienda (compartida entre ventas locales y de revendedores) que no se puede editar ni se libera si se anula la operación. No reemplaza al número de comprobante fiscal o remito que emitís aparte desde el detalle de la venta.',
+      },
     ],
   },
   {

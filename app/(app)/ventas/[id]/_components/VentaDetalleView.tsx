@@ -15,7 +15,6 @@ import {
   desgloseCosto,
   ESTADO_CUOTA_LABEL,
   MEDIO_PAGO_LABEL,
-  nombreCliente,
   TIPO_COMPROBANTE_LABEL,
   type CuentaDestinoRow,
   type CuotaFinanciadaRow,
@@ -29,8 +28,9 @@ import { DevolverItemDialog } from './DevolverItemDialog'
 import { CambiarItemModal } from './CambiarItemModal'
 import { EditarVentaModal } from './EditarVentaModal'
 import { EmitirComprobanteModal } from './EmitirComprobanteModal'
+import { VentaResumenCard } from './VentaResumenCard'
 import type { ClienteOption } from '../../_components/SelectorCliente'
-import { ImprimirTicketButton, type TiendaTicket } from '../../_components/ImprimirTicketButton'
+import type { TiendaTicket } from '../../_components/ImprimirTicketButton'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
@@ -48,6 +48,7 @@ export function VentaDetalleView({
   cuotas,
   cuentas,
   puedeVerInventario = false,
+  puedeVerRevendedores = false,
   puedeEditar = false,
   clientes = [],
   tienda,
@@ -56,6 +57,7 @@ export function VentaDetalleView({
   cuotas: CuotaFinanciadaRow[]
   cuentas: Array<Pick<CuentaDestinoRow, 'id_cuenta_destino' | 'nombre' | 'tipo'>>
   puedeVerInventario?: boolean
+  puedeVerRevendedores?: boolean
   puedeEditar?: boolean
   clientes?: ClienteOption[]
   tienda: TiendaTicket
@@ -130,50 +132,18 @@ export function VentaDetalleView({
 
   return (
     <div className="space-y-6">
-      {/* Metadata + acciones */}
-      <Card className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
-        <div>
-          <div className="text-xs uppercase font-mono text-muted">Cliente</div>
-          <div className="mt-1">
-            {venta.cliente
-              ? nombreCliente(venta.cliente)
-              : venta.contacto_nombre || 'Consumidor final'}
-          </div>
-          {(venta.cliente?.telefono || venta.contacto_telefono) && (
-            <div className="text-xs text-muted">
-              {venta.cliente?.telefono ?? venta.contacto_telefono}
-            </div>
-          )}
-        </div>
-        <div>
-          <div className="text-xs uppercase font-mono text-muted">Forma de pago</div>
-          <div className="mt-1">{formaPagoLabel(venta.forma_pago)}</div>
-        </div>
-        <div>
-          <div className="text-xs uppercase font-mono text-muted">Total</div>
-          <div className="mt-1 font-mono font-semibold">
-            $ {total.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-end justify-end gap-2">
-          {!readonly && <ImprimirTicketButton venta={venta} cuotas={cuotas} tienda={tienda} />}
-          {puedeEditar && (
-            <Button size="sm" variant="secondary" onClick={() => setEditarOpen(true)}>
-              Editar
-            </Button>
-          )}
-          {!readonly && !tieneComprobante && (
-            <Button size="sm" variant="secondary" onClick={() => setComprobanteOpen(true)}>
-              Emitir comprobante
-            </Button>
-          )}
-          {!readonly && (
-            <Button size="sm" variant="danger" onClick={() => setAnularOpen(true)}>
-              Anular venta
-            </Button>
-          )}
-        </div>
-      </Card>
+      <VentaResumenCard
+        venta={venta}
+        cuotas={cuotas}
+        tienda={tienda}
+        readonly={readonly}
+        puedeEditar={puedeEditar}
+        puedeVerRevendedores={puedeVerRevendedores}
+        tieneComprobante={tieneComprobante}
+        onEditar={() => setEditarOpen(true)}
+        onEmitirComprobante={() => setComprobanteOpen(true)}
+        onAnular={() => setAnularOpen(true)}
+      />
 
       {venta.motivo_anulacion && (
         <div className="rounded-md border border-alerta-ink bg-alerta-bg px-3 py-2 text-sm text-alerta-ink">
