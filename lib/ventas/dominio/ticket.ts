@@ -1,4 +1,5 @@
 import { ZONA_HORARIA } from '@/lib/utils/hoy'
+import { formatearNumeroVenta } from './formato-numero'
 import {
   MEDIO_PAGO_LABEL,
   nombreCliente,
@@ -18,6 +19,7 @@ export interface LineaTicket {
 }
 
 export interface DatosTicket {
+  numero: string
   fecha: string
   hora: string
   cliente: string
@@ -31,7 +33,7 @@ export interface DatosTicket {
 
 type VentaTicket = Pick<
   VentaConDetalle,
-  'fecha' | 'total' | 'cliente' | 'contacto_nombre' | 'comprobantes' | 'lineas' | 'pagos'
+  'numero' | 'fecha' | 'total' | 'cliente' | 'contacto_nombre' | 'comprobantes' | 'lineas' | 'pagos'
 >
 
 /**
@@ -64,6 +66,7 @@ export function armarTicket(venta: VentaTicket, cuotas: CuotaFinanciadaRow[]): D
   }
 
   return {
+    numero: formatearNumeroVenta(venta.numero),
     fecha: fecha.toLocaleDateString('es-AR', {
       timeZone: ZONA_HORARIA, day: '2-digit', month: '2-digit', year: 'numeric',
     }),

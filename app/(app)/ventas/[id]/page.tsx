@@ -9,6 +9,7 @@ import { listCuotasPorVenta } from '@/lib/dal/cuotas/cuota'
 import { getAnchoTicket } from '@/lib/dal/configuracion/ticket'
 import { listCuentasDestino } from '@/lib/dal/ventas/cuenta-destino'
 import { nombreCliente } from '@/lib/types/ventas'
+import { formatearNumeroVenta } from '@/lib/ventas/dominio/formato-numero'
 import { VentaDetalleView } from './_components/VentaDetalleView'
 
 export default async function VentaDetallePage(props: {
@@ -33,7 +34,7 @@ export default async function VentaDetallePage(props: {
   return (
     <>
       <Topbar
-        title={`Venta ${new Date(venta.fecha).toLocaleString('es-AR')}`}
+        title={`Venta ${formatearNumeroVenta(venta.numero)} · ${new Date(venta.fecha).toLocaleString('es-AR')}`}
         session={session}
         backHref="/ventas"
         actions={

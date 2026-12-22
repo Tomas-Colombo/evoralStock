@@ -5,6 +5,7 @@ import { verifySession } from '@/lib/dal/session'
 import { listVentasPeriodo } from '@/lib/dal/ventas/venta'
 import { nombreCliente, type CanalVenta } from '@/lib/types/ventas'
 import { resolverFiltroEstado } from '@/lib/ventas/dominio/estado'
+import { formatearNumeroVenta } from '@/lib/ventas/dominio/formato-numero'
 import { resolverPeriodoVentas } from '@/lib/ventas/dominio/periodo'
 import { formaPagoLabel } from '@/lib/types/precios'
 import { construirLibroExcel } from '@/lib/export/excel'
@@ -54,6 +55,7 @@ export async function GET(req: NextRequest) {
   })
 
   const filas = ventas.map((v) => ({
+    numero: formatearNumeroVenta(v.numero),
     fecha: new Date(v.fecha),
     cliente: nombreCliente(v.cliente),
     forma_pago: formaPagoLabel(v.forma_pago),
@@ -69,6 +71,7 @@ export async function GET(req: NextRequest) {
       {
         nombre: 'Ventas',
         columnas: [
+          { clave: 'numero', titulo: 'N°', tipo: 'texto' },
           { clave: 'fecha', titulo: 'Fecha', tipo: 'fecha' },
           { clave: 'cliente', titulo: 'Cliente', tipo: 'texto' },
           { clave: 'forma_pago', titulo: 'Forma de pago', tipo: 'texto' },

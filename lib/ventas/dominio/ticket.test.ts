@@ -20,6 +20,7 @@ function linea(cambios: Record<string, unknown> = {}) {
 
 function venta(cambios: Record<string, unknown> = {}): VentaConDetalle {
   return {
+    numero: 125,
     // 01:30 UTC del 22 = 22:30 del 21 en Argentina.
     fecha: '2026-12-22T01:30:00Z',
     total: 1000,
@@ -46,7 +47,7 @@ describe('armarTicket', () => {
   })
 
   it('usa la fecha y hora de Argentina, no la del servidor', () => {
-    expect(armarTicket(venta(), [])).toMatchObject({ fecha: '21/12/2026', hora: '22:30' })
+    expect(armarTicket(venta(), [])).toMatchObject({ numero: 'N° 125', fecha: '21/12/2026', hora: '22:30' })
   })
 
   it('junta prendas iguales y separa por talle, precio o devolución', () => {

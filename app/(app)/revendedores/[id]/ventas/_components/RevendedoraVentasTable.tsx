@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Table, type Column } from '@/components/ui/Table'
 import type { VentaListada } from '@/lib/dal/ventas/venta'
 import { formatearMoneda } from '@/lib/utils/moneda'
+import { formatearNumeroVenta } from '@/lib/ventas/dominio/formato-numero'
 
 interface RevendedoraVentasTableProps {
   rows: VentaListada[]
@@ -12,6 +13,15 @@ interface RevendedoraVentasTableProps {
 
 export function RevendedoraVentasTable({ rows }: RevendedoraVentasTableProps) {
   const columns: Column<VentaListada>[] = [
+    {
+      key: 'numero',
+      label: 'N°',
+      render: (v) => (
+        <Link href={`/ventas/${v.id_venta}`} className="font-mono whitespace-nowrap text-ink hover:underline">
+          {formatearNumeroVenta(v.numero)}
+        </Link>
+      ),
+    },
     {
       key: 'fecha',
       label: 'Fecha',

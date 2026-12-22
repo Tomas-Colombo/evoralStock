@@ -3,6 +3,7 @@ import { StatusDot } from '@/components/ui/StatusMark'
 import { DataTable, TBody, Td, Th, THead, Tr } from '@/components/ui/TableParts'
 import type { VentaListada } from '@/lib/dal/ventas/venta'
 import { nombreCliente } from '@/lib/types/ventas'
+import { formatearNumeroVenta } from '@/lib/ventas/dominio/formato-numero'
 
 /**
  * Tabla compartida del módulo Ventas: usada tanto por el listado del período
@@ -19,11 +20,11 @@ export function TablaVentas({
     <div className="overflow-x-auto">
       <DataTable>
         <THead>
+          <Th>N°</Th>
           <Th>Fecha</Th>
           {mostrarCanal && <Th>Canal</Th>}
           <Th>Cliente</Th>
           <Th>Forma pago</Th>
-          <Th align="right">Líneas</Th>
           <Th align="right">Total</Th>
           <Th>Estado</Th>
           <Th align="right">
@@ -33,6 +34,7 @@ export function TablaVentas({
         <TBody>
           {ventas.map((v) => (
             <Tr key={v.id_venta}>
+              <Td className="font-mono whitespace-nowrap">{formatearNumeroVenta(v.numero)}</Td>
               <Td>{new Date(v.fecha).toLocaleString('es-AR')}</Td>
               {mostrarCanal && (
                 <Td>
@@ -47,7 +49,6 @@ export function TablaVentas({
               )}
               <Td>{nombreCliente(v.cliente)}</Td>
               <Td className="capitalize">{v.forma_pago.replace('_', ' ')}</Td>
-              <Td align="right" className="font-mono">{v.lineas_count}</Td>
               <Td align="right" className="font-mono">
                 $ {Number(v.total).toLocaleString('es-AR', { maximumFractionDigits: 0 })}
               </Td>

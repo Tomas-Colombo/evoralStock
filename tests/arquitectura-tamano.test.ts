@@ -33,7 +33,6 @@ const TOPES: Record<string, number> = {
   'app/(app)/ventas/nueva/_components/CobranzaPanel.tsx': 801,
   'app/(app)/ventas/nueva/_components/NuevaVentaView.tsx': 2286,
   'app/(app)/ventas/reservas/nueva/_components/NuevaReservaView.tsx': 539,
-  'lib/types/ventas.ts': 562,
 }
 
 function listarArchivos(dir: string): string[] {

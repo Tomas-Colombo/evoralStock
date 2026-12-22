@@ -58,6 +58,7 @@ export function TicketVenta({
       </div>
 
       <Corte />
+      <Fila etiqueta="Venta" valor={datos.numero} />
       <Fila etiqueta="Cliente" valor={datos.cliente} />
       {datos.comprobantes.map((c) => (
         <Fila key={`${c.tipo}-${c.numero}`} etiqueta={c.tipo} valor={c.numero} />
