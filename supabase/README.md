@@ -156,3 +156,10 @@ La configuración de etiquetas dejó de almacenarse en `configuracion` (se migra
 - `etiqueta_plantilla`: N plantillas de medidas y campos por tenant, con exactamente una predeterminada asegurada por índice único parcial.
 Esto desacopla etiquetas de la tabla genérica y elimina la necesidad de `DELETE` INVOKER sobre `configuracion`, alineándose con RLS Cerrado por Defecto (RCD).
 
+## Número corrido de venta (00189)
+
+- `venta.numero` (`integer not null check (numero > 0)`, único por `(id_tenant, numero)`) es asignado automáticamente por el trigger `venta_numero_tr` (`BEFORE INSERT OR UPDATE`, `interno.tg_asignar_numero_venta()`, `SECURITY INVOKER` con `set search_path = public, interno, pg_temp`).
+- El contador por tenant vive en `interno.venta_numero_seq` (no expuesto por PostgREST), con RLS activa (aislamiento por tenant, exclusión de revendedora y `ventas.crear` en `SELECT`/`INSERT`/`UPDATE`, `DELETE` cerrado) y grants mínimos para `authenticated` y `service_role` (incluyendo `USAGE` sobre `interno` para `service_role` en tests).
+- Al insertar ignora cualquier valor recibido; al actualizar rechaza cambios sobre `numero` con `venta-inmutable`. Las ventas del portal (`sp_registrar_venta_revendedora`, `DEFINER`) comparten la misma serie del tenant.
+
+
