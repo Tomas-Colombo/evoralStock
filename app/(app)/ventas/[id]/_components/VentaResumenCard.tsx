@@ -35,12 +35,15 @@ export function VentaResumenCard({
   onAnular: () => void
 }) {
   const total = Number(venta.total)
+  const esDeRevendedor = venta.canal === 'revendedora'
   const nombreRevendedor = venta.revendedora
     ? `${venta.revendedora.nombre} ${venta.revendedora.apellido}`.trim()
     : null
 
   return (
-    <Card className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+    <Card
+      className={`grid grid-cols-2 gap-4 text-sm ${esDeRevendedor ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}
+    >
       <div>
         <div className="text-xs uppercase font-mono text-muted">Cliente</div>
         <div className="mt-1">
@@ -54,7 +57,7 @@ export function VentaResumenCard({
           </div>
         )}
       </div>
-      {venta.canal === 'revendedora' && (
+      {esDeRevendedor && (
         <div>
           <div className="text-xs uppercase font-mono text-muted">Revendedor</div>
           <div className="mt-1">
@@ -85,7 +88,9 @@ export function VentaResumenCard({
           $ {total.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
         </div>
       </div>
-      <div className="flex flex-wrap items-end justify-end gap-2">
+      <div
+        className={`flex flex-wrap items-end justify-end gap-2 ${esDeRevendedor ? 'col-span-2 md:col-span-1' : ''}`}
+      >
         {!readonly && <ImprimirTicketButton venta={venta} cuotas={cuotas} tienda={tienda} />}
         {puedeEditar && (
           <Button size="sm" variant="secondary" onClick={onEditar}>

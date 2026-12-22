@@ -9,7 +9,6 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field } from '@/components/ui/Field'
 import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/components/ui/Toast'
-import { formaPagoLabel } from '@/lib/types/precios'
 import {
   CONCEPTO_RETENCION_LABEL,
   desgloseCosto,
@@ -78,7 +77,6 @@ export function VentaDetalleView({
 
   const readonly = venta.estado_venta === 'anulada'
   const tieneComprobante = venta.comprobantes.length > 0
-  const total = Number(venta.total)
 
   // Neto de la cobranza. Sólo se muestra si hubo algo que descontar: si el
   // neto es igual al total, repetirlo abajo no informa nada.
