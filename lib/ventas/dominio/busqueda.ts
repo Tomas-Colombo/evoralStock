@@ -41,20 +41,53 @@ export function codigoResueltoAFiltroVenta(
   }
 }
 
+const PREFIJO_NUMERO_VENTA_RE = /^(?:#|n[°º]|nro\.?)\s*(\d+)$/i
+const DIGITOS_VENTA_RE = /^\d+$/
+
+/**
+ * Interpreta un texto de búsqueda como número corrido de venta:
+ * `"7"`, `"#7"`, `"N° 7"`, `"Nº7"`, `"nro 7"`.
+ * Tope 9 dígitos (`<= 999_999_999`) para no desbordar `integer` en Postgres.
+ * Cualquier otra entrada (0, negativos, 10+ dígitos, texto) devuelve `null`.
+ */
+export function parsearNumeroVentaBusqueda(raw: string): number | null {
+  const limpio = raw.trim()
+  if (!limpio) return null
+
+  let digitos: string | undefined
+  if (DIGITOS_VENTA_RE.test(limpio)) {
+    digitos = limpio
+  } else {
+    const match = PREFIJO_NUMERO_VENTA_RE.exec(limpio)
+    digitos = match?.[1]
+  }
+
+  if (!digitos || digitos.length > 9) return null
+  const numero = Number(digitos)
+  if (!Number.isSafeInteger(numero) || numero <= 0) return null
+  return numero
+}
+
 /**
  * Une los resultados de las búsquedas que corren en paralelo para un mismo
- * texto (N°/cliente y código): sin repetir ventas, más nuevas primero y con el
- * mismo tope que cada búsqueda por separado.
+ * texto (N°/cliente y código): sin repetir ventas, con coincidencias exactas
+ * prioritarias primeras (nunca desplazadas por el tope) y el resto ordenado
+ * por fecha descendente.
  */
 export function combinarResultadosBusqueda<T extends { id_venta: string; fecha: string }>(
   grupos: T[][],
   limite: number,
+  prioritarios: T[] = [],
 ): T[] {
-  const porId = new Map<string, T>()
+  const vistos = new Set<string>(prioritarios.map((v) => v.id_venta))
+  const resto = new Map<string, T>()
   for (const venta of grupos.flat()) {
-    if (!porId.has(venta.id_venta)) porId.set(venta.id_venta, venta)
+    if (!vistos.has(venta.id_venta) && !resto.has(venta.id_venta)) {
+      resto.set(venta.id_venta, venta)
+    }
   }
-  return [...porId.values()]
+  const ordenados = [...resto.values()]
     .sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0))
-    .slice(0, limite)
+    .slice(0, Math.max(0, limite - prioritarios.length))
+  return [...prioritarios, ...ordenados]
 }

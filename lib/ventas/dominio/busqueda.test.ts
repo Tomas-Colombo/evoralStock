@@ -4,7 +4,11 @@ import type {
   ItemProductoRow,
   ProductoRowConCategoria,
 } from '@/lib/types/inventario'
-import { codigoResueltoAFiltroVenta, combinarResultadosBusqueda } from './busqueda'
+import {
+  codigoResueltoAFiltroVenta,
+  combinarResultadosBusqueda,
+  parsearNumeroVentaBusqueda,
+} from './busqueda'
 
 describe('codigoResueltoAFiltroVenta', () => {
   const itemStub = {
@@ -66,5 +70,44 @@ describe('combinarResultadosBusqueda', () => {
       2,
     )
     expect(r.map((x) => x.id_venta)).toEqual(['nueva', 'media'])
+  })
+
+  it('ubica la coincidencia exacta primera y no la desplaza el tope', () => {
+    const veinteMasNuevas = Array.from({ length: 20 }, (_, i) =>
+      v(`n-${i}`, `2026-12-${String(20 - i).padStart(2, '0')}`),
+    )
+    const exactaVieja = v('exacta', '2020-01-01')
+    const r = combinarResultadosBusqueda([veinteMasNuevas], 20, [exactaVieja])
+    expect(r).toHaveLength(20)
+    expect(r[0]?.id_venta).toBe('exacta')
+  })
+})
+
+describe('parsearNumeroVentaBusqueda', () => {
+  it.each([
+    ['7', 7],
+    ['#7', 7],
+    ['N° 7', 7],
+    ['Nº7', 7],
+    ['nro 7', 7],
+    ['  N° 125  ', 125],
+    ['999999999', 999999999],
+  ])('interpreta %s como %s', (entrada, esperado) => {
+    expect(parsearNumeroVentaBusqueda(entrada)).toBe(esperado)
+  })
+
+  it.each([
+    '',
+    '   ',
+    '0',
+    '-7',
+    '1000000000',
+    '999999999999',
+    'abc',
+    'N° abc',
+    '7a',
+    'nro',
+  ])('devuelve null para %s', (entrada) => {
+    expect(parsearNumeroVentaBusqueda(entrada)).toBeNull()
   })
 })

@@ -11,6 +11,7 @@ vi.mock('@/lib/dal/inventario/codigo', () => ({
 }))
 
 vi.mock('@/lib/dal/ventas/venta', () => ({
+  buscarVentaPorNumero: vi.fn(),
   buscarVentasPuntual: vi.fn(),
   buscarVentasPorProductoOItem: vi.fn(),
 }))
@@ -92,5 +93,52 @@ describe('buscarVentas', () => {
       ventas: [venta('v-prod', '2026-11-04')],
       reason: null,
     })
+  })
+
+  it('permite buscar por número de 1 dígito respetando el canal y sin error de longitud', async () => {
+    vi.mocked(dalVenta.buscarVentaPorNumero).mockResolvedValueOnce([
+      venta('v-7', '2026-01-01'),
+    ])
+    vi.mocked(dalCodigo.resolverCodigo).mockResolvedValueOnce(null)
+
+    const res = await buscarVentas({ q: '7', canal: 'revendedora' })
+
+    expect(dalVenta.buscarVentaPorNumero).toHaveBeenCalledWith({
+      numero: 7,
+      canal: 'revendedora',
+    })
+    expect(dalVenta.buscarVentasPuntual).not.toHaveBeenCalled()
+    expect(res).toEqual({
+      ventas: [venta('v-7', '2026-01-01')],
+      reason: null,
+    })
+  })
+
+  it('ubica primero la coincidencia exacta por número aunque haya 20 ventas más nuevas', async () => {
+    const veinteNuevas = Array.from({ length: 20 }, (_, i) =>
+      venta(`v-new-${i}`, `2026-12-${String(20 - i).padStart(2, '0')}`),
+    )
+    vi.mocked(dalVenta.buscarVentaPorNumero).mockResolvedValueOnce([
+      venta('v-exacta', '2020-01-01'),
+    ])
+    vi.mocked(dalVenta.buscarVentasPuntual).mockResolvedValueOnce(veinteNuevas)
+    vi.mocked(dalCodigo.resolverCodigo).mockResolvedValueOnce(null)
+
+    const res = await buscarVentas({ q: '125' })
+
+    expect(res.reason).toBeNull()
+    expect(res.ventas).toHaveLength(20)
+    expect(res.ventas[0]?.id_venta).toBe('v-exacta')
+  })
+
+  it('mantiene el mínimo de 3 caracteres para texto común', async () => {
+    vi.mocked(dalCodigo.resolverCodigo).mockResolvedValueOnce(null)
+
+    const res = await buscarVentas({ q: 'ab' })
+
+    expect(dalVenta.buscarVentaPorNumero).not.toHaveBeenCalled()
+    expect(dalVenta.buscarVentasPuntual).not.toHaveBeenCalled()
+    expect(res.ventas).toEqual([])
+    expect(res.reason).toBe('busqueda-muy-corta')
   })
 })

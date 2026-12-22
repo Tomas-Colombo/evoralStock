@@ -2,6 +2,7 @@ import 'server-only'
 
 import { resolverCodigo } from '@/lib/dal/inventario/codigo'
 import {
+  buscarVentaPorNumero,
   buscarVentasPorProductoOItem,
   buscarVentasPuntual,
   type VentaListada,
@@ -15,6 +16,7 @@ import {
 import {
   codigoResueltoAFiltroVenta,
   combinarResultadosBusqueda,
+  parsearNumeroVentaBusqueda,
 } from '@/lib/ventas/dominio/busqueda'
 
 async function buscarPorCodigo(
@@ -50,19 +52,27 @@ export async function buscarVentas(input: {
   const talleRaw = input.talle?.trim() ?? ''
 
   if (busquedaRaw) {
+    const numeroBuscado = parsearNumeroVentaBusqueda(busquedaRaw)
     const texto = buscarVentasPuntualSchema.safeParse({ q: busquedaRaw, canal: input.canal })
-    const [porTexto, porCodigo] = await Promise.all([
+    const [porNumero, porTexto, porCodigo] = await Promise.all([
+      numeroBuscado !== null
+        ? buscarVentaPorNumero({ numero: numeroBuscado, canal: input.canal })
+        : Promise.resolve([] as VentaListada[]),
       texto.success ? buscarVentasPuntual(texto.data) : Promise.resolve([] as VentaListada[]),
       buscarPorCodigo(busquedaRaw, input.canal),
     ])
-    if (!texto.success && porCodigo.length === 0) {
+    if (numeroBuscado === null && !texto.success && porCodigo.length === 0) {
       return {
         ventas: [],
         reason: texto.error.issues[0]?.message ?? 'busqueda-invalida',
       }
     }
     return {
-      ventas: combinarResultadosBusqueda([porTexto, porCodigo], BUSQUEDA_VENTA_MAX_RESULTADOS),
+      ventas: combinarResultadosBusqueda(
+        [porTexto, porCodigo],
+        BUSQUEDA_VENTA_MAX_RESULTADOS,
+        porNumero,
+      ),
       reason: null,
     }
   }

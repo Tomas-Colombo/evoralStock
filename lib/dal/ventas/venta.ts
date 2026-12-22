@@ -211,6 +211,26 @@ export async function buscarVentasPuntual(input: {
 }
 
 /**
+ * Búsqueda exacta por número corrido de venta dentro del tenant, respetando
+ * el filtro de canal si se indica.
+ */
+export async function buscarVentaPorNumero(input: {
+  numero: number
+  canal?: 'local' | 'revendedora'
+}): Promise<VentaListada[]> {
+  const supabase = await createServerClient()
+  let query = supabase
+    .from('venta')
+    .select(SELECT_LISTADO)
+    .eq('numero', input.numero)
+    .limit(1)
+  if (input.canal) query = query.eq('canal', input.canal)
+  const { data, error } = await query
+  if (error) throw new Error(`buscarVentaPorNumero: ${error.message}`)
+  return ((data ?? []) as unknown as VentaCruda[]).map(aListada)
+}
+
+/**
  * Búsqueda puntual de ventas de cualquier fecha por ítem exacto (`idItem`) o
  * por producto (`idProducto` y `talle` opcional). Batch de 2 queries sin
  * `await` en bucle, mismo `SELECT_LISTADO`, ordenado por `fecha desc`, tope 20
