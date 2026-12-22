@@ -40,6 +40,7 @@ import { Select } from '@/components/ui/Select'
 import { Card } from '@/components/ui/Card'
 import { CorregirCostoModal } from '../../../_components/CorregirCostoModal'
 import type { CorreccionTarget } from '../../../_components/CorregirCostoForm'
+import { IngresoDatos } from './IngresoDatos'
 import { IngresoLineasTable } from './IngresoLineasTable'
 
 type Ingreso = IngresoMercaderiaRow & {
@@ -240,25 +241,7 @@ export function IngresoDetalleView({
 
   return (
     <div className="space-y-6">
-      {/* Metadata */}
-      <Card className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
-        <div>
-          <div className="text-xs uppercase text-muted font-mono">Proveedor</div>
-          <div className="mt-1">{ingreso.proveedor?.nombre ?? '—'}</div>
-        </div>
-        <div>
-          <div className="text-xs uppercase text-muted font-mono">Tipo</div>
-          <div className="mt-1 capitalize">{ingreso.tipo_ingreso}</div>
-        </div>
-        <div>
-          <div className="text-xs uppercase text-muted font-mono">Remito</div>
-          <div className="mt-1 font-mono">{ingreso.numero_remito ?? '—'}</div>
-        </div>
-        <div>
-          <div className="text-xs uppercase text-muted font-mono">Fecha</div>
-          <div className="mt-1">{new Date(ingreso.fecha).toLocaleString('es-AR')}</div>
-        </div>
-      </Card>
+      <IngresoDatos ingreso={ingreso} />
 
       {/* Líneas */}
       <IngresoLineasTable

@@ -1,0 +1,69 @@
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+
+/** Pie del alta de ingreso: total de la carga y botones de cancelar y guardar. */
+export function ResumenIngreso({
+  cantidadFilas,
+  totalUnidades,
+  totalCosto,
+  moneda,
+  cotizacion,
+  puedeCargarCostos,
+  pending,
+  onCancelar,
+  onGuardar,
+}: {
+  cantidadFilas: number
+  totalUnidades: number
+  totalCosto: number
+  moneda: 'ARS' | 'USD'
+  cotizacion?: number
+  puedeCargarCostos: boolean
+  pending: boolean
+  onCancelar: () => void
+  onGuardar: () => void
+}) {
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3">
+      <div className="text-sm text-muted">
+        {cantidadFilas > 0 ? (
+          <>
+            <b>{totalUnidades}</b> ítem(s)
+            {puedeCargarCostos && (
+              <>
+                {' '}· total{' '}
+                {moneda === 'USD' ? (
+                  <>
+                    <b>USD {totalCosto.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</b>
+                    {cotizacion ? (
+                      <>
+                        {' '}(estimado{' '}
+                        <b>
+                          $ {Math.round(totalCosto * cotizacion).toLocaleString('es-AR')} ARS
+                        </b>
+                        )
+                      </>
+                    ) : null}
+                  </>
+                ) : (
+                  <b>$ {totalCosto.toLocaleString('es-AR', { maximumFractionDigits: 0 })}</b>
+                )}
+              </>
+            )}
+            . Al guardar se generan los ítems físicos con QR único.
+          </>
+        ) : (
+          'Cargá al menos un producto para poder guardar.'
+        )}
+      </div>
+      <div className="flex gap-2">
+        <Button variant="secondary" onClick={onCancelar} disabled={pending}>
+          Cancelar
+        </Button>
+        <Button onClick={onGuardar} disabled={pending || cantidadFilas === 0}>
+          {pending ? 'Guardando…' : 'Guardar'}
+        </Button>
+      </div>
+    </Card>
+  )
+}

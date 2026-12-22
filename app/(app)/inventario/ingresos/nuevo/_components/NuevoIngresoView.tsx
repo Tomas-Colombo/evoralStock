@@ -32,6 +32,7 @@ import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCost
 import { CampoCosto } from '@/components/inventario/CampoCosto'
 import { costoUnitarioDeLinea, type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
 import { NuevaCategoriaModal } from './NuevaCategoriaModal'
+import { ResumenIngreso } from './ResumenIngreso'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { IconButton } from '@/components/ui/IconButton'
 import { Select } from '@/components/ui/Select'
@@ -778,48 +779,17 @@ export function NuevoIngresoView({
         )}
       </Card>
 
-      {/* ─── Guardar ──────────────────────────────────────────────── */}
-      <Card className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm text-muted">
-          {filas.length > 0 ? (
-            <>
-              <b>{totalUnidades}</b> ítem(s)
-              {puedeCargarCostos && (
-                <>
-                  {' '}· total{' '}
-                  {moneda === 'USD' ? (
-                    <>
-                      <b>USD {totalCosto.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</b>
-                      {cotizacion?.valor ? (
-                        <>
-                          {' '}(estimado{' '}
-                          <b>
-                            $ {Math.round(totalCosto * cotizacion.valor).toLocaleString('es-AR')} ARS
-                          </b>
-                          )
-                        </>
-                      ) : null}
-                    </>
-                  ) : (
-                    <b>$ {totalCosto.toLocaleString('es-AR', { maximumFractionDigits: 0 })}</b>
-                  )}
-                </>
-              )}
-              . Al guardar se generan los ítems físicos con QR único.
-            </>
-          ) : (
-            'Cargá al menos un producto para poder guardar.'
-          )}
-        </div>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => router.back()} disabled={pending}>
-            Cancelar
-          </Button>
-          <Button onClick={onGuardar} disabled={pending || filas.length === 0}>
-            {pending ? 'Guardando…' : 'Guardar'}
-          </Button>
-        </div>
-      </Card>
+      <ResumenIngreso
+        cantidadFilas={filas.length}
+        totalUnidades={totalUnidades}
+        totalCosto={totalCosto}
+        moneda={moneda}
+        cotizacion={cotizacion?.valor}
+        puedeCargarCostos={puedeCargarCostos}
+        pending={pending}
+        onCancelar={() => router.back()}
+        onGuardar={onGuardar}
+      />
 
       <NuevoProveedorModal
         open={modalOpen}

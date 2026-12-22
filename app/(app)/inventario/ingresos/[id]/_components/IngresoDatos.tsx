@@ -1,0 +1,32 @@
+import { Card } from '@/components/ui/Card'
+import type { IngresoMercaderiaRow, ProveedorRow } from '@/lib/types/inventario'
+
+/** Datos de cabecera del ingreso: proveedor, tipo, remito y fecha. */
+export function IngresoDatos({
+  ingreso,
+}: {
+  ingreso: Pick<IngresoMercaderiaRow, 'tipo_ingreso' | 'numero_remito' | 'fecha'> & {
+    proveedor: Pick<ProveedorRow, 'nombre'> | null
+  }
+}) {
+  return (
+    <Card className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+      <div>
+        <div className="text-xs uppercase text-muted font-mono">Proveedor</div>
+        <div className="mt-1">{ingreso.proveedor?.nombre ?? '—'}</div>
+      </div>
+      <div>
+        <div className="text-xs uppercase text-muted font-mono">Tipo</div>
+        <div className="mt-1 capitalize">{ingreso.tipo_ingreso}</div>
+      </div>
+      <div>
+        <div className="text-xs uppercase text-muted font-mono">Remito</div>
+        <div className="mt-1 font-mono">{ingreso.numero_remito ?? '—'}</div>
+      </div>
+      <div>
+        <div className="text-xs uppercase text-muted font-mono">Fecha</div>
+        <div className="mt-1">{new Date(ingreso.fecha).toLocaleString('es-AR')}</div>
+      </div>
+    </Card>
+  )
+}
