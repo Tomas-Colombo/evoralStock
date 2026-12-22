@@ -168,16 +168,14 @@ describe.skipIf(!hasTestDb)('Número corrido de venta (00189)', () => {
       }),
     ) as string
 
+    // Habilitar el módulo ya creó este rol; la base exige ese nombre exacto para enlazar.
     const rolRev = unwrapFixture(
       'rol revendedora',
       await sr
         .from('rol')
-        .insert({
-          id_tenant: f.tenantId,
-          nombre: 'Revendedora NV',
-          permisos: { revendedoras: ['ver_propio', 'vender'] },
-        })
         .select('id_rol')
+        .eq('id_tenant', f.tenantId)
+        .eq('nombre', 'Revendedora')
         .single(),
     )
 
