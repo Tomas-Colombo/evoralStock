@@ -27,7 +27,6 @@ const TOPES: Record<string, number> = {
   'app/(app)/clientes/[id]/_components/CuotasClienteView.tsx': 615,
   'app/(app)/consignaciones/[id]/_components/ConsignacionDetalleView.tsx': 512,
   'app/(app)/inventario/ingresos/nuevo/_components/NuevoIngresoView.tsx': 856,
-  'app/(app)/inventario/ingresos/[id]/_components/RemitoImportPanel.tsx': 501,
   'app/(app)/precios/control/_components/ControlDePreciosView.tsx': 514,
   'app/(app)/precios/cuentas/_components/ArancelesPanel.tsx': 762,
   'app/(app)/precios/cuentas/_components/CuentasView.tsx': 512,
