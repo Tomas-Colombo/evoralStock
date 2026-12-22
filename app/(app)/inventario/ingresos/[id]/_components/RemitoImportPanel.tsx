@@ -32,6 +32,7 @@ export type DetalleImportado = {
 }
 
 type Fila = {
+  clave: string
   nombre: string
   cantidad: string
   costo: string // lo tipeado: por unidad o total, según modoCosto
@@ -120,6 +121,7 @@ export function RemitoImportPanel({
           // (es nuevo destildado); si no, se trata como producto nuevo.
           const match = buscarMatchNombre(porNombre, l.nombre)
           return {
+            clave: crypto.randomUUID(),
             nombre: l.nombre,
             cantidad: String(l.cantidad),
             costo: String(l.costoUnitario),
@@ -137,16 +139,16 @@ export function RemitoImportPanel({
     })
   }
 
-  function actualizar(i: number, patch: Partial<Fila>) {
-    setFilas((fs) => fs.map((f, idx) => (idx === i ? { ...f, ...patch } : f)))
+  function actualizar(clave: string, patch: Partial<Fila>) {
+    setFilas((fs) => fs.map((f) => (f.clave === clave ? { ...f, ...patch } : f)))
   }
 
   // Al editar el nombre: si pasa a coincidir con un producto existente,
   // destildamos "es nuevo" y lo vinculamos automáticamente.
-  function cambiarNombre(i: number, nombre: string) {
+  function cambiarNombre(clave: string, nombre: string) {
     setFilas((fs) =>
-      fs.map((f, idx) => {
-        if (idx !== i) return f
+      fs.map((f) => {
+        if (f.clave !== clave) return f
         const match = buscarMatchNombre(porNombre, nombre)
         return match
           ? { ...f, nombre, esNuevo: false, idProducto: match.id_producto }
@@ -157,20 +159,20 @@ export function RemitoImportPanel({
 
   // Al cambiar la cantidad (que manda), si los talles asignados la superan,
   // se resetean para volver a distribuir.
-  function cambiarCantidad(i: number, val: string) {
+  function cambiarCantidad(clave: string, val: string) {
     const limpio = clampUnidades(val)
     const n = Number(limpio || 0)
     setFilas((fs) =>
-      fs.map((f, idx) => {
-        if (idx !== i) return f
+      fs.map((f) => {
+        if (f.clave !== clave) return f
         const sum = f.talles.reduce((a, t) => a + t.cantidad, 0)
         return { ...f, cantidad: limpio, talles: f.talles.length > 0 && sum > n ? [] : f.talles }
       }),
     )
   }
 
-  function quitar(i: number) {
-    setFilas((fs) => fs.filter((_, idx) => idx !== i))
+  function quitar(clave: string) {
+    setFilas((fs) => fs.filter((f) => f.clave !== clave))
   }
 
   const totalMonto = filas.reduce(
@@ -279,19 +281,19 @@ export function RemitoImportPanel({
           )}
 
           <div className="space-y-2">
-            {filas.map((f, i) => {
+            {filas.map((f) => {
               const talles = tallesDisponibles(f)
               const conTalles = f.talles.length > 0
               const cantNum = Number(f.cantidad || 0)
               const match = matchDe(f)
 
               return (
-                <div key={i} className="rounded-lg border border-border bg-card-2 px-3 py-2.5">
+                <div key={f.clave} className="rounded-lg border border-border bg-card-2 px-3 py-2.5">
                   {/* Fila única: nombre · nuevo/vincular · categoría/producto · cantidad · precio · quitar */}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <Input
                       value={f.nombre}
-                      onChange={(e) => cambiarNombre(i, e.target.value)}
+                      onChange={(e) => cambiarNombre(f.clave, e.target.value)}
                       placeholder="Producto"
                       className="min-w-[9rem] flex-[2]"
                     />
@@ -300,7 +302,7 @@ export function RemitoImportPanel({
                       <button
                         type="button"
                         onClick={() =>
-                          actualizar(i, {
+                          actualizar(f.clave, {
                             esNuevo: true,
                             idCategoria: f.idCategoria || catInicial,
                             talles: [],
@@ -315,7 +317,7 @@ export function RemitoImportPanel({
                       </button>
                       <button
                         type="button"
-                        onClick={() => actualizar(i, { esNuevo: false, talles: [], tallesAbierto: false })}
+                        onClick={() => actualizar(f.clave, { esNuevo: false, talles: [], tallesAbierto: false })}
                         className={`px-3 py-1.5 font-medium transition-colors ${
                           !f.esNuevo ? 'bg-block text-block-ink' : 'text-muted hover:bg-card'
                         }`}
@@ -328,7 +330,7 @@ export function RemitoImportPanel({
                       <Select
                         value={f.idCategoria}
                         onChange={(e) =>
-                          actualizar(i, { idCategoria: e.target.value, talles: [], tallesAbierto: false })
+                          actualizar(f.clave, { idCategoria: e.target.value, talles: [], tallesAbierto: false })
                         }
                         aria-label="Categoría del producto nuevo"
                         className="min-w-[8rem] flex-1"
@@ -343,7 +345,7 @@ export function RemitoImportPanel({
                       <Select
                         value={f.idProducto}
                         onChange={(e) =>
-                          actualizar(i, { idProducto: e.target.value, talles: [], tallesAbierto: false })
+                          actualizar(f.clave, { idProducto: e.target.value, talles: [], tallesAbierto: false })
                         }
                         aria-label="Producto existente"
                         className="min-w-[8rem] flex-1"
@@ -365,7 +367,7 @@ export function RemitoImportPanel({
                         max={MAX_UNIDADES_LINEA}
                         step={1}
                         value={f.cantidad}
-                        onChange={(e) => cambiarCantidad(i, e.target.value)}
+                        onChange={(e) => cambiarCantidad(f.clave, e.target.value)}
                         aria-label="Cantidad"
                         className="w-16 text-right"
                       />
@@ -379,14 +381,14 @@ export function RemitoImportPanel({
                         moneda={moneda}
                         cotizacion={cotizacion?.valor}
                         disabled={pending}
-                        onCostoChange={(costo) => actualizar(i, { costo })}
-                        onModoChange={(modoCosto, costo) => actualizar(i, { modoCosto, costo })}
+                        onCostoChange={(costo) => actualizar(f.clave, { costo })}
+                        onModoChange={(modoCosto, costo) => actualizar(f.clave, { modoCosto, costo })}
                       />
                     )}
 
                     <IconButton
                       type="button"
-                      onClick={() => quitar(i)}
+                      onClick={() => quitar(f.clave)}
                       disabled={pending}
                       aria-label="Quitar línea"
                       className="ml-auto"
@@ -421,7 +423,7 @@ export function RemitoImportPanel({
                           <Button
                             variant="bare"
                             type="button"
-                            onClick={() => actualizar(i, { tallesAbierto: !f.tallesAbierto })}
+                            onClick={() => actualizar(f.clave, { tallesAbierto: !f.tallesAbierto })}
                             className="text-xs text-ink underline decoration-line-2 underline-offset-2 hover:decoration-ink"
                           >
                             {f.tallesAbierto ? 'Listo' : conTalles ? 'Editar' : 'Cargar talles'}
@@ -432,7 +434,7 @@ export function RemitoImportPanel({
                                 talles={talles}
                                 value={f.talles}
                                 max={cantNum}
-                                onChange={(v) => actualizar(i, { talles: v })}
+                                onChange={(v) => actualizar(f.clave, { talles: v })}
                                 disabled={pending}
                               />
                             </div>

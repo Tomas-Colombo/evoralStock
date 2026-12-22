@@ -218,4 +218,44 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
       )
     })
   })
+
+  it('al quitar la primera de dos filas, la segunda conserva su nombre y talles', () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={productos}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        cotizacion={cotizacion}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    const btnAgregar = screen.getByRole('button', { name: /\+ agregar producto/i })
+    fireEvent.click(btnAgregar)
+    fireEvent.click(btnAgregar)
+
+    const inputs = screen.getAllByPlaceholderText('Producto')
+    fireEvent.change(inputs[0], { target: { value: 'Pantalón Uno' } })
+    fireEvent.change(inputs[1], { target: { value: 'Pantalón Dos' } })
+
+    const cantInputs = screen.getAllByLabelText('Cantidad')
+    fireEvent.change(cantInputs[1], { target: { value: '3' } })
+
+    // Abrir talles en la segunda fila y cargar 2 × 38
+    const btnsTalles = screen.getAllByRole('button', { name: /cargar talles/i })
+    fireEvent.click(btnsTalles[1])
+    fireEvent.change(screen.getByLabelText('Talle'), { target: { value: '38' } })
+    const cants = screen.getAllByLabelText('Cantidad')
+    fireEvent.change(cants[cants.length - 1], { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar' }))
+
+    // Quitar la primera fila
+    const btnsQuitar = screen.getAllByRole('button', { name: 'Quitar línea' })
+    fireEvent.click(btnsQuitar[0])
+
+    expect(screen.getByDisplayValue('Pantalón Dos')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quitar 38' })).toBeInTheDocument()
+  })
 })

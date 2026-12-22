@@ -48,7 +48,7 @@ const NUEVA_CATEGORIA = '__nueva__'
 
 /** Línea en edición: producto (nuevo o vinculado) + cantidad + costo + talles. */
 type Fila = {
-  nombre: string
+  clave: string; nombre: string
   cantidad: string
   costo: string // lo tipeado: por unidad o total, según modoCosto
   modoCosto: ModoCosto
@@ -142,7 +142,7 @@ export function NuevoIngresoView({
     const prodConCosto = 'costo_vigente' in prod ? (prod as ProductoConDetalle) : null
     return [
       {
-        nombre: prod.nombre,
+        clave: `prefill-${prod.id_producto}`, nombre: prod.nombre,
         cantidad: '1',
         // Prefill del costo: solo si puedeCargarCostos
         modoCosto: 'unitario',
@@ -163,8 +163,8 @@ export function NuevoIngresoView({
   })
   const [advertencias, setAdvertencias] = useState<string[]>([])
   const [confirmOpen, setConfirmOpen] = useState(false)
-  // Índice de la fila que disparó el alta de categoría (null = modal cerrado).
-  const [nuevaCatParaFila, setNuevaCatParaFila] = useState<number | null>(null)
+  // Clave de la fila que disparó el alta de categoría (null = modal cerrado).
+  const [nuevaCatParaFila, setNuevaCatParaFila] = useState<string | null>(null)
 
   // Índice nombre-normalizado → producto existente, para auto-match.
   const porNombre = useMemo(() => indexarPorNombre(productos), [productos])
@@ -197,7 +197,7 @@ export function NuevoIngresoView({
     setFilas((fs) => [
       ...fs,
       {
-        nombre: '',
+        clave: crypto.randomUUID(), nombre: '',
         cantidad: '1',
         costo: '',
         modoCosto: 'unitario',
@@ -240,7 +240,7 @@ export function NuevoIngresoView({
         ...parsed.lineas.map((l) => {
           const match = buscarMatchNombre(porNombre, l.nombre)
           return {
-            nombre: l.nombre,
+            clave: crypto.randomUUID(), nombre: l.nombre,
             cantidad: String(l.cantidad),
             costo: puedeCargarCostos ? String(l.costoUnitario) : '',
             modoCosto: 'unitario' as const,
@@ -257,8 +257,8 @@ export function NuevoIngresoView({
     })
   }
 
-  function actualizar(i: number, patch: Partial<Fila>) {
-    setFilas((fs) => fs.map((f, idx) => (idx === i ? { ...f, ...patch } : f)))
+  function actualizar(clave: string, patch: Partial<Fila>) {
+    setFilas((fs) => fs.map((f) => (f.clave === clave ? { ...f, ...patch } : f)))
   }
 
   // Pasar a USD vacía los costos precargados en ARS; los tipeados se respetan.
@@ -278,10 +278,10 @@ export function NuevoIngresoView({
   // resugerimos la categoría según el nombre (anillo → anillos, etc.); sin
   // coincidencia se conserva la que eligió el usuario. Solo reseteamos talles
   // si la categoría efectivamente cambió.
-  function cambiarNombre(i: number, nombre: string) {
+  function cambiarNombre(clave: string, nombre: string) {
     setFilas((fs) =>
-      fs.map((f, idx) => {
-        if (idx !== i) return f
+      fs.map((f) => {
+        if (f.clave !== clave) return f
         const match = buscarMatchNombre(porNombre, nombre)
         if (match) return { ...f, nombre, esNuevo: false, idProducto: match.id_producto }
         if (!f.esNuevo) return { ...f, nombre }
@@ -296,7 +296,7 @@ export function NuevoIngresoView({
   // En modo «Reestock» el producto elegido manda: el nombre lo aporta el
   // producto (no hay input de texto) y el costo arranca en el costo vigente
   // si puedeCargarCostos como valor por defecto editable. Solo en ARS.
-  function vincularProducto(i: number, idProducto: string) {
+  function vincularProducto(clave: string, idProducto: string) {
     const prod = productos.find((p) => p.id_producto === idProducto)
     const prodConCosto = prod && 'costo_vigente' in prod ? (prod as ProductoConDetalle) : null
     const costoArs =
@@ -304,8 +304,8 @@ export function NuevoIngresoView({
         ? String(prodConCosto.costo_vigente)
         : null
     setFilas((fs) =>
-      fs.map((f, idx) =>
-        idx === i
+      fs.map((f) =>
+        f.clave === clave
           ? {
               ...f,
               esNuevo: false,
@@ -325,20 +325,20 @@ export function NuevoIngresoView({
 
   // Al cambiar la cantidad (que manda), si los talles asignados la superan,
   // se resetean para volver a distribuir.
-  function cambiarCantidad(i: number, val: string) {
+  function cambiarCantidad(clave: string, val: string) {
     const limpio = clampUnidades(val)
     const n = Number(limpio || 0)
     setFilas((fs) =>
-      fs.map((f, idx) => {
-        if (idx !== i) return f
+      fs.map((f) => {
+        if (f.clave !== clave) return f
         const sum = f.talles.reduce((a, t) => a + t.cantidad, 0)
         return { ...f, cantidad: limpio, talles: f.talles.length > 0 && sum > n ? [] : f.talles }
       }),
     )
   }
 
-  function quitar(i: number) {
-    setFilas((fs) => fs.filter((_, idx) => idx !== i))
+  function quitar(clave: string) {
+    setFilas((fs) => fs.filter((f) => f.clave !== clave))
   }
 
   /** Valida las líneas; devuelve false y muestra el toast si algo falla. */
@@ -562,7 +562,7 @@ export function NuevoIngresoView({
           </div>
         ) : (
           <div className="space-y-2">
-            {filas.map((f, i) => {
+            {filas.map((f) => {
               const talles = tallesDisponibles(f)
               const conTalles = f.talles.length > 0
               const cantNum = Number(f.cantidad || 0)
@@ -576,7 +576,7 @@ export function NuevoIngresoView({
               const llevaPeso = catLinea?.lleva_peso ?? false
               const pesoInicialLinea = prodLinea?.peso_gramos ?? null
               return (
-                <div key={i} className="rounded-lg border border-border bg-card-2 px-3 py-2.5">
+                <div key={f.clave} className="rounded-lg border border-border bg-card-2 px-3 py-2.5">
                   {/* Fila única: nombre · nuevo/vincular · categoría/producto · cantidad · precio · quitar */}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     {/* En «Reestock» el nombre lo define el select de abajo: no
@@ -584,7 +584,7 @@ export function NuevoIngresoView({
                     {f.esNuevo && (
                       <Input
                         value={f.nombre}
-                        onChange={(e) => cambiarNombre(i, e.target.value)}
+                        onChange={(e) => cambiarNombre(f.clave, e.target.value)}
                         placeholder="Producto"
                         className="min-w-[9rem] flex-[2]"
                       />
@@ -594,7 +594,7 @@ export function NuevoIngresoView({
                       <button
                         type="button"
                         onClick={() =>
-                          actualizar(i, {
+                          actualizar(f.clave, {
                             esNuevo: true,
                             idCategoria: sugerirCategoria(f.nombre, categorias) ?? '',
                             talles: [],
@@ -609,7 +609,7 @@ export function NuevoIngresoView({
                       </button>
                       <button
                         type="button"
-                        onClick={() => vincularProducto(i, match?.id_producto ?? f.idProducto)}
+                        onClick={() => vincularProducto(f.clave, match?.id_producto ?? f.idProducto)}
                         className={`px-3 py-1.5 font-medium transition-colors ${
                           !f.esNuevo ? 'bg-block text-block-ink' : 'text-muted hover:bg-card'
                         }`}
@@ -625,10 +625,10 @@ export function NuevoIngresoView({
                           // Última opción: abre el alta rápida para esta fila y
                           // deja el select en su valor previo (no en el sentinela).
                           if (e.target.value === NUEVA_CATEGORIA) {
-                            setNuevaCatParaFila(i)
+                            setNuevaCatParaFila(f.clave)
                             return
                           }
-                          actualizar(i, { idCategoria: e.target.value, talles: [], tallesAbierto: false })
+                          actualizar(f.clave, { idCategoria: e.target.value, talles: [], tallesAbierto: false })
                         }}
                         aria-label="Categoría del producto nuevo"
                         className="min-w-[8rem] flex-1"
@@ -648,7 +648,7 @@ export function NuevoIngresoView({
                     ) : (
                       <Select
                         value={f.idProducto}
-                        onChange={(e) => vincularProducto(i, e.target.value)}
+                        onChange={(e) => vincularProducto(f.clave, e.target.value)}
                         aria-label="Producto existente"
                         className="min-w-[12rem] flex-[3]"
                       >
@@ -669,7 +669,7 @@ export function NuevoIngresoView({
                         max={MAX_UNIDADES_LINEA}
                         step={1}
                         value={f.cantidad}
-                        onChange={(e) => cambiarCantidad(i, e.target.value)}
+                        onChange={(e) => cambiarCantidad(f.clave, e.target.value)}
                         aria-label="Cantidad"
                         className="w-16 text-right"
                       />
@@ -683,14 +683,14 @@ export function NuevoIngresoView({
                         moneda={moneda}
                         cotizacion={cotizacion?.valor}
                         disabled={pending}
-                        onCostoChange={(costo) => actualizar(i, { costo, costoPrecargado: false })}
-                        onModoChange={(modoCosto, costo) => actualizar(i, { modoCosto, costo })}
+                        onCostoChange={(costo) => actualizar(f.clave, { costo, costoPrecargado: false })}
+                        onModoChange={(modoCosto, costo) => actualizar(f.clave, { modoCosto, costo })}
                       />
                     )}
 
                     <IconButton
                       type="button"
-                      onClick={() => quitar(i)}
+                      onClick={() => quitar(f.clave)}
                       disabled={pending}
                       aria-label="Quitar línea"
                       className="ml-auto"
@@ -709,7 +709,7 @@ export function NuevoIngresoView({
                         moneda={moneda}
                         disabled={pending}
                         onCostoCalculado={(costo) =>
-                          actualizar(i, { costo, costoPrecargado: false })
+                          actualizar(f.clave, { costo, costoPrecargado: false })
                         }
                       />
                     </div>
@@ -739,7 +739,7 @@ export function NuevoIngresoView({
                           <Button
                             variant="bare"
                             type="button"
-                            onClick={() => actualizar(i, { tallesAbierto: !f.tallesAbierto })}
+                            onClick={() => actualizar(f.clave, { tallesAbierto: !f.tallesAbierto })}
                             className="text-xs text-ink underline decoration-line-2 underline-offset-2 hover:decoration-ink"
                           >
                             {f.tallesAbierto ? 'Listo' : conTalles ? 'Editar' : 'Cargar talles'}
@@ -750,7 +750,7 @@ export function NuevoIngresoView({
                                 talles={talles}
                                 value={f.talles}
                                 max={cantNum}
-                                onChange={(v) => actualizar(i, { talles: v })}
+                                onChange={(v) => actualizar(f.clave, { talles: v })}
                                 disabled={pending}
                               />
                             </div>

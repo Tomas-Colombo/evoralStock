@@ -161,4 +161,50 @@ describe('RemitoImportPanel — Selector de moneda y cotización USD', () => {
       )
     })
   })
+
+  it('al quitar la primera de dos filas, la segunda conserva su nombre y talles', async () => {
+    mockParseRemitoPdfAction.mockResolvedValue({
+      ok: true,
+      data: {
+        lineas: [
+          { nombre: 'Buzo Uno', cantidad: 4, costoUnitario: 20 },
+          { nombre: 'Buzo Dos', cantidad: 5, costoUnitario: 30 },
+        ],
+        advertencias: [],
+      },
+    })
+
+    render(
+      <RemitoImportPanel
+        idIngreso="ing-1"
+        productos={productos}
+        categorias={categorias}
+        cotizacion={cotizacion}
+        onImported={mockOnImported}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    const file = new File(['dummy'], 'remito.pdf', { type: 'application/pdf' })
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [file] } })
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Buzo Dos')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /importar 2 línea\(s\)/i })).toBeEnabled()
+    })
+
+    const btnsTalles = screen.getAllByRole('button', { name: /cargar talles/i })
+    fireEvent.click(btnsTalles[1])
+    fireEvent.change(screen.getByLabelText('Talle'), { target: { value: 'M' } })
+    const cants = screen.getAllByLabelText('Cantidad')
+    fireEvent.change(cants[cants.length - 1], { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar' }))
+
+    const btnsQuitar = screen.getAllByRole('button', { name: 'Quitar línea' })
+    fireEvent.click(btnsQuitar[0])
+
+    expect(screen.getByDisplayValue('Buzo Dos')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quitar M' })).toBeInTheDocument()
+  })
 })
