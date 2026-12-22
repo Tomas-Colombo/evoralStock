@@ -216,7 +216,7 @@ export async function buscarVentasPuntual(input: {
  */
 export async function buscarVentaPorNumero(input: {
   numero: number
-  canal?: 'local' | 'revendedora'
+  canal?: CanalVenta
 }): Promise<VentaListada[]> {
   const supabase = await createServerClient()
   let query = supabase

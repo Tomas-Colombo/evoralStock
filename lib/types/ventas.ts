@@ -4,6 +4,7 @@
 
 import type { DesgloseVenta, FormaPago } from './precios'
 import type { TipoIngreso } from './inventario'
+import type { FinanciacionInput } from './ventas-cuotas'
 
 export type EstadoVenta = 'registrada' | 'anulada'
 export type CanalVenta = 'local' | 'revendedora' | 'online'

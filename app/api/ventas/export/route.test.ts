@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { describe, expect, it, vi } from 'vitest'
 
 const { construirLibroExcelMock } = vi.hoisted(() => ({
-  construirLibroExcelMock: vi.fn(async () => new ArrayBuffer(8)),
+  construirLibroExcelMock: vi.fn(async (_opts: unknown) => new ArrayBuffer(8)),
 }))
 
 vi.mock('@/lib/dal/session', () => ({
