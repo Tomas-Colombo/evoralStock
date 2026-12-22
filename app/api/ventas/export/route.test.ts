@@ -1,8 +1,8 @@
 import { NextRequest } from 'next/server'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { construirLibroExcelMock } = vi.hoisted(() => ({
-  construirLibroExcelMock: vi.fn(async (_opts: unknown) => new ArrayBuffer(8)),
+  construirLibroExcelMock: vi.fn<(libro: unknown) => Promise<ArrayBuffer>>(async () => new ArrayBuffer(8)),
 }))
 
 vi.mock('@/lib/dal/session', () => ({
@@ -48,9 +48,14 @@ vi.mock('@/lib/export/excel', () => ({
   construirLibroExcel: construirLibroExcelMock,
 }))
 
+import { listVentasPeriodo } from '@/lib/dal/ventas/venta'
 import { GET } from './route'
 
 describe('GET /api/ventas/export', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
   it('incluye N° como primera columna y conserva Líneas', async () => {
     const req = new NextRequest('http://localhost/api/ventas/export?desde=2026-12-01&hasta=2026-12-31')
     const res = await GET(req)
@@ -74,5 +79,15 @@ describe('GET /api/ventas/export', () => {
       'Estado',
     ])
     expect(hoja.filas[0]).toMatchObject({ numero: 'N° 42', lineas: 2 })
+  })
+
+  it.each([
+    ['', 'registrada'],
+    ['?estado=anuladas', 'anulada'],
+    ['?estado=todas', undefined],
+  ])('con "%s" exporta lo mismo que muestra el listado', async (qs, estado) => {
+    const res = await GET(new NextRequest(`http://localhost/api/ventas/export${qs}`))
+    expect(res.status).toBe(200)
+    expect(listVentasPeriodo).toHaveBeenCalledWith(expect.objectContaining({ estado }))
   })
 })
