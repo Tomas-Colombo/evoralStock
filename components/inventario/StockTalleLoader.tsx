@@ -39,18 +39,21 @@ export function StockTalleLoader({
   talles,
   value,
   onChange,
+  onPendienteChange,
   disabled,
   max,
 }: {
   talles: string[]
   value: LineaTalle[]
   onChange: (lineas: LineaTalle[]) => void
+  onPendienteChange: (pendiente: boolean) => void
   disabled?: boolean
   max?: number
 }) {
   // Por defecto arranca en "sin talle"; el usuario elige un talle si lo necesita.
   const [talle, setTalle] = useState<string>(SIN_TALLE)
   const [cantidad, setCantidad] = useState('1')
+  const [tocado, setTocado] = useState(false)
 
   const total = value.reduce((a, l) => a + l.cantidad, 0)
   const conTope = max != null
@@ -59,6 +62,34 @@ export function StockTalleLoader({
   // Tope efectivo del input: el cupo de la línea si lo hay, siempre bajo el
   // máximo duro de unidades.
   const maxInput = conTope ? Math.min(restante, MAX_UNIDADES_LINEA) : MAX_UNIDADES_LINEA
+
+  const cantNum = Math.floor(Number(cantidad || 0))
+  const pendiente = tocado && Number.isFinite(cantNum) && cantNum > 0 && !sinCupo
+
+  function calcularPendiente(nextTocado: boolean, nextCant: string): boolean {
+    const n = Math.floor(Number(nextCant || 0))
+    return nextTocado && Number.isFinite(n) && n > 0 && !sinCupo
+  }
+
+  function handleCantidadChange(val: string) {
+    const limpio = clampUnidades(val)
+    setCantidad(limpio)
+    setTocado(true)
+    onPendienteChange(calcularPendiente(true, limpio))
+  }
+
+  function handleTalleChange(val: string) {
+    setTalle(val)
+    setTocado(true)
+    onPendienteChange(calcularPendiente(true, cantidad))
+  }
+
+  function descartar() {
+    setCantidad('1')
+    setTalle(SIN_TALLE)
+    setTocado(false)
+    onPendienteChange(false)
+  }
 
   function agregar() {
     let cant = Math.floor(Number(cantidad || 0))
@@ -80,28 +111,36 @@ export function StockTalleLoader({
       onChange([...value, { talle: t, cantidad: cant }])
     }
     setCantidad('1')
+    setTocado(false)
+    onPendienteChange(false)
   }
 
   function quitar(t: string | null) {
     onChange(value.filter((l) => l.talle !== t))
   }
 
+  const labelTalle = talle === SIN_TALLE ? 'Sin talle' : talle
+
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+      <div
+        className={`flex flex-wrap items-center gap-2 ${
+          pendiente ? 'rounded-md border border-alerta-ink bg-alerta-bg p-2' : ''
+        }`}
+      >
         <NumberInput
           min={1}
           max={maxInput}
           step={1}
           value={cantidad}
-          onChange={(e) => setCantidad(clampUnidades(e.target.value))}
+          onChange={(e) => handleCantidadChange(e.target.value)}
           disabled={disabled || sinCupo}
           className="w-20"
           aria-label="Cantidad"
         />
         <Select
           value={talle}
-          onChange={(e) => setTalle(e.target.value)}
+          onChange={(e) => handleTalleChange(e.target.value)}
           disabled={disabled || sinCupo}
           aria-label="Talle"
           className="w-auto"
@@ -113,9 +152,20 @@ export function StockTalleLoader({
           ))}
           <option value={SIN_TALLE}>Sin talle</option>
         </Select>
-        <Button type="button" variant="secondary" size="sm" onClick={agregar} disabled={disabled || sinCupo}>
+        <Button
+          type="button"
+          variant={pendiente ? 'primary' : 'secondary'}
+          size="sm"
+          onClick={agregar}
+          disabled={disabled || sinCupo}
+        >
           Agregar
         </Button>
+        {pendiente && (
+          <Button type="button" variant="secondary" size="sm" onClick={descartar} disabled={disabled}>
+            Descartar
+          </Button>
+        )}
         {conTope ? (
           <span className="text-xs text-muted">
             {total}/{max} asignados
@@ -125,6 +175,12 @@ export function StockTalleLoader({
           total > 0 && <span className="text-xs text-muted">Total: {total}</span>
         )}
       </div>
+
+      {pendiente && (
+        <p role="status" className="text-xs font-medium text-alerta-ink">
+          Falta agregar {cantNum} × {labelTalle}. Tocá &quot;Agregar&quot; para sumarlo.
+        </p>
+      )}
 
       {value.length > 0 && (
         <div className="flex flex-wrap gap-1.5">

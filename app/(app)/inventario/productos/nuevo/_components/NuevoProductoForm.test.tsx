@@ -156,4 +156,24 @@ describe('NuevoProductoForm — Moneda USD y cotización', () => {
       )
     })
   })
+
+  it('con un talle pendiente bloquea el envío y no llama a createProductoAction', () => {
+    render(
+      <NuevoProductoForm
+        categorias={categorias}
+        productos={productos}
+        proveedores={proveedores}
+        cotizacion={cotizacion}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/nombre/i), { target: { value: 'Remera Pendiente' } })
+    fireEvent.change(screen.getByLabelText('Talle'), { target: { value: 'S' } })
+
+    const btnSubmit = screen.getByRole('button', { name: /crear producto/i })
+    expect(btnSubmit).toBeDisabled()
+    fireEvent.submit(btnSubmit.closest('form')!)
+    expect(mockCreateProductoAction).not.toHaveBeenCalled()
+  })
 })

@@ -8,9 +8,10 @@ import { useToast } from '@/components/ui/Toast'
 import {
   clampUnidades,
   MAX_UNIDADES_LINEA,
-  StockTalleLoader,
   type LineaTalle,
 } from '@/components/inventario/StockTalleLoader'
+import { LineaTallesField, mensajeTallePendiente } from '@/components/inventario/LineaTallesField'
+import { AdvertenciasPdf } from '@/components/inventario/AdvertenciasPdf'
 import { CampoCosto } from '@/components/inventario/CampoCosto'
 import { costoUnitarioDeLinea, type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
 import type { CategoriaRow, ProductoConDetalle, ProductoSinCosto } from '@/lib/types/inventario'
@@ -44,6 +45,7 @@ type Fila = {
   idCategoria: string // categoría del producto nuevo (por línea)
   talles: LineaTalle[] // desglose por talle (opcional)
   tallesAbierto: boolean
+  tallePendiente?: boolean
 }
 
 /** Costo por unidad de la fila, que es lo que se guarda. */
@@ -169,7 +171,13 @@ export function RemitoImportPanel({
       fs.map((f) => {
         if (f.clave !== clave) return f
         const sum = f.talles.reduce((a, t) => a + t.cantidad, 0)
-        return { ...f, cantidad: limpio, talles: f.talles.length > 0 && sum > n ? [] : f.talles }
+        const resetTalles = f.talles.length > 0 && sum > n
+        return {
+          ...f,
+          cantidad: limpio,
+          talles: resetTalles ? [] : f.talles,
+          tallePendiente: resetTalles || n <= 0 ? false : f.tallePendiente,
+        }
       }),
     )
   }
@@ -185,8 +193,11 @@ export function RemitoImportPanel({
   const totalEstimadoArs =
     moneda === 'USD' && cotizacion?.valor ? Math.round(totalMonto * cotizacion.valor) : null
 
+  const mensajePendiente = mensajeTallePendiente(filas)
+
   function importar() {
     if (filas.length === 0) return
+    if (mensajePendiente) return toast.error('Falta agregar un talle', mensajePendiente)
     for (const f of filas) {
       if (!f.nombre.trim()) return toast.error('Hay una línea sin nombre')
       if (Number(f.cantidad || 0) <= 0) return toast.error('Cantidad inválida', f.nombre)
@@ -286,7 +297,6 @@ export function RemitoImportPanel({
           <div className="space-y-2">
             {filas.map((f) => {
               const talles = tallesDisponibles(f)
-              const conTalles = f.talles.length > 0
               const cantNum = Number(f.cantidad || 0)
               const match = matchDe(f)
 
@@ -304,26 +314,15 @@ export function RemitoImportPanel({
                     <div className="inline-flex shrink-0 overflow-hidden rounded-md border border-border text-xs">
                       <button
                         type="button"
-                        onClick={() =>
-                          actualizar(f.clave, {
-                            esNuevo: true,
-                            idCategoria: f.idCategoria || catInicial,
-                            talles: [],
-                            tallesAbierto: false,
-                          })
-                        }
-                        className={`px-3 py-1.5 font-medium transition-colors ${
-                          f.esNuevo ? 'bg-block text-block-ink' : 'text-muted hover:bg-card'
-                        }`}
+                        onClick={() => actualizar(f.clave, { esNuevo: true, idCategoria: f.idCategoria || catInicial, talles: [], tallesAbierto: false, tallePendiente: false })}
+                        className={`px-3 py-1.5 font-medium transition-colors ${f.esNuevo ? 'bg-block text-block-ink' : 'text-muted hover:bg-card'}`}
                       >
                         Nuevo
                       </button>
                       <button
                         type="button"
-                        onClick={() => actualizar(f.clave, { esNuevo: false, talles: [], tallesAbierto: false })}
-                        className={`px-3 py-1.5 font-medium transition-colors ${
-                          !f.esNuevo ? 'bg-block text-block-ink' : 'text-muted hover:bg-card'
-                        }`}
+                        onClick={() => actualizar(f.clave, { esNuevo: false, talles: [], tallesAbierto: false, tallePendiente: false })}
+                        className={`px-3 py-1.5 font-medium transition-colors ${!f.esNuevo ? 'bg-block text-block-ink' : 'text-muted hover:bg-card'}`}
                       >
                         Reestock
                       </button>
@@ -333,7 +332,12 @@ export function RemitoImportPanel({
                       <Select
                         value={f.idCategoria}
                         onChange={(e) =>
-                          actualizar(f.clave, { idCategoria: e.target.value, talles: [], tallesAbierto: false })
+                          actualizar(f.clave, {
+                            idCategoria: e.target.value,
+                            talles: [],
+                            tallesAbierto: false,
+                            tallePendiente: false,
+                          })
                         }
                         aria-label="Categoría del producto nuevo"
                         className="min-w-[8rem] flex-1"
@@ -389,7 +393,14 @@ export function RemitoImportPanel({
                         id={`prod-buscador-${f.clave}`} label="Producto existente"
                         productos={productosBuscador}
                         idProducto={f.idProducto}
-                        onElegir={(id) => actualizar(f.clave, { idProducto: id, talles: [], tallesAbierto: false })}
+                        onElegir={(id) =>
+                          actualizar(f.clave, {
+                            idProducto: id,
+                            talles: [],
+                            tallesAbierto: false,
+                            tallePendiente: false,
+                          })
+                        }
                         resolverCodigo={resolverProductoDeCodigoAction}
                         slugNoDisponible="producto-no-disponible-ingreso"
                         disabled={pending}
@@ -405,42 +416,17 @@ export function RemitoImportPanel({
                           Ya existe un producto con este nombre. Cambiá el nombre o usá «Reestock».
                         </span>
                       )}
-                      {talles.length > 0 && (
-                        <div className="flex flex-1 flex-wrap items-center gap-2">
-                          <span className="text-xs font-medium text-muted">Talles:</span>
-                          {conTalles && !f.tallesAbierto && (
-                            <div className="flex flex-wrap gap-1.5">
-                              {f.talles.map((t) => (
-                                <span
-                                  key={t.talle ?? '_'}
-                                  className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs"
-                                >
-                                  {t.cantidad}×{t.talle ?? 'sin talle'}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                          <Button
-                            variant="bare"
-                            type="button"
-                            onClick={() => actualizar(f.clave, { tallesAbierto: !f.tallesAbierto })}
-                            className="text-xs text-ink underline decoration-line-2 underline-offset-2 hover:decoration-ink"
-                          >
-                            {f.tallesAbierto ? 'Listo' : conTalles ? 'Editar' : 'Cargar talles'}
-                          </Button>
-                          {f.tallesAbierto && (
-                            <div className="mt-1 w-full">
-                              <StockTalleLoader
-                                talles={talles}
-                                value={f.talles}
-                                max={cantNum}
-                                onChange={(v) => actualizar(f.clave, { talles: v })}
-                                disabled={pending}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      )}
+                      <LineaTallesField
+                        talles={talles}
+                        value={f.talles}
+                        max={cantNum}
+                        abierto={f.tallesAbierto}
+                        pendiente={!!f.tallePendiente}
+                        disabled={pending}
+                        onToggleAbierto={(abierto) => actualizar(f.clave, { tallesAbierto: abierto })}
+                        onChange={(v) => actualizar(f.clave, { talles: v })}
+                        onPendienteChange={(p) => actualizar(f.clave, { tallePendiente: p })}
+                      />
                     </div>
                   ) : null}
                 </div>
@@ -448,15 +434,12 @@ export function RemitoImportPanel({
             })}
           </div>
 
-          {advertencias.length > 0 && (
-            <div className="rounded-md border border-border bg-card-2 p-3 text-xs text-muted">
-              <div className="mb-1 font-medium text-text">Renglones que no pude interpretar ({advertencias.length}):</div>
-              <ul className="list-disc space-y-0.5 pl-4">
-                {advertencias.map((a, i) => (
-                  <li key={i} className="font-mono">{a}</li>
-                ))}
-              </ul>
-            </div>
+          <AdvertenciasPdf advertencias={advertencias} />
+
+          {mensajePendiente && (
+            <p role="alert" className="text-xs font-medium text-alerta-ink">
+              {mensajePendiente}
+            </p>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">

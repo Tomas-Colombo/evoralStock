@@ -26,7 +26,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'Ingresá el Nombre del producto y seleccioná su Categoría.',
       'Definí opcionalmente el Stock mínimo y el Costo inicial con su moneda (ARS o USD).',
       'Si querés vincular el alta inicial a un proveedor, elegí el Proveedor en el desplegable.',
-      'Indicá el stock inicial cargando unidades por talle o el stock total si la categoría no maneja talles.',
+      'Indicá el stock inicial cargando unidades por talle (elegí cantidad y talle y tocá "Agregar" en cada uno) o el stock total si la categoría no maneja talles.',
       'Hacé clic en "Crear producto" para registrar el artículo y generar sus ítems físicos.',
     ],
     detalles: [
@@ -109,7 +109,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     pasos: [
       'Desde Inventario, hacé clic en el producto para acceder a su ficha.',
       'Si hay unidades disponibles sin talle, localizá el bloque "Productos sin talle" y hacé clic en "Asignar talles".',
-      'Distribuí la cantidad de unidades disponibles entre los talles de la categoría.',
+      'Distribuí la cantidad de unidades disponibles entre los talles de la categoría, tocando "Agregar" en cada talle.',
       'Hacé clic en "Asignar talles" para confirmar la actualización.',
     ],
     detalles: [
@@ -358,7 +358,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'Seleccioná el Proveedor en el desplegable (o dejalo vacío para alta directa sin proveedor).',
       'Ingresá opcionalmente el Número de remito y las Observaciones.',
       'Si tenés el remito en PDF, hacé clic en "Importar PDF", o hacé clic en "+ Agregar producto" para cargar líneas a mano.',
-      'En cada línea definí si el producto es nuevo o del inventario, su talle, cantidad y costo (unitario o total).',
+      'En cada línea definí si el producto es "Nuevo" o "Reestock" (buscando por nombre/SKU o escaneando el código con la cámara), su cantidad, costo y talles (tocando "Agregar" en cada talle).',
       'Hacé clic en "Guardar" y luego en "Confirmar" en el diálogo para generar los ítems físicos con código único.',
     ],
     detalles: [
@@ -411,8 +411,8 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'En la pantalla de Nuevo ingreso (o en un ingreso borrador), hacé clic en "Importar PDF".',
       'Seleccioná el archivo PDF del remito provisto por el proveedor.',
       'El sistema extraerá las líneas de productos, cantidades y costos unitarios automáticamente.',
-      'Revisá cada línea para confirmar si es un producto "Nuevo" con su categoría o "Reestock" a un artículo existente.',
-      'Si los artículos cuentan con talles, hacé clic en "Cargar talles" para desglosar las unidades.',
+      'Revisá cada línea para confirmar si es un producto "Nuevo" con su categoría o "Reestock" a un artículo existente (podés buscarlo por nombre/SKU o escanearlo con la cámara).',
+      'Si los artículos cuentan con talles, hacé clic en "Cargar talles" y tocá "Agregar" en cada talle para desglosar las unidades.',
       'Hacé clic en "Guardar" y confirmá la operación para dar de alta los ítems.',
     ],
     detalles: [

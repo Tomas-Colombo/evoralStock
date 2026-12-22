@@ -95,10 +95,9 @@ test.describe('Ingresos de mercadería', () => {
 
     // The line flips to «Reestock» with the existing product selected: a
     // restock, not a second product with the same name.
-    const existente = contenido(page).getByLabel('Producto existente')
+    const existente = contenido(page).getByRole('combobox', { name: 'Producto existente' })
     await expect(existente).toBeVisible()
-    await expect(existente).toHaveValue(/[0-9a-f-]{36}/)
-    await expect(existente.locator('option:checked')).toContainText(nombre)
+    await expect(existente).toHaveValue(nombre)
   })
 
   test('rechaza una línea vinculada sin producto elegido', async ({ page, shell }) => {

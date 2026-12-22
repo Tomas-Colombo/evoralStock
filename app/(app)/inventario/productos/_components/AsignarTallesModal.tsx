@@ -33,6 +33,7 @@ export function AsignarTallesModal({
   const toast = useToast()
   const [pending, start] = useTransition()
   const [lineas, setLineas] = useState<LineaTalle[]>([])
+  const [tallePendiente, setTallePendiente] = useState(false)
   const { errorGeneral, limpiarErrores, aplicarFallo, fijarErrorGeneral } =
     useErroresDeFormulario()
 
@@ -45,6 +46,7 @@ export function AsignarTallesModal({
     setWasOpen(open)
     if (open) {
       setLineas([])
+      setTallePendiente(false)
       limpiarErrores()
     }
   }
@@ -52,9 +54,10 @@ export function AsignarTallesModal({
   const total = lineas.reduce((a, l) => a + l.cantidad, 0)
   const restante = Math.max(0, disponiblesSinTalle - total)
   // Solo talles reales de la categoría: no queremos re-crear "sin talle".
-  const puedeGuardar = lineas.length > 0 && total > 0 && total <= disponiblesSinTalle
+  const puedeGuardar = !tallePendiente && lineas.length > 0 && total > 0 && total <= disponiblesSinTalle
 
   function guardar() {
+    if (tallePendiente) return
     limpiarErrores()
     // Filtro defensivo: nunca mandamos lineas con talle=null al server (la UI
     // ya evita agregarlas, pero StockTalleLoader es genérico y las permite).
@@ -104,11 +107,18 @@ export function AsignarTallesModal({
           talles={tallesCategoria}
           value={lineas}
           onChange={setLineas}
+          onPendienteChange={setTallePendiente}
           max={disponiblesSinTalle}
           disabled={pending}
         />
 
-        <FormError message={errorGeneral} />
+        <FormError
+          message={
+            tallePendiente
+              ? 'Tenés un talle sin agregar. Tocá "Agregar" o "Descartar".'
+              : errorGeneral
+          }
+        />
       </div>
     </Modal>
   )

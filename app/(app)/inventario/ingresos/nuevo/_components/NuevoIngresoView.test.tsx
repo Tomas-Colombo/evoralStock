@@ -263,4 +263,36 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
     expect(screen.getByDisplayValue('Pantalón Dos')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Quitar 38' })).toBeInTheDocument()
   })
+
+  it('con un talle pendiente bloquea Listo y Guardar nombrando el producto', () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={productos}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        cotizacion={cotizacion}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    const btnAgregar = screen.getByRole('button', { name: /\+ agregar producto/i })
+    fireEvent.click(btnAgregar)
+    fireEvent.click(btnAgregar)
+
+    const inputs = screen.getAllByPlaceholderText('Producto')
+    fireEvent.change(inputs[0], { target: { value: 'Pantalón Uno' } })
+    fireEvent.change(inputs[1], { target: { value: 'Pantalón Dos' } })
+
+    const btnsTalles = screen.getAllByRole('button', { name: /cargar talles/i })
+    fireEvent.click(btnsTalles[1])
+    fireEvent.change(screen.getByLabelText('Talle'), { target: { value: '38' } })
+
+    expect(screen.getByRole('button', { name: 'Listo' })).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Pantalón Dos')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(mockCrearIngresoCompletoAction).not.toHaveBeenCalled()
+  })
 })

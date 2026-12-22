@@ -212,4 +212,47 @@ describe('RemitoImportPanel — Selector de moneda y cotización USD', () => {
     expect(screen.getByDisplayValue('Buzo Dos')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Quitar M' })).toBeInTheDocument()
   })
+
+  it('con un talle pendiente bloquea Listo e Importar nombrando el producto', async () => {
+    mockParseRemitoPdfAction.mockResolvedValue({
+      ok: true,
+      data: {
+        lineas: [
+          { nombre: 'Buzo Uno', cantidad: 4, costoUnitario: 20 },
+          { nombre: 'Buzo Dos', cantidad: 5, costoUnitario: 30 },
+        ],
+        advertencias: [],
+      },
+    })
+
+    render(
+      <RemitoImportPanel
+        idIngreso="ing-1"
+        productos={productos}
+        categorias={categorias}
+        cotizacion={cotizacion}
+        onImported={mockOnImported}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    const file = new File(['dummy'], 'remito.pdf', { type: 'application/pdf' })
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [file] } })
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Buzo Dos')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /importar 2 línea\(s\)/i })).toBeEnabled()
+    })
+
+    const btnsTalles = screen.getAllByRole('button', { name: /cargar talles/i })
+    fireEvent.click(btnsTalles[1])
+    fireEvent.change(screen.getByLabelText('Talle'), { target: { value: 'M' } })
+
+    expect(screen.getByRole('button', { name: 'Listo' })).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Buzo Dos')
+
+    fireEvent.click(screen.getByRole('button', { name: /importar 2 línea\(s\)/i }))
+    expect(mockImportarRemitoAction).not.toHaveBeenCalled()
+  })
 })

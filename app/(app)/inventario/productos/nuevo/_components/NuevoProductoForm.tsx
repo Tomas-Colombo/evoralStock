@@ -54,6 +54,7 @@ export function NuevoProductoForm({
   const [costoInicial, setCostoInicial] = useState('')
   const [moneda, setMoneda] = useState('ARS')
   const [stock, setStock] = useState<LineaTalle[]>([])
+  const [tallePendiente, setTallePendiente] = useState(false)
   const [stockTotalDeclarado, setStockTotalDeclarado] = useState('')
 
   const stockCargado = stock.reduce((a, l) => a + l.cantidad, 0)
@@ -104,7 +105,7 @@ export function NuevoProductoForm({
     if (!idCategoria) errs.categoria = 'Elegí una categoría'
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
-    if (excesoStock) return
+    if (excesoStock || tallePendiente) return
 
     // Si declararon un total mayor a la suma de talles, el resto se registra sin talle.
     const stockFinal: LineaTalle[] =
@@ -175,6 +176,7 @@ export function NuevoProductoForm({
               const nextCatId = e.target.value
               setIdCategoria(nextCatId)
               setStock([]) // los talles son propios de cada categoría
+              setTallePendiente(false)
               if (!categorias.find((c) => c.id_categoria === nextCatId)?.lleva_peso) {
                 setPesoGramos('')
                 setCalcPorPesoActivo(false)
@@ -312,10 +314,18 @@ export function NuevoProductoForm({
         error={
           excesoStock
             ? `La suma de talles (${stockCargado}) supera el stock total declarado (${totalDeclaradoNum}). Quitá unidades o subí el total.`
-            : undefined
+            : tallePendiente
+              ? 'Tenés un talle sin agregar. Tocá "Agregar" o "Descartar".'
+              : undefined
         }
       >
-        <StockTalleLoader talles={tallesCategoria} value={stock} onChange={setStock} disabled={pending} />
+        <StockTalleLoader
+          talles={tallesCategoria}
+          value={stock}
+          onChange={setStock}
+          onPendienteChange={setTallePendiente}
+          disabled={pending}
+        />
       </Field>
 
       <Field htmlFor="prod-desc" label="Descripción">
@@ -333,7 +343,7 @@ export function NuevoProductoForm({
         <Button variant="secondary" onClick={onCancel ?? (() => router.back())} disabled={pending}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={pending || !!nombreDuplicado || excesoStock}>
+        <Button type="submit" disabled={pending || !!nombreDuplicado || excesoStock || tallePendiente}>
           {pending ? 'Guardando…' : 'Crear producto'}
         </Button>
       </div>
