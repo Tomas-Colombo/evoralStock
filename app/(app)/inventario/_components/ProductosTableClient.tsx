@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
 import { EscanearCodigoButton } from '@/components/inventario/EscanearCodigoButton'
 import { Table, type Column } from '@/components/ui/Table'
-import { normalizar } from '@/lib/inventario/dominio/producto-match'
+import { rankearProductos } from '@/lib/inventario/dominio/producto-match'
 import type { EstadoActivoFiltro } from '@/lib/utils/estadoActivo'
 import type { ProductoBuscadorItem } from '@/lib/dal/inventario/producto'
 import type { CategoriaRow, ProductoSinCosto } from '@/lib/types/inventario'
@@ -62,18 +62,13 @@ export function ProductosTableClient({
   const [editing, setEditing] = useState<ProductoSinCosto | null>(null)
   const cargando = pending || pendienteUrl
 
-  // Sugerencias por nombre o SKU (mismo criterio normalizado que ventas).
+  // Sugerencias por nombre o SKU (mismo criterio rankeado que ventas y reglas).
   const sugerencias = useMemo<SugerenciaProducto[]>(() => {
-    const term = normalizar(q)
-    if (!term) return []
-    return catalogo
-      .filter(
-        (p) =>
-          normalizar(p.nombre).includes(term) ||
-          (p.sku ? normalizar(p.sku).includes(term) : false),
-      )
-      .slice(0, 8)
-      .map((p) => ({ id: p.id_producto, nombre: p.nombre, sku: p.sku }))
+    return rankearProductos(catalogo, q).map((p) => ({
+      id: p.id_producto,
+      nombre: p.nombre,
+      sku: p.sku,
+    }))
   }, [catalogo, q])
 
   const displayedRows = useMemo(() => {

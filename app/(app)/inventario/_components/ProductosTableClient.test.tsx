@@ -163,4 +163,31 @@ describe('ProductosTableClient', () => {
 
     expect(screen.getByLabelText('Estado')).toHaveValue('activos')
   })
+
+  it('con un SKU exacto, ese producto aparece primero en las sugerencias', () => {
+    render(
+      <ProductosTableClient
+        rows={[]}
+        catalogo={[
+          { id_producto: 'p-1', nombre: 'Buzo REM-01 edición', sku: 'OTRO-99' },
+          { id_producto: 'p-2', nombre: 'Campera', sku: 'REM-010' },
+          { id_producto: 'p-3', nombre: 'Remera Básica', sku: 'REM-01' },
+        ]}
+        categorias={[]}
+        initialSearch=""
+        initialCategoria=""
+        page={1}
+        pageSize={20}
+        total={0}
+      />,
+    )
+
+    const buscador = screen.getByRole('combobox', { name: 'Buscar producto' })
+    fireEvent.focus(buscador)
+    fireEvent.change(buscador, { target: { value: 'REM-01' } })
+
+    const opciones = screen.getAllByRole('option')
+    expect(opciones[0]).toHaveTextContent('Remera Básica')
+    expect(opciones[0]).toHaveTextContent('REM-01')
+  })
 })

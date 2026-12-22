@@ -27,6 +27,8 @@ import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/pr
 import { sugerirCategoria } from '@/lib/inventario/dominio/categoria-match'
 import { MAX_PDF_BYTES } from '@/lib/inventario/dominio/limites'
 import { crearIngresoCompletoAction, parseRemitoPdfAction } from '../../../_actions/ingresos'
+import { resolverProductoDeCodigoAction } from '../../../_actions/productos'
+import { ProductoBuscadorField } from '@/components/inventario/ProductoBuscadorField'
 import { NuevoProveedorModal } from '@/components/inventario/NuevoProveedorModal'
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
 import { CampoCosto } from '@/components/inventario/CampoCosto'
@@ -168,6 +170,7 @@ export function NuevoIngresoView({
 
   // Índice nombre-normalizado → producto existente, para auto-match.
   const porNombre = useMemo(() => indexarPorNombre(productos), [productos])
+  const productosBuscador = useMemo(() => productos.map((p) => ({ id: p.id_producto, nombre: p.nombre, sku: p.sku })), [productos])
   /** Producto existente con el mismo nombre que la fila (match vivo). */
   const matchDe = (f: Fila) => buscarMatchNombre(porNombre, f.nombre)
 
@@ -618,7 +621,7 @@ export function NuevoIngresoView({
                       </button>
                     </div>
 
-                    {f.esNuevo ? (
+                    {f.esNuevo && (
                       <Select
                         value={f.idCategoria}
                         onChange={(e) => {
@@ -644,21 +647,6 @@ export function NuevoIngresoView({
                           </option>
                         ))}
                         <option value={NUEVA_CATEGORIA}>+ Nueva categoría…</option>
-                      </Select>
-                    ) : (
-                      <Select
-                        value={f.idProducto}
-                        onChange={(e) => vincularProducto(f.clave, e.target.value)}
-                        aria-label="Producto existente"
-                        className="min-w-[12rem] flex-[3]"
-                      >
-                        <option value="">— Elegí el producto —</option>
-                        {productos.map((p) => (
-                          <option key={p.id_producto} value={p.id_producto}>
-                            {p.nombre}
-                            {p.sku ? ` · ${p.sku}` : ''}
-                          </option>
-                        ))}
                       </Select>
                     )}
 
@@ -698,6 +686,18 @@ export function NuevoIngresoView({
                       ✕
                     </IconButton>
                   </div>
+
+                  {!f.esNuevo && (
+                    <div className="mt-2">
+                      <ProductoBuscadorField
+                        id={`prod-buscador-${f.clave}`} label="Producto existente"
+                        productos={productosBuscador} idProducto={f.idProducto}
+                        onElegir={(id) => vincularProducto(f.clave, id)}
+                        resolverCodigo={resolverProductoDeCodigoAction}
+                        slugNoDisponible="producto-no-disponible-ingreso" disabled={pending}
+                      />
+                    </div>
+                  )}
 
                   {/* Segunda fila (solo si aplica): calculadora por peso + aviso + talles */}
                   {puedeCargarCostos && llevaPeso && (

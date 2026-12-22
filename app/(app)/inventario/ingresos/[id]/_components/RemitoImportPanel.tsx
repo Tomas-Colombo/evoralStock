@@ -17,6 +17,8 @@ import type { CategoriaRow, ProductoConDetalle, ProductoSinCosto } from '@/lib/t
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { MAX_PDF_BYTES } from '@/lib/inventario/dominio/limites'
 import { importarRemitoAction, parseRemitoPdfAction } from '../../../_actions/ingresos'
+import { resolverProductoDeCodigoAction } from '../../../_actions/productos'
+import { ProductoBuscadorField } from '@/components/inventario/ProductoBuscadorField'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { IconButton } from '@/components/ui/IconButton'
 import { Select } from '@/components/ui/Select'
@@ -75,6 +77,7 @@ export function RemitoImportPanel({
 
   // Índice nombre-normalizado → producto existente, para auto-match.
   const porNombre = useMemo(() => indexarPorNombre(productos), [productos])
+  const productosBuscador = useMemo(() => productos.map((p) => ({ id: p.id_producto, nombre: p.nombre, sku: p.sku })), [productos])
 
   /** Producto existente con el mismo nombre que la fila (match vivo). */
   const matchDe = (f: Fila) => buscarMatchNombre(porNombre, f.nombre)
@@ -326,7 +329,7 @@ export function RemitoImportPanel({
                       </button>
                     </div>
 
-                    {f.esNuevo ? (
+                    {f.esNuevo && (
                       <Select
                         value={f.idCategoria}
                         onChange={(e) =>
@@ -338,23 +341,6 @@ export function RemitoImportPanel({
                         {categorias.map((c) => (
                           <option key={c.id_categoria} value={c.id_categoria}>
                             {c.nombre}
-                          </option>
-                        ))}
-                      </Select>
-                    ) : (
-                      <Select
-                        value={f.idProducto}
-                        onChange={(e) =>
-                          actualizar(f.clave, { idProducto: e.target.value, talles: [], tallesAbierto: false })
-                        }
-                        aria-label="Producto existente"
-                        className="min-w-[8rem] flex-1"
-                      >
-                        <option value="">— Elegí el producto —</option>
-                        {productos.map((p) => (
-                          <option key={p.id_producto} value={p.id_producto}>
-                            {p.nombre}
-                            {p.sku ? ` · ${p.sku}` : ''}
                           </option>
                         ))}
                       </Select>
@@ -396,6 +382,20 @@ export function RemitoImportPanel({
                       ✕
                     </IconButton>
                   </div>
+
+                  {!f.esNuevo && (
+                    <div className="mt-2">
+                      <ProductoBuscadorField
+                        id={`prod-buscador-${f.clave}`} label="Producto existente"
+                        productos={productosBuscador}
+                        idProducto={f.idProducto}
+                        onElegir={(id) => actualizar(f.clave, { idProducto: id, talles: [], tallesAbierto: false })}
+                        resolverCodigo={resolverProductoDeCodigoAction}
+                        slugNoDisponible="producto-no-disponible-ingreso"
+                        disabled={pending}
+                      />
+                    </div>
+                  )}
 
                   {/* Segunda fila (solo si aplica): aviso + talles */}
                   {(match && f.esNuevo) || talles.length > 0 ? (

@@ -16,6 +16,7 @@ import {
   spRecalcularPrecioVenta,
 } from '@/lib/dal/precios/resolucion'
 import { resolverCodigo } from '@/lib/dal/inventario/codigo'
+import { idProductoDeCodigoResuelto } from '@/lib/inventario/dominio/codigo'
 import type {
   AlcanceRegla,
   FormaPago,
@@ -165,8 +166,7 @@ export async function resolverProductoDeCodigoAction(
     if (!resuelto) {
       return { ok: false, reason: 'item-not-found' }
     }
-    const idProducto =
-      resuelto.tipo === 'item' ? resuelto.item.id_producto : resuelto.producto.id_producto
+    const idProducto = idProductoDeCodigoResuelto(resuelto)
     return { ok: true, data: { idProducto } }
   } catch (e) {
     return { ok: false, reason: extractErrorSlug(e) }

@@ -13,10 +13,15 @@ vi.mock('@/components/ui/Toast', () => ({
 
 const mockImportarRemitoAction = vi.fn()
 const mockParseRemitoPdfAction = vi.fn()
+const mockResolverProductoDeCodigoAction = vi.fn()
 
 vi.mock('../../../_actions/ingresos', () => ({
   importarRemitoAction: (input: unknown) => mockImportarRemitoAction(input),
   parseRemitoPdfAction: (input: unknown) => mockParseRemitoPdfAction(input),
+}))
+
+vi.mock('../../../_actions/productos', () => ({
+  resolverProductoDeCodigoAction: (input: unknown) => mockResolverProductoDeCodigoAction(input),
 }))
 
 describe('RemitoImportPanel — Selector de moneda y cotización USD', () => {

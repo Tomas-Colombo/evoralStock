@@ -3,33 +3,71 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
 import { EscanearCodigoButton } from '@/components/inventario/EscanearCodigoButton'
-import { resolverProductoDeCodigoAction } from '@/app/(app)/precios/_actions/reglas'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { rankearProductos } from '@/lib/inventario/dominio/producto-match'
-import type { Ref } from './NuevaReglaForm'
 
-export function ProductoDeReglaField({
+export type ProductoBuscadorOption = {
+  id: string
+  nombre: string
+  sku?: string | null
+}
+
+export type ResolverCodigoFn = (input: {
+  codigo: string
+}) => Promise<{ ok: true; data?: { idProducto: string } } | { ok: false; reason: string }>
+
+export function ProductoBuscadorField({
+  id,
+  label,
+  required = false,
   productos,
   idProducto,
   onElegir,
+  resolverCodigo,
+  slugNoDisponible,
+  disabled = false,
 }: {
-  productos: Ref[]
+  id: string
+  label: string
+  required?: boolean
+  productos: ProductoBuscadorOption[]
   idProducto: string
   onElegir: (idProducto: string) => void
+  resolverCodigo: ResolverCodigoFn
+  slugNoDisponible: string
+  disabled?: boolean
 }) {
-  const [textoProducto, setTextoProducto] = useState('')
+  const nombreDe = (idProd: string) => productos.find((p) => p.id === idProd)?.nombre ?? ''
+
+  const [textoProducto, setTextoProducto] = useState(() => nombreDe(idProducto))
   const [errorProducto, setErrorProducto] = useState<string | null>(null)
   const [resolviendoCodigo, setResolviendoCodigo] = useState(false)
   const codigoReqRef = useRef(0)
+  const ultimoIdEmitidoRef = useRef(idProducto)
+  const [prevIdProducto, setPrevIdProducto] = useState(idProducto)
 
-  // Si se desmonta (ej. cambia el alcance) con un escaneo en vuelo, la
-  // respuesta tardía no puede llamar a `onElegir` sobre el nuevo alcance.
+  if (idProducto !== prevIdProducto) {
+    setPrevIdProducto(idProducto)
+    if (idProducto !== ultimoIdEmitidoRef.current) {
+      ultimoIdEmitidoRef.current = idProducto
+      setTextoProducto(nombreDe(idProducto))
+      setErrorProducto(null)
+    }
+  }
+
+  // Si se desmonta (ej. cambia el alcance o se quita la fila) con un escaneo
+  // en vuelo, la respuesta tardía no puede llamar a `onElegir`.
   useEffect(() => {
     const reqRef = codigoReqRef
     return () => {
       reqRef.current += 1
     }
   }, [])
+
+  function emitir(nuevoId: string) {
+    ultimoIdEmitidoRef.current = nuevoId
+    onElegir(nuevoId)
+  }
 
   const sugerenciasProducto = useMemo<SugerenciaProducto[]>(() => {
     return rankearProductos(
@@ -46,45 +84,45 @@ export function ProductoDeReglaField({
     const limpio = codigo.trim()
     if (!limpio) return
     const reqId = ++codigoReqRef.current
-    onElegir('')
+    emitir('')
     setTextoProducto(limpio)
     setResolviendoCodigo(true)
     setErrorProducto(null)
 
     try {
-      const res = await resolverProductoDeCodigoAction({ codigo: limpio })
+      const res = await resolverCodigo({ codigo: limpio })
       if (codigoReqRef.current !== reqId) return
       setResolviendoCodigo(false)
 
       if (!res.ok) {
-        onElegir('')
+        emitir('')
         setErrorProducto(mensajeDeError(res.reason))
         return
       }
 
-      const encontrado = productos.find((p) => p.id === res.data!.idProducto)
+      const encontrado = productos.find((p) => p.id === res.data?.idProducto)
       if (!encontrado) {
-        onElegir('')
-        setErrorProducto(mensajeDeError('producto-no-disponible-regla'))
+        emitir('')
+        setErrorProducto(mensajeDeError(slugNoDisponible))
         return
       }
 
-      onElegir(encontrado.id)
+      emitir(encontrado.id)
       setTextoProducto(encontrado.nombre)
       setErrorProducto(null)
     } catch {
       if (codigoReqRef.current !== reqId) return
       setResolviendoCodigo(false)
-      onElegir('')
+      emitir('')
       setErrorProducto(mensajeDeError('error-desconocido'))
     }
   }
 
   return (
     <BuscadorProductos
-      id="r-prod"
-      label="Producto"
-      required
+      id={id}
+      label={label}
+      required={required}
       hint={
         resolviendoCodigo
           ? 'Buscando código…'
@@ -97,25 +135,25 @@ export function ProductoDeReglaField({
         codigoReqRef.current += 1
         setResolviendoCodigo(false)
         setTextoProducto(v)
-        onElegir('')
+        emitir('')
         setErrorProducto(null)
       }}
       sugerencias={sugerenciasProducto}
       onElegir={(s) => {
         codigoReqRef.current += 1
         setResolviendoCodigo(false)
-        onElegir(s.id)
+        emitir(s.id)
         setTextoProducto(s.nombre)
         setErrorProducto(null)
       }}
       onSubmit={(codigo) => {
         if (!idProducto) void resolverCodigoProducto(codigo)
       }}
-      disabled={resolviendoCodigo}
+      disabled={disabled || resolviendoCodigo}
       actions={
         <EscanearCodigoButton
           onCodigo={(codigo) => void resolverCodigoProducto(codigo)}
-          disabled={resolviendoCodigo}
+          disabled={disabled || resolviendoCodigo}
         />
       }
     />

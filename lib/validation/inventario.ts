@@ -235,3 +235,9 @@ export const leerAvisosIngresoSchema = z.strictObject(
   },
   payloadParams,
 )
+
+export const resolverProductoCodigoSchema = z.strictObject({
+  codigo: z.string().trim().min(1, 'payload-invalido').max(100, 'payload-invalido'),
+})
+
+export type ResolverProductoCodigoInput = z.infer<typeof resolverProductoCodigoSchema>

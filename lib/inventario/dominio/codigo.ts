@@ -1,3 +1,5 @@
+import type { CodigoResuelto } from '@/lib/types/inventario'
+
 /**
  * Interpretación de lo que el operador escanea o tipea en un buscador de ítem.
  *
@@ -197,4 +199,9 @@ export function armarRespuestaElegirTalle(params: {
     sin_talle_reservados: sinTalleReservados,
     id_reserva: reservasArr.length === 1 ? reservasArr[0]! : null,
   }
+}
+
+/** Extrae el id_producto de un resultado de `resolverCodigo`. */
+export function idProductoDeCodigoResuelto(resuelto: CodigoResuelto): string {
+  return resuelto.tipo === 'item' ? resuelto.item.id_producto : resuelto.producto.id_producto
 }

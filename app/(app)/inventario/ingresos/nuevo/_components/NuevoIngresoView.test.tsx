@@ -18,10 +18,15 @@ vi.mock('@/components/ui/Toast', () => ({
 }))
 
 const mockCrearIngresoCompletoAction = vi.fn()
+const mockResolverProductoDeCodigoAction = vi.fn()
 
 vi.mock('../../../_actions/ingresos', () => ({
   crearIngresoCompletoAction: (input: unknown) => mockCrearIngresoCompletoAction(input),
   parseRemitoPdfAction: vi.fn(),
+}))
+
+vi.mock('../../../_actions/productos', () => ({
+  resolverProductoDeCodigoAction: (input: unknown) => mockResolverProductoDeCodigoAction(input),
 }))
 
 describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {

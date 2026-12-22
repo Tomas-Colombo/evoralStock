@@ -23,7 +23,8 @@ import { Select } from '@/components/ui/Select'
 import { formatearMoneda } from '@/lib/utils/moneda'
 import { precioConRegla, valorDesdePrecioFinal } from '@/lib/precios/dominio/vistaPreviaRegla'
 import { conflictosDeReglaMargen, type ReglaVigente } from '@/lib/precios/dominio/conflictosRegla'
-import { ProductoDeReglaField } from './ProductoDeReglaField'
+import { ProductoBuscadorField } from '@/components/inventario/ProductoBuscadorField'
+import { resolverProductoDeCodigoAction } from '@/app/(app)/precios/_actions/reglas'
 import { ReglasEnConflicto } from './ReglasEnConflicto'
 import { VistaPreviaRegla } from './VistaPreviaRegla'
 
@@ -268,10 +269,15 @@ export function NuevaReglaForm({
       </div>
 
       {alcance === 'producto' && (
-        <ProductoDeReglaField
+        <ProductoBuscadorField
+          id="r-prod"
+          label="Producto"
+          required
           productos={productos}
           idProducto={idProducto}
           onElegir={setIdProducto}
+          resolverCodigo={resolverProductoDeCodigoAction}
+          slugNoDisponible="producto-no-disponible-regla"
         />
       )}
 

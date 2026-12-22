@@ -7,9 +7,13 @@ import { verifySession, type Session } from '@/lib/dal/session'
 import {
   createProductoSchema,
   updateProductoSchema,
+  resolverProductoCodigoSchema,
   extraerReasonZod,
 } from '@/lib/validation/inventario'
 import { updateProducto } from '@/lib/dal/inventario/producto'
+import { resolverCodigo } from '@/lib/dal/inventario/codigo'
+import { idProductoDeCodigoResuelto } from '@/lib/inventario/dominio/codigo'
+import { extractErrorSlug } from '@/lib/dal/revendedoras/slug-error'
 import {
   type CotizacionVigente,
   leerCotizacionVigente,
@@ -135,5 +139,27 @@ export async function leerCotizacionVigenteAction(): Promise<
     return { ok: true, data: cot }
   } catch (e) {
     return { ok: false, reason: (e as Error).message }
+  }
+}
+
+export async function resolverProductoDeCodigoAction(
+  input: unknown,
+): Promise<ActionResult<{ idProducto: string }>> {
+  const g = await guarded('crear')
+  if ('error' in g) return { ok: false, reason: g.error }
+
+  const parsed = resolverProductoCodigoSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, reason: 'payload-invalido' }
+  }
+
+  try {
+    const resuelto = await resolverCodigo(parsed.data.codigo, { nombre: false })
+    if (!resuelto) {
+      return { ok: false, reason: 'item-not-found' }
+    }
+    return { ok: true, data: { idProducto: idProductoDeCodigoResuelto(resuelto) } }
+  } catch (e) {
+    return { ok: false, reason: extractErrorSlug(e) }
   }
 }
