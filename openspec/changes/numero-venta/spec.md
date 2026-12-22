@@ -27,9 +27,9 @@ Las ventas existentes al momento de la migración MUST recibir `numero` correlat
 - **N1–N4**: No aplica (ejecución única de migración en bloque transaccional).
 
 ### REQ-NV-03 — Visualización uniforme en pantallas, ticket y Excel
-El número se formatea con una única función pura (`"N° 125"`, sin ceros adelante) en listado/búsqueda (primera columna `"N°"`, quitando `"Líneas"`), detalle (`"Venta N° 125 · <fecha y hora>"`), ticket (renglón `"Venta"`), historial del cliente, tabla de ventas del revendedor y Excel de ventas.
+En tablas y Excel el número va solo (`125`) bajo la columna `"N°"`, que es la primera: listado/búsqueda (quitando `"Líneas"`), historial del cliente, tabla de ventas del revendedor y Excel de ventas. En texto suelto se formatea con una única función pura (`"N° 125"`, sin ceros adelante): detalle (`"Venta N° 125 · <fecha y hora>"`) y ticket (renglón `"Venta"`).
 
-- **Feliz**: Todas las pantallas y exportaciones muestran el mismo formato `"N° <numero>"`.
+- **Feliz**: La columna `"N°"` muestra solo el número; el título del detalle y el ticket muestran `"N° <numero>"`.
 - **N1**: Portal de revendedores (`rvp_*` / `app/(revendedora)`) MUST NOT mostrar ni exponer `numero`.
 - **N2–N4**: No aplica (solo presentación de datos ya filtrados por RLS).
 
@@ -78,7 +78,7 @@ No aplica: el número de venta es una referencia interna correlativa que no alte
 
 | Archivo | Quién lo consume | Por qué va ahí |
 | --- | --- | --- |
-| `lib/ventas/dominio/formato-numero.ts` | `TablaVentas`, detalle, ticket, Excel, fichas cliente/revendedor | Regla pura de formato `"N° 125"` en `lib/<modulo>/dominio/`. |
+| `lib/ventas/dominio/formato-numero.ts` | Título del detalle y ticket | Regla pura de formato `"N° 125"` en `lib/<modulo>/dominio/`. |
 | `lib/ventas/dominio/busqueda.ts` | `buscar-ventas.ts` y tests unitarios | Parser puro de número de venta sin dependencias de red/DB. |
 | `lib/types/ventas-ticket.ts` (o grupo extraído de `lib/types/ventas.ts`) | Consumidores de tipos de ticket/venta | Mantiene `lib/types/ventas.ts` debajo del tope de 500 líneas sin subir `TOPES`. |
 | `app/(app)/ventas/[id]/_components/VentaResumenCard.tsx` (si aplica por tope) | `VentaDetalleView.tsx` | Subcomponente local del módulo ventas para mantener `VentaDetalleView.tsx` ≤ 500 líneas. |

@@ -35,6 +35,6 @@ describe('TablaVentas', () => {
     expect(headers[0]).toBe('N°')
     expect(headers).not.toContain('Líneas')
 
-    expect(screen.getByText('N° 42')).toBeInTheDocument()
+    expect(screen.getByText('42')).toBeInTheDocument()
   })
 })

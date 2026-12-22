@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Table, type Column } from '@/components/ui/Table'
 import { formaPagoLabel } from '@/lib/types/precios'
-import { formatearNumeroVenta } from '@/lib/ventas/dominio/formato-numero'
 import {
   ESTADO_RESERVA_LABEL,
   type ClienteRow,
@@ -54,7 +53,7 @@ export function ClienteDetalleView({
       label: 'N°',
       render: (v) => (
         <Link href={`/ventas/${v.id_venta}`} className="font-mono whitespace-nowrap hover:underline">
-          {formatearNumeroVenta(v.numero)}
+          {v.numero}
         </Link>
       ),
     },

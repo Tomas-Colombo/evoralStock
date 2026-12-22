@@ -16,7 +16,7 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
       'buscar venta por qr',
     ],
     pasos: [
-      'Ingresá a Ventas desde el menú principal. Cada operación tiene un número corrido por tienda ("N° 125") visible en la primera columna de la tabla, en el título del detalle, en el ticket impreso, en el Excel exportado y en las fichas de cliente y revendedor.',
+      'Ingresá a Ventas desde el menú principal. Cada operación tiene un número corrido por tienda, visible en la columna "N°" de la tabla, en el título del detalle, en el ticket impreso, en el Excel exportado y en las fichas de cliente y revendedor.',
       'Si tu rol tiene permiso para ver historial, ajustá el filtro de período con las fechas desde y hasta para definir el rango a consultar.',
       'Sin permiso de historial, el listado muestra solo las ventas de hoy, pero con o sin ese permiso podés usar el buscador de ventas: escribí el número de venta (como "7", "#7", "N° 7", "Nº7" o "nro 7", sin mínimo de 3 caracteres), un número de comprobante, un cliente (mínimo 3 caracteres), un SKU o un QR, o elegí un producto de las sugerencias; también podés escanear con la cámara. Mientras buscás, la pantalla muestra solo las ventas encontradas, de cualquier fecha.',
       'Si tenés el módulo de revendedores activo, podés filtrar además por canal local o revendedor.',

@@ -78,7 +78,7 @@ describe('GET /api/ventas/export', () => {
       'Total',
       'Estado',
     ])
-    expect(hoja.filas[0]).toMatchObject({ numero: 'N° 42', lineas: 2 })
+    expect(hoja.filas[0]).toMatchObject({ numero: 42, lineas: 2 })
   })
 
   it.each([
