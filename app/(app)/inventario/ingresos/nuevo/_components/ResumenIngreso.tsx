@@ -1,5 +1,7 @@
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { AvisoCupoUnidades } from '@/components/inventario/AvisoCupoUnidades'
+import { excedeMaximoOperacion } from '@/lib/inventario/dominio/limites'
 
 /** Pie del alta de ingreso: total de la carga y botones de cancelar y guardar. */
 export function ResumenIngreso({
@@ -25,6 +27,7 @@ export function ResumenIngreso({
 }) {
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3">
+      <AvisoCupoUnidades total={totalUnidades} className="w-full" />
       <div className="text-sm text-muted">
         {cantidadFilas > 0 ? (
           <>
@@ -60,7 +63,10 @@ export function ResumenIngreso({
         <Button variant="secondary" onClick={onCancelar} disabled={pending}>
           Cancelar
         </Button>
-        <Button onClick={onGuardar} disabled={pending || cantidadFilas === 0}>
+        <Button
+          onClick={onGuardar}
+          disabled={pending || cantidadFilas === 0 || excedeMaximoOperacion(totalUnidades)}
+        >
           {pending ? 'Guardando…' : 'Guardar'}
         </Button>
       </div>

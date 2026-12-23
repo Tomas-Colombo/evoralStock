@@ -14,6 +14,7 @@ import {
 import { LineaTallesField, mensajeTallePendiente } from '@/components/inventario/LineaTallesField'
 import { NuevoReestockToggle } from '@/components/inventario/NuevoReestockToggle'
 import { AdvertenciasPdf } from '@/components/inventario/AdvertenciasPdf'
+import { AvisoCupoUnidades } from '@/components/inventario/AvisoCupoUnidades'
 import { CampoCosto } from '@/components/inventario/CampoCosto'
 import { type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
 import {
@@ -24,7 +25,7 @@ import {
 } from '@/lib/inventario/dominio/filas-ingreso'
 import type { CategoriaRow, ProductoConDetalle, ProductoSinCosto } from '@/lib/types/inventario'
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
-import { MAX_PDF_BYTES } from '@/lib/inventario/dominio/limites'
+import { excedeMaximoOperacion, MAX_PDF_BYTES } from '@/lib/inventario/dominio/limites'
 import { importarRemitoAction, parseRemitoPdfAction } from '../../../_actions/ingresos'
 import { resolverProductoDeCodigoAction } from '../../../_actions/productos'
 import { ProductoBuscadorField } from '@/components/inventario/ProductoBuscadorField'
@@ -189,6 +190,7 @@ export function RemitoImportPanel({
     setFilas((fs) => fs.filter((f) => f.clave !== clave))
   }
 
+  const totalUnidades = filas.reduce((a, f) => a + Number(f.cantidad || 0), 0)
   const totalMonto = totalCostoFilas(filas)
   const totalEstimadoArs =
     moneda === 'USD' ? totalEstimadoArsFilas(filas, cotizacion?.valor) : null
@@ -447,6 +449,8 @@ export function RemitoImportPanel({
             </p>
           )}
 
+          <AvisoCupoUnidades total={totalUnidades} />
+
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <div className="text-xs text-muted">
               {puedeCargarCostos && (
@@ -476,7 +480,7 @@ export function RemitoImportPanel({
               >
                 Cancelar
               </Button>
-              <Button onClick={importar} disabled={pending || filas.length === 0}>
+              <Button onClick={importar} disabled={pending || filas.length === 0 || excedeMaximoOperacion(totalUnidades)}>
                 {pending ? 'Importando…' : `Importar ${filas.length} línea(s)`}
               </Button>
             </div>

@@ -92,6 +92,37 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
     expect(screen.getByText(/cotización oficial: \$ 1\.550,00/i)).toBeInTheDocument()
   })
 
+  it('avisa cuando quedan 50 unidades sumando las líneas y no deja guardar si se pasa', () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={productos}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        cotizacion={cotizacion}
+        puedeCargarCostos={true}
+      />,
+    )
+    const btnAgregar = screen.getByRole('button', { name: /\+ agregar producto/i })
+    fireEvent.click(btnAgregar)
+    fireEvent.click(btnAgregar)
+    const [cantA, cantB] = screen.getAllByLabelText('Cantidad')
+    const guardar = screen.getByRole('button', { name: /^guardar$/i })
+
+    fireEvent.change(cantA, { target: { value: '300' } })
+    fireEvent.change(cantB, { target: { value: '149' } })
+    expect(screen.queryByText(/máximo de 500/i)).toBeNull()
+
+    fireEvent.change(cantB, { target: { value: '150' } })
+    expect(screen.getByText(/te quedan 50 unidades/i)).toBeInTheDocument()
+    expect(guardar).toBeEnabled()
+
+    fireEvent.change(cantB, { target: { value: '201' } })
+    expect(screen.getByText(/te pasaste por 1 /i)).toBeInTheDocument()
+    expect(guardar).toBeDisabled()
+  })
+
   it('calcula y muestra el estimado en pesos y el total en USD + ARS', () => {
     render(
       <NuevoIngresoView

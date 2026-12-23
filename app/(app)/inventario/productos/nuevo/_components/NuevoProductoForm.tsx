@@ -17,6 +17,8 @@ import {
   type BorradorTalle,
   type LineaTalle,
 } from '@/components/inventario/StockTalleLoader'
+import { AvisoCupoUnidades } from '@/components/inventario/AvisoCupoUnidades'
+import { excedeMaximoOperacion } from '@/lib/inventario/dominio/limites'
 import { esBorradorTallePendiente } from '@/lib/inventario/dominio/talles'
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
 import type { CategoriaRow, ProveedorRow } from '@/lib/types/inventario'
@@ -69,6 +71,9 @@ export function NuevoProductoForm({
 
   const stockCargado = stock.reduce((a, l) => a + l.cantidad, 0)
   const totalDeclaradoNum = stockTotalDeclarado === '' ? null : Number(stockTotalDeclarado)
+  // Lo que se va a crear: el declarado manda si supera la suma de talles.
+  const unidadesACrear = Math.max(stockCargado, totalDeclaradoNum ?? 0)
+  const excedeMaximo = excedeMaximoOperacion(unidadesACrear)
   const excesoStock = totalDeclaradoNum != null && totalDeclaradoNum > 0 && stockCargado > totalDeclaradoNum
   const faltanTalles =
     totalDeclaradoNum != null && totalDeclaradoNum > 0 && stockCargado > 0 && stockCargado < totalDeclaradoNum
@@ -135,7 +140,7 @@ export function NuevoProductoForm({
     }
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
-    if (excesoStock || tallePendiente) return
+    if (excesoStock || tallePendiente || excedeMaximo) return
 
     const idProveedorParaEnviar =
       proveedores.length > 0 && idProveedor && idProveedor !== SIN_PROVEEDOR
@@ -359,6 +364,8 @@ export function NuevoProductoForm({
         />
       </Field>
 
+      <AvisoCupoUnidades total={unidadesACrear} />
+
       <Field htmlFor="prod-desc" label="Descripción">
         <Textarea
           id="prod-desc"
@@ -374,7 +381,10 @@ export function NuevoProductoForm({
         <Button variant="secondary" onClick={onCancel ?? (() => router.back())} disabled={pending}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={pending || !!nombreDuplicado || excesoStock || tallePendiente}>
+        <Button
+          type="submit"
+          disabled={pending || !!nombreDuplicado || excesoStock || tallePendiente || excedeMaximo}
+        >
           {pending ? 'Guardando…' : 'Crear producto'}
         </Button>
       </div>

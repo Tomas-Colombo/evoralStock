@@ -8,11 +8,21 @@ import type { EstadoItem } from '@/lib/types/inventario'
  * vuelve a chequear porque el payload lo arma el navegador y se puede falsear.
  */
 
-/** Unidades máximas por línea de stock o de remito. */
-export const MAX_UNIDADES_LINEA = 1000
+/**
+ * Unidades máximas que puede generar UNA operación (alta o ingreso completo).
+ * Era 5000, pero cada unidad es una fila con su código y la base corta a los
+ * 8 s (`statement_timeout`): una carga así no llegaba a confirmarse.
+ */
+export const MAX_UNIDADES_OPERACION = 500
 
-/** Unidades máximas que puede generar UNA operación (alta o ingreso completo). */
-export const MAX_UNIDADES_OPERACION = 5000
+/** Unidades máximas por línea: una sola línea puede ocupar toda la carga. */
+export const MAX_UNIDADES_LINEA = MAX_UNIDADES_OPERACION
+
+/** Desde cuántas unidades restantes se avisa que la carga está por llenarse. */
+export const AVISO_UNIDADES_RESTANTES = 50
+
+/** Slug que devuelven las actions cuando la carga se pasa del máximo. */
+export const CARGA_EXCEDE_MAXIMO = 'carga-excede-maximo'
 
 /** Tope de etiquetas por tanda de impresión. */
 export const ETIQUETAS_MAX = 200
@@ -45,7 +55,7 @@ export function unidadesInvalidas(cantidad: unknown, contexto: string): string |
     return `cantidad inválida en "${contexto}": tiene que ser un entero positivo`
   }
   if (cantidad > MAX_UNIDADES_LINEA) {
-    return `"${contexto}": ${cantidad} unidades supera el máximo por línea (${MAX_UNIDADES_LINEA}). Dividí la carga.`
+    return CARGA_EXCEDE_MAXIMO
   }
   return null
 }
@@ -67,7 +77,18 @@ export function montoInvalido(monto: unknown, contexto: string): string | null {
   return null
 }
 
-/** Mensaje único para cuando la operación completa se pasa del tope. */
-export function excedeOperacion(total: number): string {
-  return `La carga suma ${total} unidades y el máximo por operación es ${MAX_UNIDADES_OPERACION}. Dividila en varias.`
+export function excedeMaximoOperacion(total: number): boolean {
+  return total > MAX_UNIDADES_OPERACION
+}
+
+/** Aviso mientras se carga: cerca del máximo, en el máximo o pasado. `null` si sobra lugar. */
+export function avisoCupoUnidades(total: number): string | null {
+  const restantes = MAX_UNIDADES_OPERACION - total
+  if (restantes > AVISO_UNIDADES_RESTANTES) return null
+  if (restantes < 0) {
+    return `Te pasaste por ${-restantes} del máximo de ${MAX_UNIDADES_OPERACION} unidades por carga. Dividila en varias.`
+  }
+  if (restantes === 0) return `Llegaste al máximo de ${MAX_UNIDADES_OPERACION} unidades por carga.`
+  const quedan = restantes === 1 ? 'Te queda 1 unidad' : `Te quedan ${restantes} unidades`
+  return `${quedan} para llegar al máximo de ${MAX_UNIDADES_OPERACION} por carga.`
 }

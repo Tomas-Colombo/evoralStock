@@ -87,6 +87,26 @@ describe('RemitoImportPanel — Selector de moneda y cotización USD', () => {
     })
   }
 
+  it('un PDF que se pasa del máximo avisa y bloquea hasta bajar la cantidad', async () => {
+    await abrirPanelConPdf(true)
+    const importar = screen.getByRole('button', { name: /importar 1 línea/i })
+
+    const file = new File(['dummy'], 'remito2.pdf', { type: 'application/pdf' })
+    mockParseRemitoPdfAction.mockResolvedValueOnce({
+      ok: true,
+      data: { lineas: [{ nombre: 'Buzo Grande', cantidad: 700, costoUnitario: 40 }], advertencias: [] },
+    })
+    fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [file] } })
+
+    expect(await screen.findByText(/te pasaste por/i)).toBeInTheDocument()
+    expect(importar).toBeDisabled()
+
+    const cantidades = screen.getAllByLabelText('Cantidad')
+    fireEvent.change(cantidades[cantidades.length - 1], { target: { value: '40' } })
+    expect(screen.queryByText(/te pasaste por/i)).toBeNull()
+    await waitFor(() => expect(screen.getByRole('button', { name: /importar \d+ línea/i })).toBeEnabled())
+  })
+
   it('permite seleccionar moneda USD y muestra cotización oficial y total estimado en pesos', async () => {
     await abrirPanelConPdf(true)
 

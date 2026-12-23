@@ -19,7 +19,7 @@ const SLUGS_DE_LA_APP = [
   'email-duplicado', 'revendedora-not-found', 'revendedora-con-stock', 'revendedora-con-movimientos', 'acceso-duplicado', 'error-invitacion', 'error-enlazar', 'sin-acceso', 'error-rol-no-encontrado', 'revendedora-sin-acceso-requerida',
   // Actions
   'sin-cotizacion-dolar', 'cotizacion-manual-invalida', 'modo-cotizacion-invalido', 'bcra-no-disponible', 'cotizacion-desactualizada',
-  'apellido-invalido', 'archivo-invalido', 'archivo-vacio', 'pdf-muy-grande', 'falta-categoria-producto', 'falta-producto-linea', 'talles-superan-cantidad', 'remito-duplicado', 'cuotas-fuera-de-rango', 'error-carga-consignacion', 'consignacion-vacia', 'cuotas-invalidas',
+  'apellido-invalido', 'archivo-invalido', 'archivo-vacio', 'pdf-muy-grande', 'falta-categoria-producto', 'falta-producto-linea', 'talles-superan-cantidad', 'carga-excede-maximo', 'remito-duplicado', 'cuotas-fuera-de-rango', 'error-carga-consignacion', 'consignacion-vacia', 'cuotas-invalidas',
   'cuotas-medio-invalido', 'demasiados-productos-en-un-batch', 'dias-invalidos',
   'email-invalido', 'financiacion-sin-cliente', 'ids-vacios', 'items-vacios',
   'lineas-vacias', 'monto-invalido', 'motivo-requerido', 'no-es-pdf', 'nombre-corto',

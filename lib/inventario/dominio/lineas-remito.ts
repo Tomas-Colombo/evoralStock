@@ -1,6 +1,6 @@
 import {
-  excedeOperacion,
-  MAX_UNIDADES_OPERACION,
+  CARGA_EXCEDE_MAXIMO,
+  excedeMaximoOperacion,
   montoInvalido,
   unidadesInvalidas,
 } from './limites'
@@ -67,8 +67,8 @@ export function normalizarLineasRemito(
     }
 
     totalUnidades += l.cantidad
-    if (totalUnidades > MAX_UNIDADES_OPERACION) {
-      return { ok: false, reason: excedeOperacion(totalUnidades) }
+    if (excedeMaximoOperacion(totalUnidades)) {
+      return { ok: false, reason: CARGA_EXCEDE_MAXIMO }
     }
     const resto = l.cantidad - asignado
     const partes =

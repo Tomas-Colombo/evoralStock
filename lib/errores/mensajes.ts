@@ -20,6 +20,8 @@
  *  5. Voseo y punto final, como el resto de la UI.
  */
 
+import { MAX_UNIDADES_OPERACION } from '@/lib/inventario/dominio/limites'
+
 /** Lo que el mensaje necesita saber del contexto para ser preciso. */
 export interface ContextoMensaje {
   /**
@@ -236,6 +238,7 @@ const MENSAJES: Record<string, string> = {
   // ─── Ventas ────────────────────────────────────────────────────────
   'lineas-vacias': 'Agregá al menos un ítem al carrito.',
   'sin-lineas': 'Agregá al menos una línea.',
+  'carga-excede-maximo': `La carga supera el máximo de ${MAX_UNIDADES_OPERACION} unidades. Dividila en varias.`,
   'venta-not-found': 'Esa venta ya no existe. Recargá la página.',
   'venta-ya-rendida': 'No se puede anular: la venta ya se rindió al proveedor.',
   'venta-anulada': 'No podés hacer esto porque la venta está anulada.',

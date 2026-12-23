@@ -404,3 +404,34 @@ describe('NuevoProductoForm — Proveedor y tipo de ingreso', () => {
     })
   })
 })
+
+describe('NuevoProductoForm — máximo de unidades por carga', () => {
+  it('avisa cerca del máximo y bloquea si el stock por talle se pasa', () => {
+    const categoria = { id_categoria: 'cat-1', nombre: 'Remeras', talles: ['S', 'M'] } as CategoriaRow
+    render(
+      <NuevoProductoForm
+        categorias={[categoria]}
+        productos={[]}
+        proveedores={[]}
+        puedeCargarCostos={false}
+      />,
+    )
+    const crear = screen.getByRole('button', { name: /crear producto/i })
+    const agregarTalle = (talle: string, cantidad: string) => {
+      fireEvent.change(screen.getByLabelText('Talle'), { target: { value: talle } })
+      fireEvent.change(screen.getByLabelText('Cantidad'), { target: { value: cantidad } })
+      fireEvent.click(screen.getByRole('button', { name: 'Agregar' }))
+    }
+
+    agregarTalle('S', '449')
+    expect(screen.queryByText(/máximo de 500/i)).toBeNull()
+
+    agregarTalle('S', '1')
+    expect(screen.getByText(/te quedan 50 unidades/i)).toBeInTheDocument()
+    expect(crear).toBeEnabled()
+
+    agregarTalle('M', '60')
+    expect(screen.getByText(/te pasaste por 10/i)).toBeInTheDocument()
+    expect(crear).toBeDisabled()
+  })
+})

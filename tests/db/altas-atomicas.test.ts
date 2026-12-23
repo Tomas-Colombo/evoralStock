@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
+import { MAX_UNIDADES_OPERACION } from '@/lib/inventario/dominio/limites'
 import {
   createTenantWithUser,
   hasTestDb,
@@ -487,34 +488,37 @@ describe.skipIf(!hasTestDb)('Etapa 3b — Altas atómicas (REQ-ALTA-01…05)', (
     expect(error?.message).toContain('proveedor-not-found')
   })
 
-  test('REQ-ALTA-01 volumen: 5000 unidades en una carga con cliente autenticado en < 6s', async () => {
-    const tenant = await createTenantWithUser('alta01_vol')
-    const client = await signInAs(tenant)
-    const { idCategoria, idProveedor } = await crearBaseInventario(tenant)
+  // Los dos extremos del máximo: pocas líneas grandes y un producto nuevo por unidad (lo más caro).
+  test.each([
+    [10, MAX_UNIDADES_OPERACION / 10],
+    [MAX_UNIDADES_OPERACION, 1],
+  ])(
+    'REQ-ALTA-01 volumen: %i productos nuevos × %i unidades entran holgados en el límite de 8s',
+    async (productos, unidades) => {
+      const tenant = await createTenantWithUser('alta01_vol')
+      const client = await signInAs(tenant)
+      const { idCategoria, idProveedor } = await crearBaseInventario(tenant)
 
-    const lineas = Array.from({ length: 25 }, (_, i) => ({
-      esNuevo: true,
-      idProducto: null,
-      idCategoria,
-      nombre: `Producto Vol ${i + 1}`,
-      costoUnitario: 1000,
-      partes: [{ talle: 'M', cantidad: 200 }],
-    }))
+      const t0 = performance.now()
+      const { data, error } = await client.rpc('sp_crear_ingreso_completo', {
+        p_id_proveedor: idProveedor,
+        p_tipo_ingreso: 'compra',
+        p_numero_remito: 'REM-VOL',
+        p_lineas: Array.from({ length: productos }, (_, i) => ({
+          ...lineaNueva(idCategoria),
+          nombre: `Producto Vol ${i + 1}`,
+          partes: [{ talle: 'M', cantidad: unidades }],
+        })),
+      })
+      const elapsedMs = performance.now() - t0
 
-    const t0 = performance.now()
-    const { data, error } = await client.rpc('sp_crear_ingreso_completo', {
-      p_id_proveedor: idProveedor,
-      p_tipo_ingreso: 'compra',
-      p_numero_remito: 'REM-VOL-5000',
-      p_lineas: lineas,
-    })
-    const elapsedMs = performance.now() - t0
-
-    expect(error).toBeNull()
-    expect((data as { items_generados: number }).items_generados).toBe(5000)
-    expect(elapsedMs).toBeLessThan(6000)
+      expect(error).toBeNull()
+      expect((data as { items_generados: number }).items_generados).toBe(MAX_UNIDADES_OPERACION)
+      expect(elapsedMs).toBeLessThan(6000)
+    },
     // El límite por defecto (5 s) cortaría el test antes de poder medir.
-  }, 30_000)
+    30_000,
+  )
 
   // ─── REQ-ALTA-02: sp_crear_producto_completo ─────────────────────
 

@@ -3,8 +3,8 @@ import 'server-only'
 import { spCrearProductoCompleto } from '@/lib/dal/inventario/producto'
 import { getProveedor } from '@/lib/dal/inventario/proveedor'
 import {
-  excedeOperacion,
-  MAX_UNIDADES_OPERACION,
+  CARGA_EXCEDE_MAXIMO,
+  excedeMaximoOperacion,
   unidadesInvalidas,
 } from '@/lib/inventario/dominio/limites'
 import { tipoIngresoDeProveedor } from '@/lib/inventario/dominio/tipo-ingreso'
@@ -48,8 +48,8 @@ export async function crearProducto(input: {
     if (err) return { ok: false, reason: err }
     totalUnidades += s.cantidad
   }
-  if (totalUnidades > MAX_UNIDADES_OPERACION) {
-    return { ok: false, reason: excedeOperacion(totalUnidades) }
+  if (excedeMaximoOperacion(totalUnidades)) {
+    return { ok: false, reason: CARGA_EXCEDE_MAXIMO }
   }
 
   const conversion = await resolverConversionCarga(

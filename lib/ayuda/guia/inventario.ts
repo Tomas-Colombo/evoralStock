@@ -35,6 +35,10 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
         texto: 'Si elegís un proveedor consignatario y la tienda tiene consignación habilitada, el stock inicial entra en consignación (se paga al vender); en cualquier otro caso entra como compra.',
       },
       {
+        tema: 'Máximo de unidades por carga',
+        texto: 'El stock inicial admite hasta 500 unidades. Cuando quedan 50 o menos aparece un aviso. Si tenés más, creá el producto y sumá el resto con un nuevo ingreso.',
+      },
+      {
         tema: 'Generación automática de SKU',
         texto: 'El código SKU se autogenera en el sistema al guardar; no es necesario cargarlo manualmente.',
       },
@@ -378,6 +382,10 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       {
         tema: 'Número de remito y carga por partes',
         texto: 'Si ya existe un ingreso confirmado con ese número de remito para el mismo proveedor, el sistema te ofrece agregar los productos como una nueva parte de la misma factura (parte 2, parte 3, etc.). Si existe un borrador con ese número, podés abrirlo si tenés permiso para ver ingresos. Los ingresos sin número de remito no admiten agregar partes.',
+      },
+      {
+        tema: 'Máximo de unidades por carga',
+        texto: 'Cada ingreso admite hasta 500 unidades en total, sumando todas las líneas. Cuando quedan 50 o menos aparece un aviso, y si te pasás no se puede guardar. Si el remito trae más, dividilo en varias cargas con el mismo número de remito.',
       },
       {
         tema: 'Moneda del comprobante y conversión',
