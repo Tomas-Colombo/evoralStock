@@ -15,6 +15,7 @@ import {
 import { revocarAccesoRevendedora } from '@/lib/dal/revendedoras/acceso'
 import { crearRevendedoraConAccesoYComision } from '@/lib/revendedoras/aplicacion/crear-revendedora'
 import { nombrePropio } from '@/lib/utils/nombrePropio'
+import { getClientIp } from '@/lib/utils/ip'
 import { z } from 'zod'
 
 export async function crearRevendedoraUnificadaAction(input: unknown) {
@@ -67,6 +68,7 @@ export async function crearRevendedoraUnificadaAction(input: unknown) {
       crearAcceso: crear_acceso,
       passwordAcceso: password_acceso ?? undefined,
       comisionPropia: comision_propia,
+      ip: await getClientIp(),
     })
     if (!res.ok) {
       return res

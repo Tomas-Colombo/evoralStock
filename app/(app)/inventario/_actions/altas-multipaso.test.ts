@@ -11,6 +11,10 @@ vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }))
 
+vi.mock('@/lib/utils/ip', () => ({
+  getClientIp: vi.fn(async () => '192.168.1.50'),
+}))
+
 vi.mock('@/lib/dal/session', () => ({
   verifySession: vi.fn(),
 }))
@@ -145,6 +149,7 @@ describe('Altas atómicas (REQ-ALTA-01 y REQ-ALTA-02)', () => {
           idProveedor: VALID_PROV_UUID,
           tipoIngreso: 'compra',
           costoInicial: 1500,
+          ip: '192.168.1.50',
         }),
       )
     })

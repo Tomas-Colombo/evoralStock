@@ -21,6 +21,7 @@ import {
 import { spAsignarTallesAProducto } from '@/lib/dal/inventario/item'
 import { crearProducto } from '@/lib/inventario/aplicacion/crear-producto'
 import { capacidades } from '@/lib/modulos/capacidades'
+import { getClientIp } from '@/lib/utils/ip'
 import type { ActionResult } from './helpers'
 
 async function guarded(
@@ -67,7 +68,8 @@ export async function createProductoAction(input: {
   }
 
   const consignacionHabilitada = capacidades(g.session.modulosHabilitados).consignacionProveedor
-  const res = await crearProducto({ ...parsed.data, consignacionHabilitada })
+  const ip = await getClientIp()
+  const res = await crearProducto({ ...parsed.data, consignacionHabilitada, ip })
   if (!res.ok) return res
 
   const { entroPorIngreso, ...data } = res.data

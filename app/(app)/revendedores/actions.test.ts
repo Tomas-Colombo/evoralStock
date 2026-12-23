@@ -16,6 +16,10 @@ vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }))
 
+vi.mock('@/lib/utils/ip', () => ({
+  getClientIp: vi.fn(async () => '192.168.1.50'),
+}))
+
 vi.mock('@/lib/dal/session', () => ({
   verifySession: vi.fn(),
 }))
@@ -112,6 +116,7 @@ describe('revendedoras actions', () => {
         nombre: 'Lucia',
         apellido: 'Vera',
         email: 'lucia@test.com',
+        ip: '192.168.1.50',
       })
       expect(res).toEqual({ ok: true, data: 'rev-uuid-1' })
       expect(revalidatePath).toHaveBeenCalledWith('/revendedores')
@@ -178,7 +183,7 @@ describe('revendedoras actions', () => {
         password_acceso: 'Password123!',
       })
 
-      expect(spDescartarAltaRevendedora).toHaveBeenCalledWith('rev-uuid-4', undefined)
+      expect(spDescartarAltaRevendedora).toHaveBeenCalledWith('rev-uuid-4', '192.168.1.50')
       expect(res).toEqual({ ok: false, reason: 'email-ya-registrado' })
     })
 
