@@ -162,4 +162,8 @@ Esto desacopla etiquetas de la tabla genérica y elimina la necesidad de `DELETE
 - El contador por tenant vive en `interno.venta_numero_seq` (no expuesto por PostgREST), con RLS activa (aislamiento por tenant, exclusión de revendedora y `ventas.crear` en `SELECT`/`INSERT`/`UPDATE`, `DELETE` cerrado) y grants mínimos para `authenticated` y `service_role` (incluyendo `USAGE` sobre `interno` para `service_role` en tests).
 - Al insertar ignora cualquier valor recibido; al actualizar rechaza cambios sobre `numero` con `venta-inmutable`. Las ventas del portal (`sp_registrar_venta_revendedora`, `DEFINER`) comparten la misma serie del tenant.
 
+## Altas atómicas (00191)
+
+Las cinco altas multipaso (`sp_crear_ingreso_completo`, `sp_crear_producto_completo`, `sp_crear_cuenta_destino`, `sp_marcar_cuenta_predeterminada` y `sp_crear_revendedora_con_comision` + `sp_descartar_alta_revendedora`) corren `SECURITY INVOKER` componiendo los `sp_*` existentes dentro de una sola transacción. `sp_crear_cuenta_destino` genera `gen_random_uuid()` antes del `INSERT` para evitar `RETURNING` sobre una tabla con policy `SELECT` restrictiva (`rlsp_cuenta_destino_select`).
+
 
