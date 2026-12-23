@@ -5,7 +5,7 @@ export interface CuotaFiltrable {
   fecha_vencimiento: string
 }
 
-export function esDeuda(e: EstadoCuota): boolean {
+export function esDeuda(e: EstadoCuota | string): boolean {
   return e === 'pendiente' || e === 'parcial'
 }
 

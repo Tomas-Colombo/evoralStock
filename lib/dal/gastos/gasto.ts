@@ -1,6 +1,7 @@
 import 'server-only'
 import { errorDeRpc } from '@/lib/dal/errors'
 import { createServerClient } from '@/lib/dal/supabase'
+import { evaluarPresupuesto } from '@/lib/gastos/dominio/presupuesto'
 import type {
   CategoriaGastoRow,
   CategoriaGastoStatus,
@@ -197,31 +198,10 @@ export async function listPresupuestoMes(): Promise<CategoriaGastoStatus[]> {
   return rows.map((c) => {
     const gastado = acum.get(c.id_categoria_gasto) ?? 0
     const presupuesto = c.presupuesto_mensual == null ? null : Number(c.presupuesto_mensual)
-    if (presupuesto == null) {
-      return {
-        id_categoria_gasto: c.id_categoria_gasto,
-        nombre: c.nombre,
-        presupuesto_mensual: null,
-        gastado_mes: Number(gastado.toFixed(2)),
-        gastado_pct: null,
-        restante: null,
-        sin_control: true,
-        alerta: 'sin_control' as const,
-      }
-    }
-    const pct = presupuesto === 0 ? (gastado > 0 ? 999 : 0) : (gastado / presupuesto) * 100
-    const restante = presupuesto - gastado
-    const alerta: CategoriaGastoStatus['alerta'] =
-      pct >= 100 ? 'excedido' : pct >= 80 ? 'cerca' : 'ok'
     return {
       id_categoria_gasto: c.id_categoria_gasto,
       nombre: c.nombre,
-      presupuesto_mensual: presupuesto,
-      gastado_mes: Number(gastado.toFixed(2)),
-      gastado_pct: Number(pct.toFixed(1)),
-      restante: Number(restante.toFixed(2)),
-      sin_control: false,
-      alerta,
+      ...evaluarPresupuesto(gastado, presupuesto),
     }
   })
 }

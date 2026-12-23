@@ -9,7 +9,7 @@ import { listVentasPorCliente } from '@/lib/dal/ventas/venta'
 import { listReservasPorCliente } from '@/lib/dal/reservas/reserva'
 import { listCuotasPorCliente } from '@/lib/dal/cuotas/cuota'
 import { listCuentasDestino } from '@/lib/dal/ventas/cuenta-destino'
-import { saldoCuota } from '@/lib/cuotas/dominio/generar-plan'
+import { resumenDeuda } from '@/lib/cuotas/dominio/agrupar'
 import { nombreCliente } from '@/lib/types/ventas'
 import { ClienteDetalleView } from './_components/ClienteDetalleView'
 import { CuotasClienteView } from './_components/CuotasClienteView'
@@ -47,11 +47,7 @@ export default async function ClienteDetallePage(props: {
   const registradas = ventas.filter((v) => v.estado_venta === 'registrada')
   const totalComprado = registradas.reduce((a, v) => a + Number(v.total), 0)
 
-  const conDeuda = cuotas.filter((c) => c.estado === 'pendiente' || c.estado === 'parcial')
-  const adeudado = conDeuda.reduce((a, c) => a + saldoCuota(c), 0)
-  const vencido = conDeuda
-    .filter((c) => c.fecha_vencimiento < hoy)
-    .reduce((a, c) => a + saldoCuota(c), 0)
+  const { adeudado, vencido, pendientes } = resumenDeuda(cuotas, hoy)
 
   const puedeMarcarIncobrable = hasPermission(session, 'ventas', 'eliminar')
 
@@ -80,7 +76,7 @@ export default async function ClienteDetallePage(props: {
             value={money(adeudado)}
             variant={adeudado > 0 ? 'highlight' : 'nested'}
             tone={adeudado > 0 ? undefined : 'muted'}
-            sub={conDeuda.length > 0 ? `${conDeuda.length} cuotas pendientes` : undefined}
+            sub={pendientes > 0 ? `${pendientes} cuotas pendientes` : undefined}
           />
           <Kpi
             label="Vencido"

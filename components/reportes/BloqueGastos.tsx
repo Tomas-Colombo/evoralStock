@@ -1,6 +1,7 @@
 import React from 'react'
 import type { FinanzasPresupuestoRow } from '@/lib/types/reportes'
 import { Card } from '@/components/ui/Card'
+import { evaluarPresupuesto } from '@/lib/gastos/dominio/presupuesto'
 
 function formatMoney(value: number | null | undefined) {
   if (value == null) return '—'
@@ -60,10 +61,9 @@ export function BloqueGastos({ presupuestos, mesHasta }: BloqueGastosProps) {
 
         <ul className="space-y-5">
           {presupuestos.map(p => {
-            const isOverbudget = p.gastado > p.presupuesto_mensual && p.presupuesto_mensual > 0
-            const progress = p.presupuesto_mensual > 0 
-              ? Math.min(100, Math.max(0, (p.gastado / p.presupuesto_mensual) * 100))
-              : (p.gastado > 0 ? 100 : 0)
+            const estado = evaluarPresupuesto(p.gastado, p.presupuesto_mensual)
+            const isOverbudget = estado.alerta === 'excedido'
+            const progress = Math.min(100, Math.max(0, estado.gastado_pct ?? 0))
 
             return (
               <li key={p.id_categoria_gasto} className="space-y-2">

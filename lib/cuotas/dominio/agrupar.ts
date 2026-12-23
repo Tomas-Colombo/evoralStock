@@ -1,4 +1,5 @@
 import { redondearCentavos } from '@/lib/utils/redondeo'
+import { esDeuda } from './filtrar'
 import { saldoCuota } from './generar-plan'
 
 /**
@@ -26,8 +27,27 @@ export interface CuotaAgrupable {
   venta?: { fecha: string; total: number } | null
 }
 
-function esDeuda(estado: string): boolean {
-  return estado === 'pendiente' || estado === 'parcial'
+export interface ResumenDeuda {
+  adeudado: number
+  vencido: number
+  pendientes: number
+}
+
+/**
+ * Resume el saldo adeudado y vencido de las cuotas abiertas a la fecha `hoy`.
+ */
+export function resumenDeuda(
+  cuotas: readonly { estado: string; monto: number; monto_pagado: number; fecha_vencimiento: string }[],
+  hoy: string,
+): ResumenDeuda {
+  const conDeuda = cuotas.filter((c) => esDeuda(c.estado))
+  const adeudado = redondearCentavos(conDeuda.reduce((a, c) => a + saldoCuota(c), 0))
+  const vencido = redondearCentavos(
+    conDeuda
+      .filter((c) => c.fecha_vencimiento < hoy)
+      .reduce((a, c) => a + saldoCuota(c), 0),
+  )
+  return { adeudado, vencido, pendientes: conDeuda.length }
 }
 
 // ─── Por mes de vencimiento ──────────────────────────────────────────
