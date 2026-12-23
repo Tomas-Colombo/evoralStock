@@ -1,4 +1,4 @@
-import type { CategoriaGastoStatus } from '@/lib/types/gastos'
+import type { CategoriaGastoStatus } from '@/lib/types/rendiciones'
 
 export type EstadoPresupuesto = Pick<
   CategoriaGastoStatus,

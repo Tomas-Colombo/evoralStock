@@ -20,10 +20,8 @@ function linea(overrides: Partial<LineaCarrito> & { id_item: string; qr_code: st
     desactualizado: false,
     advertencia: null,
     desglose: {
-      precio_lista: 10000,
       descuentos: [],
-      recargo_forma_pago: null,
-      precio_final: 10000,
+      recargo_forma_pago: undefined,
     },
     ...overrides,
   }
@@ -68,10 +66,23 @@ describe('nueva-venta dominio', () => {
         precio_lista: 10000,
         precio_final: 9500,
         desglose: {
-          precio_lista: 10000,
-          descuentos: [{ id_regla: 'r1', nombre: '10% off', alcance: 'global', monto: 1000 }],
-          recargo_forma_pago: { forma_pago: 'cuotas_3', monto: 500 },
-          precio_final: 9500,
+          descuentos: [
+            {
+              id_regla: 'r1',
+              nombre: '10% off',
+              alcance: 'global',
+              tipo_valor: 'porcentaje',
+              valor: 0.1,
+              acumulable: true,
+              monto: 1000,
+            },
+          ],
+          recargo_forma_pago: {
+            forma_pago: 'cuotas_3',
+            tipo_valor: 'porcentaje',
+            valor: 0.05,
+            monto: 500,
+          },
         },
       }),
       linea({
@@ -80,10 +91,23 @@ describe('nueva-venta dominio', () => {
         precio_lista: 10000,
         precio_final: 9500,
         desglose: {
-          precio_lista: 10000,
-          descuentos: [{ id_regla: 'r1', nombre: '10% off', alcance: 'global', monto: 1000 }],
-          recargo_forma_pago: { forma_pago: 'cuotas_3', monto: 500 },
-          precio_final: 9500,
+          descuentos: [
+            {
+              id_regla: 'r1',
+              nombre: '10% off',
+              alcance: 'global',
+              tipo_valor: 'porcentaje',
+              valor: 0.1,
+              acumulable: true,
+              monto: 1000,
+            },
+          ],
+          recargo_forma_pago: {
+            forma_pago: 'cuotas_3',
+            tipo_valor: 'porcentaje',
+            valor: 0.05,
+            monto: 500,
+          },
         },
       }),
     ]

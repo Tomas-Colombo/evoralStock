@@ -11,7 +11,10 @@ function cuenta(overrides: Partial<CuentaDestinoRow> & { id_cuenta_destino: stri
   return {
     id_tenant: 't-1',
     nombre: overrides.id_cuenta_destino,
+    titular: null,
+    identificador: null,
     activo: true,
+    es_predeterminada: false,
     ret_iva_pct: 0,
     ret_ganancias_pct: 0,
     ret_iibb_pct: 0,
@@ -41,7 +44,7 @@ function arancel(overrides: Partial<ArancelCobroRow> & { id_cuenta_destino: stri
 
 const cuentas = [
   cuenta({ id_cuenta_destino: 'caja', tipo: 'efectivo', nombre: 'Caja' }),
-  cuenta({ id_cuenta_destino: 'mp', tipo: 'billetera', nombre: 'Mercado Pago' }),
+  cuenta({ id_cuenta_destino: 'mp', tipo: 'billetera_virtual', nombre: 'Mercado Pago' }),
   cuenta({ id_cuenta_destino: 'banco', tipo: 'banco', nombre: 'Banco' }),
 ]
 

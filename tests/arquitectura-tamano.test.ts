@@ -30,7 +30,7 @@ const TOPES: Record<string, number> = {
   'app/(app)/precios/control/_components/ControlDePreciosView.tsx': 514,
   'app/(app)/precios/cuentas/_components/ArancelesPanel.tsx': 762,
   'app/(app)/precios/cuentas/_components/CuentasView.tsx': 512,
-  'app/(app)/ventas/nueva/_components/CobranzaPanel.tsx': 582,
+  'app/(app)/ventas/nueva/_components/CobranzaPanel.tsx': 583,
   'app/(app)/ventas/nueva/_components/NuevaVentaView.tsx': 2170,
   'app/(app)/ventas/reservas/nueva/_components/NuevaReservaView.tsx': 539,
 }

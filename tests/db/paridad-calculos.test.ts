@@ -71,17 +71,20 @@ describe.skipIf(!hasTestDb)('Paridad TS vs Postgres en cálculos de dinero', () 
         retenciones: cuenta,
       })
 
-      expect(tsRes.arancel_monto).toBe(Number(spRes.arancel_monto))
-      expect(tsRes.iva_arancel_monto).toBe(Number(spRes.iva_arancel_monto))
-      expect(tsRes.costo_total).toBe(Number(spRes.costo_total))
-      expect(tsRes.neto).toBe(Number(spRes.neto))
-      expect(tsRes.retenciones).toEqual(
-        (spRes.retenciones as Array<{ concepto: string; pct: number; monto: number }>).map((r) => ({
-          concepto: r.concepto,
-          pct: Number(r.pct),
-          monto: Number(r.monto),
-        })),
-      )
+      expect(tsRes.sin_tarifario).toBe(false)
+      if (!tsRes.sin_tarifario) {
+        expect(tsRes.arancel_monto).toBe(Number(spRes.arancel_monto))
+        expect(tsRes.iva_arancel_monto).toBe(Number(spRes.iva_arancel_monto))
+        expect(tsRes.costo_total).toBe(Number(spRes.costo_total))
+        expect(tsRes.neto).toBe(Number(spRes.neto))
+        expect(tsRes.retenciones).toEqual(
+          (spRes.retenciones as Array<{ concepto: string; pct: number; monto: number }>).map((r) => ({
+            concepto: r.concepto,
+            pct: Number(r.pct),
+            monto: Number(r.monto),
+          })),
+        )
+      }
     }
   })
 

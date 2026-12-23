@@ -211,6 +211,10 @@ export function CuotasView({
   )
 }
 
+function fecha(iso: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('es-AR')
+}
+
 function money(n: number): string {
   return `$ ${n.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`
 }
