@@ -5,7 +5,8 @@ import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import {
-  setCuentaPredeterminada,
+  spCrearCuentaDestino,
+  spMarcarCuentaPredeterminada,
   updateCuentaDestino,
 } from '@/lib/dal/ventas/cuenta-destino'
 import {
@@ -13,7 +14,9 @@ import {
   createArancelCobro,
   updateArancelCobro,
 } from '@/lib/dal/ventas/arancel'
-import { crearCuentaDestinoConAranceles } from '@/lib/precios/aplicacion/crear-cuenta-destino'
+import { crearCuentaDestinoSchema } from '@/lib/validation/precios'
+import { extraerReasonZod } from '@/lib/validation/inventario'
+import { getClientIp } from '@/lib/utils/ip'
 import type { MedioPago, TipoCuentaDestino } from '@/lib/types/ventas'
 import { hoyISO } from '@/lib/utils/hoy'
 import type { ActionResult, Guarded } from './helpers'
@@ -32,15 +35,7 @@ async function guarded(accion: string, modulo: string = 'precios'): Promise<Guar
 // ─── Cuentas destino ─────────────────────────────────────────────────
 
 /**
- * Alta de cuenta con su costo de cobro en un solo paso. Separarlo obligaba a
- * crear la cuenta, buscarla en la tabla y volver a entrar para configurarla —
- * tres pantallas para una sola decisión, y una cuenta a medio configurar en
- * el medio.
- *
- * Los aranceles se cargan después de la cuenta porque la referencian. Si uno
- * falla, la cuenta YA quedó creada: se devuelve `ok` con `arancelesFallidos`
- * para avisarlo, en vez de dejar al usuario sin cuenta por un porcentaje mal
- * tipeado.
+ * Alta atómica de cuenta destino con sus retenciones y aranceles iniciales.
  */
 export async function crearCuentaDestinoAction(input: {
   nombre: string
@@ -59,38 +54,32 @@ export async function crearCuentaDestinoAction(input: {
     ivaArancelPct: number
     diasAcreditacion: number
   }>
-}): Promise<ActionResult<{ id: string; arancelesFallidos: number }>> {
+}): Promise<ActionResult<{ id: string }>> {
   const g = await guarded('crear')
   if (!g.ok) return { ok: false, reason: g.error }
-  if (input.nombre.trim().length < 2) return { ok: false, reason: 'nombre-invalido' }
 
-  const ret = input.retenciones
-  if (ret) {
-    for (const pct of Object.values(ret)) {
-      if (!porcentajeValido(pct)) return { ok: false, reason: 'porcentaje-invalido' }
-    }
-  }
-  for (const a of input.aranceles ?? []) {
-    if (!porcentajeValido(a.arancelPct) || !porcentajeValido(a.ivaArancelPct)) {
-      return { ok: false, reason: 'porcentaje-invalido' }
-    }
-    if (a.diasAcreditacion < 0) return { ok: false, reason: 'dias-invalidos' }
+  const parsed = crearCuentaDestinoSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, reason: extraerReasonZod(parsed.error) }
   }
 
-  const res = await crearCuentaDestinoConAranceles({
-    tenantId: g.tenantId,
-    nombre: input.nombre,
-    tipo: input.tipo,
-    titular: input.titular,
-    identificador: input.identificador,
-    retenciones: input.retenciones,
-    aranceles: input.aranceles,
-  })
-  if (!res.ok) return res
-
-  revalidatePath('/precios/cuentas')
-  revalidatePath('/ventas/nueva')
-  return res
+  try {
+    const ip = await getClientIp()
+    const id = await spCrearCuentaDestino({
+      nombre: parsed.data.nombre,
+      tipo: parsed.data.tipo,
+      titular: parsed.data.titular,
+      identificador: parsed.data.identificador,
+      retenciones: parsed.data.retenciones,
+      aranceles: parsed.data.aranceles,
+      ip,
+    })
+    revalidatePath('/precios/cuentas')
+    revalidatePath('/ventas/nueva')
+    return { ok: true, data: { id } }
+  } catch (e) {
+    return { ok: false, reason: (e as Error).message }
+  }
 }
 
 export async function actualizarCuentaDestinoAction(input: {
@@ -234,7 +223,8 @@ export async function marcarCuentaPredeterminadaAction(input: {
   const g = await guarded('editar')
   if (!g.ok) return { ok: false, reason: g.error }
   try {
-    await setCuentaPredeterminada(input.id)
+    const ip = await getClientIp()
+    await spMarcarCuentaPredeterminada(input.id, ip)
     revalidatePath('/precios/cuentas')
     revalidatePath('/ventas/nueva')
     return { ok: true }

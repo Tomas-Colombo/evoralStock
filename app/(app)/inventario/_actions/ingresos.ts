@@ -261,16 +261,15 @@ export async function crearIngresoCompletoAction(input: {
     return { ok: false, reason: 'sin-permiso-cargar-costos' }
   }
 
+  const ip = await getClientIp()
   const res = await crearIngresoCompleto({
-    tenantId: g.tenantId,
-    userId: g.userId,
     idProveedor: parsed.data.idProveedor ?? null,
     tipoIngreso: parsed.data.tipoIngreso,
     numeroRemito: parsed.data.numeroRemito,
     agregarAIngreso: parsed.data.agregarAIngreso ?? null,
-    tiposPermitidos: tipos,
     observaciones: parsed.data.observaciones,
     moneda: parsed.data.moneda,
+    ip,
     lineas: parsed.data.lineas as LineaRemitoInput[],
   })
   if (!res.ok) return res

@@ -12,9 +12,9 @@ Separa reglas puras, coordinación de pasos y acceso a datos para que cada pieza
 ## Ejemplo real: alta completa de ingreso
 
 1. [`crearIngresoCompletoAction`](../app/(app)/inventario/_actions/ingresos.ts) autoriza (`inventario.crear` y `cargar_costos`), valida con Zod y revalida rutas al terminar.
-2. [`crearIngresoCompleto`](../lib/inventario/aplicacion/crear-ingreso-completo.ts) coordina: normaliza líneas, convierte USD si aplica, chequea remito duplicado, crea borrador, importa, confirma y llama a `spCancelarIngreso` si falla a mitad de camino.
+2. [`crearIngresoCompleto`](../lib/inventario/aplicacion/crear-ingreso-completo.ts) coordina: normaliza líneas, convierte USD si aplica y llama a `spCrearIngresoCompleto`.
 3. [`normalizarLineasRemito`](../lib/inventario/dominio/lineas-remito.ts) valida cantidades, talles y límites en memoria, sin tocar la base.
-4. `lib/dal/inventario/ingreso.ts` ejecuta las lecturas y `sp_*` en Supabase.
+4. `lib/dal/inventario/ingreso.ts` ejecuta `sp_crear_ingreso_completo` en Supabase (creación de cabecera, importación de líneas y confirmación atómicas en una sola transacción).
 
 ## Cuándo NO crear un caso de uso
 

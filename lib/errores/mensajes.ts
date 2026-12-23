@@ -96,6 +96,7 @@ const MENSAJES: Record<string, string> = {
   'telefono-invalido': 'El teléfono no es válido o supera los 30 caracteres.',
   'revendedora-not-found': 'Ese revendedor ya no existe. Recargá la página.',
   'revendedora-con-stock': 'No podés dar de baja a un revendedor que tiene mercadería en su poder. Pedile que devuelva lo que le queda o declaralo como faltante.',
+  'revendedora-con-movimientos': 'Ese revendedor ya tiene movimientos registrados y no se puede eliminar.',
   'acceso-duplicado': 'Este revendedor ya tiene un acceso configurado.',
   'error-invitacion': 'No se pudo crear el acceso.',
   'error-enlazar': 'No se pudo enlazar el usuario al revendedor.',
@@ -291,6 +292,7 @@ const MENSAJES: Record<string, string> = {
     'Las ventas por revendedor no admiten pagos manuales; se cancelan contra la cuenta del revendedor.',
   'sin-cuenta-predeterminada':
     'No hay una cuenta destino predeterminada. Marcá una en Precios, Cuentas.',
+  'cuenta-not-found': 'Esa cuenta ya no existe. Recargá la página.',
 
   // ─── Ventas: financiación propia y cuotas ──────────────────────────
   'financiacion-sin-cliente': 'Para financiar en cuotas tenés que elegir un cliente.',

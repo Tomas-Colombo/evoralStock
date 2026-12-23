@@ -175,15 +175,7 @@ export function CuentasView({
       if (!res.ok) return setError(mensajeDeError(res.reason))
       resetForm()
       setCreando(false)
-      const fallidos = res.data?.arancelesFallidos ?? 0
-      if (fallidos > 0) {
-        toast.error(
-          'Cuenta creada, aranceles incompletos',
-          `${fallidos} arancel(es) no se pudieron cargar. Revisalos en Costo de cobro.`,
-        )
-      } else {
-        toast.success('Cuenta creada')
-      }
+      toast.success('Cuenta creada')
       router.refresh()
     })
   }

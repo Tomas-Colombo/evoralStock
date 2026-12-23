@@ -1,15 +1,28 @@
 import 'server-only'
 
 import type { Session } from '@/lib/dal/session'
-import { crearRevendedora, bajaRevendedora } from '@/lib/dal/revendedoras/revendedora'
+import {
+  spCrearRevendedoraConComision,
+  spDescartarAltaRevendedora,
+} from '@/lib/dal/revendedoras/revendedora'
 import { inviteRevendedora } from '@/lib/dal/revendedoras/acceso'
-import { guardarComisionPropia } from '@/lib/dal/revendedoras/comisiones'
-import { hoyISO } from '@/lib/utils/hoy'
+
+async function descartarSilencioso(idRevendedora: string, ip?: string | null): Promise<void> {
+  try {
+    const res = await spDescartarAltaRevendedora(idRevendedora, ip)
+    if (!res.ok) {
+      console.error('[crearRevendedora] fallo al descartar alta:', res.reason)
+    }
+  } catch (err) {
+    console.error('[crearRevendedora] excepción al descartar alta:', err)
+  }
+}
 
 /**
- * Alta unificada de revendedora: crea el registro, opcionalmente genera su
- * acceso al portal (con baja si el invite falla) y opcionalmente fija su
- * comisión propia.
+ * Alta unificada de revendedora: crea registro + comisión propia en una única
+ * transacción (`sp_crear_revendedora_con_comision`), y opcionalmente genera su
+ * acceso al portal. Si la invitación falla o lanza excepción, descarta el alta
+ * recién creada con `sp_descartar_alta_revendedora`.
  */
 export async function crearRevendedoraConAccesoYComision(input: {
   session: Session
@@ -21,13 +34,16 @@ export async function crearRevendedoraConAccesoYComision(input: {
   crearAcceso?: boolean
   passwordAcceso?: string
   comisionPropia?: number
+  ip?: string | null
 }): Promise<{ ok: true; data: string } | { ok: false; reason: string }> {
-  const res = await crearRevendedora({
+  const res = await spCrearRevendedoraConComision({
     nombre: input.nombre,
     apellido: input.apellido,
     telefono: input.telefono,
     email: input.email,
     notas: input.notas,
+    comisionPropia: input.comisionPropia,
+    ip: input.ip,
   })
 
   if (!res.ok) {
@@ -37,27 +53,21 @@ export async function crearRevendedoraConAccesoYComision(input: {
   const idRevendedora = res.data
 
   if (input.crearAcceso && input.email && input.passwordAcceso) {
-    const inviteRes = await inviteRevendedora(input.session, {
-      idRevendedora,
-      email: input.email,
-      nombreCompleto: `${input.nombre} ${input.apellido}`,
-      password: input.passwordAcceso,
-    })
-    if (!inviteRes.ok) {
-      await bajaRevendedora(idRevendedora).catch(() => {})
-      return inviteRes
+    let inviteRes: Awaited<ReturnType<typeof inviteRevendedora>>
+    try {
+      inviteRes = await inviteRevendedora(input.session, {
+        idRevendedora,
+        email: input.email,
+        nombreCompleto: `${input.nombre} ${input.apellido}`,
+        password: input.passwordAcceso,
+      })
+    } catch (err) {
+      await descartarSilencioso(idRevendedora, input.ip)
+      throw err
     }
-  }
-
-  if (input.comisionPropia !== undefined) {
-    const comRes = await guardarComisionPropia({
-      id_revendedora: idRevendedora,
-      tipo: 'fijo',
-      porcentajeFijo: input.comisionPropia,
-      vigente_desde: hoyISO(),
-    })
-    if (!comRes.ok) {
-      return comRes
+    if (!inviteRes.ok) {
+      await descartarSilencioso(idRevendedora, input.ip)
+      return inviteRes
     }
   }
 

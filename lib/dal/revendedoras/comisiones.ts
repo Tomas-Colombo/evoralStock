@@ -11,6 +11,7 @@ import type {
   TerminarReglaInput,
 } from '@/lib/validation/comisiones'
 import { extractErrorSlug, type ReglaSlug } from './slug-error'
+import { nombreComisionFija } from '@/lib/revendedoras/dominio/comision'
 
 const REGLAS_SLUG: readonly ReglaSlug[] = [
   {
@@ -208,7 +209,7 @@ export async function guardarComisionPropia(
 
   const nombre =
     data.tipo === 'fijo'
-      ? `Comisión fija ${data.porcentajeFijo ?? 0}%`
+      ? nombreComisionFija(data.porcentajeFijo ?? 0)
       : 'Escala personalizada por tramos'
 
   const { data: resData, error } = await supabase.rpc('sp_crear_regla_comision', {

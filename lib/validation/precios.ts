@@ -6,6 +6,48 @@ export const reglaIdSchema = z.strictObject({
 
 export type ReglaIdInput = z.infer<typeof reglaIdSchema>
 
+const porcentajeSchema = z
+  .number({ message: 'porcentaje-invalido' })
+  .refine((n) => Number.isFinite(n) && n >= 0 && n <= 100, {
+    message: 'porcentaje-invalido',
+  })
+
+export const crearCuentaDestinoSchema = z.strictObject({
+  nombre: z.string({ message: 'nombre-invalido' }).trim().min(2, 'nombre-invalido'),
+  tipo: z.enum(['efectivo', 'banco', 'billetera_virtual'], {
+    message: 'payload-invalido',
+  }),
+  titular: z.string({ message: 'payload-invalido' }).nullable().optional(),
+  identificador: z.string({ message: 'payload-invalido' }).nullable().optional(),
+  retenciones: z
+    .strictObject({
+      ret_iva_pct: porcentajeSchema,
+      ret_ganancias_pct: porcentajeSchema,
+      ret_iibb_pct: porcentajeSchema,
+      imp_deb_cred_pct: porcentajeSchema,
+    })
+    .optional(),
+  aranceles: z
+    .array(
+      z.strictObject({
+        medio: z.enum(
+          ['efectivo', 'transferencia', 'tarjeta_debito', 'tarjeta_credito', 'cuenta_revendedora'],
+          { message: 'payload-invalido' },
+        ),
+        arancelPct: porcentajeSchema,
+        ivaArancelPct: porcentajeSchema,
+        diasAcreditacion: z
+          .number({ message: 'dias-invalidos' })
+          .refine((n) => Number.isFinite(n) && n >= 0, {
+            message: 'dias-invalidos',
+          }),
+      }),
+    )
+    .optional(),
+})
+
+export type CrearCuentaDestinoInput = z.infer<typeof crearCuentaDestinoSchema>
+
 export {
   resolverProductoCodigoSchema,
   type ResolverProductoCodigoInput,

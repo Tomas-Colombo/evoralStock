@@ -1,6 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
-import type { CuentaDestinoRow, TipoCuentaDestino } from '@/lib/types/ventas'
+import { errorDeRpc } from '@/lib/dal/errors'
+import type { CuentaDestinoRow, MedioPago, TipoCuentaDestino } from '@/lib/types/ventas'
 
 /**
  * Cuentas donde entra la plata de las ventas (00047): la caja del local, una
@@ -51,36 +52,44 @@ export async function listCuentasDestinoPaginado(opts: {
   return { rows: (data ?? []) as CuentaDestinoRow[], total: count ?? 0 }
 }
 
-export async function createCuentaDestino(input: {
-  id_tenant: string
+/**
+ * Alta atómica de cuenta destino con retenciones y aranceles iniciales
+ * (`sp_crear_cuenta_destino`).
+ */
+export async function spCrearCuentaDestino(input: {
   nombre: string
   tipo: TipoCuentaDestino
   titular?: string | null
   identificador?: string | null
-  // Retenciones (00057). Opcionales: la DB las deja en 0.
-  ret_iva_pct?: number
-  ret_ganancias_pct?: number
-  ret_iibb_pct?: number
-  imp_deb_cred_pct?: number
-}): Promise<CuentaDestinoRow> {
+  retenciones?: {
+    ret_iva_pct: number
+    ret_ganancias_pct: number
+    ret_iibb_pct: number
+    imp_deb_cred_pct: number
+  }
+  aranceles?: Array<{
+    medio: MedioPago
+    arancelPct: number
+    ivaArancelPct: number
+    diasAcreditacion: number
+  }>
+  ip?: string | null
+}): Promise<string> {
   const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('cuenta_destino')
-    .insert({
-      id_tenant: input.id_tenant,
-      nombre: input.nombre,
-      tipo: input.tipo,
-      titular: input.titular ?? null,
-      identificador: input.identificador ?? null,
-      ret_iva_pct: input.ret_iva_pct ?? 0,
-      ret_ganancias_pct: input.ret_ganancias_pct ?? 0,
-      ret_iibb_pct: input.ret_iibb_pct ?? 0,
-      imp_deb_cred_pct: input.imp_deb_cred_pct ?? 0,
-    })
-    .select('*')
-    .single()
-  if (error) throw new Error(`createCuentaDestino: ${error.message}`)
-  return data as CuentaDestinoRow
+  const { data, error } = await supabase.rpc('sp_crear_cuenta_destino', {
+    p_nombre: input.nombre,
+    p_tipo: input.tipo,
+    p_titular: input.titular ?? null,
+    p_identificador: input.identificador ?? null,
+    p_ret_iva_pct: input.retenciones?.ret_iva_pct ?? 0,
+    p_ret_ganancias_pct: input.retenciones?.ret_ganancias_pct ?? 0,
+    p_ret_iibb_pct: input.retenciones?.ret_iibb_pct ?? 0,
+    p_imp_deb_cred_pct: input.retenciones?.imp_deb_cred_pct ?? 0,
+    p_aranceles: input.aranceles ?? [],
+    p_ip: input.ip ?? null,
+  })
+  if (error) throw new Error(errorDeRpc('sp_crear_cuenta_destino', error))
+  return data as string
 }
 
 export async function updateCuentaDestino(
@@ -108,22 +117,16 @@ export async function updateCuentaDestino(
 }
 
 /**
- * Marca UNA cuenta como predeterminada. Hay un unique index parcial por tenant
- * (00047), así que primero se baja la anterior: si se hiciera al revés, el
- * update choca contra el índice.
+ * Marca UNA cuenta como predeterminada de forma atómica (`sp_marcar_cuenta_predeterminada`).
  */
-export async function setCuentaPredeterminada(id: string): Promise<void> {
+export async function spMarcarCuentaPredeterminada(
+  id: string,
+  ip?: string | null,
+): Promise<void> {
   const supabase = await createServerClient()
-  const { error: eClear } = await supabase
-    .from('cuenta_destino')
-    .update({ es_predeterminada: false })
-    .eq('es_predeterminada', true)
-    .neq('id_cuenta_destino', id)
-  if (eClear) throw new Error(`setCuentaPredeterminada (clear): ${eClear.message}`)
-
-  const { error } = await supabase
-    .from('cuenta_destino')
-    .update({ es_predeterminada: true, activo: true })
-    .eq('id_cuenta_destino', id)
-  if (error) throw new Error(`setCuentaPredeterminada: ${error.message}`)
+  const { error } = await supabase.rpc('sp_marcar_cuenta_predeterminada', {
+    p_id: id,
+    p_ip: ip ?? null,
+  })
+  if (error) throw new Error(errorDeRpc('sp_marcar_cuenta_predeterminada', error))
 }

@@ -245,49 +245,50 @@ export async function findProductoBySku(
 }
 
 /**
- * Alta de producto vía RPC `sp_create_producto` (audit + creación en la
- * misma transacción). Devuelve el id_producto nuevo.
+ * Alta atómica de producto con costo inicial opcional y stock inicial opcional
+ * (`sp_crear_producto_completo`).
  */
-export async function spCreateProducto(input: {
+export async function spCrearProductoCompleto(input: {
   idCategoria: string
   nombre: string
   sku?: string | null
   stockMinimo?: number
   descripcion?: string | null
   pesoGramos?: number | null
-}): Promise<string> {
+  costoInicial?: number | null
+  moneda?: string
+  costoOriginalUsd?: number | null
+  cotizacionAplicada?: number | null
+  cotizacionFechaValor?: string | null
+  idProveedor?: string | null
+  tipoIngreso?: TipoIngreso
+  stock?: Array<{ talle: string | null; cantidad: number }>
+  ip?: string | null
+}): Promise<{ idProducto: string; itemsCreados: number }> {
   const supabase = await createServerClient()
-  const { data, error } = await supabase.rpc('sp_create_producto', {
+  const { data, error } = await supabase.rpc('sp_crear_producto_completo', {
     p_id_categoria: input.idCategoria,
     p_nombre: input.nombre,
     p_sku: input.sku ?? null,
     p_stock_minimo: input.stockMinimo ?? 0,
     p_descripcion: input.descripcion ?? null,
     p_peso_gramos: input.pesoGramos ?? null,
-  })
-  if (error) throw new Error(errorDeRpc('sp_create_producto', error))
-  return data as string
-}
-
-/**
- * Genera stock inicial (items físicos con QR) para un producto, sin pasar
- * por un ingreso. `items` = pares talle/cantidad. Devuelve cuántos se crearon.
- */
-export async function spCrearStockDirecto(input: {
-  idProducto: string
-  costo?: number | null
-  tipoIngreso?: TipoIngreso
-  items: Array<{ talle: string | null; cantidad: number }>
-}): Promise<number> {
-  const supabase = await createServerClient()
-  const { data, error } = await supabase.rpc('sp_crear_stock_directo', {
-    p_id_producto: input.idProducto,
-    p_costo: input.costo ?? null,
+    p_costo_inicial: input.costoInicial ?? null,
+    p_moneda: input.moneda ?? 'ARS',
+    p_costo_original_usd: input.costoOriginalUsd ?? null,
+    p_cotizacion_aplicada: input.cotizacionAplicada ?? null,
+    p_cotizacion_fecha_valor: input.cotizacionFechaValor ?? null,
+    p_id_proveedor: input.idProveedor ?? null,
     p_tipo_ingreso: input.tipoIngreso ?? 'compra',
-    p_items: input.items,
+    p_stock: input.stock ?? [],
+    p_ip: input.ip ?? null,
   })
-  if (error) throw new Error(errorDeRpc('sp_crear_stock_directo', error))
-  return data as number
+  if (error) throw new Error(errorDeRpc('sp_crear_producto_completo', error))
+  const r = (data ?? {}) as { id_producto?: string; items_creados?: number }
+  return {
+    idProducto: r.id_producto ?? '',
+    itemsCreados: Number(r.items_creados ?? 0),
+  }
 }
 
 /**

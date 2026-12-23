@@ -9,7 +9,6 @@ import { escaparPatronLike } from '@/lib/utils/patron-like'
 import type {
   IngresoConResumen,
   IngresoMercaderiaDetalleRow,
-  IngresoMercaderiaInsert,
   IngresoMercaderiaRow,
   ProveedorRow,
   TipoIngreso,
@@ -230,93 +229,67 @@ export async function getProveedorDeIngreso(idIngreso: string): Promise<string |
   return data?.id_proveedor ?? null
 }
 
+const SLUGS_LIMPIOS_INGRESO_COMPLETO = [
+  'remito-duplicado',
+  'parte-remito-conflicto',
+  'module-disabled',
+  'ingreso-not-found',
+  'ingreso-no-confirmado',
+  'ingreso-ya-cancelado',
+  'ingreso-sin-remito',
+  'tipo-ingreso-invalido',
+  'proveedor-requerido',
+  'proveedor-not-found',
+] as const
+
 /**
- * Crea un ingreso "borrador" (confirmado=false) sin líneas todavía.
- * Devuelve el id_ingreso. Las líneas se agregan con `spImportarRemito`.
- * La confirmación (que genera los items físicos) usa `spConfirmarIngreso`.
+ * Alta atómica de ingreso completo (`sp_crear_ingreso_completo`): crea cabecera
+ * (o resuelve nueva parte sobre `agregarAIngreso`), importa líneas/productos y
+ * confirma generando los ítems físicos en una sola transacción.
  */
-export async function createIngresoBorrador(input: {
-  tenantId: string
+export async function spCrearIngresoCompleto(input: {
   idProveedor: string | null
   tipoIngreso: TipoIngreso
   numeroRemito?: string | null
-  numeroParte?: number
+  agregarAIngreso?: string | null
   observaciones?: string | null
-  pdfUrl?: string | null
-  idUsuarioAlta?: string | null
-}): Promise<string> {
-  const supabase = await createServerClient()
-  const payload: IngresoMercaderiaInsert = {
-    id_tenant: input.tenantId,
-    id_proveedor: input.idProveedor ?? null,
-    tipo_ingreso: input.tipoIngreso,
-    numero_remito: input.numeroRemito ?? null,
-    numero_parte: input.numeroParte ?? 1,
-    observaciones: input.observaciones ?? null,
-    pdf_url: input.pdfUrl ?? null,
-    id_usuario_alta: input.idUsuarioAlta ?? null,
-  }
-  const { data, error } = await supabase
-    .from('ingreso_mercaderia').insert(payload).select('id_ingreso').single()
-  if (error) throw new Error(`createIngresoBorrador: ${error.message}`)
-  return (data as { id_ingreso: string }).id_ingreso
-}
-
-/**
- * ¿Ya existe un ingreso con este número de remito para el mismo proveedor?
- * Espeja el índice único parcial (00038): el remito es opcional y puede
- * repetirse entre proveedores distintos, pero no dentro del mismo. Los
- * ingresos sin proveedor se agrupan entre sí (id_proveedor null). Sirve para
- * dar un mensaje claro antes de insertar; el índice queda como backstop
- * anti-carrera.
- */
-export async function remitoDuplicado(input: {
-  idProveedor: string | null
-  numeroRemito: string
-}): Promise<boolean> {
-  const supabase = await createServerClient()
-  let query = supabase
-    .from('ingreso_mercaderia')
-    .select('id_ingreso', { count: 'exact', head: true })
-    .eq('numero_remito', input.numeroRemito)
-  query = input.idProveedor
-    ? query.eq('id_proveedor', input.idProveedor)
-    : query.is('id_proveedor', null)
-  const { count, error } = await query
-  if (error) throw new Error(`remitoDuplicado: ${error.message}`)
-  return (count ?? 0) > 0
-}
-
-/**
- * Crea el borrador de ingreso, inserta todos los detalles (con su costo en
- * `ingreso_detalle_costo` cuando corresponde) y confirma vía
- * `sp_confirmar_ingreso` en una sola transacción.
- */
-export async function spCrearIngresoConStock(input: {
-  idProveedor: string
-  idProducto: string
-  tipoIngreso?: TipoIngreso
-  observaciones?: string | null
-  items: Array<{ talle: string | null; cantidad: number }>
-  costoUnitario?: number | null
-  costoOriginalUsd?: number | null
+  moneda?: string
   cotizacionAplicada?: number | null
   cotizacionFechaValor?: string | null
-}): Promise<number> {
+  ip?: string | null
+  lineas: Array<{
+    esNuevo: boolean
+    idProducto: string | null
+    idCategoria: string | null
+    nombre: string
+    costoUnitario?: number | null
+    costoOriginalUsd?: number | null
+    partes: Array<{ talle: string | null; cantidad: number }>
+  }>
+}): Promise<{ idIngreso: string; itemsGenerados: number }> {
   const supabase = await createServerClient()
-  const { data, error } = await supabase.rpc('sp_crear_ingreso_con_stock', {
-    p_id_proveedor: input.idProveedor,
-    p_id_producto: input.idProducto,
-    p_tipo_ingreso: input.tipoIngreso ?? 'compra',
+  const { data, error } = await supabase.rpc('sp_crear_ingreso_completo', {
+    p_id_proveedor: input.idProveedor ?? null,
+    p_tipo_ingreso: input.tipoIngreso,
+    p_numero_remito: input.numeroRemito ?? null,
+    p_agregar_a_ingreso: input.agregarAIngreso ?? null,
     p_observaciones: input.observaciones ?? null,
-    p_items: input.items,
-    p_costo_unitario: input.costoUnitario ?? null,
-    p_costo_original_usd: input.costoOriginalUsd ?? null,
+    p_moneda: input.moneda ?? 'ARS',
+    p_lineas: input.lineas,
     p_cotizacion_aplicada: input.cotizacionAplicada ?? null,
     p_cotizacion_fecha_valor: input.cotizacionFechaValor ?? null,
+    p_ip: input.ip ?? null,
   })
-  if (error) throw new Error(errorDeRpc('sp_crear_ingreso_con_stock', error))
-  return (data as number) ?? 0
+  if (error) {
+    const limpio = SLUGS_LIMPIOS_INGRESO_COMPLETO.find((s) => error.message.startsWith(s))
+    if (limpio) throw new Error(error.message)
+    throw new Error(errorDeRpc('sp_crear_ingreso_completo', error))
+  }
+  const r = (data ?? {}) as { id_ingreso?: string; items_generados?: number }
+  return {
+    idIngreso: r.id_ingreso ?? '',
+    itemsGenerados: Number(r.items_generados ?? 0),
+  }
 }
 
 export type DetalleImportado = {
