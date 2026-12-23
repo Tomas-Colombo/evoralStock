@@ -60,7 +60,6 @@ export function IngresoLineasTable({
 }: IngresoLineasTableProps) {
   const mostrarColAccion = !readonly || (readonly && puedeCorregirCosto)
   const mostrarColEtiquetas = readonly && !!idIngreso
-  const totalCols = 3 + (mostrarCostos ? 2 : 0) + (mostrarColEtiquetas ? 1 : 0) + (mostrarColAccion ? 1 : 0)
 
   // Un solo botón "Corregir costo" por producto (en su primera línea con costo cargado).
   // También calculamos primera línea por producto y por (producto, talle) para etiquetas.
@@ -94,6 +93,13 @@ export function IngresoLineasTable({
     setTalles.add(d.talle ?? '__sin__')
   }
 
+  // «Todos los talles» va en su propia columna, a la izquierda de los enlaces por
+  // talle; si ningún producto tiene más de un talle, esa columna no se muestra.
+  const mostrarColTodos =
+    mostrarColEtiquetas && [...tallesPorProducto.values()].some((talles) => talles.size > 1)
+  const colsEtiquetas = mostrarColEtiquetas ? (mostrarColTodos ? 2 : 1) : 0
+  const totalCols = 3 + (mostrarCostos ? 2 : 0) + colsEtiquetas + (mostrarColAccion ? 1 : 0)
+
   return (
     <TableFrame>
       <DataTable>
@@ -103,7 +109,7 @@ export function IngresoLineasTable({
           <Th align="right">Cantidad</Th>
           {mostrarCostos && <Th align="right">Costo unit.</Th>}
           {mostrarCostos && <Th align="right">Subtotal</Th>}
-          {mostrarColEtiquetas && <Th align="right">Etiquetas</Th>}
+          {mostrarColEtiquetas && <Th align="right" colSpan={colsEtiquetas}>Etiquetas</Th>}
           {mostrarColAccion && <Th></Th>}
         </THead>
         <TBody>
@@ -203,28 +209,30 @@ export function IngresoLineasTable({
                       )}
                     </Td>
                   )}
+                  {mostrarColTodos && (
+                    <Td align="right">
+                      {esPrimeraProducto && tieneMultiplesTalles && (
+                        <EnlaceImprimirEtiquetas
+                          href={buildEtiquetasIngresoHref(idIngreso!, {
+                            idProducto: d.id_producto,
+                          })}
+                          cantidad={cantProducto}
+                          label="Todos los talles"
+                        />
+                      )}
+                    </Td>
+                  )}
                   {mostrarColEtiquetas && (
                     <Td align="right">
-                      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-                        {esPrimeraTalle && (
-                          <EnlaceImprimirEtiquetas
-                            href={buildEtiquetasIngresoHref(idIngreso, {
-                              idProducto: d.id_producto,
-                              talle: d.talle ?? '__sin__',
-                            })}
-                            cantidad={cantTalle}
-                          />
-                        )}
-                        {esPrimeraProducto && tieneMultiplesTalles && (
-                          <EnlaceImprimirEtiquetas
-                            href={buildEtiquetasIngresoHref(idIngreso, {
-                              idProducto: d.id_producto,
-                            })}
-                            cantidad={cantProducto}
-                            label="Todos los talles"
-                          />
-                        )}
-                      </div>
+                      {esPrimeraTalle && (
+                        <EnlaceImprimirEtiquetas
+                          href={buildEtiquetasIngresoHref(idIngreso, {
+                            idProducto: d.id_producto,
+                            talle: d.talle ?? '__sin__',
+                          })}
+                          cantidad={cantTalle}
+                        />
+                      )}
                     </Td>
                   )}
                   {mostrarColAccion && (
@@ -270,7 +278,7 @@ export function IngresoLineasTable({
                   : fmtArs(totalCosto ?? 0)}
               </Td>
             )}
-            {mostrarColEtiquetas && <Td></Td>}
+            {mostrarColEtiquetas && <Td colSpan={colsEtiquetas}></Td>}
             {mostrarColAccion && <Td></Td>}
           </Tr>
         </TFoot>
