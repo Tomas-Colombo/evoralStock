@@ -92,7 +92,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
     detalles: [
       {
         tema: 'Productos alcanzados',
-        texto: 'La revaluación toma todos los productos con costo vigente en USD, calcula su nuevo costo en pesos al tipo de cambio oficial actual y marca sus precios de venta como desactualizados para recalcularlos.',
+        texto: 'La revaluación toma solo los productos activos con costo vigente en USD, calcula su nuevo costo en pesos al tipo de cambio oficial actual y marca sus precios de venta como desactualizados para recalcularlos. Los productos dados de baja se saltean y se actualizan al reactivarlos.',
       },
       {
         tema: 'Productos omitidos',
@@ -100,7 +100,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
       },
       {
         tema: 'Invariante de stock físico',
-        texto: 'La revaluación masiva solo actualiza el costo de catálogo y marca el precio de venta; los costos de ingreso de las unidades físicas ya existentes en stock no se modifican.',
+        texto: 'La revaluación masiva actualiza el costo de catálogo y también sincroniza el costo de ingreso de las unidades compradas que siguen disponibles, reservadas o en poder de un revendedor.',
       },
     ],
   },
@@ -239,7 +239,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
     detalles: [
       {
         tema: 'Productos desactualizados',
-        texto: 'Al dar de baja una regla de margen, los productos alcanzados pasan a estado desactualizado para recalcular su precio.',
+        texto: 'Al crear o dar de baja una regla de margen, solo se marcan como desactualizados los productos activos cuyo precio proyectado cambia respecto de su precio de venta actual.',
       },
     ],
   },

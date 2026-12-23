@@ -7,10 +7,11 @@ import { verifySession, type Session } from '@/lib/dal/session'
 import {
   createProductoSchema,
   updateProductoSchema,
+  cambiarActivoProductoSchema,
   resolverProductoCodigoSchema,
   extraerReasonZod,
 } from '@/lib/validation/inventario'
-import { updateProducto } from '@/lib/dal/inventario/producto'
+import { spSetProductoActivo, updateProducto } from '@/lib/dal/inventario/producto'
 import { resolverCodigo } from '@/lib/dal/inventario/codigo'
 import { idProductoDeCodigoResuelto } from '@/lib/inventario/dominio/codigo'
 import { extractErrorSlug } from '@/lib/dal/revendedoras/slug-error'
@@ -88,7 +89,6 @@ export async function updateProductoAction(
     descripcion?: string | null
     stock_minimo?: number
     id_categoria?: string
-    activo?: boolean
     peso_gramos?: number | null
   },
 ): Promise<ActionResult> {
@@ -106,6 +106,45 @@ export async function updateProductoAction(
     return { ok: true }
   } catch (e) {
     return { ok: false, reason: (e as Error).message }
+  }
+}
+
+export async function cambiarActivoProductoAction(input: {
+  idProducto: string
+  activo: boolean
+  motivoStock?: 'perdida' | 'error_carga' | null
+  unidadesEsperadas?: number | null
+}): Promise<ActionResult<{ activo: boolean; unidadesDadasDeBaja: number; costoRevaluado: boolean }>> {
+  const g = await guarded('editar')
+  if ('error' in g) return { ok: false, reason: g.error }
+
+  const parsed = cambiarActivoProductoSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, reason: extraerReasonZod(parsed.error) }
+  }
+
+  try {
+    const ip = await getClientIp()
+    const res = await spSetProductoActivo({
+      idProducto: parsed.data.idProducto,
+      activo: parsed.data.activo,
+      motivoStock: parsed.data.motivoStock ?? null,
+      unidadesEsperadas: parsed.data.unidadesEsperadas ?? null,
+      ip,
+    })
+    revalidatePath('/inventario')
+    revalidatePath(`/inventario/productos/${parsed.data.idProducto}/ficha`)
+    revalidatePath('/precios/control')
+    return {
+      ok: true,
+      data: {
+        activo: res.activo,
+        unidadesDadasDeBaja: res.unidades_dadas_de_baja,
+        costoRevaluado: res.costo_revaluado,
+      },
+    }
+  } catch (e) {
+    return { ok: false, reason: extractErrorSlug(e) }
   }
 }
 

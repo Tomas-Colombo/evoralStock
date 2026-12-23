@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   armarRespuestaElegirTalle,
   decidirLookupPorTalle,
+  motivoProductoNoOperable,
   parsearSku,
 } from './codigo'
 
@@ -139,5 +140,18 @@ describe('decidirLookupPorTalle y armarRespuestaElegirTalle', () => {
       id_producto: 'prod-1',
       id_reserva: 'res-1',
     })
+  })
+})
+
+describe('motivoProductoNoOperable (REQ-PBAJA-06)', () => {
+  it('devuelve producto-dado-de-baja cuando activo es false', () => {
+    expect(motivoProductoNoOperable({ activo: false })).toBe('producto-dado-de-baja')
+  })
+
+  it('devuelve null cuando activo es true, null o undefined', () => {
+    expect(motivoProductoNoOperable({ activo: true })).toBeNull()
+    expect(motivoProductoNoOperable({ activo: null })).toBeNull()
+    expect(motivoProductoNoOperable({})).toBeNull()
+    expect(motivoProductoNoOperable(null)).toBeNull()
   })
 })

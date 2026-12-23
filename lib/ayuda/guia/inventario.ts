@@ -104,7 +104,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     detalles: [
       {
         tema: 'Efecto de la baja',
-        texto: 'Un producto dado de baja deja de aparecer al cargar ingresos, reservas, consignaciones y reglas de precio, y en las alertas de reposición. Las unidades que ya tiene en stock se pueden seguir vendiendo y conserva todo su historial.',
+        texto: 'Un producto dado de baja no se puede vender, reservar ni ingresar con stock nuevo, y deja de aparecer en reglas de precio y alertas de reposición. Si tiene unidades disponibles, al darlo de baja elegís si fue por error de carga (salen del stock sin afectar la ganancia) o por pérdida (salen del stock y su costo resta en bajas de inventario). Si tiene unidades reservadas, en consignación o devueltas por un cliente, primero tenés que resolverlas. Si después vuelve una unidad por anulación o devolución de una venta previa, podés reactivar el producto y volver a darlo de baja para sacarla del stock.',
       },
     ],
   },

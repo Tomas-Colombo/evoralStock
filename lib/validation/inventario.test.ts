@@ -9,6 +9,8 @@ import {
   importarRemitoSchema,
   completarCostoIngresoSchema,
   corregirCostoSchema,
+  updateProductoSchema,
+  cambiarActivoProductoSchema,
 } from './inventario'
 
 describe('Validación de inventario: ingresos — REQ-MODOP-05', () => {
@@ -221,6 +223,46 @@ describe('Validación de inventario: costos-por-columna (Fase 3C.2)', () => {
       const rExtra = corregirCostoSchema.safeParse({ costo: 100, extra: 1 })
       expect(rExtra.success).toBe(false)
       if (!rExtra.success) expect(extraerReasonZod(rExtra.error)).toBe('campo-desconocido')
+    })
+  })
+
+  describe('cambiarActivoProductoSchema y updateProductoSchema (REQ-PBAJA-03)', () => {
+    it('updateProductoSchema rechaza activo como campo desconocido', () => {
+      const res = updateProductoSchema.safeParse({ nombre: 'Test', activo: false })
+      expect(res.success).toBe(false)
+      if (!res.success) expect(extraerReasonZod(res.error)).toBe('campo-desconocido')
+    })
+
+    it('cambiarActivoProductoSchema valida idProducto, activo, motivoStock y unidadesEsperadas', () => {
+      const okBaja = cambiarActivoProductoSchema.safeParse({
+        idProducto: VALID_UUID,
+        activo: false,
+        motivoStock: 'error_carga',
+        unidadesEsperadas: 3,
+      })
+      expect(okBaja.success).toBe(true)
+
+      const okReact = cambiarActivoProductoSchema.safeParse({
+        idProducto: VALID_UUID,
+        activo: true,
+      })
+      expect(okReact.success).toBe(true)
+
+      const badMotivo = cambiarActivoProductoSchema.safeParse({
+        idProducto: VALID_UUID,
+        activo: false,
+        motivoStock: 'otro',
+      })
+      expect(badMotivo.success).toBe(false)
+      if (!badMotivo.success) expect(extraerReasonZod(badMotivo.error)).toBe('motivo-baja-invalido')
+
+      const badExtra = cambiarActivoProductoSchema.safeParse({
+        idProducto: VALID_UUID,
+        activo: false,
+        extra: 1,
+      })
+      expect(badExtra.success).toBe(false)
+      if (!badExtra.success) expect(extraerReasonZod(badExtra.error)).toBe('campo-desconocido')
     })
   })
 })

@@ -95,8 +95,17 @@ export const updateProductoSchema = z.strictObject(
     descripcion: z.string().nullable().optional(),
     stock_minimo: z.number().nonnegative().optional(),
     id_categoria: z.string().min(1, 'falta-categoria').optional(),
-    activo: z.boolean().optional(),
     peso_gramos: pesoGramosSchema.nullable().optional(),
+  },
+  payloadParams,
+)
+
+export const cambiarActivoProductoSchema = z.strictObject(
+  {
+    idProducto: z.uuid('producto-invalido'),
+    activo: z.boolean(),
+    motivoStock: z.enum(['perdida', 'error_carga'], 'motivo-baja-invalido').nullable().optional(),
+    unidadesEsperadas: z.number().int().nonnegative().nullable().optional(),
   },
   payloadParams,
 )

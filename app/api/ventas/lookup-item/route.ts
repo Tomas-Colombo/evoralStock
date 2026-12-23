@@ -9,7 +9,11 @@ import type { ProductoRowConCategoria } from '@/lib/types/inventario'
 import { calcularSnapshotPrecio } from '@/lib/dal/precios/resolucion'
 import { getReservasActivasDeItems } from '@/lib/dal/reservas/reserva'
 import { parsearCantidadLookup, evaluarCantidadDisponible } from '@/lib/inventario/dominio/cantidades'
-import { armarRespuestaElegirTalle, decidirLookupPorTalle } from '@/lib/inventario/dominio/codigo'
+import {
+  armarRespuestaElegirTalle,
+  decidirLookupPorTalle,
+  motivoProductoNoOperable,
+} from '@/lib/inventario/dominio/codigo'
 import type { FormaPago, MedioPagoRecargo } from '@/lib/types/precios'
 import type { ItemProductoRow } from '@/lib/types/inventario'
 import type { LineaCarrito } from '@/lib/types/ventas'
@@ -112,6 +116,11 @@ export async function GET(req: NextRequest) {
 
     if (resuelto.tipo === 'item') {
       const porQr = resuelto.item
+      productoResuelto = await getProductoConCategoria(porQr.id_producto)
+      const motivoNoOp = motivoProductoNoOperable(productoResuelto)
+      if (motivoNoOp) {
+        return NextResponse.json({ ok: false, reason: motivoNoOp })
+      }
       if (porQr.estado_item !== 'disponible') {
         return NextResponse.json({
           ok: false,
@@ -139,6 +148,10 @@ export async function GET(req: NextRequest) {
   }
 
   if (itemsElegidos.length === 0 && productoResuelto) {
+    const motivoNoOp = motivoProductoNoOperable(productoResuelto)
+    if (motivoNoOp) {
+      return NextResponse.json({ ok: false, reason: motivoNoOp })
+    }
     const tallesCategoria = productoResuelto.categoria?.talles ?? []
     const decision = decidirLookupPorTalle({
       tallesCategoria,

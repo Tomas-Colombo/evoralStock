@@ -37,6 +37,7 @@ const SLUGS_DE_LA_APP = [
   // Stored procedures
   'cantidad-invalida', 'categoria-not-found', 'categoria-sin-talles',
   'costos-distintos-mismo-producto', 'costo-invalido', 'costo-pendiente', 'costo-sin-cambios', 'peso-invalido',
+  'producto-dado-de-baja', 'motivo-baja-invalido', 'stock-cambio', 'baja-excede-maximo', 'producto-con-unidades-comprometidas',
   'consignacion-no-activa', 'consignacion-not-found', 'cuenta-destino-invalida',
   'revendedora-requerida', 'revendedora-inactiva', 'item-no-entregable', 'item-ya-en-consignacion-revendedora',
   'consignacion-ya-confirmada', 'consignacion-no-confirmada', 'consignacion-confirmada', 'consignacion-con-items-en-poder',

@@ -6,6 +6,7 @@ import { getProductoConCategoria } from '../inventario/producto'
 import {
   armarRespuestaElegirTalle,
   decidirLookupPorTalle,
+  motivoProductoNoOperable,
   type ResultadoArmarElegirTalle,
 } from '../../inventario/dominio/codigo'
 import { evaluarCantidadDisponible } from '../../inventario/dominio/cantidades'
@@ -69,6 +70,9 @@ export async function lookupItemParaConsignacionRevendedora(
   let productoResuelto: ProductoRowConCategoria | null = null
 
   if (resuelto?.tipo === 'item') {
+    productoResuelto = await getProductoConCategoria(resuelto.item.id_producto)
+    const motivoNoOp = motivoProductoNoOperable(productoResuelto)
+    if (motivoNoOp) return { ok: false, reason: motivoNoOp }
     if (resuelto.item.estado_item !== 'disponible') {
       return { ok: false, reason: 'item-no-disponible', estado: resuelto.item.estado_item }
     }
@@ -82,6 +86,9 @@ export async function lookupItemParaConsignacionRevendedora(
           : null
 
     if (!productoResuelto) return { ok: false, reason: 'item-not-found' }
+
+    const motivoNoOp = motivoProductoNoOperable(productoResuelto)
+    if (motivoNoOp) return { ok: false, reason: motivoNoOp }
 
     const talleExplicito =
       (resuelto?.tipo === 'producto' ? resuelto.talle : null) ?? opts?.talle ?? null
@@ -294,6 +301,9 @@ export async function lookupItemParaVentaRevendedora(
       return { ok: false, reason: 'item-not-found' }
     }
 
+    const motivoNoOp = motivoProductoNoOperable(producto)
+    if (motivoNoOp) return { ok: false, reason: motivoNoOp }
+
     const tallesCategoria = producto.categoria?.talles ?? []
     const decision = decidirLookupPorTalle({
       tallesCategoria,
@@ -382,6 +392,7 @@ export async function lookupItemParaVentaRevendedora(
         nombre,
         sku,
         precio_venta,
+        activo,
         categoria (
           id_categoria,
           nombre
@@ -393,6 +404,10 @@ export async function lookupItemParaVentaRevendedora(
 
   if (errComp) throw errComp
   if (!itemCompleto) return { ok: false, reason: 'item-not-found' }
+
+  const prodCheck = itemCompleto.producto as unknown as { activo?: boolean | null } | null
+  const motivoNoOpQr = motivoProductoNoOperable(prodCheck)
+  if (motivoNoOpQr) return { ok: false, reason: motivoNoOpQr }
 
   if (itemCompleto.estado_item !== 'en_revendedora') {
     return { ok: false, reason: 'item-no-en-revendedora' }

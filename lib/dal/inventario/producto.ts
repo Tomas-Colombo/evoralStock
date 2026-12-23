@@ -320,7 +320,7 @@ export async function spSetCostoProducto(input: {
   return data as string
 }
 
-/** Update simple de metadatos (no toca costo — para eso está spSetCostoProducto). */
+/** Update simple de metadatos (no toca costo ni activo). */
 export async function updateProducto(
   id: string,
   patch: {
@@ -329,7 +329,6 @@ export async function updateProducto(
     descripcion?: string | null
     stock_minimo?: number
     id_categoria?: string
-    activo?: boolean
     es_nuevo?: boolean
     peso_gramos?: number | null
   },
@@ -337,4 +336,32 @@ export async function updateProducto(
   const supabase = await createServerClient()
   const { error } = await supabase.from('producto').update(patch).eq('id_producto', id)
   if (error) throw new Error(`updateProducto: ${error.message}`)
+}
+
+export async function spSetProductoActivo(input: {
+  idProducto: string
+  activo: boolean
+  motivoStock?: 'perdida' | 'error_carga' | null
+  unidadesEsperadas?: number | null
+  ip?: string | null
+}): Promise<{ activo: boolean; unidades_dadas_de_baja: number; costo_revaluado: boolean }> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase.rpc('sp_set_producto_activo', {
+    p_id_producto: input.idProducto,
+    p_activo: input.activo,
+    p_motivo_stock: input.motivoStock ?? null,
+    p_unidades_esperadas: input.unidadesEsperadas ?? null,
+    p_ip: input.ip ?? null,
+  })
+  if (error) throw new Error(errorDeRpc('sp_set_producto_activo', error))
+  const res = (data ?? {}) as {
+    activo?: boolean
+    unidades_dadas_de_baja?: number
+    costo_revaluado?: boolean
+  }
+  return {
+    activo: Boolean(res.activo),
+    unidades_dadas_de_baja: Number(res.unidades_dadas_de_baja ?? 0),
+    costo_revaluado: Boolean(res.costo_revaluado),
+  }
 }

@@ -266,15 +266,17 @@ export async function countProductosCostoUsdVigentes(
   const [resRev, resOmit] = await Promise.all([
     supabase
       .from('costo_producto')
-      .select('id_costo', { count: 'exact', head: true })
+      .select('id_costo, producto!inner(activo)', { count: 'exact', head: true })
       .is('vigente_hasta', null)
       .eq('moneda', 'USD')
+      .eq('producto.activo', true)
       .not('costo_original_usd', 'is', null),
     supabase
       .from('costo_producto')
-      .select('id_costo', { count: 'exact', head: true })
+      .select('id_costo, producto!inner(activo)', { count: 'exact', head: true })
       .is('vigente_hasta', null)
       .eq('moneda', 'USD')
+      .eq('producto.activo', true)
       .is('costo_original_usd', null),
   ])
 

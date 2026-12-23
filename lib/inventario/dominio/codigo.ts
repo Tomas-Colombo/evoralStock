@@ -201,6 +201,16 @@ export function armarRespuestaElegirTalle(params: {
   }
 }
 
+/**
+ * Devuelve `'producto-dado-de-baja'` cuando el producto tiene `activo === false`,
+ * o `null` si puede operarse para vender o consignar (REQ-PBAJA-06).
+ */
+export function motivoProductoNoOperable(
+  producto: { activo?: boolean | null } | null | undefined,
+): 'producto-dado-de-baja' | null {
+  return producto?.activo === false ? 'producto-dado-de-baja' : null
+}
+
 /** Extrae el id_producto de un resultado de `resolverCodigo`. */
 export function idProductoDeCodigoResuelto(resuelto: CodigoResuelto): string {
   return resuelto.tipo === 'item' ? resuelto.item.id_producto : resuelto.producto.id_producto

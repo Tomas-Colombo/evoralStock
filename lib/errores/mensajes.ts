@@ -193,6 +193,15 @@ const MENSAJES: Record<string, string> = {
   // ─── Inventario: productos, categorías, talles ─────────────────────
   'costos-distintos-mismo-producto':
     'Un producto no puede tener costos distintos dentro del mismo ingreso.',
+  'producto-dado-de-baja':
+    'Ese producto está dado de baja. Reactivalo desde su ficha para poder usarlo.',
+  'motivo-baja-invalido': 'Elegí qué pasó con las unidades en stock.',
+  'stock-cambio':
+    'El stock cambió mientras tenías el cuadro abierto. Revisá la cantidad y probá de nuevo.',
+  'baja-excede-maximo':
+    'Tiene más de 500 unidades en stock. Dá de baja unidades sueltas hasta llegar a 500 y probá de nuevo.',
+  'producto-con-unidades-comprometidas':
+    'Tiene unidades reservadas, en consignación o en revisión. Resolvelas antes de darlo de baja.',
   'producto-not-found': 'Ese producto ya no existe. Recargá la página.',
   'proveedor-not-found': 'Ese proveedor ya no existe. Recargá la página.',
   'falta-producto': 'Elegí un producto.',
