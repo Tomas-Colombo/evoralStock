@@ -22,6 +22,7 @@ import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCost
 import type { CategoriaRow, ProveedorRow } from '@/lib/types/inventario'
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { tipoIngresoDeProveedor } from '@/lib/inventario/dominio/tipo-ingreso'
+import { convertirUsdEnArsSeguro } from '@/lib/cotizacion/convertir'
 import { createProductoAction } from '../../../_actions/productos'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Select } from '@/components/ui/Select'
@@ -93,9 +94,7 @@ export function NuevoProductoForm({
 
   const costoNum = Number(costoInicial || 0)
   const estimadoArs =
-    moneda === 'USD' && cotizacion?.valor && costoNum > 0
-      ? Math.round(costoNum * cotizacion.valor * 100) / 100
-      : null
+    moneda === 'USD' ? convertirUsdEnArsSeguro(costoNum, cotizacion?.valor) : null
 
   const desactualizadaAviso = cotizacion?.desactualizada ? ' (desactualizada)' : ''
   const hintCosto =

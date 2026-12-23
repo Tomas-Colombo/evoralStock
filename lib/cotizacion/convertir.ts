@@ -14,3 +14,23 @@ export function convertirUsdEnArs(montoUsd: number, cotizacion: number): number 
   const producto = factorUsd * factorCot
   return Math.round(producto / 10_000) / 100
 }
+
+/**
+ * Variante segura para UI: devuelve `null` cuando el monto o la cotización
+ * están vacíos, en cero o a medio escribir (no finitos), sin lanzar error.
+ */
+export function convertirUsdEnArsSeguro(
+  montoUsd: number,
+  cotizacion: number | null | undefined,
+): number | null {
+  if (
+    !Number.isFinite(montoUsd) ||
+    montoUsd <= 0 ||
+    cotizacion == null ||
+    !Number.isFinite(cotizacion) ||
+    cotizacion <= 0
+  ) {
+    return null
+  }
+  return convertirUsdEnArs(montoUsd, cotizacion)
+}

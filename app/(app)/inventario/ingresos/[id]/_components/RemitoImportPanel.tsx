@@ -15,7 +15,13 @@ import { LineaTallesField, mensajeTallePendiente } from '@/components/inventario
 import { NuevoReestockToggle } from '@/components/inventario/NuevoReestockToggle'
 import { AdvertenciasPdf } from '@/components/inventario/AdvertenciasPdf'
 import { CampoCosto } from '@/components/inventario/CampoCosto'
-import { costoUnitarioDeLinea, type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
+import { type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
+import {
+  aplicarCantidadFila,
+  totalCostoFilas,
+  totalEstimadoArsFilas,
+  unitarioDeFila,
+} from '@/lib/inventario/dominio/filas-ingreso'
 import type { CategoriaRow, ProductoConDetalle, ProductoSinCosto } from '@/lib/types/inventario'
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { MAX_PDF_BYTES } from '@/lib/inventario/dominio/limites'
@@ -51,7 +57,7 @@ type Fila = {
 }
 
 /** Costo por unidad de la fila, que es lo que se guarda. */
-const unitarioDe = (f: Fila) => costoUnitarioDeLinea(f.modoCosto, f.costo, f.cantidad)
+const unitarioDe = unitarioDeFila
 
 export function RemitoImportPanel({
   idIngreso,
@@ -174,30 +180,18 @@ export function RemitoImportPanel({
     )
   }
 
-  // Al cambiar la cantidad (que manda), si los talles asignados la superan,
-  // se resetean para volver a distribuir.
   function cambiarCantidad(clave: string, val: string) {
     const limpio = clampUnidades(val)
-    const n = Number(limpio || 0)
-    setFilas((fs) =>
-      fs.map((f) => {
-        if (f.clave !== clave) return f
-        const sum = f.talles.reduce((a, t) => a + t.cantidad, 0)
-        return { ...f, cantidad: limpio, talles: f.talles.length > 0 && sum > n ? [] : f.talles }
-      }),
-    )
+    setFilas((fs) => fs.map((f) => (f.clave === clave ? aplicarCantidadFila(f, limpio) : f)))
   }
 
   function quitar(clave: string) {
     setFilas((fs) => fs.filter((f) => f.clave !== clave))
   }
 
-  const totalMonto = filas.reduce(
-    (a, f) => a + Number(f.cantidad || 0) * Number(unitarioDe(f) || 0),
-    0,
-  )
+  const totalMonto = totalCostoFilas(filas)
   const totalEstimadoArs =
-    moneda === 'USD' && cotizacion?.valor ? Math.round(totalMonto * cotizacion.valor) : null
+    moneda === 'USD' ? totalEstimadoArsFilas(filas, cotizacion?.valor) : null
 
   const mensajePendiente = mensajeTallePendiente(filas)
 

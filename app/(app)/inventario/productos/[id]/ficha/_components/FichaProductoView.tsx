@@ -12,10 +12,14 @@ import { BajaReactivarButton } from '@/components/acciones/BajaReactivarButton'
 import { updateProductoAction } from '@/app/(app)/inventario/_actions/productos'
 import { EnlaceImprimirEtiquetas } from '@/components/etiquetas/EnlaceImprimirEtiquetas'
 import { buildEtiquetasProductoHref } from '@/lib/inventario/dominio/etiquetas'
+import {
+  construirBreakdownTalles,
+  esImprimible,
+  fechaRelevante,
+} from '@/lib/inventario/dominio/ficha-producto'
 import type {
   CategoriaRow,
   CostoProductoVigente,
-  EstadoItem,
   ItemProductoRow,
   ProductoRow,
 } from '@/lib/types/inventario'
@@ -27,47 +31,6 @@ import { Card } from '@/components/ui/Card'
 import type { TenenciaRevendedora } from '@/lib/types/revendedoras'
 import { FichaQrsSection } from './FichaQrsSection'
 import { FichaRevendedorasSection } from './FichaRevendedorasSection'
-
-function esImprimible(estado: EstadoItem, incluirReservados: boolean): boolean {
-  return estado === 'disponible' || (incluirReservados && estado === 'reservado')
-}
-
-/** Fecha "relevante" del ítem para filtrar por período: la del último
- *  movimiento significativo según su estado actual. */
-function fechaRelevante(it: ItemProductoRow): string | null {
-  switch (it.estado_item) {
-    case 'vendido':
-      return it.fecha_venta ?? it.fecha_ingreso
-    case 'devuelto':
-    case 'devuelto_cliente':
-      return it.fecha_devolucion ?? it.fecha_ingreso
-    case 'baja':
-      return it.updated_at
-    default:
-      return it.fecha_ingreso
-  }
-}
-
-/** Cuenta por (talle, estado) — talle null se agrupa como "__sin__". */
-function agrupar(items: ItemProductoRow[]) {
-  const map = new Map<string, Record<EstadoItem, number>>()
-  for (const it of items) {
-    const clave = it.talle ?? '__sin__'
-    if (!map.has(clave)) {
-      map.set(clave, {
-        disponible: 0,
-        reservado: 0,
-        vendido: 0,
-        devuelto: 0,
-        devuelto_cliente: 0,
-        baja: 0,
-        en_revendedora: 0,
-      })
-    }
-    map.get(clave)![it.estado_item] += 1
-  }
-  return map
-}
 
 function fmtISO(d: Date): string {
   return d.toISOString().slice(0, 10)
@@ -141,25 +104,10 @@ export function FichaProductoView({
     [itemsFiltrados, incluirReservados],
   )
 
-  // Solo talles que el producto usa realmente (no todos los de la categoría).
-  // Si tiene items sin talle, se muestra como fila "Sin talle".
-  const filasBreakdown = useMemo(() => {
-    const grupos = agrupar(itemsFiltrados)
-    const claves = Array.from(grupos.keys())
-    // Orden estable: los talles de la categoría primero (según su orden),
-    // luego cualquier otro talle histórico, y "sin talle" al final.
-    const ordenCat = categoria?.talles ?? []
-    const ordenadas = [
-      ...ordenCat.filter((t) => claves.includes(t)),
-      ...claves.filter((k) => k !== '__sin__' && !ordenCat.includes(k)).sort(),
-      ...(claves.includes('__sin__') ? ['__sin__'] : []),
-    ]
-    return ordenadas.map((k) => ({
-      talle: k,
-      label: k === '__sin__' ? 'Sin talle' : k,
-      counts: grupos.get(k)!,
-    }))
-  }, [itemsFiltrados, categoria?.talles])
+  const filasBreakdown = useMemo(
+    () => construirBreakdownTalles(itemsFiltrados, categoria?.talles ?? []),
+    [itemsFiltrados, categoria?.talles],
+  )
 
   const filtroActivo = !!desde || !!hasta
 

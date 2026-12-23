@@ -37,7 +37,13 @@ import { ProductoBuscadorField } from '@/components/inventario/ProductoBuscadorF
 import { NuevoProveedorModal } from '@/components/inventario/NuevoProveedorModal'
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
 import { CampoCosto } from '@/components/inventario/CampoCosto'
-import { costoUnitarioDeLinea, type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
+import { type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
+import {
+  aplicarCantidadFila,
+  totalCostoFilas,
+  totalEstimadoArsFilas,
+  unitarioDeFila,
+} from '@/lib/inventario/dominio/filas-ingreso'
 import { NuevaCategoriaModal } from './NuevaCategoriaModal'
 import { ResumenIngreso } from './ResumenIngreso'
 import {
@@ -72,7 +78,7 @@ type Fila = {
 }
 
 /** Costo por unidad de la fila, que es lo que se guarda. */
-const unitarioDe = (f: Fila) => costoUnitarioDeLinea(f.modoCosto, f.costo, f.cantidad)
+const unitarioDe = unitarioDeFila
 
 /**
  * Alta de ingreso en UNA sola pantalla: cabecera (proveedor/tipo/remito/obs) +
@@ -223,10 +229,8 @@ export function NuevoIngresoView({
   }
 
   const totalUnidades = filas.reduce((a, f) => a + Number(f.cantidad || 0), 0)
-  const totalCosto = filas.reduce(
-    (a, f) => a + Number(f.cantidad || 0) * Number(unitarioDe(f) || 0),
-    0,
-  )
+  const totalCosto = totalCostoFilas(filas)
+  const totalEstimadoArs = moneda === 'USD' ? totalEstimadoArsFilas(filas, cotizacion?.valor) : null
 
   function onProveedorCreado(nuevo: ProveedorRow) {
     setProveedores((prev) => [...prev, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)))
@@ -382,22 +386,9 @@ export function NuevoIngresoView({
     )
   }
 
-  // Al cambiar la cantidad (que manda), si los talles asignados la superan,
-  // se resetean para volver a distribuir.
   function cambiarCantidad(clave: string, val: string) {
     const limpio = clampUnidades(val)
-    const n = Number(limpio || 0)
-    setFilas((fs) =>
-      fs.map((f) => {
-        if (f.clave !== clave) return f
-        const sum = f.talles.reduce((a, t) => a + t.cantidad, 0)
-        return {
-          ...f,
-          cantidad: limpio,
-          talles: f.talles.length > 0 && sum > n ? [] : f.talles,
-        }
-      }),
-    )
+    setFilas((fs) => fs.map((f) => (f.clave === clave ? aplicarCantidadFila(f, limpio) : f)))
   }
 
   function quitar(clave: string) {
@@ -772,7 +763,7 @@ export function NuevoIngresoView({
         totalUnidades={totalUnidades}
         totalCosto={totalCosto}
         moneda={moneda}
-        cotizacion={cotizacion?.valor}
+        totalEstimadoArs={totalEstimadoArs}
         puedeCargarCostos={puedeCargarCostos}
         pending={pending}
         onCancelar={() => router.back()}

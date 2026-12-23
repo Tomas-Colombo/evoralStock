@@ -7,7 +7,7 @@ export function ResumenIngreso({
   totalUnidades,
   totalCosto,
   moneda,
-  cotizacion,
+  totalEstimadoArs,
   puedeCargarCostos,
   pending,
   onCancelar,
@@ -17,7 +17,7 @@ export function ResumenIngreso({
   totalUnidades: number
   totalCosto: number
   moneda: 'ARS' | 'USD'
-  cotizacion?: number
+  totalEstimadoArs?: number | null
   puedeCargarCostos: boolean
   pending: boolean
   onCancelar: () => void
@@ -35,11 +35,11 @@ export function ResumenIngreso({
                 {moneda === 'USD' ? (
                   <>
                     <b>USD {totalCosto.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</b>
-                    {cotizacion ? (
+                    {totalEstimadoArs != null ? (
                       <>
                         {' '}(estimado{' '}
                         <b>
-                          $ {Math.round(totalCosto * cotizacion).toLocaleString('es-AR')} ARS
+                          $ {totalEstimadoArs.toLocaleString('es-AR', { maximumFractionDigits: 2 })} ARS
                         </b>
                         )
                       </>

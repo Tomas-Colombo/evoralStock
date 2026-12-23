@@ -1,6 +1,7 @@
 'use client'
 
 import { NumberInput } from '@/components/ui/NumberInput'
+import { convertirUsdEnArsSeguro } from '@/lib/cotizacion/convertir'
 import {
   convertirCosto,
   costoUnitarioDeLinea,
@@ -51,6 +52,8 @@ export function CampoCosto({
         ? `${simbolo} ${fmt(Number(costoUnitarioDeLinea(modo, costo, cantidad)))} c/u`
         : `Total ${simbolo} ${fmt(importe * unidades)}`
       : null
+  const estimadoArs =
+    moneda === 'USD' ? convertirUsdEnArsSeguro(importe, cotizacion) : null
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -89,9 +92,9 @@ export function CampoCosto({
         />
       </div>
       {equivalencia && <span className="text-xs text-muted">{equivalencia}</span>}
-      {moneda === 'USD' && cotizacion && importe > 0 && (
+      {estimadoArs != null && (
         <span className="text-xs text-muted">
-          ≈ ${Math.round(importe * cotizacion).toLocaleString('es-AR')} ARS
+          ≈ ${estimadoArs.toLocaleString('es-AR', { maximumFractionDigits: 2 })} ARS
         </span>
       )}
     </div>
