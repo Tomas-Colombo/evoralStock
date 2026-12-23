@@ -126,7 +126,7 @@ Por lo tanto:
 
 ## Schema `interno` y excepciones DEFINER del portal de revendedoras (00169)
 
-- El schema `interno` aloja núcleos compartidos (`fn_registrar_venta_nucleo`, `fn_anular_venta_nucleo`, `fn_transicion_item_producto_nucleo`, `fn_sellar_costo_venta_nucleo`, `fn_devolver_item_consignacion_nucleo`) sin compuertas propias; no figura en `[api] schemas` de `supabase/config.toml` y no es alcanzable vía PostgREST RPC.
+- El schema `interno` aloja núcleos compartidos (`fn_registrar_venta_nucleo`, `fn_anular_venta_nucleo`, `fn_transicion_item_producto_nucleo`, `fn_sellar_costo_venta_nucleo`, `fn_devolver_item_consignacion_nucleo`, `fn_refrescar_marca_precio`) sin compuertas propias; no figura en `[api] schemas` de `supabase/config.toml` y no es alcanzable vía PostgREST RPC.
 - `sp_registrar_venta_revendedora` y `sp_anular_venta_revendedora` (`SECURITY DEFINER`) validan tenant, `auth_revendedora_id()`, módulo habilitado y permiso `revendedoras.vender` leído directamente del rol (`usuario` + `rol`, porque `auth_tiene_permiso` excluye revendedoras), verifican pertenencia y delegan en `interno.*`.
 - `tg_venta_cuadre_pagos` (`SECURITY DEFINER`) valida el invariante de cuadre de pagos al `COMMIT` sin depender de la visibilidad RLS de `pago_venta` para revendedoras.
 - Los SPs de declaraciones (`sp_declarar_venta_revendedora`, `sp_confirmar_declaracion_venta`, `sp_rechazar_declaracion_venta`, `sp_retirar_declaracion`, `rvp_mis_declaraciones`) fueron retirados en `00169`.
@@ -165,5 +165,10 @@ Esto desacopla etiquetas de la tabla genérica y elimina la necesidad de `DELETE
 ## Altas atómicas (00191)
 
 Las cinco altas multipaso (`sp_crear_ingreso_completo`, `sp_crear_producto_completo`, `sp_crear_cuenta_destino`, `sp_marcar_cuenta_predeterminada` y `sp_crear_revendedora_con_comision` + `sp_descartar_alta_revendedora`) corren `SECURITY INVOKER` componiendo los `sp_*` existentes dentro de una sola transacción. `sp_crear_cuenta_destino` genera `gen_random_uuid()` antes del `INSERT` para evitar `RETURNING` sobre una tabla con policy `SELECT` restrictiva (`rlsp_cuenta_destino_select`).
+
+## Baja de productos y motivo de stock (00192)
+
+- `item_producto.motivo_baja` (`text null`, check `in ('perdida', 'error_carga')` solo en estado `'baja'`): distingue las unidades dadas de baja por error de carga (excluidas de `bajas_inventario` en `rf_finanzas_resultados`) de las pérdidas reales (`'perdida'` o `null` en bajas previas/individuales).
+- **Orden de bloqueo (`DR-PBAJA-09`)**: `sp_set_producto_activo` bloquea primero las unidades `disponible` en orden de `id_item` (`FOR UPDATE`) y recién después bloquea `producto`, coincidiendo con el orden de venta, reserva y cambio para evitar deadlocks (`40P01`). La reactivación bloquea solo `producto`.
 
 
