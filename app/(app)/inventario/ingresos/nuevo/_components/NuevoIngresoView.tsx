@@ -91,6 +91,8 @@ export function NuevoIngresoView({
   cotizacion,
   puedeCargarCostos,
   puedeVerProveedores = true,
+  puedeVerIngresos = true,
+  backHref = '/inventario',
 }: {
   proveedores: ProveedorRow[]
   productos: (ProductoConDetalle | ProductoSinCosto)[]
@@ -118,6 +120,8 @@ export function NuevoIngresoView({
   cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
   puedeCargarCostos: boolean
   puedeVerProveedores?: boolean
+  puedeVerIngresos?: boolean
+  backHref?: string
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -150,12 +154,17 @@ export function NuevoIngresoView({
   const [numeroRemito, setNumeroRemito] = useState(agregarAInicial?.numeroRemito ?? '')
   const remitoPartes = useRemitoPorPartes({
     agregarAInicial,
+    puedeVerIngresos,
     setIdProveedor,
     setTipoIngreso,
     setNumeroRemito,
   })
   const proveedorBloqueado = !!prefill?.idProveedor || !!remitoPartes.agregarA
   const [observaciones, setObservaciones] = useState('')
+  const [consignacionSinProvError, setConsignacionSinProvError] = useState(false)
+  const errorConsignacionSinProv = puedeVerProveedores
+    ? 'Elegí un proveedor para cargar en consignación.'
+    : 'Tu rol no puede elegir proveedores. Pedile a un administrador que cargue esta consignación.'
   const [modalOpen, setModalOpen] = useState(false)
 
   // Categorías en estado: el alta rápida (modal) agrega una sin recargar.
@@ -222,6 +231,7 @@ export function NuevoIngresoView({
   function onProveedorCreado(nuevo: ProveedorRow) {
     setProveedores((prev) => [...prev, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)))
     setIdProveedor(nuevo.id_proveedor)
+    setConsignacionSinProvError(false)
     remitoPartes.invalidarConsulta()
     setModalOpen(false)
   }
@@ -440,6 +450,12 @@ export function NuevoIngresoView({
       toast.error('Elegí el tipo de ingreso', 'Compra o consignación')
       return
     }
+    if (tipoIngreso === 'consignacion' && !idProveedor) {
+      setConsignacionSinProvError(true)
+      // Mismo motivo que el remito: el error de la cabecera puede quedar fuera de la pantalla.
+      toast.error('Falta el proveedor', errorConsignacionSinProv)
+      return
+    }
     if (remitoPartes.remitoError) {
       // El error vive en la cabecera: con muchas líneas queda fuera de la pantalla.
       toast.error('Revisá el número de remito', remitoPartes.remitoError)
@@ -481,7 +497,7 @@ export function NuevoIngresoView({
           'La cotización oficial del BCRA no se encuentra al día; se utilizó el último valor disponible.',
         )
       }
-      router.push(`/inventario/ingresos/${res.data!.id}`)
+      router.push(puedeVerIngresos ? `/inventario/ingresos/${res.data!.id}` : backHref)
       router.refresh()
     })
   }
@@ -496,10 +512,14 @@ export function NuevoIngresoView({
         idProveedor={idProveedor}
         onChangeProveedor={(nextProv) => {
           setIdProveedor(nextProv)
+          setConsignacionSinProvError(false)
           remitoPartes.invalidarConsulta()
           void remitoPartes.consultarRemito(nextProv, numeroRemito)
         }}
         proveedores={proveedores}
+        proveedorError={
+          consignacionSinProvError && puedeVerProveedores ? errorConsignacionSinProv : null
+        }
         onOpenNuevoProveedor={() => setModalOpen(true)}
         numeroRemito={numeroRemito}
         onChangeRemito={(v) => {
@@ -511,7 +531,13 @@ export function NuevoIngresoView({
         soloCompra={soloCompra}
         tipoIngreso={tipoIngreso}
         tiposIngreso={tiposIngreso}
-        onChangeTipoIngreso={setTipoIngreso}
+        tipoIngresoError={
+          consignacionSinProvError && !puedeVerProveedores ? errorConsignacionSinProv : null
+        }
+        onChangeTipoIngreso={(nextTipo) => {
+          setTipoIngreso(nextTipo)
+          setConsignacionSinProvError(false)
+        }}
         puedeCargarCostos={puedeCargarCostos}
         moneda={moneda}
         cotizacion={cotizacion}
@@ -520,7 +546,10 @@ export function NuevoIngresoView({
         onChangeObservaciones={setObservaciones}
         pending={pending}
         matchRemito={remitoPartes.matchRemito}
-        onConfirmarAgregarAFactura={remitoPartes.confirmarAgregarAFactura}
+        onConfirmarAgregarAFactura={() => {
+          setConsignacionSinProvError(false)
+          remitoPartes.confirmarAgregarAFactura()
+        }}
         onCancelarAgregarAFactura={remitoPartes.cancelarAgregarAFactura}
         onConfirmarAbrirBorrador={remitoPartes.confirmarAbrirBorrador}
         onCancelarAbrirBorrador={remitoPartes.cancelarAbrirBorrador}

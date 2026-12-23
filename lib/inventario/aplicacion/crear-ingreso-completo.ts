@@ -85,7 +85,13 @@ export async function crearIngresoCompleto(input: {
     } catch (e) {
       return { ok: false, reason: (e as Error).message }
     }
-  } else if (numeroRemito) {
+  }
+
+  if (tipoIngreso === 'consignacion' && !idProveedor) {
+    return { ok: false, reason: 'proveedor-requerido' }
+  }
+
+  if (!input.agregarAIngreso && numeroRemito) {
     try {
       const dup = await remitoDuplicado({ idProveedor, numeroRemito })
       if (dup) {

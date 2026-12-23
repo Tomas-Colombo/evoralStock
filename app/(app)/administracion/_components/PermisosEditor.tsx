@@ -78,10 +78,12 @@ export function PermisosEditor({
                 <Tr className={especiales.length > 0 ? 'border-b-0!' : ''}>
                   <Td className="font-medium">
                     <div>{MODULO_NOMBRE[mod] ?? mod}</div>
-                    {ACCION_AYUDA[`${mod}.ver`] && (
-                      <p className="mt-0.5 text-xs font-normal leading-tight text-muted">
-                        {ACCION_AYUDA[`${mod}.ver`]}
-                      </p>
+                    {ACCIONES_BASICAS.map((accion) =>
+                      ACCION_AYUDA[`${mod}.${accion}`] ? (
+                        <p key={accion} className="mt-0.5 text-xs font-normal leading-tight text-muted">
+                          {ACCION_AYUDA[`${mod}.${accion}`]}
+                        </p>
+                      ) : null,
                     )}
                   </Td>
                   {ACCIONES_BASICAS.map((accion) => (
@@ -106,9 +108,9 @@ export function PermisosEditor({
                         <span className="block text-sm font-medium text-ink">
                           {ACCION_LABEL[accion] ?? accion}
                         </span>
-                        {ACCION_AYUDA[accion] && (
+                        {(ACCION_AYUDA[`${mod}.${accion}`] ?? ACCION_AYUDA[accion]) && (
                           <span className="block text-xs leading-tight text-muted">
-                            {ACCION_AYUDA[accion]}
+                            {ACCION_AYUDA[`${mod}.${accion}`] ?? ACCION_AYUDA[accion]}
                           </span>
                         )}
                       </label>

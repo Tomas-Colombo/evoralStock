@@ -123,6 +123,8 @@ export const ACCION_LABEL: Record<string, string> = {
 }
 
 export const ACCION_AYUDA: Record<string, string> = {
+  'inventario.crear':
+    'Permite cargar productos nuevos y registrar ingresos de mercadería.',
   'precios.ver':
     'Abre la configuración de precios (reglas, cuentas de cobro, cotización y control). No hace falta para vender.',
   ver_ingresos: 'Permite ver el historial y detalle de ingresos de mercadería.',

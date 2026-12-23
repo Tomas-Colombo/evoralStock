@@ -78,6 +78,9 @@ describe('PermisosEditor (D-CPC-05)', () => {
     expect(screen.getByText('Cargar costos')).toBeDefined()
     expect(screen.getByText('Ver márgenes')).toBeDefined()
     expect(screen.getByText(/Permite ver los costos de compra/)).toBeDefined()
+    expect(
+      screen.getByText('Permite cargar productos nuevos y registrar ingresos de mercadería.'),
+    ).toBeDefined()
   })
 
   it('excluye ver_propio y declarar de revendedoras en permisos específicos', () => {

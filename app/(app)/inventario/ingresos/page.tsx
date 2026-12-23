@@ -4,7 +4,8 @@ import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { Topbar } from '@/components/shell/Topbar'
 import { Button } from '@/components/ui/Button'
-import { hasModuleAccess, puedeVerProveedores } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeVerProveedores, requireModuleRole } from '@/lib/dal/guard'
+import { AuthorizationError } from '@/lib/dal/errors'
 import { verifySession } from '@/lib/dal/session'
 import { proyectarIngresosConResumen } from '@/lib/inventario/dominio/proyeccion-costos'
 import { INGRESOS_PAGE_SIZE, listIngresosConResumen } from '@/lib/dal/inventario/ingreso'
@@ -38,6 +39,14 @@ export default async function IngresosPage(props: {
   }>
 }) {
   const session = await verifySession()
+  try {
+    await requireModuleRole(session, 'inventario', 'ver_ingresos')
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      redirect(`/no-autorizado?e=${error.reason}`)
+    }
+    throw error
+  }
   const searchParams = await props.searchParams
   const page = Math.max(1, Number.parseInt(searchParams.page ?? '1', 10) || 1)
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')

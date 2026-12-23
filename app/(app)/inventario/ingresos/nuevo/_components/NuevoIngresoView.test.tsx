@@ -593,3 +593,258 @@ describe('NuevoIngresoView — facturas por partes', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('NuevoIngresoView — permisos separados y consignación sin proveedor', () => {
+  const proveedores: ProveedorRow[] = [
+    {
+      id_proveedor: 'prov-1',
+      id_tenant: 't-1',
+      nombre: 'Proveedor Central',
+      tipo: 'mayorista',
+      dias_rotacion: null,
+      telefono: null,
+      email: null,
+      cuit: null,
+      notas: null,
+      activo: true,
+      created_at: '',
+      updated_at: '',
+    },
+  ]
+  const categorias: CategoriaRow[] = [
+    {
+      id_categoria: 'cat-1',
+      id_tenant: 't-1',
+      nombre: 'Pantalones',
+      descripcion: null,
+      talles: ['38', '40'],
+      lleva_peso: false,
+      activa: true,
+      created_at: '',
+      updated_at: '',
+    },
+  ]
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockCrearIngresoCompletoAction.mockResolvedValue({
+      ok: true,
+      data: { id: 'ing-99', itemsGenerados: 1, cotizacionDesactualizada: false },
+    })
+  })
+
+  it('después de guardar con ver_ingresos navega al detalle del ingreso', async () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={[]}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        puedeCargarCostos={false}
+        puedeVerIngresos={true}
+        backHref="/inventario"
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar producto' }))
+    fireEvent.change(screen.getByPlaceholderText('Producto'), { target: { value: 'Remera' } })
+    fireEvent.change(screen.getByLabelText('Categoría del producto nuevo'), {
+      target: { value: 'cat-1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar' }))
+
+    await waitFor(() => {
+      expect(mockSuccess).toHaveBeenCalledWith(
+        'Ingreso confirmado',
+        expect.stringContaining('1 ítems'),
+      )
+      expect(mockPush).toHaveBeenCalledWith('/inventario/ingresos/ing-99')
+    })
+  })
+
+  it('después de guardar sin ver_ingresos vuelve a backHref y conserva el toast', async () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={[]}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        puedeCargarCostos={false}
+        puedeVerIngresos={false}
+        backHref="/inventario/productos/p-1/ficha"
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar producto' }))
+    fireEvent.change(screen.getByPlaceholderText('Producto'), { target: { value: 'Remera' } })
+    fireEvent.change(screen.getByLabelText('Categoría del producto nuevo'), {
+      target: { value: 'cat-1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar' }))
+
+    await waitFor(() => {
+      expect(mockSuccess).toHaveBeenCalledWith(
+        'Ingreso confirmado',
+        expect.stringContaining('1 ítems'),
+      )
+      expect(mockPush).toHaveBeenCalledWith('/inventario/productos/p-1/ficha')
+    })
+  })
+
+  it('sin ver_ingresos: remito confirmado ofrece Agregar a esa factura; borrador muestra error sin diálogo', async () => {
+    mockBuscarIngresoPorRemitoAction.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        estado: 'borrador',
+        idIngreso: 'ing-borr',
+      },
+    })
+
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={[]}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        puedeCargarCostos={false}
+        puedeVerIngresos={false}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'prov-1' } })
+    const remitoInput = screen.getByLabelText('Número de remito/factura')
+    fireEvent.change(remitoInput, { target: { value: 'BORR-1' } })
+    fireEvent.blur(remitoInput)
+
+    expect(
+      await screen.findByText('Ya existe un borrador con este número de remito para este proveedor.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Abrir borrador' })).toBeNull()
+
+    mockBuscarIngresoPorRemitoAction.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        estado: 'confirmado',
+        idIngreso: 'ing-conf',
+        idProveedor: 'prov-1',
+        tipoIngreso: 'compra',
+        numeroRemito: 'CONF-1',
+        siguienteParte: 2,
+      },
+    })
+
+    fireEvent.change(remitoInput, { target: { value: 'CONF-1' } })
+    fireEvent.blur(remitoInput)
+
+    expect(await screen.findByRole('button', { name: 'Agregar a esa factura' })).toBeInTheDocument()
+  })
+
+  it('consignación sin proveedor con puedeVerProveedores muestra error en Proveedor y limpia al cambiar', () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={[]}
+        categorias={categorias}
+        tiposIngreso={['compra', 'consignacion']}
+        tiposProveedor={['mayorista']}
+        puedeCargarCostos={false}
+        puedeVerProveedores={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/tipo de ingreso/i), {
+      target: { value: 'consignacion' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar producto' }))
+    fireEvent.change(screen.getByPlaceholderText('Producto'), { target: { value: 'Remera' } })
+    fireEvent.change(screen.getByLabelText('Categoría del producto nuevo'), {
+      target: { value: 'cat-1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull()
+    expect(
+      screen.getByText('Elegí un proveedor para cargar en consignación.'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Proveedor')).toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'prov-1' } })
+    expect(screen.queryByText('Elegí un proveedor para cargar en consignación.')).toBeNull()
+    expect(screen.getByLabelText('Proveedor')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('consignación sin proveedor sin puedeVerProveedores muestra error en Tipo de ingreso y limpia al cambiar tipo', () => {
+    render(
+      <NuevoIngresoView
+        proveedores={[]}
+        productos={[]}
+        categorias={categorias}
+        tiposIngreso={['compra', 'consignacion']}
+        tiposProveedor={['mayorista']}
+        puedeCargarCostos={false}
+        puedeVerProveedores={false}
+      />,
+    )
+
+    const selectTipo = screen.getByLabelText(/tipo de ingreso/i)
+    fireEvent.change(selectTipo, { target: { value: 'consignacion' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar producto' }))
+    fireEvent.change(screen.getByPlaceholderText('Producto'), { target: { value: 'Remera' } })
+    fireEvent.change(screen.getByLabelText('Categoría del producto nuevo'), {
+      target: { value: 'cat-1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull()
+    expect(
+      screen.getByText(
+        'Tu rol no puede elegir proveedores. Pedile a un administrador que cargue esta consignación.',
+      ),
+    ).toBeInTheDocument()
+    expect(selectTipo).toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.change(selectTipo, { target: { value: 'compra' } })
+    expect(
+      screen.queryByText(
+        'Tu rol no puede elegir proveedores. Pedile a un administrador que cargue esta consignación.',
+      ),
+    ).toBeNull()
+    expect(selectTipo).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('compra sin proveedor sigue permitiendo guardar', async () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={[]}
+        categorias={categorias}
+        tiposIngreso={['compra', 'consignacion']}
+        tiposProveedor={['mayorista']}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/tipo de ingreso/i), { target: { value: 'compra' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar producto' }))
+    fireEvent.change(screen.getByPlaceholderText('Producto'), { target: { value: 'Remera' } })
+    fireEvent.change(screen.getByLabelText('Categoría del producto nuevo'), {
+      target: { value: 'cat-1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar' }))
+
+    await waitFor(() => {
+      expect(mockCrearIngresoCompletoAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          idProveedor: null,
+          tipoIngreso: 'compra',
+        }),
+      )
+    })
+  })
+})

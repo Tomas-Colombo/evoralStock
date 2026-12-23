@@ -356,11 +356,11 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'inventario-ingresos-crear',
     titulo: 'Cómo registrar un ingreso de mercadería',
     ruta: '/inventario/ingresos/nuevo',
-    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.crear'],
+    permisos: ['inventario.ver', 'inventario.crear'],
     alias: ['cargar mercaderia', 'entrada de mercaderia', 'compra a proveedor', 'recibir mercaderia', 'cargar remito'],
     pasos: [
-      'Desde Ingresos, hacé clic en "Nuevo ingreso".',
-      'Seleccioná el Proveedor en el desplegable (o dejalo vacío para alta directa sin proveedor).',
+      'Desde Inventario hacé clic en "Nuevo ingreso" (o en "Restock" sobre un producto).',
+      'Seleccioná el Proveedor en el desplegable (opcional para compras; obligatorio para consignación).',
       'Ingresá opcionalmente el Número de remito y las Observaciones.',
       'Si tenés el remito en PDF, hacé clic en "Importar PDF", o hacé clic en "+ Agregar producto" para cargar líneas a mano.',
       'En cada línea definí si el producto es "Nuevo" o "Reestock" (buscando por nombre/SKU o escaneando el código con la cámara), su cantidad, costo y talles (tocando "Agregar" en cada talle).',
@@ -368,8 +368,16 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     ],
     detalles: [
       {
+        tema: 'Destino después de guardar',
+        texto: 'Si tu rol tiene permiso para ver ingresos, al confirmar se abre el detalle del ingreso; si no, volvés a la pantalla anterior o a Inventario con la confirmación.',
+      },
+      {
+        tema: 'Proveedor en consignación',
+        texto: 'Las compras pueden cargarse sin proveedor, pero una consignación siempre requiere elegir un proveedor.',
+      },
+      {
         tema: 'Número de remito y carga por partes',
-        texto: 'Si ya existe un ingreso confirmado con ese número de remito para el mismo proveedor, el sistema te ofrece agregar los productos como una nueva parte de la misma factura (parte 2, parte 3, etc.). Si existe un borrador con ese número, te ofrece abrirlo. Los ingresos sin número de remito no admiten agregar partes.',
+        texto: 'Si ya existe un ingreso confirmado con ese número de remito para el mismo proveedor, el sistema te ofrece agregar los productos como una nueva parte de la misma factura (parte 2, parte 3, etc.). Si existe un borrador con ese número, podés abrirlo si tenés permiso para ver ingresos. Los ingresos sin número de remito no admiten agregar partes.',
       },
       {
         tema: 'Moneda del comprobante y conversión',
@@ -390,16 +398,20 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     alias: ['ropa a porcentaje', 'comision de terceros', 'consignacion de ropa', 'ingreso a porcentaje', 'producto a porcentaje', 'articulo a porcentaje'],
     titulo: 'Cómo registrar un ingreso de mercadería en consignación',
     ruta: '/inventario/ingresos/nuevo',
-    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.crear', 'consignaciones.ver'],
+    permisos: ['inventario.ver', 'inventario.crear', 'consignaciones.ver'],
     pasos: [
-      'Ingresá a Ingresos y hacé clic en "Nuevo ingreso".',
-      'Seleccioná el proveedor consignatario en el desplegable Proveedor.',
+      'Desde Inventario hacé clic en "Nuevo ingreso".',
+      'Seleccioná el proveedor consignatario en el desplegable Proveedor (es obligatorio para consignación).',
       'En Tipo de ingreso elegí "Consignación (paga al vender)".',
       'Completá el número de remito opcional y cargá los productos a ingresar con sus cantidades, talles y costos pactados.',
       'Hacé clic en "Guardar".',
       'En el diálogo de confirmación, hacé clic en "Confirmar" para asentar el ingreso y generar los códigos.',
     ],
     detalles: [
+      {
+        tema: 'Proveedor obligatorio',
+        texto: 'La consignación necesita un proveedor asociado. Si tu rol no puede ver proveedores, pedile a un administrador que cargue la consignación.',
+      },
       {
         tema: 'Pago al vender',
         texto: 'La mercadería ingresada por consignación no genera deuda inmediata al local; la deuda se acumula recién cuando los artículos se venden y se liquidan en una rendición.',
@@ -410,7 +422,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     id: 'inventario-ingresos-importar-pdf',
     titulo: 'Cómo importar un remito PDF en un ingreso',
     ruta: '/inventario/ingresos/nuevo',
-    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'inventario.crear'],
+    permisos: ['inventario.ver', 'inventario.crear'],
     alias: ['subir remito', 'factura en pdf', 'importar factura'],
     pasos: [
       'En la pantalla de Nuevo ingreso (o en un ingreso borrador), hacé clic en "Importar PDF".',

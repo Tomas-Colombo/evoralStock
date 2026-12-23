@@ -29,11 +29,13 @@ export default async function NuevoIngresoPage(props: {
     throw error
   }
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
+  const puedeVerIngresos = hasModuleAccess(session, 'inventario', 'ver_ingresos')
   const verProveedores = puedeVerProveedores(session)
   const cap = capacidades(session.modulosHabilitados)
   const tiposIngreso = tiposIngresoPermitidos(cap)
   const tiposProveedor = tiposProveedorPermitidos(cap)
   const { producto: idProductoParam, agregarA: agregarAParam, from } = await props.searchParams
+  const backHref = safeBackHref(from, '/inventario')
 
   let agregarAInicial: {
     idIngreso: string
@@ -121,7 +123,7 @@ export default async function NuevoIngresoPage(props: {
       <Topbar
         title={prefill ? 'Restock de producto' : 'Nuevo ingreso'}
         session={session}
-        backHref={safeBackHref(from, '/inventario')}
+        backHref={backHref}
       />
       <main className="flex-1 p-4 sm:p-6">
         <NuevoIngresoView
@@ -135,6 +137,8 @@ export default async function NuevoIngresoPage(props: {
           cotizacion={cotizacion}
           puedeCargarCostos={puedeCargarCostos}
           puedeVerProveedores={verProveedores}
+          puedeVerIngresos={puedeVerIngresos}
+          backHref={backHref}
         />
       </main>
     </>

@@ -62,6 +62,14 @@ vi.mock('./_components/NuevoProductoModalButton', () => ({
   },
 }))
 
+const productosTableSpy = vi.fn()
+vi.mock('./_components/ProductosTableClient', () => ({
+  ProductosTableClient: (props: Record<string, unknown>) => {
+    productosTableSpy(props)
+    return <div data-testid="productos-table" />
+  },
+}))
+
 const topbarPropsSpy = vi.fn()
 vi.mock('@/components/shell/Topbar', () => ({
   Topbar: (props: Record<string, unknown>) => {
@@ -97,6 +105,20 @@ describe('InventarioHome', () => {
     expect(screen.queryByText('Escanear QR')).not.toBeInTheDocument()
     expect(screen.getByText('Nuevo ingreso')).toBeInTheDocument()
     expect(topbarPropsSpy.mock.calls[0][0].actions).toBeDefined()
+  })
+
+  it('con inventario.crear y sin ver_ingresos muestra "Nuevo ingreso" y habilita Restock en la tabla', async () => {
+    vi.mocked(guardModule.hasModuleAccess).mockImplementation(
+      (_session, modulo, accion) => modulo === 'inventario' && accion === 'crear',
+    )
+
+    const jsx = await InventarioHome({ searchParams: Promise.resolve({}) })
+    render(jsx)
+
+    expect(screen.getByText('Nuevo ingreso')).toBeInTheDocument()
+    expect(productosTableSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ puedeCrearIngreso: true }),
+    )
   })
 
   it('sin permiso de ingreso pasa actions como undefined', async () => {

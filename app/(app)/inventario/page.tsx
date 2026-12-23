@@ -40,9 +40,7 @@ export default async function InventarioHome(props: {
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
   const verProveedores = puedeVerProveedores(session)
   const consignacionHabilitada = capacidades(session.modulosHabilitados).consignacionProveedor
-  const puedeCrearIngreso =
-    hasModuleAccess(session, 'inventario', 'ver_ingresos') &&
-    hasModuleAccess(session, 'inventario', 'crear')
+  const puedeCrearIngreso = hasModuleAccess(session, 'inventario', 'crear')
 
   const [
     { rows: productosPagina, total },

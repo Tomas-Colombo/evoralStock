@@ -23,8 +23,7 @@ export default async function FichaProductoPage(props: {
   const puedeCrear = hasModuleAccess(session, 'inventario', 'crear')
   const puedeCorregirCosto = puedeCorregirCostos(session)
   const puedeVerRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
-  const puedeCrearIngreso =
-    hasModuleAccess(session, 'inventario', 'ver_ingresos') && puedeCrear
+  const puedeCrearIngreso = puedeCrear
 
   const producto = await getProducto(id)
   if (!producto) notFound()

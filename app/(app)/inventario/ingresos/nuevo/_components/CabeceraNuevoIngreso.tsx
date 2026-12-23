@@ -35,6 +35,7 @@ export function CabeceraNuevoIngreso({
   idProveedor,
   onChangeProveedor,
   proveedores,
+  proveedorError = null,
   onOpenNuevoProveedor,
   numeroRemito,
   onChangeRemito,
@@ -43,6 +44,7 @@ export function CabeceraNuevoIngreso({
   soloCompra,
   tipoIngreso,
   tiposIngreso,
+  tipoIngresoError = null,
   onChangeTipoIngreso,
   puedeCargarCostos,
   moneda,
@@ -64,6 +66,7 @@ export function CabeceraNuevoIngreso({
   idProveedor: string
   onChangeProveedor: (id: string) => void
   proveedores: ProveedorRow[]
+  proveedorError?: string | null
   onOpenNuevoProveedor: () => void
   numeroRemito: string
   onChangeRemito: (v: string) => void
@@ -72,6 +75,7 @@ export function CabeceraNuevoIngreso({
   soloCompra: boolean
   tipoIngreso: TipoIngreso | ''
   tiposIngreso: readonly TipoIngreso[]
+  tipoIngresoError?: string | null
   onChangeTipoIngreso: (t: TipoIngreso) => void
   puedeCargarCostos: boolean
   moneda: 'ARS' | 'USD'
@@ -104,6 +108,7 @@ export function CabeceraNuevoIngreso({
             <Field
               htmlFor="i-prov"
               label="Proveedor"
+              error={proveedorError ?? undefined}
               hint={
                 agregarA
                   ? 'Fijado al ingreso original de esta factura.'
@@ -116,6 +121,7 @@ export function CabeceraNuevoIngreso({
                 <Select
                   id="i-prov"
                   value={idProveedor}
+                  invalid={Boolean(proveedorError)}
                   onChange={(e) => onChangeProveedor(e.target.value)}
                   disabled={proveedorBloqueado || pending}
                   className="min-w-0 flex-1"
@@ -157,10 +163,16 @@ export function CabeceraNuevoIngreso({
           </Field>
 
           {!soloCompra && (
-            <Field htmlFor="i-tipo" label="Tipo de ingreso" required>
+            <Field
+              htmlFor="i-tipo"
+              label="Tipo de ingreso"
+              required
+              error={tipoIngresoError ?? undefined}
+            >
               <Select
                 id="i-tipo"
                 value={tipoIngreso}
+                invalid={Boolean(tipoIngresoError)}
                 disabled={!!agregarA || pending}
                 onChange={(e) => onChangeTipoIngreso(e.target.value as TipoIngreso)}
               >

@@ -1,9 +1,10 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { hasModuleAccess, puedeCorregirCostos } from '@/lib/dal/guard'
+import { AuthorizationError } from '@/lib/dal/errors'
+import { hasModuleAccess, puedeCorregirCostos, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import {
   omitirCostoProducto,
@@ -29,6 +30,14 @@ export default async function IngresoDetallePage(props: {
   searchParams: Promise<{ from?: string }>
 }) {
   const session = await verifySession()
+  try {
+    await requireModuleRole(session, 'inventario', 'ver_ingresos')
+  } catch (error) {
+    if (error instanceof AuthorizationError) {
+      redirect(`/no-autorizado?e=${error.reason}`)
+    }
+    throw error
+  }
   const { id } = await props.params
   const { from } = await props.searchParams
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')

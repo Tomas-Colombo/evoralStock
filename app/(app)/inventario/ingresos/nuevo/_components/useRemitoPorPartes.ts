@@ -8,11 +8,13 @@ import type { AgregarAFacturaState, MatchRemitoState } from './CabeceraNuevoIngr
 
 export function useRemitoPorPartes(opts: {
   agregarAInicial: AgregarAFacturaState | null
+  puedeVerIngresos?: boolean
   setIdProveedor: (id: string) => void
   setTipoIngreso: (t: TipoIngreso) => void
   setNumeroRemito: (v: string) => void
 }) {
   const router = useRouter()
+  const puedeVerIngresos = opts.puedeVerIngresos ?? true
   const [agregarA, setAgregarA] = useState<AgregarAFacturaState | null>(opts.agregarAInicial)
   const [remitoError, setRemitoError] = useState<string | null>(null)
   const [matchRemito, setMatchRemito] = useState<MatchRemitoState | null>(null)
@@ -47,8 +49,10 @@ export function useRemitoPorPartes(opts: {
       if (!res.data) return false
       if (res.data.estado === 'confirmado') {
         setMatchRemito({ tipo: 'confirmado', ...res.data })
-      } else {
+      } else if (puedeVerIngresos) {
         setMatchRemito({ tipo: 'borrador', idIngreso: res.data.idIngreso })
+      } else {
+        setRemitoError('Ya existe un borrador con este número de remito para este proveedor.')
       }
       return true
     })().finally(() => {

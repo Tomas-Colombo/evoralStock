@@ -27,6 +27,7 @@ function sesion(acciones: string[], modulos = ['inventario', 'consignaciones', '
   vi.mocked(verifySession).mockResolvedValue({
     user: { id: 'u-1', email: 'a@b.com' },
     tenantId: 't-1',
+    rolId: 'r-1',
     permisos: { inventario: acciones },
     modulosHabilitados: modulos,
     idRevendedora: null,
@@ -48,7 +49,7 @@ function extras(pagina: ReactElement): string[] {
 describe('IngresosPage: filtros', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    sesion(['ver', 'ver_proveedores'])
+    sesion(['ver', 'ver_ingresos', 'ver_proveedores'])
     vi.mocked(listIngresosConResumen).mockResolvedValue({ rows: [{ detalle: [] } as never], total: 1 })
     vi.mocked(listProveedores).mockResolvedValue([])
   })
@@ -101,7 +102,7 @@ describe('IngresosPage: filtros', () => {
   })
 
   it('sin permiso de proveedores ni los consulta ni acepta el filtro por URL', async () => {
-    sesion(['ver'], ['inventario'])
+    sesion(['ver', 'ver_ingresos'], ['inventario'])
     const pagina = await cargar({ proveedor: PROVEEDOR })
     expect(listProveedores).not.toHaveBeenCalled()
     expect(pedido().idProveedor).toBeUndefined()

@@ -183,4 +183,48 @@ describe('crearIngresoCompleto — facturas por partes', () => {
     const res = await crearIngresoCompleto(BASE_INPUT)
     expect(res).toEqual({ ok: false, reason: 'remito-duplicado: REM-CLIENTE' })
   })
+
+  it('rechaza consignación sin proveedor con proveedor-requerido (alta normal y agregarAIngreso)', async () => {
+    const resNormal = await crearIngresoCompleto({
+      ...BASE_INPUT,
+      idProveedor: null,
+      tipoIngreso: 'consignacion',
+    })
+    expect(resNormal).toEqual({ ok: false, reason: 'proveedor-requerido' })
+    expect(createIngresoBorrador).not.toHaveBeenCalled()
+
+    vi.mocked(getIngresoCabecera).mockResolvedValueOnce({
+      id_ingreso: 'ing-origen',
+      id_proveedor: null,
+      tipo_ingreso: 'consignacion',
+      numero_remito: 'FAC-1',
+      numero_parte: 1,
+      confirmado: true,
+      cancelado_at: null,
+    })
+    const resAgregar = await crearIngresoCompleto({
+      ...BASE_INPUT,
+      idProveedor: 'prov-cliente',
+      tipoIngreso: 'compra',
+      agregarAIngreso: 'ing-origen',
+      tiposPermitidos: ['compra', 'consignacion'],
+    })
+    expect(resAgregar).toEqual({ ok: false, reason: 'proveedor-requerido' })
+    expect(createIngresoBorrador).not.toHaveBeenCalled()
+  })
+
+  it('permite compra sin proveedor', async () => {
+    vi.mocked(remitoDuplicado).mockResolvedValue(false)
+    vi.mocked(createIngresoBorrador).mockResolvedValue('ing-compra')
+
+    const res = await crearIngresoCompleto({
+      ...BASE_INPUT,
+      idProveedor: null,
+      tipoIngreso: 'compra',
+    })
+    expect(res).toEqual({
+      ok: true,
+      data: { id: 'ing-compra', itemsGenerados: 3, cotizacionDesactualizada: false },
+    })
+  })
 })
