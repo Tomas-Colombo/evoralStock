@@ -26,7 +26,7 @@ export async function listRecargosCuotas(opts?: {
     .select('*')
     .order('cuotas', { ascending: true })
     // Los comodines al final: el específico se lee primero, igual que la
-    // precedencia con la que los resuelve `resolverRecargoCuotas`.
+    // precedencia con la que los resuelve `resolver_recargo_cuotas` en SQL.
     .order('id_cuenta_destino', { ascending: true, nullsFirst: false })
     .order('medio', { ascending: true, nullsFirst: false })
   if (!opts?.incluirCerrados) q = q.is('vigente_hasta', null)

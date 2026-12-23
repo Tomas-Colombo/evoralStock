@@ -18,6 +18,11 @@ import {
 } from '@/lib/types/ventas'
 import type { PlanCuotasRow, RecargoCuotasRow } from '@/lib/types/precios'
 import { resolverArancel } from '@/lib/cobros/calcular-costo'
+import {
+  costoRealProcesadorPct,
+  margenRecargoContraCosto,
+  redondearPorcentaje,
+} from '@/lib/precios/dominio/costo-procesador'
 import { hoyISO } from '@/lib/utils/hoy'
 import { parsearDecimal } from '@/lib/utils/numero'
 import { MEDIOS_CON_COSTO } from '@/lib/cobros/medios'
@@ -120,9 +125,8 @@ export function ArancelesPanel({
             (r.medio ?? 'tarjeta_credito') as MedioPago,
             r.cuotas,
           )
-          const costoPct = ar ? ar.arancel_pct * (1 + ar.iva_arancel_pct / 100) : null
-          const margen =
-            costoPct === null || r.tipo_valor !== 'porcentaje' ? null : r.valor - costoPct
+          const costoPct = ar ? costoRealProcesadorPct(ar.arancel_pct, ar.iva_arancel_pct) : null
+          const margen = margenRecargoContraCosto(r, costoPct)
           return { r, costoPct, margen }
         }),
     [recargos, aranceles, cuenta.id_cuenta_destino],
@@ -570,7 +574,7 @@ export function ArancelesPanel({
                         {r.medio ? MEDIO_PAGO_LABEL[r.medio as MedioPago] : 'Cualquiera'}
                       </Td>
                       <Td align="right" className="px-3 py-2 font-mono text-muted">
-                        {costoPct === null ? '—' : `${redondear(costoPct)}%`}
+                        {costoPct === null ? '—' : `${redondearPorcentaje(costoPct)}%`}
                       </Td>
                       {enEdicion ? (
                         <Td className="px-2 py-1" colSpan={2}>
@@ -588,7 +592,7 @@ export function ArancelesPanel({
                         <>
                           <Td align="right" className="px-3 py-2 font-mono">
                             {r.tipo_valor === 'porcentaje'
-                              ? `+${redondear(r.valor)}%`
+                              ? `+${redondearPorcentaje(r.valor)}%`
                               : `+$ ${r.valor.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`}
                           </Td>
                           {/* En rojo significa que ese plan da pérdida: el
@@ -600,7 +604,7 @@ export function ArancelesPanel({
                           >
                             {margen === null
                               ? '—'
-                              : `${margen >= 0 ? '+' : ''}${redondear(margen)}%`}
+                              : `${margen >= 0 ? '+' : ''}${redondearPorcentaje(margen)}%`}
                           </Td>
                         </>
                       )}
@@ -677,7 +681,7 @@ export function ArancelesPanel({
                 {totalRetenciones === 0 ? (
                   <span className="text-muted">ninguna</span>
                 ) : (
-                  `${redondear(totalRetenciones)}% total`
+                  `${redondearPorcentaje(totalRetenciones)}% total`
                 )}
               </span>
             )}
@@ -755,8 +759,4 @@ function retencionesDe(c: CuentaDestinoRow): RetencionesBorrador {
     ret_iibb_pct: String(c.ret_iibb_pct),
     imp_deb_cred_pct: String(c.imp_deb_cred_pct),
   }
-}
-
-function redondear(n: number): number {
-  return Math.round(n * 1000) / 1000
 }
