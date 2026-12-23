@@ -1,3 +1,4 @@
+import { porcentajeDe, redondearCentavos } from '@/lib/utils/redondeo'
 import type {
   ArancelCobroRow,
   DesgloseCosto,
@@ -80,8 +81,8 @@ export function calcularCostoCobro(input: {
     }
   }
 
-  const arancelMonto = redondear2((monto * arancel.arancel_pct) / 100)
-  const ivaMonto = redondear2((arancelMonto * arancel.iva_arancel_pct) / 100)
+  const arancelMonto = porcentajeDe(monto, arancel.arancel_pct)
+  const ivaMonto = porcentajeDe(arancelMonto, arancel.iva_arancel_pct)
 
   const rets: RetencionAplicada[] = []
   if (retenciones) {
@@ -94,7 +95,7 @@ export function calcularCostoCobro(input: {
   }
   const retTotal = rets.reduce((a, r) => a + r.monto, 0)
 
-  const costoTotal = redondear2(arancelMonto + ivaMonto + retTotal)
+  const costoTotal = redondearCentavos(arancelMonto + ivaMonto + retTotal)
 
   return {
     sin_tarifario: false,
@@ -105,14 +106,14 @@ export function calcularCostoCobro(input: {
     iva_arancel_monto: ivaMonto,
     retenciones: rets,
     costo_total: costoTotal,
-    neto: redondear2(monto - costoTotal),
+    neto: redondearCentavos(monto - costoTotal),
     dias_acreditacion: arancel.dias_acreditacion,
   }
 }
 
 /** Total de costo de varios pagos. Devuelve 0 con la lista vacía. */
 export function sumarCosto(desgloses: DesgloseCosto[]): number {
-  return redondear2(desgloses.reduce((a, d) => a + d.costo_total, 0))
+  return redondearCentavos(desgloses.reduce((a, d) => a + d.costo_total, 0))
 }
 
 /**
@@ -131,16 +132,5 @@ function agregarRetencion(
   monto: number,
 ): void {
   if (!Number.isFinite(pct) || pct <= 0) return
-  acc.push({ concepto, pct, monto: redondear2((monto * pct) / 100) })
-}
-
-/**
- * Redondeo a centavos, medio hacia arriba, igual que `round(numeric, 2)` en
- * Postgres. El `EPSILON` corrige el caso clásico de binario flotante en el
- * que un valor exacto en decimal (1.005) se representa apenas por debajo y
- * redondearía para el lado equivocado.
- */
-function redondear2(n: number): number {
-  if (!Number.isFinite(n)) return 0
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  acc.push({ concepto, pct, monto: porcentajeDe(monto, pct) })
 }

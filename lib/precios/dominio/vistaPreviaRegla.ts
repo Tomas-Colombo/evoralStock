@@ -1,9 +1,5 @@
 import type { TipoRegla, TipoValorRegla } from '@/lib/types/precios'
-
-const redondear = (n: number, decimales: number) => {
-  const f = 10 ** decimales
-  return Math.round(n * f) / f
-}
+import { porcentajeDe, redondearCentavos } from '@/lib/utils/redondeo'
 
 /**
  * Precio que deja la regla sobre un producto, con la misma fórmula que
@@ -21,11 +17,15 @@ export function precioConRegla(input: {
   if (!isFinite(valor) || valor <= 0) return null
   if (tipoRegla === 'margen') {
     if (costo == null) return null
-    return redondear(tipoValor === 'porcentaje' ? costo * (1 + valor) : costo + valor, 2)
+    return tipoValor === 'porcentaje'
+      ? redondearCentavos(costo + porcentajeDe(costo, valor * 100))
+      : redondearCentavos(costo + valor)
   }
   if (tipoRegla === 'descuento') {
     if (precio == null) return null
-    return redondear(tipoValor === 'porcentaje' ? precio * (1 - valor) : precio - valor, 2)
+    return tipoValor === 'porcentaje'
+      ? redondearCentavos(precio - porcentajeDe(precio, valor * 100))
+      : redondearCentavos(precio - valor)
   }
   return null
 }
@@ -50,5 +50,5 @@ export function valorDesdePrecioFinal(input: {
       : tipoRegla === 'descuento'
         ? precio == null ? null : precio - precioFinal
         : null
-  return monto != null && monto > 0 ? redondear(monto, 2) : null
+  return monto != null && monto > 0 ? redondearCentavos(monto) : null
 }

@@ -9,6 +9,8 @@
  * desde un componente cliente y testear sin mocks.
  */
 
+import { redondearCentavos } from '@/lib/utils/redondeo'
+
 export interface CuotaPlan {
   numero: number
   monto: number
@@ -73,13 +75,13 @@ export function generarPlanCuotas(input: {
     throw new Error(`monto-invalido: ${montoAFinanciar}`)
   }
 
-  const base = redondear2(montoAFinanciar / cuotas)
+  const base = redondearCentavos(montoAFinanciar / cuotas)
   const plan: CuotaPlan[] = []
   let acumulado = 0
 
   for (let i = 1; i <= cuotas; i++) {
-    const monto = i === cuotas ? redondear2(montoAFinanciar - acumulado) : base
-    acumulado = redondear2(acumulado + monto)
+    const monto = i === cuotas ? redondearCentavos(montoAFinanciar - acumulado) : base
+    acumulado = redondearCentavos(acumulado + monto)
     plan.push({
       numero: i,
       monto,
@@ -91,17 +93,12 @@ export function generarPlanCuotas(input: {
 
 /** Total del plan. Debe dar exactamente el monto financiado. */
 export function totalPlan(plan: CuotaPlan[]): number {
-  return redondear2(plan.reduce((a, c) => a + c.monto, 0))
+  return redondearCentavos(plan.reduce((a, c) => a + c.monto, 0))
 }
 
 /** Saldo pendiente de una cuota. */
 export function saldoCuota(c: { monto: number; monto_pagado: number }): number {
-  return redondear2(c.monto - c.monto_pagado)
-}
-
-function redondear2(n: number): number {
-  if (!Number.isFinite(n)) return 0
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return redondearCentavos(c.monto - c.monto_pagado)
 }
 
 /** Lo mínimo que necesita `cuotasArrastradas` de una cuota. */
@@ -143,5 +140,5 @@ export function cuotasArrastradas<T extends CuotaArrastrable>(
 
 /** Saldo total de un conjunto de cuotas. */
 export function saldoTotal(cuotas: CuotaArrastrable[]): number {
-  return redondear2(cuotas.reduce((a, c) => a + saldoCuota(c), 0))
+  return redondearCentavos(cuotas.reduce((a, c) => a + saldoCuota(c), 0))
 }

@@ -1,9 +1,6 @@
 import { convertirUsdEnArs } from '@/lib/cotizacion/convertir'
+import { redondearCentavos } from '@/lib/utils/redondeo'
 import type { CostoProductoVigente } from '@/lib/types/inventario'
-
-export function redondearCosto(costo: number): number {
-  return Math.round(costo * 100) / 100
-}
 
 export type CostoProductoUsdConOriginal = CostoProductoVigente & {
   moneda: 'USD'
@@ -47,13 +44,13 @@ export function resolverCorreccionProducto(
   vigente: CostoProductoVigente | null,
   monto: number,
 ): ResultadoCorreccionProducto {
-  const montoRedondeado = redondearCosto(monto)
+  const montoRedondeado = redondearCentavos(monto)
   if (!Number.isFinite(montoRedondeado) || montoRedondeado <= 0) {
     return { ok: false, reason: 'costo-invalido' }
   }
 
   if (esUsdConOriginal(vigente)) {
-    if (montoRedondeado === redondearCosto(vigente.costoOriginalUsd)) {
+    if (montoRedondeado === redondearCentavos(vigente.costoOriginalUsd)) {
       return { ok: false, reason: 'costo-sin-cambios' }
     }
     const costoArs = convertirUsdEnArs(montoRedondeado, vigente.cotizacionAplicada)
@@ -72,7 +69,7 @@ export function resolverCorreccionProducto(
     }
   }
 
-  if (vigente && montoRedondeado === redondearCosto(vigente.costo)) {
+  if (vigente && montoRedondeado === redondearCentavos(vigente.costo)) {
     return { ok: false, reason: 'costo-sin-cambios' }
   }
   return {

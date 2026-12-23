@@ -3,7 +3,6 @@ import {
   construirAvisosCorreccionCosto,
   costoVigenteDeLinea,
   esUsdConOriginal,
-  redondearCosto,
   resolverCorreccionProducto,
   ultimaCorreccion,
 } from './correccion-costo'
@@ -254,7 +253,6 @@ describe('resolverCorreccionProducto (REQ-CORR-01, REQ-CORR-07)', () => {
       ),
     ).toEqual({ ok: false, reason: 'costo-invalido' })
 
-    expect(redondearCosto(0.004)).toBe(0)
     expect(resolverCorreccionProducto(null, 0.004)).toEqual({
       ok: false,
       reason: 'costo-invalido',

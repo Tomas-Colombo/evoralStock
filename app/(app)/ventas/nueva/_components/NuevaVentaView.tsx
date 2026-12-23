@@ -21,6 +21,7 @@ import {
 } from '@/components/ventas/SelectorTalleMulti'
 import { agregarSinDuplicados, calcularTotalCarrito } from '@/components/ventas/carrito'
 import { parsearDecimal } from '@/lib/utils/numero'
+import { redondearCentavos } from '@/lib/utils/redondeo'
 import {
   buscarMatchNombre,
   indexarPorNombre,
@@ -277,7 +278,7 @@ export function NuevaVentaView({
   // cobrar de menos con el toggle apagado y perder el rastro de la deuda.
   const pagosNormalizados = normalizarPagos(pagos, total, cuentas, aranceles)
   const anticipo = sumaPagos(pagosNormalizados)
-  const aFinanciar = redondear2(total - anticipo)
+  const aFinanciar = redondearCentavos(total - anticipo)
   const hayDeuda = lineas.length > 0 && aFinanciar > 0.005
 
   // ─── Quién financia, DERIVADO de la cobranza ───
@@ -2273,10 +2274,6 @@ function enUnMes(): string {
   const d = new Date()
   d.setMonth(d.getMonth() + 1)
   return d.toLocaleDateString('en-CA')
-}
-
-function redondear2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
 }
 
 /** `2026-09-10` → `10/09`. Para el resumen del plan, donde el año es ruido. */

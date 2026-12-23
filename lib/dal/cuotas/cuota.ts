@@ -269,10 +269,6 @@ export function finDeMes(iso: string): string {
   return `${iso.slice(0, 7)}-${String(ultimo).padStart(2, '0')}`
 }
 
-function redondear2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
-}
-
 // ─── Deudores: una fila por cliente ──────────────────────────────────
 
 /** KPIs del conjunto filtrado completo, no de la página visible. */

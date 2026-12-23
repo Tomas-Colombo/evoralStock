@@ -1,3 +1,4 @@
+import { porcentajeDe } from '@/lib/utils/redondeo'
 import type {
   AmbitoComision,
   EstimacionComision,
@@ -131,7 +132,7 @@ export function estimarComision(
     }
   }
 
-  const montoEstimado = Math.round(precio * (pct / 100) * 100) / 100
+  const montoEstimado = porcentajeDe(precio, pct)
 
   return {
     porcentaje: pct,

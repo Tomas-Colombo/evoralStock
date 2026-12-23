@@ -1,3 +1,4 @@
+import { redondearCentavos } from '@/lib/utils/redondeo'
 import { saldoCuota } from './generar-plan'
 
 /**
@@ -53,7 +54,7 @@ export function agruparPorMes(cuotas: CuotaAgrupable[]): GrupoMes[] {
     if (!esDeuda(c.estado)) continue
     const mes = c.fecha_vencimiento.slice(0, 7)
     const e = m.get(mes) ?? { monto: 0, cuotas: 0, planes: new Set<string>() }
-    e.monto = redondear2(e.monto + saldoCuota(c))
+    e.monto = redondearCentavos(e.monto + saldoCuota(c))
     e.cuotas++
     e.planes.add(c.id_venta)
     m.set(mes, e)
@@ -116,8 +117,8 @@ export function agruparPorCompra<T extends CuotaAgrupable>(cuotas: T[]): GrupoCo
       cuotas: ordenadas,
       cantidad: ordenadas.length,
       pendientes: abiertas.length,
-      adeudado: redondear2(abiertas.reduce((a, c) => a + saldoCuota(c), 0)),
-      pagado: redondear2(ordenadas.reduce((a, c) => a + Number(c.monto_pagado), 0)),
+      adeudado: redondearCentavos(abiertas.reduce((a, c) => a + saldoCuota(c), 0)),
+      pagado: redondearCentavos(ordenadas.reduce((a, c) => a + Number(c.monto_pagado), 0)),
     }
   })
 
@@ -128,9 +129,4 @@ export function agruparPorCompra<T extends CuotaAgrupable>(cuotas: T[]): GrupoCo
     if (!a.fecha && b.fecha) return 1
     return a.id_venta.localeCompare(b.id_venta)
   })
-}
-
-function redondear2(n: number): number {
-  if (!Number.isFinite(n)) return 0
-  return Math.round((n + Number.EPSILON) * 100) / 100
 }

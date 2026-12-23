@@ -15,6 +15,7 @@ import type { PlanCuotasRow, RecargoCuotasRow } from '@/lib/types/precios'
 import { calcularCostoCobro, resolverArancel } from '@/lib/cobros/calcular-costo'
 import { Select } from '@/components/ui/Select'
 import { parsearDecimal } from '@/lib/utils/numero'
+import { redondearCentavos } from '@/lib/utils/redondeo'
 
 /** Un pago mientras se edita. `recibido` es texto porque puede quedar vacío. */
 /** Opción del selector de medio que no es un medio: quita el pago y deja deuda. */
@@ -319,7 +320,7 @@ export function CobranzaPanel({
     const medio = medios.find((m) => !usados.has(m)) ?? medios[0] ?? 'efectivo'
     onChange([
       ...ajustados,
-      nuevoPago(cuentas, Math.max(0, redondear(falta)), medio, aranceles),
+      nuevoPago(cuentas, Math.max(0, redondearCentavos(falta)), medio, aranceles),
     ])
   }
 
@@ -344,7 +345,7 @@ export function CobranzaPanel({
     onChange(
       ajustados.map((p) =>
         p.key === key
-          ? { ...p, monto: Math.max(0, redondear(total - sumaPagos(otros))), tocado: true }
+          ? { ...p, monto: Math.max(0, redondearCentavos(total - sumaPagos(otros))), tocado: true }
           : p,
       ),
     )
@@ -788,12 +789,7 @@ function ajustarAlRecibido(p: PagoBorrador): PagoBorrador {
   if (p.medio !== 'efectivo') return p
   const recibido = parsearDecimal(p.recibido)
   if (recibido === null || recibido <= 0 || recibido >= p.monto) return p
-  return { ...p, monto: redondear(recibido), tocado: true }
-}
-
-/** Redondeo a centavos: evita que el "resto" arrastre basura de punto flotante. */
-function redondear(n: number): number {
-  return Math.round(n * 100) / 100
+  return { ...p, monto: redondearCentavos(recibido), tocado: true }
 }
 
 function money(n: number): string {

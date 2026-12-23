@@ -14,10 +14,8 @@ import {
 } from '@/lib/dal/inventario/correccion-costo'
 import { spSetCostoProducto } from '@/lib/dal/inventario/producto'
 import { verifySession } from '@/lib/dal/session'
-import {
-  redondearCosto,
-  resolverCorreccionProducto,
-} from '@/lib/inventario/dominio/correccion-costo'
+import { resolverCorreccionProducto } from '@/lib/inventario/dominio/correccion-costo'
+import { redondearCentavos } from '@/lib/utils/redondeo'
 import {
   corregirCostoIngresoSchema,
   corregirCostoProductoSchema,
@@ -118,7 +116,7 @@ export async function corregirCostoProductoAction(input: {
   }
 
   const { idProducto, costo, motivo } = parsed.data
-  const montoRedondeado = redondearCosto(costo)
+  const montoRedondeado = redondearCentavos(costo)
   if (montoRedondeado <= 0) {
     return { ok: false, reason: 'costo-invalido' }
   }
