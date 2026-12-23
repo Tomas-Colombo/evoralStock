@@ -27,7 +27,7 @@ describe.skipIf(!hasTestDb)('Paridad TS vs Postgres en cálculos de dinero', () 
         .insert({
           id_tenant: f.tenantId,
           nombre: 'MP Paridad',
-          tipo: 'billetera',
+          tipo: 'billetera_virtual',
           activo: true,
           ret_iva_pct: 1.5,
           ret_ganancias_pct: 2,
@@ -188,9 +188,25 @@ describe.skipIf(!hasTestDb)('Paridad TS vs Postgres en cálculos de dinero', () 
         id_producto: prod.id_producto,
         qr_code: withScopedTenant('qr-par'),
         estado_item: 'disponible',
+        tipo_ingreso: 'compra',
       })
       .select('id_item')
       .single()
+
+    // La venta por este canal exige costo cargado y la prenda en poder de la revendedora.
+    const { error: errCosto } = await sr
+      .from('item_costo')
+      .insert({ id_item: item!.id_item, id_tenant: user.tenantId, costo_ingreso: 20000 })
+    expect(errCosto).toBeNull()
+    const { data: idConsignacion, error: errConsignacion } = await auth.rpc(
+      'sp_crear_consignacion_revendedora_con_items',
+      { p_id_revendedora: rev!.id_revendedora, p_items: [item!.id_item] },
+    )
+    expect(errConsignacion).toBeNull()
+    const { error: errConfirmar } = await auth.rpc('sp_confirmar_consignacion_revendedora', {
+      p_id_consignacion_revendedora: idConsignacion,
+    })
+    expect(errConfirmar).toBeNull()
 
     const hoy = hoyISO()
     const { error: errRegla } = await auth.rpc('sp_crear_regla_comision', {

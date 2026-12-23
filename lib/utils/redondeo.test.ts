@@ -32,6 +32,7 @@ describe('redondearCentavos', () => {
     expect(redondearCentavos(17133.795)).toBe(17133.8)
     expect(redondearCentavos(0)).toBe(0)
     expect(redondearCentavos(-0.001)).toBe(0)
+    expect(redondearCentavos(0.004)).toBe(0)
   })
 
   it('devuelve 0 para valores no finitos', () => {

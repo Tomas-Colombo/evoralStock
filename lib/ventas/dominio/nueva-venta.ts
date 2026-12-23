@@ -121,6 +121,14 @@ export interface FinanciacionVenta {
  *   - un pago con tarjeta de crédito en N cuotas → financia esa cuenta;
  *   - si no, y el cliente se va debiendo en N     → financia el local.
  *
+ * La deuda es consecuencia, no decisión: no hay checkbox de "financiar". Lo que
+ * el cliente no paga hoy, lo debe. Declararlo ANTES de cargar los pagos
+ * permitía prender el toggle y cobrar todo igual, o cobrar de menos con el
+ * toggle apagado y perder el rastro de la deuda.
+ *
+ * Nada de esto es estado: si lo fuera habría que sincronizarlo con la
+ * cobranza, y desincronizado cobra un recargo que no corresponde.
+ *
  * Con DOS pagos con tarjeta en cuotas distintas precifica el primero: el
  * recargo es uno por venta (`venta.forma_pago`), mientras que el arancel sí
  * se cobra por pago y cada uno paga el suyo.
