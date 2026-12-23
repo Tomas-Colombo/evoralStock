@@ -52,20 +52,24 @@ async function crearUsuarioConRol(
   return signInAs({ email, password })
 }
 
-async function crearSesionRevendedora(
+/**
+ * Revendedora con acceso al portal. Usuario y enlace van juntos por
+ * `sp_enlazar_revendedora_usuario`: los constraint triggers de 00079 rechazan
+ * un usuario con rol Revendedora sin enlace, y viceversa.
+ */
+async function crearRevendedoraConAcceso(
   tenant: Awaited<ReturnType<typeof createTenantWithUser>>,
   prefix: string,
 ) {
+  // Habilitar el módulo ya crea el rol (tr_auto_crear_rol_revendedora).
+  await setModulo(tenant, 'revendedoras', true)
   const rolRev = unwrapFixture(
     'rol revendedora',
     await tenant.serviceRole
       .from('rol')
-      .insert({
-        id_tenant: tenant.tenantId,
-        nombre: 'Revendedora',
-        permisos: { revendedoras: ['ver_propio', 'vender'] },
-      })
       .select('id_rol')
+      .eq('id_tenant', tenant.tenantId)
+      .eq('nombre', 'Revendedora')
       .single(),
   )
   const rev = unwrapFixture(
@@ -91,27 +95,17 @@ async function crearSesionRevendedora(
   if (authErr || !authUser.user) {
     throw new Error(`auth rev user failed: ${authErr?.message}`)
   }
-  unwrapFixture(
-    'usuario revendedora',
-    await tenant.serviceRole
-      .from('usuario')
-      .insert({
-        id_usuario: authUser.user.id,
-        id_tenant: tenant.tenantId,
-        email,
-        nombre_completo: 'Rev Fixture',
-        id_rol: rolRev.id_rol,
-      })
-      .select('id_usuario')
-      .single(),
-  )
-  const { error: updErr } = await tenant.serviceRole
-    .from('revendedora')
-    .update({ id_usuario: authUser.user.id })
-    .eq('id_revendedora', rev.id_revendedora)
-  if (updErr) throw new Error(`link revendedora failed: ${updErr.message}`)
+  const { error: enlaceErr } = await tenant.serviceRole.rpc('sp_enlazar_revendedora_usuario', {
+    p_id_revendedora: rev.id_revendedora,
+    p_id_usuario: authUser.user.id,
+    p_id_tenant: tenant.tenantId,
+    p_email: email,
+    p_nombre: 'Rev Fixture',
+    p_id_rol: rolRev.id_rol,
+  })
+  if (enlaceErr) throw new Error(`enlazar revendedora failed: ${enlaceErr.message}`)
 
-  return signInAs({ email, password })
+  return { idRevendedora: rev.id_revendedora as string, email, password }
 }
 
 async function setModulo(
@@ -130,6 +124,35 @@ async function setModulo(
       { onConflict: 'id_tenant,id_modulo' },
     )
   if (error) throw new Error(`setModulo ${codigo} failed: ${error.message}`)
+}
+
+/** Van en un solo upsert: tr_check_paquete_consignacion exige los dos a la vez. */
+async function habilitarPaqueteConsignacion(
+  tenant: Awaited<ReturnType<typeof createTenantWithUser>>,
+) {
+  const modulos = unwrapFixture(
+    'módulos de consignación',
+    await tenant.serviceRole
+      .from('modulo')
+      .select('id_modulo')
+      .in('codigo', ['consignaciones', 'rendiciones']),
+  )
+  const { error } = await tenant.serviceRole.from('tenant_modulo').upsert(
+    modulos.map((m) => ({ id_tenant: tenant.tenantId, id_modulo: m.id_modulo, habilitado: true })),
+    { onConflict: 'id_tenant,id_modulo' },
+  )
+  if (error) throw new Error(`habilitar consignación failed: ${error.message}`)
+}
+
+function lineaNueva(idCategoria: string) {
+  return {
+    esNuevo: true,
+    idProducto: null,
+    idCategoria,
+    nombre: 'Producto de prueba',
+    costoUnitario: 1000,
+    partes: [{ talle: 'S', cantidad: 1 }],
+  }
 }
 
 async function crearBaseInventario(tenant: Awaited<ReturnType<typeof createTenantWithUser>>) {
@@ -201,7 +224,7 @@ describe.skipIf(!hasTestDb)('Etapa 3b — Altas atómicas (REQ-ALTA-01…05)', (
       ],
     })
 
-    expect(error).not.toBeNull()
+    expect(error?.message).toContain('producto-not-found')
 
     const { count: ingDespues } = await tenant.serviceRole
       .from('ingreso_mercaderia')
@@ -343,6 +366,103 @@ describe.skipIf(!hasTestDb)('Etapa 3b — Altas atómicas (REQ-ALTA-01…05)', (
     expect((partes ?? []).map((p) => p.numero_parte)).toEqual([1, 2, 3])
   })
 
+  test('REQ-ALTA-01: agregar a un ingreso rechaza orígenes que no admiten otra parte', async () => {
+    const tenant = await createTenantWithUser('alta01_origen')
+    const otro = await createTenantWithUser('alta01_origen_b')
+    const client = await signInAs(tenant)
+    const { idCategoria, idProveedor } = await crearBaseInventario(tenant)
+    const { idProveedor: provOtro } = await crearBaseInventario(otro)
+
+    const crearOrigen = async (
+      duenio: typeof tenant,
+      proveedor: string,
+      campos: Record<string, unknown>,
+    ) =>
+      unwrapFixture(
+        'ingreso origen',
+        await tenant.serviceRole
+          .from('ingreso_mercaderia')
+          .insert({
+            id_tenant: duenio.tenantId,
+            id_proveedor: proveedor,
+            tipo_ingreso: 'compra',
+            confirmado: true,
+            ...campos,
+          })
+          .select('id_ingreso')
+          .single(),
+      ).id_ingreso as string
+
+    const casos: Array<[string, string]> = [
+      [
+        await crearOrigen(tenant, idProveedor, { numero_remito: 'ORI-BORR', confirmado: false }),
+        'ingreso-no-confirmado',
+      ],
+      [
+        await crearOrigen(tenant, idProveedor, {
+          numero_remito: 'ORI-CANC',
+          cancelado_at: new Date().toISOString(),
+        }),
+        'ingreso-ya-cancelado',
+      ],
+      [await crearOrigen(tenant, idProveedor, { numero_remito: null }), 'ingreso-sin-remito'],
+      [randomUUID(), 'ingreso-not-found'],
+      [await crearOrigen(otro, provOtro, { numero_remito: 'ORI-OTRO' }), 'ingreso-not-found'],
+    ]
+
+    const contar = async () =>
+      (
+        await tenant.serviceRole
+          .from('ingreso_mercaderia')
+          .select('*', { count: 'exact', head: true })
+          .eq('id_tenant', tenant.tenantId)
+      ).count
+    const antes = await contar()
+
+    for (const [idOrigen, slug] of casos) {
+      const { error } = await client.rpc('sp_crear_ingreso_completo', {
+        p_agregar_a_ingreso: idOrigen,
+        p_lineas: [lineaNueva(idCategoria)],
+      })
+      expect(error?.message).toBe(slug)
+    }
+    expect(await contar()).toBe(antes)
+  }, 20_000)
+
+  test('REQ-ALTA-01: consignación sin proveedor → proveedor-requerido, en alta nueva y al agregar', async () => {
+    const tenant = await createTenantWithUser('alta01_consig')
+    await habilitarPaqueteConsignacion(tenant)
+    const client = await signInAs(tenant)
+    const { idCategoria } = await crearBaseInventario(tenant)
+
+    const { error: eNueva } = await client.rpc('sp_crear_ingreso_completo', {
+      p_id_proveedor: null,
+      p_tipo_ingreso: 'consignacion',
+      p_lineas: [lineaNueva(idCategoria)],
+    })
+    expect(eNueva?.message).toBe('proveedor-requerido')
+
+    const origen = unwrapFixture(
+      'consignación sin proveedor',
+      await tenant.serviceRole
+        .from('ingreso_mercaderia')
+        .insert({
+          id_tenant: tenant.tenantId,
+          id_proveedor: null,
+          tipo_ingreso: 'consignacion',
+          numero_remito: 'CONSIG-VIEJA',
+          confirmado: true,
+        })
+        .select('id_ingreso')
+        .single(),
+    )
+    const { error: eAgregar } = await client.rpc('sp_crear_ingreso_completo', {
+      p_agregar_a_ingreso: origen.id_ingreso,
+      p_lineas: [lineaNueva(idCategoria)],
+    })
+    expect(eAgregar?.message).toBe('proveedor-requerido')
+  }, 20_000)
+
   test('REQ-ALTA-01: proveedor de otro tenant → proveedor-not-found', async () => {
     const tenantA = await createTenantWithUser('alta01_ta')
     const tenantB = await createTenantWithUser('alta01_tb')
@@ -393,7 +513,8 @@ describe.skipIf(!hasTestDb)('Etapa 3b — Altas atómicas (REQ-ALTA-01…05)', (
     expect(error).toBeNull()
     expect((data as { items_generados: number }).items_generados).toBe(5000)
     expect(elapsedMs).toBeLessThan(6000)
-  })
+    // El límite por defecto (5 s) cortaría el test antes de poder medir.
+  }, 30_000)
 
   // ─── REQ-ALTA-02: sp_crear_producto_completo ─────────────────────
 
@@ -415,7 +536,7 @@ describe.skipIf(!hasTestDb)('Etapa 3b — Altas atómicas (REQ-ALTA-01…05)', (
       p_tipo_ingreso: 'compra',
       p_stock: [{ talle: 'M', cantidad: 0 }],
     })
-    expect(error).not.toBeNull()
+    expect(error?.message).toContain('cantidad-invalida')
 
     const { count: prodDespues } = await tenant.serviceRole
       .from('producto')
@@ -460,11 +581,11 @@ describe.skipIf(!hasTestDb)('Etapa 3b — Altas atómicas (REQ-ALTA-01…05)', (
 
     const { data: costo } = await tenant.serviceRole
       .from('costo_producto')
-      .select('costo_unitario, moneda, costo_original_usd')
+      .select('costo, moneda, costo_original_usd')
       .eq('id_producto', r2.id_producto)
       .is('vigente_hasta', null)
       .single()
-    expect(Number(costo?.costo_unitario)).toBe(150000)
+    expect(Number(costo?.costo)).toBe(150000)
     expect(costo?.moneda).toBe('USD')
     expect(Number(costo?.costo_original_usd)).toBe(100)
   })
@@ -488,7 +609,7 @@ describe.skipIf(!hasTestDb)('Etapa 3b — Altas atómicas (REQ-ALTA-01…05)', (
         { medio: 'tarjeta_debito', arancelPct: 3, ivaArancelPct: 21, diasAcreditacion: 2 },
       ],
     })
-    expect(dupErr).not.toBeNull()
+    expect(dupErr?.message).toContain('arancel_cobro_vigente_uk')
 
     const { count: ctaDespues } = await tenant.serviceRole
       .from('cuenta_destino')
@@ -617,22 +738,9 @@ describe.skipIf(!hasTestDb)('Etapa 3b — Altas atómicas (REQ-ALTA-01…05)', (
     expect(revGone).toBeNull()
 
     // 2. Descarte con acceso (id_usuario != null) → acceso-duplicado
-    const revConAcceso = unwrapFixture(
-      'rev con acceso',
-      await tenant.serviceRole
-        .from('revendedora')
-        .insert({
-          id_tenant: tenant.tenantId,
-          nombre: 'Con',
-          apellido: 'Acceso',
-          id_usuario: tenant.userId,
-          activo: true,
-        })
-        .select('id_revendedora')
-        .single(),
-    )
+    const revConAcceso = await crearRevendedoraConAcceso(tenant, 'rev_acceso')
     const { error: eAcc } = await client.rpc('sp_descartar_alta_revendedora', {
-      p_id: revConAcceso.id_revendedora,
+      p_id: revConAcceso.idRevendedora,
     })
     expect(eAcc?.message).toContain('acceso-duplicado')
 
@@ -648,7 +756,7 @@ describe.skipIf(!hasTestDb)('Etapa 3b — Altas atómicas (REQ-ALTA-01…05)', (
         .insert({
           id_tenant: tenant.tenantId,
           id_revendedora: revMovId as string,
-          estado: 'borrador',
+          estado: 'abierta',
         })
         .select('id_consignacion_revendedora')
         .single(),
@@ -667,7 +775,7 @@ describe.skipIf(!hasTestDb)('Etapa 3b — Altas atómicas (REQ-ALTA-01…05)', (
     await setModulo(tenant, 'rendiciones', false)
 
     const sinPermiso = await crearUsuarioConRol(tenant, 'sin_perm', {})
-    const revendedora = await crearSesionRevendedora(tenant, 'rev_sesion')
+    const revendedora = await signInAs(await crearRevendedoraConAcceso(tenant, 'rev_sesion'))
     const admin = await signInAs(tenant)
     const { idCategoria, idProveedor } = await crearBaseInventario(tenant)
 
@@ -745,5 +853,5 @@ describe.skipIf(!hasTestDb)('Etapa 3b — Altas atómicas (REQ-ALTA-01…05)', (
     })
     const { error: eOtro } = await admin.rpc('sp_descartar_alta_revendedora', { p_id: revOtro })
     expect(eOtro?.message).toContain('revendedora-not-found')
-  })
+  }, 20_000)
 })

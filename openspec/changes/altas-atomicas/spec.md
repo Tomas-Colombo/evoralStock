@@ -14,7 +14,7 @@ El alta de un ingreso completo (cabecera + líneas/productos + confirmación) MU
 - **N3**: Ingreso de `consignacion` con módulos `consignaciones` o `rendiciones` apagados → `module-disabled` en alta nueva, o `tipo-ingreso-invalido` cuando proviene de `p_agregar_a_ingreso`.
 - **N4**:
   - Una línea válida (producto nuevo) + una línea con producto inexistente → rollback total: 0 ingresos y 0 productos nuevos.
-  - Consignación sin proveedor → `proveedor-requerido`.
+  - Consignación sin proveedor → `proveedor-requerido`, tanto en alta nueva como si el origen de `p_agregar_a_ingreso` no tiene proveedor.
   - Remito ya existente para el mismo proveedor (`null` agrupado con `null`) sin `p_agregar_a_ingreso` → `remito-duplicado: <numero>`.
   - Violación de `ingreso_mercaderia_remito_uniq` en el insert de cabecera → `parte-remito-conflicto` si `p_agregar_a_ingreso` está presente, o `remito-duplicado: <numero>` si no.
   - `p_agregar_a_ingreso` en estado borrador → `ingreso-no-confirmado`; cancelado → `ingreso-ya-cancelado`; sin remito → `ingreso-sin-remito`.

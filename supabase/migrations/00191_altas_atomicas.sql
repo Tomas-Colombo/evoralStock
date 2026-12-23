@@ -84,6 +84,11 @@ begin
       raise exception 'tipo-ingreso-invalido' using errcode = '42501';
     end if;
 
+    -- Puede haber consignaciones viejas sin proveedor: no se les suman partes.
+    if v_origen.tipo_ingreso = 'consignacion' and v_origen.id_proveedor is null then
+      raise exception 'proveedor-requerido' using errcode = '22023';
+    end if;
+
     -- Proveedor, tipo y remito salen del ingreso de origen, nunca del input.
     v_id_proveedor  := v_origen.id_proveedor;
     v_tipo_ingreso  := v_origen.tipo_ingreso;
