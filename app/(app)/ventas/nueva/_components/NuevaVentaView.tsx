@@ -19,20 +19,22 @@ import {
   type SelectorTalle,
   type TalleOpcion,
 } from '@/components/ventas/SelectorTalleMulti'
-import { agregarSinDuplicados, calcularTotalCarrito } from '@/components/ventas/carrito'
+import { agregarSinDuplicados, calcularTotalCarrito } from '@/lib/ventas/dominio/carrito'
+import {
+  agruparLineasCarrito,
+  calcularFinanciacion,
+  esReasonDeReserva,
+  resumirPreciosCarrito,
+  type GrupoCarrito,
+} from '@/lib/ventas/dominio/nueva-venta'
 import { parsearDecimal } from '@/lib/utils/numero'
-import { redondearCentavos } from '@/lib/utils/redondeo'
 import {
   buscarMatchNombre,
   indexarPorNombre,
   rankearProductos,
 } from '@/lib/inventario/dominio/producto-match'
 import {
-  formaPagoDeCuotas,
   type DescuentoDisponible,
-  type DesgloseVenta,
-  type FormaPago,
-  type MedioPagoRecargo,
   type PlanCuotasRow,
   type RecargoCuotasRow,
 } from '@/lib/types/precios'
@@ -47,7 +49,6 @@ import { CobranzaPanel } from './CobranzaPanel'
 import {
   normalizarPagos,
   nuevoPago,
-  sumaPagos,
   type PagoBorrador,
 } from '@/lib/ventas/dominio/cobranza'
 import { generarPlanCuotas } from '@/lib/cuotas/dominio/generar-plan'
@@ -58,24 +59,6 @@ import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/compon
 import { IconButton } from '@/components/ui/IconButton'
 import { Card } from '@/components/ui/Card'
 
-/** Grupo del carrito: N unidades del mismo producto+talle en una sola fila. */
-interface Grupo {
-  key: string
-  id_producto: string
-  talle: string | null
-  producto_nombre: string
-  sku: string | null
-  categoria_nombre: string | null
-  precio_lista: number | null
-  precio_final: number | null
-  desactualizado: boolean
-  advertencia: string | null
-  /** Desglose del prototipo del grupo (todas las unidades comparten precio). */
-  desglose: DesgloseVenta
-  qrs: string[]
-  cantidad: number
-  subtotal: number
-}
 /** Set vacío estable — evita recrear uno por render en las filas sin selección. */
 const EMPTY_SET: Set<string> = new Set()
 /**
@@ -271,43 +254,24 @@ export function NuevaVentaView({
     [lineas],
   )
 
-  // ─── Deuda: consecuencia, no decisión ───
-  // No hay checkbox de "financiar". Lo que el cliente no paga hoy, lo debe.
-  // Antes había que declararlo ANTES de cargar los pagos, lo que permitía las
-  // dos incoherencias obvias: prender el toggle y cobrar todo igual, o
-  // cobrar de menos con el toggle apagado y perder el rastro de la deuda.
   const pagosNormalizados = normalizarPagos(pagos, total, cuentas, aranceles)
-  const anticipo = sumaPagos(pagosNormalizados)
-  const aFinanciar = redondearCentavos(total - anticipo)
-  const hayDeuda = lineas.length > 0 && aFinanciar > 0.005
-
-  // ─── Quién financia, DERIVADO de la cobranza ───
-  // Ya no hay un selector de cuotas aparte. El plan sale de donde entra la
-  // plata, que es la única fuente que no puede contradecirse con ella misma:
-  //
-  //   - un pago con tarjeta de crédito en N cuotas → financia esa cuenta;
-  //   - si no, y el cliente se va debiendo en N     → financia el local.
-  //
-  // Nada de esto es estado: si lo fuera habría que sincronizarlo, y
-  // desincronizado es exactamente el bug que este rediseño vino a matar.
-  //
-  // Con DOS pagos con tarjeta en cuotas distintas precifica el primero: el
-  // recargo es uno por venta (`venta.forma_pago`), mientras que el arancel sí
-  // se cobra por pago y cada uno paga el suyo.
-  const pagoEnCuotas =
-    pagosNormalizados.find(
-      (p) => p.medio === 'tarjeta_credito' && (p.cuotas ?? 1) > 1,
-    ) ?? null
-  // Sin deuda no hay plan del local aunque haya quedado marcado: el recargo
-  // del local sólo existe si el local efectivamente presta la plata.
-  const cuotasDeuda = hayDeuda ? cuotasLocal : 1
-  const finPropia = pagoEnCuotas === null && cuotasDeuda > 1
-  const finCuenta = pagoEnCuotas?.idCuenta ?? null
-  const finMedio: MedioPagoRecargo | null = pagoEnCuotas ? 'tarjeta_credito' : null
-  const finCuotas = pagoEnCuotas?.cuotas ?? (finPropia ? cuotasDeuda : null)
-  // La forma de pago sigue siendo la que precifica en la DB. Se DERIVA de las
-  // cuotas en vez de elegirse aparte.
-  const formaPago: FormaPago = finCuotas ? formaPagoDeCuotas(finCuotas) : 'efectivo'
+  const {
+    anticipo,
+    aFinanciar,
+    hayDeuda,
+    pagoEnCuotas,
+    cuotasDeuda,
+    finPropia,
+    finCuenta,
+    finMedio,
+    finCuotas,
+    formaPago,
+  } = calcularFinanciacion({
+    total,
+    hayLineas: lineas.length > 0,
+    pagosNormalizados,
+    cuotasLocal,
+  })
   // Clave de refetch: cambia cuando cambia CUALQUIERA de las tres cosas que
   // mueven el precio de una línea (plan, financiador, medio).
   const finKey = finCuotas
@@ -593,74 +557,10 @@ export function NuevaVentaView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Agrupa por producto+talle preservando el orden de entrada al carrito. Se
-  // usa una unidad como "prototipo" (nombre, precio, sku); el precio final se
-  // asume igual en todas las unidades del grupo — es lo que devuelve el
-  // recálculo del server, no una simplificación de la UI.
-  const grupos = useMemo<Grupo[]>(() => {
-    const map = new Map<string, Grupo>()
-    for (const l of lineas) {
-      const key = `${l.id_producto}|${l.talle ?? '__nula__'}`
-      const g = map.get(key)
-      if (g) {
-        g.qrs.push(l.qr_code)
-        g.cantidad++
-        g.subtotal += l.precio_final ?? 0
-      } else {
-        map.set(key, {
-          key,
-          id_producto: l.id_producto,
-          talle: l.talle,
-          producto_nombre: l.producto_nombre,
-          sku: l.sku,
-          categoria_nombre: l.categoria_nombre,
-          precio_lista: l.precio_lista,
-          precio_final: l.precio_final,
-          desactualizado: l.desactualizado,
-          advertencia: l.advertencia,
-          desglose: l.desglose,
-          qrs: [l.qr_code],
-          cantidad: 1,
-          subtotal: l.precio_final ?? 0,
-        })
-      }
-    }
-    return [...map.values()]
-  }, [lineas])
+  const grupos = useMemo<GrupoCarrito[]>(() => agruparLineasCarrito(lineas), [lineas])
 
-  // Descuentos aplicados en TODO el carrito, agregados por regla (nombre +
-  // impacto total = monto por unidad × cantidad del grupo). Alimenta el
-  // resumen arriba del Total.
-  const resumenDescuentos = useMemo(() => {
-    const m = new Map<string, { nombre: string; alcance: string; total: number }>()
-    for (const g of grupos) {
-      for (const d of g.desglose.descuentos) {
-        const add = d.monto * g.cantidad
-        const e = m.get(d.id_regla)
-        if (e) e.total += add
-        else m.set(d.id_regla, { nombre: d.nombre, alcance: d.alcance, total: add })
-      }
-    }
-    return [...m.values()]
-  }, [grupos])
-  const totalDescuentos = useMemo(
-    () => resumenDescuentos.reduce((a, r) => a + r.total, 0),
-    [resumenDescuentos],
-  )
-
-  // Subtotal a precio de lista (antes de descuentos y recargo) y recargo total
-  // por forma de pago. El recargo ya está dentro de precio_final; acá lo
-  // extraemos del desglose sólo para mostrarlo desagregado en el resumen.
-  const subtotalLista = useMemo(
-    () => grupos.reduce((a, g) => a + (g.precio_lista ?? 0) * g.cantidad, 0),
-    [grupos],
-  )
-  const totalRecargo = useMemo(
-    () =>
-      grupos.reduce(
-        (a, g) => a + (g.desglose.recargo_forma_pago?.monto ?? 0) * g.cantidad,
-        0,
-      ),
+  const { resumenDescuentos, totalDescuentos, subtotalLista, totalRecargo } = useMemo(
+    () => resumirPreciosCarrito(grupos),
     [grupos],
   )
 
@@ -887,7 +787,7 @@ export function NuevaVentaView({
   // actual del grupo a la disponibilidad de su talle, así el vendedor puede
   // "reusarla" en la nueva mezcla. Si el producto no maneja talles no hay
   // nada que elegir.
-  async function abrirCambioTalle(g: Grupo) {
+  async function abrirCambioTalle(g: GrupoCarrito) {
     if (buscando) return
     setBuscando(true)
     setErrorBusqueda(null)
@@ -1001,7 +901,7 @@ export function NuevaVentaView({
   // Ajusta la cantidad de un grupo (producto+talle) a `nueva`. Si sube, pide N
   // unidades al server encadenando y excluyendo lo que se va agregando; si
   // baja, saca del carrito las últimas unidades del grupo (FIFO reverso).
-  async function setCantidadGrupo(g: Grupo, nueva: number) {
+  async function setCantidadGrupo(g: GrupoCarrito, nueva: number) {
     const n = Math.max(0, Math.floor(nueva))
     if (n === g.cantidad) return
     if (n < g.cantidad) {
@@ -1015,7 +915,7 @@ export function NuevaVentaView({
     }
   }
 
-  function quitarGrupo(g: Grupo) {
+  function quitarGrupo(g: GrupoCarrito) {
     const set = new Set(g.qrs)
     setLineas((ls) => ls.filter((l) => !set.has(l.qr_code)))
     setSelectorTalle((s) => (s?.grupoKey === g.key ? null : s))
@@ -1948,7 +1848,7 @@ function CantidadGrupo({
   onCommit,
   disabled,
 }: {
-  grupo: Grupo
+  grupo: GrupoCarrito
   /** Tope físico de unidades (producto+talle). undefined = sin dato aún. */
   max?: number
   onCommit: (nueva: number) => void
@@ -2072,7 +1972,7 @@ function LineaDescuentos({
   onToggle,
   disabled,
 }: {
-  grupo: Grupo
+  grupo: GrupoCarrito
   disponibles: DescuentoDisponible[]
   seleccionados: Set<string>
   onToggle: (idRegla: string) => void
@@ -2255,19 +2155,6 @@ function DescuentosPanelSelect({
     </div>
   )
 }
-
-/**
- * Motivos de rechazo del lookup que se destraban enganchando la venta a la
- * reserva que está bloqueando las unidades.
- */
-function esReasonDeReserva(reason: string): boolean {
-  return (
-    reason === 'item-en-reserva' ||
-    reason === 'item-ya-reservado' ||
-    reason === 'sku-sin-stock-libre'
-  )
-}
-
 
 /** Hoy + 1 mes, en ISO local. Default razonable del primer vencimiento. */
 function enUnMes(): string {
