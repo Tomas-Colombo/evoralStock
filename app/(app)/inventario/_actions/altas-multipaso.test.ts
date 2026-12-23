@@ -25,20 +25,16 @@ vi.mock('@/lib/dal/precios/cotizacion', () => ({
 }))
 
 vi.mock('@/lib/dal/inventario/producto', () => ({
-  spCreateProducto: vi.fn(),
-  spSetCostoProducto: vi.fn(),
-  spCrearStockDirecto: vi.fn(),
+  spCrearProductoCompleto: vi.fn(),
   updateProducto: vi.fn(),
 }))
 
 vi.mock('@/lib/dal/inventario/ingreso', () => ({
-  createIngresoBorrador: vi.fn(),
-  spCrearIngresoConStock: vi.fn(),
+  spCrearIngresoCompleto: vi.fn(),
   spConfirmarIngreso: vi.fn(),
   spImportarRemito: vi.fn(),
   spCancelarIngreso: vi.fn(),
   spCompletarCostoIngreso: vi.fn(),
-  remitoDuplicado: vi.fn(),
 }))
 
 vi.mock('@/lib/dal/inventario/proveedor', () => ({
@@ -48,7 +44,7 @@ vi.mock('@/lib/dal/inventario/proveedor', () => ({
 const VALID_UUID = '3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
 const VALID_PROV_UUID = '4f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
 
-describe('Altas de varios pasos cuando fallan a mitad de camino', () => {
+describe('Altas atómicas (REQ-ALTA-01 y REQ-ALTA-02)', () => {
   const fakeSession = {
     tenantId: 'tenant-123',
     user: { id: 'user-456' },
@@ -85,69 +81,52 @@ describe('Altas de varios pasos cuando fallan a mitad de camino', () => {
       ],
     }
 
-    it('remito duplicado no crea nada', async () => {
-      vi.mocked(dalIngreso.remitoDuplicado).mockResolvedValueOnce(true)
-
-      const res = await crearIngresoCompletoAction(baseInput)
-
-      expect(res).toEqual({ ok: false, reason: 'remito-duplicado: R-001' })
-      expect(dalIngreso.createIngresoBorrador).not.toHaveBeenCalled()
-      expect(dalIngreso.spImportarRemito).not.toHaveBeenCalled()
-      expect(dalIngreso.spConfirmarIngreso).not.toHaveBeenCalled()
-    })
-
-    it('"duplicate key" al crear devuelve remito-duplicado', async () => {
-      vi.mocked(dalIngreso.remitoDuplicado).mockResolvedValueOnce(false)
-      vi.mocked(dalIngreso.createIngresoBorrador).mockRejectedValueOnce(
-        new Error('duplicate key value violates unique constraint'),
+    // REQ-ALTA-01: la verificación de duplicados y el rollback ocurren en sp_crear_ingreso_completo.
+    it('remito duplicado en el SP devuelve remito-duplicado sin crear nada', async () => {
+      vi.mocked(dalIngreso.spCrearIngresoCompleto).mockRejectedValueOnce(
+        new Error('remito-duplicado: R-001'),
       )
 
       const res = await crearIngresoCompletoAction(baseInput)
 
       expect(res).toEqual({ ok: false, reason: 'remito-duplicado: R-001' })
-      expect(dalIngreso.spImportarRemito).not.toHaveBeenCalled()
     })
 
-    it('si falla importar, llama a spCancelarIngreso y devuelve el error original', async () => {
-      vi.mocked(dalIngreso.remitoDuplicado).mockResolvedValueOnce(false)
-      vi.mocked(dalIngreso.createIngresoBorrador).mockResolvedValueOnce('ing-1')
-      vi.mocked(dalIngreso.spImportarRemito).mockRejectedValueOnce(new Error('fallo-importar'))
-      vi.mocked(dalIngreso.spCancelarIngreso).mockResolvedValueOnce(undefined as never)
+    it('si falla spCrearIngresoCompleto, devuelve el error sin necesitar compensación TS', async () => {
+      vi.mocked(dalIngreso.spCrearIngresoCompleto).mockRejectedValueOnce(new Error('fallo-importar'))
 
       const res = await crearIngresoCompletoAction(baseInput)
 
-      expect(dalIngreso.spCancelarIngreso).toHaveBeenCalledWith({
-        idIngreso: 'ing-1',
-        motivo: 'alta fallida',
-      })
+      expect(dalIngreso.spCancelarIngreso).not.toHaveBeenCalled()
       expect(res).toEqual({ ok: false, reason: 'fallo-importar' })
     })
 
-    it('si falla confirmar, llama a spCancelarIngreso y devuelve el error original aunque la cancelación falle', async () => {
-      vi.mocked(dalIngreso.remitoDuplicado).mockResolvedValueOnce(false)
-      vi.mocked(dalIngreso.createIngresoBorrador).mockResolvedValueOnce('ing-2')
-      vi.mocked(dalIngreso.spImportarRemito).mockResolvedValueOnce(undefined as never)
-      vi.mocked(dalIngreso.spConfirmarIngreso).mockRejectedValueOnce(new Error('fallo-confirmar'))
-      vi.mocked(dalIngreso.spCancelarIngreso).mockRejectedValueOnce(new Error('fallo-cancelar'))
+    it('alta exitosa devuelve id e itemsGenerados del SP', async () => {
+      vi.mocked(dalIngreso.spCrearIngresoCompleto).mockResolvedValueOnce({
+        idIngreso: 'ing-1',
+        itemsGenerados: 2,
+      })
 
       const res = await crearIngresoCompletoAction(baseInput)
 
-      expect(dalIngreso.spCancelarIngreso).toHaveBeenCalledWith({
-        idIngreso: 'ing-2',
-        motivo: 'alta fallida',
+      expect(res).toEqual({
+        ok: true,
+        data: { id: 'ing-1', itemsGenerados: 2, cotizacionDesactualizada: false },
       })
-      expect(res).toEqual({ ok: false, reason: 'fallo-confirmar' })
     })
   })
 
   describe('createProductoAction', () => {
-    it('con proveedor y stock usa spCrearIngresoConStock y no spSetCostoProducto', async () => {
+    // REQ-ALTA-02: todo el alta ocurre en sp_crear_producto_completo.
+    it('con proveedor y stock llama a spCrearProductoCompleto con idProveedor', async () => {
       vi.mocked(dalProveedor.getProveedor).mockResolvedValueOnce({
         id_proveedor: VALID_PROV_UUID,
         tipo: 'mayorista',
       } as never)
-      vi.mocked(dalProducto.spCreateProducto).mockResolvedValueOnce('prod-1')
-      vi.mocked(dalIngreso.spCrearIngresoConStock).mockResolvedValueOnce(3)
+      vi.mocked(dalProducto.spCrearProductoCompleto).mockResolvedValueOnce({
+        idProducto: 'prod-1',
+        itemsCreados: 3,
+      })
 
       const res = await createProductoAction({
         idCategoria: VALID_UUID,
@@ -161,15 +140,20 @@ describe('Altas de varios pasos cuando fallan a mitad de camino', () => {
         ok: true,
         data: { id: 'prod-1', itemsCreados: 3, cotizacionDesactualizada: false },
       })
-      expect(dalIngreso.spCrearIngresoConStock).toHaveBeenCalledOnce()
-      expect(dalProducto.spSetCostoProducto).not.toHaveBeenCalled()
-      expect(dalProducto.spCrearStockDirecto).not.toHaveBeenCalled()
+      expect(dalProducto.spCrearProductoCompleto).toHaveBeenCalledWith(
+        expect.objectContaining({
+          idProveedor: VALID_PROV_UUID,
+          tipoIngreso: 'compra',
+          costoInicial: 1500,
+        }),
+      )
     })
 
-    it('sin proveedor usa spSetCostoProducto y spCrearStockDirecto', async () => {
-      vi.mocked(dalProducto.spCreateProducto).mockResolvedValueOnce('prod-2')
-      vi.mocked(dalProducto.spSetCostoProducto).mockResolvedValueOnce('costo-1')
-      vi.mocked(dalProducto.spCrearStockDirecto).mockResolvedValueOnce(4)
+    it('sin proveedor llama a spCrearProductoCompleto con idProveedor null', async () => {
+      vi.mocked(dalProducto.spCrearProductoCompleto).mockResolvedValueOnce({
+        idProducto: 'prod-2',
+        itemsCreados: 4,
+      })
 
       const res = await createProductoAction({
         idCategoria: VALID_UUID,
@@ -182,15 +166,16 @@ describe('Altas de varios pasos cuando fallan a mitad de camino', () => {
         ok: true,
         data: { id: 'prod-2', itemsCreados: 4, cotizacionDesactualizada: false },
       })
-      expect(dalProducto.spSetCostoProducto).toHaveBeenCalledOnce()
-      expect(dalProducto.spCrearStockDirecto).toHaveBeenCalledOnce()
-      expect(dalIngreso.spCrearIngresoConStock).not.toHaveBeenCalled()
+      expect(dalProducto.spCrearProductoCompleto).toHaveBeenCalledWith(
+        expect.objectContaining({
+          idProveedor: null,
+          costoInicial: 2000,
+        }),
+      )
     })
 
-    it('si falla el stock, devuelve el error', async () => {
-      vi.mocked(dalProducto.spCreateProducto).mockResolvedValueOnce('prod-3')
-      vi.mocked(dalProducto.spSetCostoProducto).mockResolvedValueOnce('costo-2')
-      vi.mocked(dalProducto.spCrearStockDirecto).mockRejectedValueOnce(new Error('error-stock'))
+    it('si falla el SP, devuelve el error', async () => {
+      vi.mocked(dalProducto.spCrearProductoCompleto).mockRejectedValueOnce(new Error('error-stock'))
 
       const res = await createProductoAction({
         idCategoria: VALID_UUID,

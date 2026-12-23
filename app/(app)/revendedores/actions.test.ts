@@ -3,9 +3,10 @@ import {
   crearRevendedora,
   editarRevendedora,
   bajaRevendedora,
+  spCrearRevendedoraConComision,
+  spDescartarAltaRevendedora,
 } from '@/lib/dal/revendedoras/revendedora'
 import { inviteRevendedora } from '@/lib/dal/revendedoras/acceso'
-import { guardarComisionPropia } from '@/lib/dal/revendedoras/comisiones'
 import * as guard from '@/lib/dal/guard'
 import * as sessionModule from '@/lib/dal/session'
 import { AuthorizationError } from '@/lib/dal/errors'
@@ -31,14 +32,12 @@ vi.mock('@/lib/dal/revendedoras/revendedora', () => ({
   crearRevendedora: vi.fn(),
   editarRevendedora: vi.fn(),
   bajaRevendedora: vi.fn(),
+  spCrearRevendedoraConComision: vi.fn(),
+  spDescartarAltaRevendedora: vi.fn(),
 }))
 
 vi.mock('@/lib/dal/revendedoras/acceso', () => ({
   inviteRevendedora: vi.fn(),
-}))
-
-vi.mock('@/lib/dal/revendedoras/comisiones', () => ({
-  guardarComisionPropia: vi.fn(),
 }))
 
 import {
@@ -98,8 +97,9 @@ describe('revendedoras actions', () => {
       expect(crearRevendedora).not.toHaveBeenCalled()
     })
 
+    // REQ-ALTA-05: el alta unificada delega en spCrearRevendedoraConComision.
     it('alta simple: exige revendedoras/crear y crea la revendedora', async () => {
-      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-1' })
+      vi.mocked(spCrearRevendedoraConComision).mockResolvedValue({ ok: true, data: 'rev-uuid-1' })
 
       const res = await crearRevendedoraUnificadaAction({
         nombre: 'Lucia',
@@ -108,7 +108,7 @@ describe('revendedoras actions', () => {
       })
 
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'crear')
-      expect(crearRevendedora).toHaveBeenCalledWith({
+      expect(spCrearRevendedoraConComision).toHaveBeenCalledWith({
         nombre: 'Lucia',
         apellido: 'Vera',
         email: 'lucia@test.com',
@@ -118,7 +118,7 @@ describe('revendedoras actions', () => {
     })
 
     it('alta con acceso: exige administracion/crear y revendedoras/editar, e invoca inviteRevendedora', async () => {
-      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-2' })
+      vi.mocked(spCrearRevendedoraConComision).mockResolvedValue({ ok: true, data: 'rev-uuid-2' })
       vi.mocked(inviteRevendedora).mockResolvedValue({ ok: true, data: { id: 'user-uuid-2' } })
 
       const res = await crearRevendedoraUnificadaAction({
@@ -141,9 +141,8 @@ describe('revendedoras actions', () => {
       expect(res).toEqual({ ok: true, data: 'rev-uuid-2' })
     })
 
-    it('alta con comision propia: exige revendedoras/editar y guarda comision', async () => {
-      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-3' })
-      vi.mocked(guardarComisionPropia).mockResolvedValue({ ok: true, id_regla: 'regla-uuid-1' })
+    it('alta con comision propia: exige revendedoras/editar y envía comisionPropia al SP', async () => {
+      vi.mocked(spCrearRevendedoraConComision).mockResolvedValue({ ok: true, data: 'rev-uuid-3' })
 
       const res = await crearRevendedoraUnificadaAction({
         nombre: 'Lucia',
@@ -154,19 +153,22 @@ describe('revendedoras actions', () => {
 
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'crear')
       expect(guard.requireModuleRole).toHaveBeenCalledWith(expect.anything(), 'revendedoras', 'editar')
-      expect(guardarComisionPropia).toHaveBeenCalledWith(
+      expect(spCrearRevendedoraConComision).toHaveBeenCalledWith(
         expect.objectContaining({
-          id_revendedora: 'rev-uuid-3',
-          porcentajeFijo: 15,
+          nombre: 'Lucia',
+          apellido: 'Vera',
+          email: 'lucia@test.com',
+          comisionPropia: 15,
         }),
       )
       expect(res).toEqual({ ok: true, data: 'rev-uuid-3' })
     })
 
-    it('si falla el acceso, llama a bajaRevendedora y devuelve ese error', async () => {
-      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-4' })
+    // REQ-ALTA-05: si falla el invite, descarta con spDescartarAltaRevendedora (antes bajaRevendedora).
+    it('si falla el acceso, llama a spDescartarAltaRevendedora y devuelve ese error', async () => {
+      vi.mocked(spCrearRevendedoraConComision).mockResolvedValue({ ok: true, data: 'rev-uuid-4' })
       vi.mocked(inviteRevendedora).mockResolvedValue({ ok: false, reason: 'email-ya-registrado' })
-      vi.mocked(bajaRevendedora).mockResolvedValue({ ok: true })
+      vi.mocked(spDescartarAltaRevendedora).mockResolvedValue({ ok: true })
 
       const res = await crearRevendedoraUnificadaAction({
         nombre: 'Lucia',
@@ -176,13 +178,15 @@ describe('revendedoras actions', () => {
         password_acceso: 'Password123!',
       })
 
-      expect(bajaRevendedora).toHaveBeenCalledWith('rev-uuid-4')
+      expect(spDescartarAltaRevendedora).toHaveBeenCalledWith('rev-uuid-4', undefined)
       expect(res).toEqual({ ok: false, reason: 'email-ya-registrado' })
     })
 
-    it('si falla la comisión, devuelve ese error y NO da de baja', async () => {
-      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-uuid-5' })
-      vi.mocked(guardarComisionPropia).mockResolvedValue({ ok: false, reason: 'regla-superpuesta' })
+    it('si falla la comisión en el SP, devuelve ese error y NO descarta', async () => {
+      vi.mocked(spCrearRevendedoraConComision).mockResolvedValue({
+        ok: false,
+        reason: 'regla-superpuesta',
+      })
 
       const res = await crearRevendedoraUnificadaAction({
         nombre: 'Lucia',
@@ -191,7 +195,7 @@ describe('revendedoras actions', () => {
         comision_propia: 15,
       })
 
-      expect(bajaRevendedora).not.toHaveBeenCalled()
+      expect(spDescartarAltaRevendedora).not.toHaveBeenCalled()
       expect(res).toEqual({ ok: false, reason: 'regla-superpuesta' })
     })
   })
@@ -362,7 +366,7 @@ describe('revendedoras actions', () => {
 
   describe('normalización de nombre propio en altas (y no en edición)', () => {
     it('crearRevendedoraUnificadaAction normaliza nombre y apellido antes de crear y armar nombreCompleto', async () => {
-      vi.mocked(crearRevendedora).mockResolvedValue({ ok: true, data: 'rev-10' })
+      vi.mocked(spCrearRevendedoraConComision).mockResolvedValue({ ok: true, data: 'rev-10' })
       vi.mocked(inviteRevendedora).mockResolvedValue({ ok: true, data: { idUsuario: 'u-10' } } as never)
 
       const res = await crearRevendedoraUnificadaAction({
@@ -374,7 +378,7 @@ describe('revendedoras actions', () => {
       })
 
       expect(res).toEqual({ ok: true, data: 'rev-10' })
-      expect(crearRevendedora).toHaveBeenCalledWith(
+      expect(spCrearRevendedoraConComision).toHaveBeenCalledWith(
         expect.objectContaining({
           nombre: 'Ana Lucía',
           apellido: "O'Connor-Gil",

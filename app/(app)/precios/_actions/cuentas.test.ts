@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { crearCuentaDestinoAction } from './cuentas'
 import * as dalCuenta from '@/lib/dal/ventas/cuenta-destino'
-import * as dalArancel from '@/lib/dal/ventas/arancel'
 import * as sessionModule from '@/lib/dal/session'
 import * as guardModule from '@/lib/dal/guard'
 
@@ -18,8 +17,8 @@ vi.mock('@/lib/dal/guard', () => ({
 }))
 
 vi.mock('@/lib/dal/ventas/cuenta-destino', () => ({
-  createCuentaDestino: vi.fn(),
-  setCuentaPredeterminada: vi.fn(),
+  spCrearCuentaDestino: vi.fn(),
+  spMarcarCuentaPredeterminada: vi.fn(),
   updateCuentaDestino: vi.fn(),
 }))
 
@@ -41,13 +40,10 @@ describe('precios cuentas actions', () => {
     vi.mocked(guardModule.requireModuleRole).mockResolvedValue(undefined)
   })
 
-  it('un arancel que falla suma en arancelesFallidos y sigue con el resto', async () => {
-    vi.mocked(dalCuenta.createCuentaDestino).mockResolvedValueOnce({
-      id_cuenta_destino: 'cta-1',
-    } as never)
-    vi.mocked(dalArancel.createArancelCobro)
-      .mockRejectedValueOnce(new Error('arancel-duplicado'))
-      .mockResolvedValueOnce({} as never)
+  // REQ-ALTA-03: cuenta + retenciones + aranceles se crean atómicamente en sp_crear_cuenta_destino
+  // (antes devolvía arancelesFallidos y dejaba la cuenta creada a medias).
+  it('crea cuenta y aranceles atómicamente vía spCrearCuentaDestino sin arancelesFallidos', async () => {
+    vi.mocked(dalCuenta.spCrearCuentaDestino).mockResolvedValueOnce('cta-1')
 
     const res = await crearCuentaDestinoAction({
       nombre: 'Cuenta MP',
@@ -60,8 +56,59 @@ describe('precios cuentas actions', () => {
 
     expect(res).toEqual({
       ok: true,
-      data: { id: 'cta-1', arancelesFallidos: 1 },
+      data: { id: 'cta-1' },
     })
-    expect(dalArancel.createArancelCobro).toHaveBeenCalledTimes(2)
+    expect(dalCuenta.spCrearCuentaDestino).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nombre: 'Cuenta MP',
+        tipo: 'billetera_virtual',
+        aranceles: [
+          { medio: 'tarjeta_debito', arancelPct: 2.5, ivaArancelPct: 21, diasAcreditacion: 1 },
+          { medio: 'tarjeta_credito', arancelPct: 5, ivaArancelPct: 21, diasAcreditacion: 14 },
+        ],
+      }),
+    )
+  })
+
+  // REQ-ALTA-03: si spCrearCuentaDestino falla por arancel duplicado, falla toda la alta.
+  it('si spCrearCuentaDestino falla (ej. arancel duplicado), devuelve ok: false', async () => {
+    vi.mocked(dalCuenta.spCrearCuentaDestino).mockRejectedValueOnce(
+      new Error('sp_crear_cuenta_destino: duplicate key value violates unique constraint "arancel_cobro_vigente_uk"'),
+    )
+
+    const res = await crearCuentaDestinoAction({
+      nombre: 'Cuenta MP',
+      tipo: 'billetera_virtual',
+      aranceles: [
+        { medio: 'tarjeta_debito', arancelPct: 2.5, ivaArancelPct: 21, diasAcreditacion: 1 },
+        { medio: 'tarjeta_debito', arancelPct: 3, ivaArancelPct: 21, diasAcreditacion: 1 },
+      ],
+    })
+
+    expect(res.ok).toBe(false)
+  })
+
+  it('valida con Zod strictObject: rechaza nombre-invalido, porcentaje-invalido y dias-invalidos', async () => {
+    await expect(
+      crearCuentaDestinoAction({ nombre: 'A', tipo: 'efectivo' }),
+    ).resolves.toEqual({ ok: false, reason: 'nombre-invalido' })
+
+    await expect(
+      crearCuentaDestinoAction({
+        nombre: 'Caja',
+        tipo: 'efectivo',
+        aranceles: [{ medio: 'efectivo', arancelPct: 120, ivaArancelPct: 21, diasAcreditacion: 0 }],
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'porcentaje-invalido' })
+
+    await expect(
+      crearCuentaDestinoAction({
+        nombre: 'Caja',
+        tipo: 'efectivo',
+        aranceles: [{ medio: 'efectivo', arancelPct: 1, ivaArancelPct: 21, diasAcreditacion: -1 }],
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'dias-invalidos' })
+
+    expect(dalCuenta.spCrearCuentaDestino).not.toHaveBeenCalled()
   })
 })

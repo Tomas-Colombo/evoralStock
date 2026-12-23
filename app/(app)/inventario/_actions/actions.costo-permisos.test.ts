@@ -29,20 +29,16 @@ vi.mock('@/lib/dal/precios/cotizacion', () => ({
 }))
 
 vi.mock('@/lib/dal/inventario/producto', () => ({
-  spCreateProducto: vi.fn(),
-  spSetCostoProducto: vi.fn(),
-  spCrearStockDirecto: vi.fn(),
+  spCrearProductoCompleto: vi.fn(),
   updateProducto: vi.fn(),
 }))
 
 vi.mock('@/lib/dal/inventario/ingreso', () => ({
-  createIngresoBorrador: vi.fn(),
-  spCrearIngresoConStock: vi.fn(),
+  spCrearIngresoCompleto: vi.fn(),
   spConfirmarIngreso: vi.fn(),
   spImportarRemito: vi.fn(),
   spCancelarIngreso: vi.fn(),
   spCompletarCostoIngreso: vi.fn(),
-  remitoDuplicado: vi.fn(),
 }))
 
 const VALID_UUID = '3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
@@ -77,12 +73,16 @@ describe('Server Actions — Permiso inventario.cargar_costos y costo opcional',
       })
 
       expect(res).toEqual({ ok: false, reason: 'sin-permiso-cargar-costos' })
-      expect(dalProducto.spCreateProducto).not.toHaveBeenCalled()
+      expect(dalProducto.spCrearProductoCompleto).not.toHaveBeenCalled()
     })
 
+    // REQ-ALTA-02: delega en spCrearProductoCompleto con costoInicial: null.
     it('permite alta sin costo cuando no tiene cargar_costos', async () => {
       vi.mocked(guardModule.hasModuleAccess).mockReturnValue(false)
-      vi.mocked(dalProducto.spCreateProducto).mockResolvedValue(VALID_UUID)
+      vi.mocked(dalProducto.spCrearProductoCompleto).mockResolvedValue({
+        idProducto: VALID_UUID,
+        itemsCreados: 0,
+      })
 
       const res = await createProductoAction({
         nombre: 'Remera Test',
@@ -91,16 +91,18 @@ describe('Server Actions — Permiso inventario.cargar_costos y costo opcional',
       })
 
       expect(res.ok).toBe(true)
-      expect(dalProducto.spCreateProducto).toHaveBeenCalledWith({
-        nombre: 'Remera Test',
-        idCategoria: VALID_UUID,
-        sku: null,
-        stockMinimo: 0,
-        descripcion: null,
-        // REQ-CPP-02: el peso es opcional; sin peso viaja null, no se omite.
-        pesoGramos: null,
-      })
-      expect(dalProducto.spSetCostoProducto).not.toHaveBeenCalled()
+      expect(dalProducto.spCrearProductoCompleto).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nombre: 'Remera Test',
+          idCategoria: VALID_UUID,
+          sku: null,
+          stockMinimo: 0,
+          descripcion: null,
+          // REQ-CPP-02: el peso es opcional; sin peso viaja null, no se omite.
+          pesoGramos: null,
+          costoInicial: null,
+        }),
+      )
     })
   })
 
@@ -181,18 +183,16 @@ describe('Server Actions — Permiso inventario.cargar_costos y costo opcional',
       })
 
       expect(res).toEqual({ ok: false, reason: 'sin-permiso-cargar-costos' })
-      expect(dalIngreso.createIngresoBorrador).not.toHaveBeenCalled()
+      expect(dalIngreso.spCrearIngresoCompleto).not.toHaveBeenCalled()
     })
 
+    // REQ-ALTA-01: delega en spCrearIngresoCompleto con costoUnitario: null.
     it('permite crear ingreso completo con líneas con costoUnitario null si no tiene cargar_costos', async () => {
       vi.mocked(guardModule.hasModuleAccess).mockReturnValue(false)
-      vi.mocked(dalIngreso.createIngresoBorrador).mockResolvedValue(VALID_UUID)
-      vi.mocked(dalIngreso.spImportarRemito).mockResolvedValue({
-        creados: 1,
-        vinculados: 0,
-        detalles: [],
+      vi.mocked(dalIngreso.spCrearIngresoCompleto).mockResolvedValue({
+        idIngreso: VALID_UUID,
+        itemsGenerados: 5,
       })
-      vi.mocked(dalIngreso.spConfirmarIngreso).mockResolvedValue(5)
 
       const res = await crearIngresoCompletoAction({
         tipoIngreso: 'compra',
@@ -210,7 +210,7 @@ describe('Server Actions — Permiso inventario.cargar_costos y costo opcional',
       })
 
       expect(res.ok).toBe(true)
-      expect(dalIngreso.spImportarRemito).toHaveBeenCalledWith(
+      expect(dalIngreso.spCrearIngresoCompleto).toHaveBeenCalledWith(
         expect.objectContaining({
           lineas: [
             expect.objectContaining({

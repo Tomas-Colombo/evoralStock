@@ -24,19 +24,15 @@ vi.mock('@/lib/dal/precios/cotizacion', () => ({
 }))
 
 vi.mock('@/lib/dal/inventario/producto', () => ({
-  spCreateProducto: vi.fn(),
-  spSetCostoProducto: vi.fn(),
-  spCrearStockDirecto: vi.fn(),
+  spCrearProductoCompleto: vi.fn(),
   updateProducto: vi.fn(),
 }))
 
 vi.mock('@/lib/dal/inventario/ingreso', () => ({
-  createIngresoBorrador: vi.fn(),
-  spCrearIngresoConStock: vi.fn(),
+  spCrearIngresoCompleto: vi.fn(),
   spConfirmarIngreso: vi.fn(),
   spImportarRemito: vi.fn(),
   spCancelarIngreso: vi.fn(),
-  remitoDuplicado: vi.fn(),
 }))
 
 const VALID_UUID = '3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
@@ -60,7 +56,8 @@ describe('Conversión de moneda en Server Actions de Inventario', () => {
   })
 
   describe('createProductoAction', () => {
-    it('convierte USD 100 × 1500 → 150000.00 y envía el mismo ARS a catálogo y stock directo', async () => {
+    // REQ-ALTA-02: la conversión USD -> ARS sigue en TS y se envía a spCrearProductoCompleto.
+    it('convierte USD 100 × 1500 → 150000.00 y envía el mismo ARS a spCrearProductoCompleto', async () => {
       vi.mocked(dalCotizacion.getCotizacionVigente).mockResolvedValueOnce({
         modo: 'automatica',
         valor: 1500,
@@ -69,9 +66,10 @@ describe('Conversión de moneda en Server Actions de Inventario', () => {
         origen: 'bcra',
         desactualizada: false,
       })
-      vi.mocked(dalProducto.spCreateProducto).mockResolvedValueOnce('prod-uuid-1')
-      vi.mocked(dalProducto.spSetCostoProducto).mockResolvedValueOnce('costo-uuid-1')
-      vi.mocked(dalProducto.spCrearStockDirecto).mockResolvedValueOnce(2)
+      vi.mocked(dalProducto.spCrearProductoCompleto).mockResolvedValueOnce({
+        idProducto: 'prod-uuid-1',
+        itemsCreados: 2,
+      })
 
       const res = await createProductoAction({
         idCategoria: 'cat-uuid',
@@ -86,23 +84,16 @@ describe('Conversión de moneda en Server Actions de Inventario', () => {
         data: { id: 'prod-uuid-1', itemsCreados: 2, cotizacionDesactualizada: false },
       })
 
-      // Circuito A: spSetCostoProducto recibe 150000 ARS y metadatos
-      expect(dalProducto.spSetCostoProducto).toHaveBeenCalledWith({
-        idProducto: 'prod-uuid-1',
-        costo: 150000,
-        moneda: 'USD',
-        motivo: 'costo inicial',
-        costoOriginalUsd: 100,
-        cotizacionAplicada: 1500,
-        cotizacionFechaValor: '2026-11-04',
-      })
-
-      // Circuito B: spCrearStockDirecto recibe los mismos 150000 ARS
-      expect(dalProducto.spCrearStockDirecto).toHaveBeenCalledWith({
-        idProducto: 'prod-uuid-1',
-        costo: 150000,
-        items: [{ talle: 'M', cantidad: 2 }],
-      })
+      expect(dalProducto.spCrearProductoCompleto).toHaveBeenCalledWith(
+        expect.objectContaining({
+          costoInicial: 150000,
+          moneda: 'USD',
+          costoOriginalUsd: 100,
+          cotizacionAplicada: 1500,
+          cotizacionFechaValor: '2026-11-04',
+          stock: [{ talle: 'M', cantidad: 2 }],
+        }),
+      )
     })
 
     it('un cliente que manda un costo en ARS inventado junto con USD se ignora', async () => {
@@ -114,9 +105,10 @@ describe('Conversión de moneda en Server Actions de Inventario', () => {
         origen: 'bcra',
         desactualizada: false,
       })
-      vi.mocked(dalProducto.spCreateProducto).mockResolvedValueOnce('prod-uuid-2')
-      vi.mocked(dalProducto.spSetCostoProducto).mockResolvedValueOnce('costo-uuid-2')
-      vi.mocked(dalProducto.spCrearStockDirecto).mockResolvedValueOnce(1)
+      vi.mocked(dalProducto.spCrearProductoCompleto).mockResolvedValueOnce({
+        idProducto: 'prod-uuid-2',
+        itemsCreados: 1,
+      })
 
       // El payload incluye un campo inventado o un valor falso en ARS
       const inputInyector = {
@@ -131,15 +123,10 @@ describe('Conversión de moneda en Server Actions de Inventario', () => {
       await createProductoAction(inputInyector)
 
       // Se calcula estrictamente 100 * 1500 = 150000 en el servidor
-      expect(dalProducto.spSetCostoProducto).toHaveBeenCalledWith(
+      expect(dalProducto.spCrearProductoCompleto).toHaveBeenCalledWith(
         expect.objectContaining({
-          costo: 150000,
+          costoInicial: 150000,
           costoOriginalUsd: 100,
-        }),
-      )
-      expect(dalProducto.spCrearStockDirecto).toHaveBeenCalledWith(
-        expect.objectContaining({
-          costo: 150000,
         }),
       )
     })
@@ -157,12 +144,12 @@ describe('Conversión de moneda en Server Actions de Inventario', () => {
       })
 
       expect(res).toEqual({ ok: false, reason: 'sin-cotizacion-dolar' })
-      expect(dalProducto.spCreateProducto).not.toHaveBeenCalled()
-      expect(dalProducto.spSetCostoProducto).not.toHaveBeenCalled()
+      expect(dalProducto.spCrearProductoCompleto).not.toHaveBeenCalled()
     })
   })
 
   describe('crearIngresoCompletoAction', () => {
+    // REQ-ALTA-01: la conversión ocurre una sola vez y viaja a spCrearIngresoCompleto.
     it('realiza UNA sola llamada a getCotizacionVigente para todo el comprobante en USD', async () => {
       vi.mocked(dalCotizacion.getCotizacionVigente).mockResolvedValueOnce({
         modo: 'automatica',
@@ -172,14 +159,10 @@ describe('Conversión de moneda en Server Actions de Inventario', () => {
         origen: 'bcra',
         desactualizada: false,
       })
-      vi.mocked(dalIngreso.remitoDuplicado).mockResolvedValueOnce(false)
-      vi.mocked(dalIngreso.createIngresoBorrador).mockResolvedValueOnce('ing-uuid-1')
-      vi.mocked(dalIngreso.spImportarRemito).mockResolvedValueOnce({
-        creados: 0,
-        vinculados: 3,
-        detalles: [],
+      vi.mocked(dalIngreso.spCrearIngresoCompleto).mockResolvedValueOnce({
+        idIngreso: 'ing-uuid-1',
+        itemsGenerados: 30,
       })
-      vi.mocked(dalIngreso.spConfirmarIngreso).mockResolvedValueOnce(30)
 
       const res = await crearIngresoCompletoAction({
         idProveedor: VALID_UUID,
@@ -222,9 +205,8 @@ describe('Conversión de moneda en Server Actions de Inventario', () => {
       expect(dalCotizacion.getCotizacionVigente).toHaveBeenCalledTimes(1)
 
       // Verifica conversión en cada línea
-      expect(dalIngreso.spImportarRemito).toHaveBeenCalledWith(
+      expect(dalIngreso.spCrearIngresoCompleto).toHaveBeenCalledWith(
         expect.objectContaining({
-          idIngreso: 'ing-uuid-1',
           moneda: 'USD',
           cotizacionAplicada: 1500,
           cotizacionFechaValor: '2026-11-04',
@@ -237,7 +219,7 @@ describe('Conversión de moneda en Server Actions de Inventario', () => {
       )
     })
 
-    it('sin cotización → rechaza con sin-cotizacion-dolar antes de crear el borrador', async () => {
+    it('sin cotización → rechaza con sin-cotizacion-dolar antes de llamar a spCrearIngresoCompleto', async () => {
       vi.mocked(dalCotizacion.getCotizacionVigente).mockRejectedValueOnce(
         new Error('sin-cotizacion-dolar'),
       )
@@ -259,8 +241,7 @@ describe('Conversión de moneda en Server Actions de Inventario', () => {
       })
 
       expect(res).toEqual({ ok: false, reason: 'sin-cotizacion-dolar' })
-      expect(dalIngreso.createIngresoBorrador).not.toHaveBeenCalled()
-      expect(dalIngreso.spImportarRemito).not.toHaveBeenCalled()
+      expect(dalIngreso.spCrearIngresoCompleto).not.toHaveBeenCalled()
     })
   })
 

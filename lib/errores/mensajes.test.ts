@@ -16,7 +16,7 @@ const SLUGS_DE_LA_APP = [
   'no-permission', 'module-disabled', 'tenant-mismatch', 'origin-invalido', 'no-session', 'no-tenant', 'usuario-sin-rol', 'credenciales-requeridas', 'credenciales-invalidas', 'modulo-revendedoras-deshabilitado',
   'modulo-nucleo', 'modulo-paquete-incompleto', 'modulo-con-estado-vivo', 'ayuda-no-disponible', 'ayuda-error', 'consulta-no-encontrada',
   'cuota-excedida', 'cuota-decremento-prohibido', 'cuota-modificacion-invalida', 'cuota-insert-invalido',
-  'email-duplicado', 'revendedora-not-found', 'revendedora-con-stock', 'acceso-duplicado', 'error-invitacion', 'error-enlazar', 'sin-acceso', 'error-rol-no-encontrado', 'revendedora-sin-acceso-requerida',
+  'email-duplicado', 'revendedora-not-found', 'revendedora-con-stock', 'revendedora-con-movimientos', 'acceso-duplicado', 'error-invitacion', 'error-enlazar', 'sin-acceso', 'error-rol-no-encontrado', 'revendedora-sin-acceso-requerida',
   // Actions
   'sin-cotizacion-dolar', 'cotizacion-manual-invalida', 'modo-cotizacion-invalido', 'bcra-no-disponible', 'cotizacion-desactualizada',
   'apellido-invalido', 'archivo-invalido', 'archivo-vacio', 'pdf-muy-grande', 'falta-categoria-producto', 'falta-producto-linea', 'talles-superan-cantidad', 'remito-duplicado', 'cuotas-fuera-de-rango', 'error-carga-consignacion', 'consignacion-vacia', 'cuotas-invalidas',
@@ -61,7 +61,7 @@ const SLUGS_DE_LA_APP = [
   'regla-comision-not-found', 'regla-solapada', 'regla-comision-solapada', 'regla_comision_general_no_solapada',
   'regla_comision_propia_no_solapada', 'escala-comision-invalida', 'sin-regla-comision', 'porcentaje-fijo-invalido',
   'reintegro-requiere-cuenta-y-medio', 'rendicion-not-found', 'reserva-no-activa', 'reserva-not-found', 'rol-en-uso',
-  'rol-not-found', 'sin-cuenta-predeterminada', 'sin-lineas-pendientes',
+  'rol-not-found', 'sin-cuenta-predeterminada', 'cuenta-not-found', 'sin-lineas-pendientes',
   'talle-no-valido', 'talle-invalido', 'producto-invalido', 'busqueda-producto-invalida', 'usuario-not-found', 'no-podes-eliminarte', 'usuario-es-revendedora','vencimiento-invalido', 'venta-anulada',
   'venta-con-incobrables', 'venta-not-found', 'venta-ya-rendida', 'venta-liquidada', 'venta-ya-anulada', 'venta-con-comprobante', 'venta-no-anulable', 'venta-revendedora-sin-id', 'canal-no-disponible', 'devolucion-venta-revendedora', 'item-no-en-revendedora', 'medio-solo-revendedora', 'venta-revendedora-con-pagos', 'canal-invalido', 'revendedora-invalida',
   'liquidacion-vacia', 'liquidacion-ya-pagada', 'cuenta-invalida-liquidacion', 'monto-pago-invalido', 'detalle-ya-liquidado', 'detalle-no-en-liquidacion', 'liquidacion-no-encontrada', 'revendedora-invalida-liquidacion', 'pago-revendedora-inmutable',
