@@ -13,7 +13,7 @@ import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import { registrarGastoAction } from '../../actions'
 import { NuevaCategoriaGastoInline } from '../../_components/NuevaCategoriaGastoInline'
-import { hoyISO } from '@/lib/utils/hoy'
+import { hoyISO, instanteDeDia } from '@/lib/utils/hoy'
 import { Select } from '@/components/ui/Select'
 
 interface Cat { id: string; nombre: string }
@@ -77,7 +77,7 @@ export function NuevoGastoForm({
         idCategoriaGasto: idCat,
         monto: m,
         descripcion: descripcion.trim() || null,
-        fecha: fecha ? new Date(fecha).toISOString() : null,
+        fecha: fecha ? instanteDeDia(fecha) : null,
         comprobanteRef: comprobante || null,
       })
       if (!res.ok) return aplicarFallo(res)

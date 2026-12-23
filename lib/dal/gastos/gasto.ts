@@ -1,6 +1,7 @@
 import 'server-only'
 import { errorDeRpc } from '@/lib/dal/errors'
 import { createServerClient } from '@/lib/dal/supabase'
+import { inicioDelDia, inicioDelDiaSiguiente } from '@/lib/fechas'
 import { evaluarPresupuesto } from '@/lib/gastos/dominio/presupuesto'
 import type {
   CategoriaGastoRow,
@@ -34,8 +35,8 @@ export async function listGastos(opts?: {
     `)
     .order('fecha', { ascending: false })
     .limit(opts?.limit ?? 200)
-  if (opts?.desde) q = q.gte('fecha', opts.desde)
-  if (opts?.hasta) q = q.lte('fecha', opts.hasta)
+  if (opts?.desde) q = q.gte('fecha', inicioDelDia(opts.desde))
+  if (opts?.hasta) q = q.lt('fecha', inicioDelDiaSiguiente(opts.hasta))
   if (opts?.idCategoria) q = q.eq('id_categoria_gasto', opts.idCategoria)
   const { data, error } = await q
   if (error) throw new Error(`listGastos: ${error.message}`)
@@ -78,8 +79,9 @@ export async function listGastosPaginado(opts: {
     `, { count: 'exact' })
     .order(orderBy.column, { ascending: orderBy.ascending })
     .range(from, to)
-  if (opts.desde) q = q.gte('fecha', opts.desde)
-  if (opts.hasta) q = q.lte('fecha', opts.hasta)
+  // `<= hasta` compara contra la medianoche y perdía los gastos de ese día.
+  if (opts.desde) q = q.gte('fecha', inicioDelDia(opts.desde))
+  if (opts.hasta) q = q.lt('fecha', inicioDelDiaSiguiente(opts.hasta))
   if (opts.idCategoria) q = q.eq('id_categoria_gasto', opts.idCategoria)
   const { data, count, error } = await q
   if (error) throw new Error(`listGastosPaginado: ${error.message}`)

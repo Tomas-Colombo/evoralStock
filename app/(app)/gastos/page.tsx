@@ -12,6 +12,7 @@ import {
 import { PresupuestosMesTable } from './_components/PresupuestosMesTable'
 import { GastosTableClient } from './_components/GastosTableClient'
 import { Card } from '@/components/ui/Card'
+import { esFechaValida } from '@/lib/fechas'
 
 const PAGE_SIZE = 20
 const ORDENES: readonly GastosOrden[] = ['fecha_desc', 'fecha_asc', 'monto_desc', 'monto_asc'] as const
@@ -26,8 +27,8 @@ export default async function GastosPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const params = await searchParams
-  const desde = typeof params.desde === 'string' ? params.desde : ''
-  const hasta = typeof params.hasta === 'string' ? params.hasta : ''
+  const desde = typeof params.desde === 'string' && esFechaValida(params.desde) ? params.desde : ''
+  const hasta = typeof params.hasta === 'string' && esFechaValida(params.hasta) ? params.hasta : ''
   const cat = typeof params.cat === 'string' ? params.cat : ''
   const orden = parseOrden(typeof params.orden === 'string' ? params.orden : undefined)
   const page = Math.max(1, Number(typeof params.page === 'string' ? params.page : '1') || 1)
