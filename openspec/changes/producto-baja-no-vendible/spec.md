@@ -296,5 +296,5 @@ requisito que lo reemplaza antes de cambiarlo. Cierre: `pnpm gate:full`.
 **Compuertas humanas**
 
 - [x] Aprobar el escenario de pérdida y error de carga (sección 3). OK del 23/12/2026.
-- [ ] Aplicar la migración en producción.
-- [ ] Probar en pantalla: dar de baja con cada opción y mirar Finanzas, intentar vender, reactivar, y crear y borrar una regla por proveedor.
+- [x] Aplicar la migración en producción. `00192`, 23/12/2026.
+- [x] Probar en pantalla: dar de baja con cada opción y mirar Finanzas, intentar vender, reactivar, y crear y borrar una regla por proveedor. OK del 23/12/2026.
