@@ -1,3 +1,4 @@
+import { hoyISO } from '@/lib/utils/hoy'
 import { porcentajeDe, redondearCentavos } from '@/lib/utils/redondeo'
 import type {
   ArancelCobroRow,
@@ -42,12 +43,14 @@ export function resolverArancel(
   idCuentaDestino: string,
   medio: MedioPago,
   cuotas: number | null,
+  hoy: string = hoyISO(),
 ): ArancelCobroRow | null {
   const candidatos = aranceles.filter(
     (a) =>
       a.id_cuenta_destino === idCuentaDestino &&
       a.medio === medio &&
       a.vigente_hasta === null &&
+      a.vigente_desde <= hoy &&
       (a.cuotas === cuotas || a.cuotas === null),
   )
   if (candidatos.length === 0) return null

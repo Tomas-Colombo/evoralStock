@@ -219,11 +219,12 @@ export function costoDePago(
   pago: PagoBorrador,
   cuentas: CuentaDestinoRow[],
   aranceles: ArancelCobroRow[],
+  hoy?: string,
 ): DesgloseCosto {
   const cuenta = cuentas.find((c) => c.id_cuenta_destino === pago.idCuenta) ?? null
   return calcularCostoCobro({
     monto: pago.monto,
-    arancel: resolverArancel(aranceles, pago.idCuenta, pago.medio, pago.cuotas),
+    arancel: resolverArancel(aranceles, pago.idCuenta, pago.medio, pago.cuotas, hoy),
     retenciones: cuenta,
   })
 }

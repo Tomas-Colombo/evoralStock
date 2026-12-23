@@ -4,6 +4,7 @@ import type { Session } from '@/lib/dal/session'
 import { crearRevendedora, bajaRevendedora } from '@/lib/dal/revendedoras/revendedora'
 import { inviteRevendedora } from '@/lib/dal/revendedoras/acceso'
 import { guardarComisionPropia } from '@/lib/dal/revendedoras/comisiones'
+import { hoyISO } from '@/lib/utils/hoy'
 
 /**
  * Alta unificada de revendedora: crea el registro, opcionalmente genera su
@@ -53,7 +54,7 @@ export async function crearRevendedoraConAccesoYComision(input: {
       id_revendedora: idRevendedora,
       tipo: 'fijo',
       porcentajeFijo: input.comisionPropia,
-      vigente_desde: new Date().toISOString().slice(0, 10),
+      vigente_desde: hoyISO(),
     })
     if (!comRes.ok) {
       return comRes

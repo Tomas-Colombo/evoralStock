@@ -1,5 +1,6 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
+import { hoyISO } from '@/lib/utils/hoy'
 import type { ArancelCobroInsert, ArancelCobroRow, MedioPago } from '@/lib/types/ventas'
 
 /**
@@ -48,7 +49,7 @@ export async function createArancelCobro(
       arancel_pct: input.arancel_pct,
       iva_arancel_pct: input.iva_arancel_pct ?? 21,
       dias_acreditacion: input.dias_acreditacion ?? 0,
-      vigente_desde: input.vigente_desde ?? undefined,
+      vigente_desde: input.vigente_desde ?? hoyISO(),
       notas: input.notas ?? null,
     })
     .select('*')

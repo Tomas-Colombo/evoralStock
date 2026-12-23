@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ArancelCobroRow, MedioPago } from '@/lib/types/ventas'
 import {
   acreditacionMasTardia,
@@ -191,6 +191,22 @@ describe('resolverArancel', () => {
   it('no cruza cuentas ni medios', () => {
     expect(resolverArancel([comodin], 'otra-cuenta', 'tarjeta_credito', null)).toBeNull()
     expect(resolverArancel([comodin], CUENTA, 'transferencia', null)).toBeNull()
+  })
+
+  it('ignora filas con vigente_desde posterior a hoy (ej. cargadas de noche con reloj a las 22:00 ART)', () => {
+    vi.useFakeTimers()
+    try {
+      // 22:00 en Argentina = 01:00 UTC del día siguiente (2026-08-11)
+      vi.setSystemTime(new Date('2026-08-10T22:00:00-03:00'))
+      const deHoy = arancel({ id_arancel_cobro: 'hoy', vigente_desde: '2026-08-10' })
+      const deMananaUtc = arancel({ id_arancel_cobro: 'manana', vigente_desde: '2026-08-11' })
+
+      expect(resolverArancel([deHoy], CUENTA, 'tarjeta_credito', null)?.id_arancel_cobro).toBe('hoy')
+      expect(resolverArancel([deMananaUtc], CUENTA, 'tarjeta_credito', null)).toBeNull()
+      expect(resolverArancel([deHoy], CUENTA, 'tarjeta_credito', null, '2026-08-09')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

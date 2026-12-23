@@ -1,5 +1,6 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
+import { hoyISO } from '@/lib/utils/hoy'
 import type {
   MedioPagoRecargo,
   RecargoCuotasRow,
@@ -70,7 +71,7 @@ export async function createRecargoCuotas(
       propia,
       tipo_valor: input.tipoValor ?? 'porcentaje',
       valor: input.valor,
-      vigente_desde: input.vigenteDesde ?? undefined,
+      vigente_desde: input.vigenteDesde ?? hoyISO(),
       notas: input.notas ?? null,
     })
     .select('*')
