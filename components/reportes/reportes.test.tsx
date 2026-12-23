@@ -148,6 +148,21 @@ describe('Componentes de Reportes (Bloques 6-9)', () => {
     expect(screen.getByText('Alquiler')).toBeDefined()
   })
 
+  it('BloqueGastos marca lo excedido, pero no una categoría sin presupuesto', () => {
+    render(
+      <BloqueGastos
+        presupuestos={[
+          crearFinanzasPresupuesto({ id_categoria_gasto: 'a', nombre: 'Flete', gastado: 700, presupuesto_mensual: 0 }),
+          crearFinanzasPresupuesto({ id_categoria_gasto: 'b', nombre: 'Luz', gastado: 1200, presupuesto_mensual: 1000 }),
+        ]}
+        mesHasta="2026-10-31"
+      />,
+    )
+    const fila = (nombre: string) => screen.getByText(nombre).closest('li')!
+    expect(fila('Flete').querySelector('.text-alerta-ink, .bg-alerta-ink')).toBeNull()
+    expect(fila('Luz').querySelector('.text-alerta-ink')).not.toBeNull()
+  })
+
   it('renderiza BloqueGastos vacío', () => {
     render(<BloqueGastos presupuestos={[]} mesHasta="2026-10-31" />)
     expect(screen.getByText('No hay gastos ni presupuestos cargados en este mes.')).toBeDefined()

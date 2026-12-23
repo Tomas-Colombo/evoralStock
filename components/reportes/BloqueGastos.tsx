@@ -61,9 +61,14 @@ export function BloqueGastos({ presupuestos, mesHasta }: BloqueGastosProps) {
 
         <ul className="space-y-5">
           {presupuestos.map(p => {
-            const estado = evaluarPresupuesto(p.gastado, p.presupuesto_mensual)
+            // El reporte manda «sin presupuesto» como 0: tratarlo como presupuesto
+            // 0 pintaba de rojo toda categoría sin presupuesto con algún gasto.
+            const estado = evaluarPresupuesto(
+              p.gastado,
+              p.presupuesto_mensual > 0 ? p.presupuesto_mensual : null,
+            )
             const isOverbudget = estado.alerta === 'excedido'
-            const progress = Math.min(100, Math.max(0, estado.gastado_pct ?? 0))
+            const progress = Math.min(100, Math.max(0, estado.gastado_pct ?? (p.gastado > 0 ? 100 : 0)))
 
             return (
               <li key={p.id_categoria_gasto} className="space-y-2">
