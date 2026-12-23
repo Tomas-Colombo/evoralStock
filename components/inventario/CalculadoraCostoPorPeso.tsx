@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Checkbox } from '@/components/ui/Checkbox'
 import type { ModoCosto } from '@/lib/inventario/dominio/costo-linea'
+import { redondearCentavos } from '@/lib/utils/redondeo'
 
 /**
  * Calculadora discreta de costo por peso (peso en gramos × costo por gramo).
@@ -56,7 +57,7 @@ export function CalculadoraCostoPorPeso({
     const p = Number(nextPeso)
     const c = Number(nextCostoPorGramo)
     if (p > 0 && c > 0 && Number.isFinite(p) && Number.isFinite(c)) {
-      const total = Math.round(p * c * 100) / 100
+      const total = redondearCentavos(p * c)
       onCostoCalculado(String(total))
     }
   }

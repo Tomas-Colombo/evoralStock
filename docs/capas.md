@@ -4,7 +4,7 @@ Separa reglas puras, coordinación de pasos y acceso a datos para que cada pieza
 
 ## Qué va en cada capa
 
-- **`lib/<modulo>/dominio/`**: lógica pura (cálculos, normalización, validaciones de negocio, decisiones). Sin `server-only`, sin `lib/dal`, sin `next/*`, `@supabase/*` ni `@google/genai`. Se testea directo sin mocks de red ni base de datos (`tests/arquitectura-dominio.test.ts`).
+- **`lib/<modulo>/dominio/`**: lógica pura (cálculos, normalización, validaciones de negocio, decisiones). Sin `server-only`, sin `lib/dal`, sin `next/*`, `@supabase/*` ni `@google/genai`. Se testea directo sin mocks de red ni base de datos (`tests/arquitectura-dominio.test.ts`). Todo redondeo monetario y cálculo de porcentajes usa `lib/utils/redondeo.ts` (`redondearCentavos`, `porcentajeDe`); `app/`, `components/` y `lib/dal/` no redondean dinero a mano ni declaran helpers `redondear*` (`tests/arquitectura-redondeo.test.ts`).
 - **`lib/<modulo>/aplicacion/`**: casos de uso que coordinan varios pasos (DAL + dominio + compensaciones/rollbacks). Empieza con `import 'server-only'`, sin `index.ts`. Recibe datos ya validados y devuelve `{ ok: true, data } | { ok: false, reason }`. Prohibido importar `next`, `react`, `@supabase/*`, `lib/dal/supabase*`, `app/` o `components/`, y prohibido llamar a `verifySession`, `requireModuleRole` o `requireSuperAdmin` (puede recibir `Session` y usar `hasModuleAccess`). Ni `lib/dal` ni `dominio/` importan `aplicacion/` (`tests/arquitectura-aplicacion.test.ts`).
 - **`lib/dal/`**: único lugar que consulta Supabase o llama a `sp_*`.
 - **Server Actions (`app/**`)**: autorizan (`requireModuleRole`), validan con Zod, llaman al caso de uso (o al DAL si es un solo paso) y ejecutan `revalidatePath` (`tests/server-actions-guarda.test.ts`).
