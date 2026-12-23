@@ -43,13 +43,13 @@ import type {
   LineaCarrito,
   ReservaDeProducto,
 } from '@/lib/types/ventas'
+import { CobranzaPanel } from './CobranzaPanel'
 import {
-  CobranzaPanel,
   normalizarPagos,
   nuevoPago,
   sumaPagos,
   type PagoBorrador,
-} from './CobranzaPanel'
+} from '@/lib/ventas/dominio/cobranza'
 import { generarPlanCuotas } from '@/lib/cuotas/dominio/generar-plan'
 import { registrarVentaAction } from '../../actions'
 import { SelectorCliente, type ClienteOption } from '../../_components/SelectorCliente'
