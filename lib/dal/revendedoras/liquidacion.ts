@@ -13,6 +13,7 @@ import type {
   PagoRevendedoraRow,
   PreviewLiquidacionResponse,
 } from '@/lib/types/revendedoras'
+import { estimarComision } from '@/lib/revendedoras/dominio/resolver-comision'
 import { extractErrorSlug, type ReglaSlug } from './slug-error'
 
 const REGLAS_SLUG: readonly ReglaSlug[] = [
@@ -79,7 +80,7 @@ export async function previewLiquidacion(
   const hydratedLineas = lineas.map((l) => {
     const info = itemsMap.get(l.id_item)
     const precio = Number(l.precio_venta ?? 0)
-    const comisionEst = Math.round(precio * (porcentajeResuelto / 100) * 100) / 100
+    const comisionEst = estimarComision(precio, porcentajeResuelto).montoEstimado
     return {
       ...l,
       nombre_producto: info?.nombre ?? 'Producto',
