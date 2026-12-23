@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { crearCuentaDestinoAction } from './cuentas'
+import {
+  actualizarArancelCobroAction,
+  crearArancelCobroAction,
+  crearCuentaDestinoAction,
+} from './cuentas'
+import * as dalArancel from '@/lib/dal/ventas/arancel'
 import * as dalCuenta from '@/lib/dal/ventas/cuenta-destino'
 import * as sessionModule from '@/lib/dal/session'
 import * as guardModule from '@/lib/dal/guard'
@@ -110,5 +115,33 @@ describe('precios cuentas actions', () => {
     ).resolves.toEqual({ ok: false, reason: 'dias-invalidos' })
 
     expect(dalCuenta.spCrearCuentaDestino).not.toHaveBeenCalled()
+  })
+
+  // dias_acreditacion es smallint: 1.5 llegaba a la base y volvía como error genérico.
+  it('rechaza días de acreditación con decimales en las tres entradas', async () => {
+    const esperado = { ok: false, reason: 'dias-invalidos' }
+
+    await expect(
+      crearCuentaDestinoAction({
+        nombre: 'Caja',
+        tipo: 'efectivo',
+        aranceles: [{ medio: 'efectivo', arancelPct: 1, ivaArancelPct: 21, diasAcreditacion: 1.5 }],
+      }),
+    ).resolves.toEqual(esperado)
+    await expect(
+      crearArancelCobroAction({
+        idCuentaDestino: 'cta-1',
+        medio: 'tarjeta_debito',
+        arancelPct: 1,
+        diasAcreditacion: 1.5,
+      }),
+    ).resolves.toEqual(esperado)
+    await expect(
+      actualizarArancelCobroAction({ id: 'ar-1', patch: { dias_acreditacion: 1.5 } }),
+    ).resolves.toEqual(esperado)
+
+    expect(dalCuenta.spCrearCuentaDestino).not.toHaveBeenCalled()
+    expect(dalArancel.createArancelCobro).not.toHaveBeenCalled()
+    expect(dalArancel.updateArancelCobro).not.toHaveBeenCalled()
   })
 })

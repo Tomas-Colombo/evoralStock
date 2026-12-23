@@ -14,7 +14,7 @@ import {
   createArancelCobro,
   updateArancelCobro,
 } from '@/lib/dal/ventas/arancel'
-import { crearCuentaDestinoSchema } from '@/lib/validation/precios'
+import { crearCuentaDestinoSchema, diasAcreditacionValidos } from '@/lib/validation/precios'
 import { extraerReasonZod } from '@/lib/validation/inventario'
 import { getClientIp } from '@/lib/utils/ip'
 import type { MedioPago, TipoCuentaDestino } from '@/lib/types/ventas'
@@ -140,7 +140,7 @@ export async function crearArancelCobroAction(input: {
   if (input.ivaArancelPct !== undefined && !porcentajeValido(input.ivaArancelPct)) {
     return { ok: false, reason: 'porcentaje-invalido' }
   }
-  if (input.diasAcreditacion !== undefined && input.diasAcreditacion < 0) {
+  if (input.diasAcreditacion !== undefined && !diasAcreditacionValidos(input.diasAcreditacion)) {
     return { ok: false, reason: 'dias-invalidos' }
   }
   // El plan de cuotas sólo tiene sentido en crédito: en cualquier otro medio
@@ -186,7 +186,10 @@ export async function actualizarArancelCobroAction(input: {
   ) {
     return { ok: false, reason: 'porcentaje-invalido' }
   }
-  if (input.patch.dias_acreditacion !== undefined && input.patch.dias_acreditacion < 0) {
+  if (
+    input.patch.dias_acreditacion !== undefined &&
+    !diasAcreditacionValidos(input.patch.dias_acreditacion)
+  ) {
     return { ok: false, reason: 'dias-invalidos' }
   }
   try {

@@ -12,6 +12,11 @@ const porcentajeSchema = z
     message: 'porcentaje-invalido',
   })
 
+/** `dias_acreditacion` es smallint: un decimal rompía en el cast de Postgres. */
+export function diasAcreditacionValidos(n: number): boolean {
+  return Number.isInteger(n) && n >= 0
+}
+
 export const crearCuentaDestinoSchema = z.strictObject({
   nombre: z.string({ message: 'nombre-invalido' }).trim().min(2, 'nombre-invalido'),
   tipo: z.enum(['efectivo', 'banco', 'billetera_virtual'], {
@@ -38,9 +43,7 @@ export const crearCuentaDestinoSchema = z.strictObject({
         ivaArancelPct: porcentajeSchema,
         diasAcreditacion: z
           .number({ message: 'dias-invalidos' })
-          .refine((n) => Number.isFinite(n) && n >= 0, {
-            message: 'dias-invalidos',
-          }),
+          .refine(diasAcreditacionValidos, { message: 'dias-invalidos' }),
       }),
     )
     .optional(),

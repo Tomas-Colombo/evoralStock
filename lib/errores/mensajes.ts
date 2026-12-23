@@ -376,7 +376,7 @@ const MENSAJES: Record<string, string> = {
   'sin-regla-comision': 'No hay una regla de comisión aplicable.',
   'porcentaje-fijo-invalido': 'El porcentaje fijo tiene que estar entre 0 y 100.',
   'porcentaje-invalido': 'El porcentaje tiene que estar entre 0 y 100.',
-  'dias-invalidos': 'Los días de acreditación no pueden ser negativos.',
+  'dias-invalidos': 'Los días de acreditación tienen que ser un número entero, cero o mayor.',
   'cuotas-invalidas': 'La cantidad de cuotas tiene que estar entre 2 y 24.',
   'cuotas-medio-invalido': 'El plan de cuotas sólo aplica a tarjeta de crédito.',
   // Ojo: `valor-invalido` cubre porcentaje Y monto fijo. El mensaje viejo decía
