@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { hoyISO } from '@/lib/utils/hoy'
 import {
   aFechaLocal,
   anioActual,
@@ -117,28 +118,56 @@ describe('esFechaValida', () => {
   })
 })
 
+describe('períodos por defecto, la noche del 31 en Argentina', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('siguen en el mes y el año en curso aunque en UTC ya sea 1 de enero', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-31T22:00:00-03:00'))
+    expect(hoyRango().desde).toBe('2026-12-31')
+    expect(mesActual()).toEqual({ desde: '2026-12-01', hasta: '2026-12-31' })
+    expect(anioActual()).toEqual({ desde: '2026-01-01', hasta: '2026-12-31' })
+  })
+})
+
 describe('bordes del rango', () => {
+  it('una venta de las 21:30 cae en su día y no en el siguiente', () => {
+    const venta = Date.parse('2026-08-31T21:30:00-03:00')
+    expect(venta).toBeGreaterThanOrEqual(Date.parse(inicioDelDia('2026-08-31')))
+    expect(venta).toBeLessThan(Date.parse(inicioDelDiaSiguiente('2026-08-31')))
+  })
+
+  it('el desfase coincide con el huso de hoyISO, en verano y en invierno', () => {
+    for (const dia of ['2026-01-15', '2026-07-15']) {
+      const inicio = Date.parse(inicioDelDia(dia))
+      expect(hoyISO(new Date(inicio))).toBe(dia)
+      expect(hoyISO(new Date(inicio - 1))).not.toBe(dia)
+    }
+  })
+
   it('el borde inferior arranca a las 00:00 del día', () => {
-    expect(inicioDelDia('2026-08-01')).toBe('2026-08-01T00:00:00')
+    expect(inicioDelDia('2026-08-01')).toBe('2026-08-01T00:00:00-03:00')
   })
 
   it('el borde superior es el día SIGUIENTE, para no perder el último día', () => {
     // Con un tope inclusivo '2026-08-31' se perderían todas las ventas de ese
     // día, porque `fecha` es timestamptz y resolvería a las 00:00:00.
-    expect(inicioDelDiaSiguiente('2026-08-31')).toBe('2026-09-01T00:00:00')
+    expect(inicioDelDiaSiguiente('2026-08-31')).toBe('2026-09-01T00:00:00-03:00')
   })
 
   it('cruza el cambio de año', () => {
-    expect(inicioDelDiaSiguiente('2026-12-31')).toBe('2027-01-01T00:00:00')
+    expect(inicioDelDiaSiguiente('2026-12-31')).toBe('2027-01-01T00:00:00-03:00')
   })
 
   it('cruza el 29 de febrero bisiesto', () => {
-    expect(inicioDelDiaSiguiente('2028-02-28')).toBe('2028-02-29T00:00:00')
-    expect(inicioDelDiaSiguiente('2028-02-29')).toBe('2028-03-01T00:00:00')
+    expect(inicioDelDiaSiguiente('2028-02-28')).toBe('2028-02-29T00:00:00-03:00')
+    expect(inicioDelDiaSiguiente('2028-02-29')).toBe('2028-03-01T00:00:00-03:00')
   })
 
   it('cruza el 28 de febrero no bisiesto', () => {
-    expect(inicioDelDiaSiguiente('2026-02-28')).toBe('2026-03-01T00:00:00')
+    expect(inicioDelDiaSiguiente('2026-02-28')).toBe('2026-03-01T00:00:00-03:00')
   })
 })
 

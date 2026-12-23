@@ -27,10 +27,10 @@ describe('listGastosPaginado', () => {
   it('el rango incluye entero el último día, con los gastos guardados al mediodía', async () => {
     await listGastosPaginado({ desde: '2026-12-01', hasta: '2026-12-31', page: 1, pageSize: 20 })
 
-    expect(gte).toHaveBeenCalledWith('fecha', '2026-12-01T00:00:00')
-    expect(lt).toHaveBeenCalledWith('fecha', '2027-01-01T00:00:00')
+    expect(gte).toHaveBeenCalledWith('fecha', '2026-12-01T00:00:00-03:00')
+    expect(lt).toHaveBeenCalledWith('fecha', '2027-01-01T00:00:00-03:00')
 
     const guardado = Date.parse(instanteDeDia('2026-12-31'))
-    expect(guardado).toBeLessThan(Date.parse(`${lt.mock.calls[0][1]}Z`))
+    expect(guardado).toBeLessThan(Date.parse(lt.mock.calls[0][1]))
   })
 })

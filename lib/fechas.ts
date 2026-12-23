@@ -7,6 +7,19 @@
  * registrar y filtrar ventas con la fecha equivocada. `aFechaLocal` usa los
  * getters locales, que es lo correcto para un día calendario.
  */
+import { hoyISO } from '@/lib/utils/hoy'
+
+/** Desfase del huso del comercio (`lib/utils/hoy.ts`). Argentina no usa horario de verano. */
+const DESFASE_COMERCIO = '-03:00'
+
+/**
+ * Hoy según el comercio. En el servidor `new Date()` es UTC: la noche del 31,
+ * los listados abrían ya en el mes o el año siguiente.
+ */
+function hoyDelComercio(): Date {
+  const [anio, mes, dia] = hoyISO().split('-').map(Number)
+  return new Date(anio, mes - 1, dia)
+}
 
 /** `Date` → `YYYY-MM-DD` en la zona horaria del usuario (sin corrimiento UTC). */
 export function aFechaLocal(fecha: Date): string {
@@ -24,7 +37,7 @@ export interface RangoFechas {
 }
 
 /** Primer y último día del mes en curso. */
-export function mesActual(hoy = new Date()): RangoFechas {
+export function mesActual(hoy = hoyDelComercio()): RangoFechas {
   return {
     desde: aFechaLocal(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
     // Día 0 del mes siguiente = último día de este mes.
@@ -33,7 +46,7 @@ export function mesActual(hoy = new Date()): RangoFechas {
 }
 
 /** Primer y último día del mes anterior. */
-export function mesAnterior(hoy = new Date()): RangoFechas {
+export function mesAnterior(hoy = hoyDelComercio()): RangoFechas {
   return {
     desde: aFechaLocal(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1)),
     hasta: aFechaLocal(new Date(hoy.getFullYear(), hoy.getMonth(), 0)),
@@ -41,13 +54,13 @@ export function mesAnterior(hoy = new Date()): RangoFechas {
 }
 
 /** El día de hoy, como rango de un solo día. */
-export function hoyRango(hoy = new Date()): RangoFechas {
+export function hoyRango(hoy = hoyDelComercio()): RangoFechas {
   const dia = aFechaLocal(hoy)
   return { desde: dia, hasta: dia }
 }
 
 /** Año calendario en curso. */
-export function anioActual(hoy = new Date()): RangoFechas {
+export function anioActual(hoy = hoyDelComercio()): RangoFechas {
   return {
     desde: aFechaLocal(new Date(hoy.getFullYear(), 0, 1)),
     hasta: aFechaLocal(new Date(hoy.getFullYear(), 11, 31)),
@@ -63,12 +76,12 @@ export function esFechaValida(valor: string | undefined): valor is string {
 }
 
 /**
- * Convierte un día calendario en el instante de arranque de ESE día.
- * Sin offset explícito: lo interpreta la base con su zona horaria, igual que
- * el resto de los filtros de fecha de la app.
+ * Convierte un día calendario en el instante de arranque de ESE día en el huso
+ * del comercio. El offset va explícito: sin él la base lo lee en UTC y el día
+ * cortaba a las 21:00, así que una venta de las 21:30 caía en el siguiente.
  */
 export function inicioDelDia(fecha: string): string {
-  return `${fecha}T00:00:00`
+  return `${fecha}T00:00:00${DESFASE_COMERCIO}`
 }
 
 /**
@@ -82,7 +95,7 @@ export function inicioDelDia(fecha: string): string {
 export function inicioDelDiaSiguiente(fecha: string): string {
   const [anio, mes, dia] = fecha.split('-').map(Number)
   const siguiente = new Date(anio, mes - 1, dia + 1)
-  return `${aFechaLocal(siguiente)}T00:00:00`
+  return inicioDelDia(aFechaLocal(siguiente))
 }
 
 /**

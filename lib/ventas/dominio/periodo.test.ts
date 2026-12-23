@@ -13,8 +13,8 @@ describe('resolverPeriodoVentas', () => {
     expect(r.restringidoAHoy).toBe(true)
     expect(r.desde).toBe('2026-11-29')
     expect(r.hasta).toBe('2026-11-29')
-    expect(r.desdeIso).toBe('2026-11-29T00:00:00')
-    expect(r.hastaExclusivoIso).toBe('2026-11-30T00:00:00')
+    expect(r.desdeIso).toBe('2026-11-29T00:00:00-03:00')
+    expect(r.hastaExclusivoIso).toBe('2026-11-30T00:00:00-03:00')
   })
 
   it('con ver_historial, respeta desde/hasta válidos de la URL', () => {
@@ -28,8 +28,8 @@ describe('resolverPeriodoVentas', () => {
     expect(r.restringidoAHoy).toBe(false)
     expect(r.desde).toBe('2026-01-01')
     expect(r.hasta).toBe('2026-01-31')
-    expect(r.desdeIso).toBe('2026-01-01T00:00:00')
-    expect(r.hastaExclusivoIso).toBe('2026-02-01T00:00:00')
+    expect(r.desdeIso).toBe('2026-01-01T00:00:00-03:00')
+    expect(r.hastaExclusivoIso).toBe('2026-02-01T00:00:00-03:00')
   })
 
   it('con ver_historial y hasta menor a desde, ajusta hasta al valor de desde', () => {
