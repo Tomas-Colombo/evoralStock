@@ -3,6 +3,7 @@ import type { ItemProductoRow } from '@/lib/types/inventario'
 import {
   agruparPorTalle,
   construirBreakdownTalles,
+  diaRelevante,
   esImprimible,
   fechaRelevante,
 } from './ficha-producto'
@@ -42,6 +43,11 @@ describe('ficha-producto', () => {
     expect(fechaRelevante(item({ estado_item: 'devuelto', fecha_devolucion: '2026-08-11' }))).toBe('2026-08-11')
     expect(fechaRelevante(item({ estado_item: 'baja', updated_at: '2026-08-12' }))).toBe('2026-08-12')
     expect(fechaRelevante(item({ estado_item: 'disponible', fecha_ingreso: '2026-08-01' }))).toBe('2026-08-01')
+  })
+
+  it('diaRelevante usa el día de Argentina para lo vendido de noche', () => {
+    // 22:30 del 10/08 en Argentina = 01:30 UTC del 11/08.
+    expect(diaRelevante(item({ estado_item: 'vendido', fecha_venta: '2026-08-11T01:30:00Z' }))).toBe('2026-08-10')
   })
 
   it('agruparPorTalle y construirBreakdownTalles respetan orden de categoría, históricos y Sin talle al final', () => {

@@ -31,3 +31,14 @@ const FORMATO_ISO = new Intl.DateTimeFormat('en-CA', {
 export function hoyISO(ahora: Date = new Date()): string {
   return FORMATO_ISO.format(ahora)
 }
+
+/**
+ * Día de calendario (`YYYY-MM-DD`) → instante para una columna `timestamptz`.
+ *
+ * `new Date('2026-12-01')` es medianoche UTC, o sea el 30/11 a las 21:00 en
+ * Argentina: el pago se mostraba con el día anterior. El mediodía UTC cae
+ * dentro del mismo día en el huso del comercio.
+ */
+export function instanteDeDia(dia: string): string {
+  return new Date(`${dia}T12:00:00Z`).toISOString()
+}

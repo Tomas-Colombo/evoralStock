@@ -1,4 +1,5 @@
 import type { EstadoItem, ItemProductoRow } from '@/lib/types/inventario'
+import { hoyISO } from '@/lib/utils/hoy'
 
 export function esImprimible(estado: EstadoItem, incluirReservados: boolean): boolean {
   return estado === 'disponible' || (incluirReservados && estado === 'reservado')
@@ -20,6 +21,15 @@ export function fechaRelevante(it: ItemProductoRow): string | null {
     default:
       return it.fecha_ingreso
   }
+}
+
+/**
+ * Día calendario del comercio de `fechaRelevante`. Cortar el string ISO daba el
+ * día UTC: lo vendido después de las 21 caía en el día siguiente del filtro.
+ */
+export function diaRelevante(it: ItemProductoRow): string | null {
+  const f = fechaRelevante(it)
+  return f ? hoyISO(new Date(f)) : null
 }
 
 /** Cuenta por (talle, estado) — talle null se agrupa como "__sin__". */

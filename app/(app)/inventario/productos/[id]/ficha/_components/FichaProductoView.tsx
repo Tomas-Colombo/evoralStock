@@ -15,8 +15,9 @@ import { buildEtiquetasProductoHref } from '@/lib/inventario/dominio/etiquetas'
 import {
   construirBreakdownTalles,
   esImprimible,
-  fechaRelevante,
+  diaRelevante,
 } from '@/lib/inventario/dominio/ficha-producto'
+import { anioActual, hoyRango, mesActual } from '@/lib/fechas'
 import type {
   CategoriaRow,
   CostoProductoVigente,
@@ -31,10 +32,6 @@ import { Card } from '@/components/ui/Card'
 import type { TenenciaRevendedora } from '@/lib/types/revendedoras'
 import { FichaQrsSection } from './FichaQrsSection'
 import { FichaRevendedorasSection } from './FichaRevendedorasSection'
-
-function fmtISO(d: Date): string {
-  return d.toISOString().slice(0, 10)
-}
 
 export function FichaProductoView({
   producto,
@@ -85,9 +82,8 @@ export function FichaProductoView({
   const itemsFiltrados = useMemo(() => {
     if (!desde && !hasta) return items
     return items.filter((it) => {
-      const f = fechaRelevante(it)
-      if (!f) return false
-      const fd = f.slice(0, 10)
+      const fd = diaRelevante(it)
+      if (!fd) return false
       if (desde && fd < desde) return false
       if (hasta && fd > hasta) return false
       return true
@@ -117,20 +113,9 @@ export function FichaProductoView({
       setHasta('')
       return
     }
-    const now = new Date()
-    let d: string
-    let h: string
-    if (kind === 'hoy') {
-      d = h = fmtISO(now)
-    } else if (kind === 'mes') {
-      d = fmtISO(new Date(now.getFullYear(), now.getMonth(), 1))
-      h = fmtISO(new Date(now.getFullYear(), now.getMonth() + 1, 0))
-    } else {
-      d = `${now.getFullYear()}-01-01`
-      h = `${now.getFullYear()}-12-31`
-    }
-    setDesde(d)
-    setHasta(h)
+    const rango = kind === 'hoy' ? hoyRango() : kind === 'mes' ? mesActual() : anioActual()
+    setDesde(rango.desde)
+    setHasta(rango.hasta)
   }
 
   return (

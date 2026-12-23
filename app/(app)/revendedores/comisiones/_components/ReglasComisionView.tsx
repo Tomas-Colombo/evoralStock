@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { Table, type Column } from '@/components/ui/Table'
 import { mensajeDeError } from '@/lib/errores/mensajes'
+import { hoyISO } from '@/lib/utils/hoy'
 import { estimarComision } from '@/lib/revendedoras/dominio/resolver-comision'
 import type { AmbitoComision, ReglaComisionConEscalas } from '@/lib/types/comisiones'
 import { crearReglaGeneralAction, terminarReglaAction } from '../actions'
@@ -31,7 +32,7 @@ export function ReglasComisionView({ reglas, canEdit }: ReglasComisionViewProps)
   const [submitting, setSubmitting] = useState(false)
 
   // Formulario nueva regla general
-  const hoy = new Date().toISOString().split('T')[0]
+  const hoy = hoyISO()
   const [ambito, setAmbito] = useState<AmbitoComision>('revendedora')
   const [nombre, setNombre] = useState('')
   const [vigenteDesde, setVigenteDesde] = useState(hoy)

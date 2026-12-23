@@ -14,6 +14,7 @@ import type {
   PreviewLiquidacionResponse,
 } from '@/lib/types/revendedoras'
 import { estimarComision } from '@/lib/revendedoras/dominio/resolver-comision'
+import { instanteDeDia } from '@/lib/utils/hoy'
 import { extractErrorSlug, type ReglaSlug } from './slug-error'
 
 const REGLAS_SLUG: readonly ReglaSlug[] = [
@@ -186,7 +187,7 @@ export async function marcarLiquidacionPagada(
     p_monto: payload.monto,
     p_metodo: payload.metodo ?? null,
     p_referencia: payload.referencia ?? null,
-    p_fecha: payload.fecha ? new Date(payload.fecha).toISOString() : null,
+    p_fecha: payload.fecha ? instanteDeDia(payload.fecha) : null,
   })
 
   if (error) {

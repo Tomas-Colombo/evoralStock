@@ -1,3 +1,4 @@
+import { hoyISO } from '@/lib/utils/hoy'
 import { createServerClient } from '../supabase'
 import type {
   AmbitoComision,
@@ -103,7 +104,7 @@ export async function getComisionRevendedora(idRevendedora: string): Promise<{
   reglaGeneral: ReglaComisionConEscalas | null
 }> {
   const supabase = await createServerClient()
-  const hoy = new Date().toISOString().split('T')[0]
+  const hoy = hoyISO()
 
   // 1. Resolver vía SP
   const { data: resData, error: resErr } = await supabase.rpc(
@@ -233,8 +234,7 @@ export async function terminarRegla(
   data: TerminarReglaInput,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
   const supabase = await createServerClient()
-  const fechaTermino =
-    data.vigente_hasta || new Date().toISOString().split('T')[0]
+  const fechaTermino = data.vigente_hasta || hoyISO()
 
   const { error } = await supabase.rpc('sp_terminar_regla_comision', {
     p_id_regla: data.id_regla,

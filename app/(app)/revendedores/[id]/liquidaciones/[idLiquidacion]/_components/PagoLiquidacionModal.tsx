@@ -11,6 +11,7 @@ import { FormError } from '@/components/ui/FormError'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
 import type { CuentaDestinoRow } from '@/lib/types/ventas'
+import { hoyISO } from '@/lib/utils/hoy'
 import { formatearMoneda } from '@/lib/utils/moneda'
 import { marcarLiquidacionPagadaAction } from '../../actions'
 import { Select } from '@/components/ui/Select'
@@ -37,7 +38,7 @@ export function PagoLiquidacionModal({
   const [idCuenta, setIdCuenta] = useState(() => cuentas[0]?.id_cuenta_destino || '')
   const [metodo, setMetodo] = useState('transferencia')
   const [referencia, setReferencia] = useState('')
-  const [fecha, setFecha] = useState(() => new Date().toISOString().slice(0, 10))
+  const [fecha, setFecha] = useState(() => hoyISO())
   const { errorDe, errorGeneral, limpiarErrores, aplicarFallo, fijarErrorCampo } =
     useErroresDeFormulario()
 

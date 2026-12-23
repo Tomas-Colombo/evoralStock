@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui/Modal'
 import { useToast } from '@/components/ui/Toast'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { mensajeDeError } from '@/lib/errores/mensajes'
+import { hoyISO } from '@/lib/utils/hoy'
 import type { ReglaComisionConEscalas, ResolucionComision } from '@/lib/types/comisiones'
 import {
   guardarComisionPropiaAction,
@@ -40,7 +41,7 @@ export function ComisionPropiaCard({
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  const hoy = new Date().toISOString().split('T')[0]
+  const hoy = hoyISO()
 
   // Formulario de comisión propia
   const [tipo, setTipo] = useState<'fijo' | 'escala'>('fijo')

@@ -9,6 +9,7 @@ import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
+import { hoyISO, instanteDeDia } from '@/lib/utils/hoy'
 import { marcarRendicionPagadaAction } from '../../actions'
 
 export function RendicionActions({ idRendicion }: { idRendicion: string }) {
@@ -16,7 +17,7 @@ export function RendicionActions({ idRendicion }: { idRendicion: string }) {
   const toast = useToast()
   const [pending, start] = useTransition()
   const [open, setOpen] = useState(false)
-  const [fecha, setFecha] = useState(() => new Date().toISOString().slice(0, 10))
+  const [fecha, setFecha] = useState(() => hoyISO())
   const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   function marcar() {
@@ -24,7 +25,7 @@ export function RendicionActions({ idRendicion }: { idRendicion: string }) {
     start(async () => {
       const res = await marcarRendicionPagadaAction({
         idRendicion,
-        fechaPago: fecha ? new Date(fecha).toISOString() : null,
+        fechaPago: fecha ? instanteDeDia(fecha) : null,
       })
       if (!res.ok) return aplicarFallo(res)
       toast.success('Rendición marcada como pagada')
