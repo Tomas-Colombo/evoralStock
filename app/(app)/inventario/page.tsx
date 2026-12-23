@@ -18,6 +18,7 @@ import {
   listAlertaRotacionVencida,
 } from '@/lib/dal/reportes/reportes'
 import { hasModuleAccess, puedeCorregirCostos, puedeVerProveedores } from '@/lib/dal/guard'
+import { capacidades } from '@/lib/modulos/capacidades'
 import { obtenerStockPorTenencia } from '@/lib/dal/revendedoras/consignacion'
 import type { StockPorTenenciaRow } from '@/lib/types/revendedoras'
 import { AlertasReposicion } from './_components/AlertasReposicion'
@@ -38,6 +39,7 @@ export default async function InventarioHome(props: {
   const tieneModuloRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
   const verProveedores = puedeVerProveedores(session)
+  const consignacionHabilitada = capacidades(session.modulosHabilitados).consignacionProveedor
   const puedeCrearIngreso =
     hasModuleAccess(session, 'inventario', 'ver_ingresos') &&
     hasModuleAccess(session, 'inventario', 'crear')
@@ -102,6 +104,7 @@ export default async function InventarioHome(props: {
               productos={catalogoActivos}
               proveedores={proveedores}
               puedeCargarCostos={puedeCargarCostos}
+              consignacionHabilitada={consignacionHabilitada}
             />
           </div>
         }

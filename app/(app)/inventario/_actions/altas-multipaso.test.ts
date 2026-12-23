@@ -3,6 +3,7 @@ import { createProductoAction } from './productos'
 import { crearIngresoCompletoAction } from './ingresos'
 import * as dalProducto from '@/lib/dal/inventario/producto'
 import * as dalIngreso from '@/lib/dal/inventario/ingreso'
+import * as dalProveedor from '@/lib/dal/inventario/proveedor'
 import * as sessionModule from '@/lib/dal/session'
 import * as guardModule from '@/lib/dal/guard'
 
@@ -38,6 +39,10 @@ vi.mock('@/lib/dal/inventario/ingreso', () => ({
   spCancelarIngreso: vi.fn(),
   spCompletarCostoIngreso: vi.fn(),
   remitoDuplicado: vi.fn(),
+}))
+
+vi.mock('@/lib/dal/inventario/proveedor', () => ({
+  getProveedor: vi.fn(),
 }))
 
 const VALID_UUID = '3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
@@ -137,6 +142,10 @@ describe('Altas de varios pasos cuando fallan a mitad de camino', () => {
 
   describe('createProductoAction', () => {
     it('con proveedor y stock usa spCrearIngresoConStock y no spSetCostoProducto', async () => {
+      vi.mocked(dalProveedor.getProveedor).mockResolvedValueOnce({
+        id_proveedor: VALID_PROV_UUID,
+        tipo: 'mayorista',
+      } as never)
       vi.mocked(dalProducto.spCreateProducto).mockResolvedValueOnce('prod-1')
       vi.mocked(dalIngreso.spCrearIngresoConStock).mockResolvedValueOnce(3)
 

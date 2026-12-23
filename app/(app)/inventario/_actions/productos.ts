@@ -20,6 +20,7 @@ import {
 } from '@/lib/dal/precios/cotizacion'
 import { spAsignarTallesAProducto } from '@/lib/dal/inventario/item'
 import { crearProducto } from '@/lib/inventario/aplicacion/crear-producto'
+import { capacidades } from '@/lib/modulos/capacidades'
 import type { ActionResult } from './helpers'
 
 async function guarded(
@@ -45,8 +46,9 @@ export async function createProductoAction(input: {
   costoInicial?: number | null
   moneda?: string
   // Proveedor opcional: si viene, el stock inicial se carga como un ingreso
-  // dinámico de tipo "compra" vinculado a ese proveedor (igual que un ingreso
-  // de mercadería). Si va vacío, el stock se crea con alta directa.
+  // dinámico (de compra o consignación según el proveedor) vinculado a ese
+  // proveedor (igual que un ingreso de mercadería). Si va vacío, el stock se
+  // crea con alta directa.
   idProveedor?: string | null
   // Stock inicial opcional: crea items físicos por talle. Si va vacío, el
   // producto se crea sin unidades (comportamiento anterior).
@@ -64,7 +66,8 @@ export async function createProductoAction(input: {
     return { ok: false, reason: 'sin-permiso-cargar-costos' }
   }
 
-  const res = await crearProducto(parsed.data)
+  const consignacionHabilitada = capacidades(g.session.modulosHabilitados).consignacionProveedor
+  const res = await crearProducto({ ...parsed.data, consignacionHabilitada })
   if (!res.ok) return res
 
   const { entroPorIngreso, ...data } = res.data

@@ -8,11 +8,13 @@ import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { leerCotizacionVigente } from '@/lib/dal/precios/cotizacion'
 import { NuevoProductoForm } from './_components/NuevoProductoForm'
 import { Card } from '@/components/ui/Card'
+import { capacidades } from '@/lib/modulos/capacidades'
 
 export default async function NuevoProductoPage() {
   const session = await verifySession()
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
   const verProveedores = puedeVerProveedores(session)
+  const consignacionHabilitada = capacidades(session.modulosHabilitados).consignacionProveedor
   const [categorias, productos, proveedores, cotizacion] = await Promise.all([
     listCategoriasActivas(),
     listProductosSinCosto(),
@@ -34,6 +36,7 @@ export default async function NuevoProductoPage() {
             proveedores={proveedores}
             cotizacion={cotizacion}
             puedeCargarCostos={puedeCargarCostos}
+            consignacionHabilitada={consignacionHabilitada}
           />
         </Card>
       </main>

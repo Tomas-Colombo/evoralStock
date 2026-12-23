@@ -25,11 +25,15 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'En Inventario, hacé clic en "Nuevo producto" (o ingresá desde el acceso directo).',
       'Ingresá el Nombre del producto y seleccioná su Categoría.',
       'Definí opcionalmente el Stock mínimo y el Costo inicial con su moneda (ARS o USD).',
-      'Si querés vincular el alta inicial a un proveedor, elegí el Proveedor en el desplegable.',
+      'Si cargás stock inicial y hay proveedores disponibles, elegí un Proveedor o marcá "Sin proveedor" (alta directa).',
       'Indicá el stock inicial cargando unidades por talle (elegí cantidad y talle y tocá "Agregar" en cada uno) o el stock total si la categoría no maneja talles.',
       'Hacé clic en "Crear producto" para registrar el artículo y generar sus ítems físicos.',
     ],
     detalles: [
+      {
+        tema: 'Tipo de ingreso según el proveedor',
+        texto: 'Si elegís un proveedor consignatario y la tienda tiene consignación habilitada, el stock inicial entra en consignación (se paga al vender); en cualquier otro caso entra como compra.',
+      },
       {
         tema: 'Generación automática de SKU',
         texto: 'El código SKU se autogenera en el sistema al guardar; no es necesario cargarlo manualmente.',

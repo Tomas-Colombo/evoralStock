@@ -21,9 +21,12 @@ import { esBorradorTallePendiente } from '@/lib/inventario/dominio/talles'
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
 import type { CategoriaRow, ProveedorRow } from '@/lib/types/inventario'
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
+import { tipoIngresoDeProveedor } from '@/lib/inventario/dominio/tipo-ingreso'
 import { createProductoAction } from '../../../_actions/productos'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Select } from '@/components/ui/Select'
+
+const SIN_PROVEEDOR = '__sin_proveedor__'
 
 export function NuevoProductoForm({
   categorias,
@@ -31,6 +34,7 @@ export function NuevoProductoForm({
   proveedores,
   cotizacion,
   puedeCargarCostos,
+  consignacionHabilitada = false,
   onSuccess,
   onCancel,
 }: {
@@ -39,6 +43,7 @@ export function NuevoProductoForm({
   proveedores: ProveedorRow[]
   cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
   puedeCargarCostos: boolean
+  consignacionHabilitada?: boolean
   onSuccess?: () => void
   onCancel?: () => void
 }) {
@@ -67,8 +72,15 @@ export function NuevoProductoForm({
   const faltanTalles =
     totalDeclaradoNum != null && totalDeclaradoNum > 0 && stockCargado > 0 && stockCargado < totalDeclaradoNum
 
-  const [errors, setErrors] = useState<{ nombre?: string; categoria?: string }>({})
+  const [errors, setErrors] = useState<{ nombre?: string; categoria?: string; proveedor?: string }>({})
   const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
+
+  const proveedorSeleccionado = proveedores.find((p) => p.id_proveedor === idProveedor)
+  const hintProveedor = proveedorSeleccionado
+    ? tipoIngresoDeProveedor(proveedorSeleccionado.tipo, consignacionHabilitada) === 'consignacion'
+      ? 'Entra en consignación: se paga al vender.'
+      : 'Entra como compra.'
+    : undefined
 
   // Talles y flag de peso según la categoría elegida.
   const categoriaSeleccionada = categorias.find((c) => c.id_categoria === idCategoria)
@@ -103,14 +115,6 @@ export function NuevoProductoForm({
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    const errs: typeof errors = {}
-    if (nombre.trim().length < 2) errs.nombre = 'Mínimo 2 caracteres'
-    else if (nombreDuplicado) errs.nombre = 'Ya existe un producto con ese nombre'
-    if (!idCategoria) errs.categoria = 'Elegí una categoría'
-    setErrors(errs)
-    if (Object.keys(errs).length > 0) return
-    if (excesoStock || tallePendiente) return
-
     // Si declararon un total mayor a la suma de talles, el resto se registra sin talle.
     const stockFinal: LineaTalle[] =
       totalDeclaradoNum != null && totalDeclaradoNum > stockCargado
@@ -121,6 +125,23 @@ export function NuevoProductoForm({
             return [...stock, { talle: null, cantidad: diff }]
           })()
         : stock
+    const tieneStock = stockFinal.some((l) => l.cantidad > 0)
+
+    const errs: typeof errors = {}
+    if (nombre.trim().length < 2) errs.nombre = 'Mínimo 2 caracteres'
+    else if (nombreDuplicado) errs.nombre = 'Ya existe un producto con ese nombre'
+    if (!idCategoria) errs.categoria = 'Elegí una categoría'
+    if (proveedores.length > 0 && tieneStock && idProveedor === '') {
+      errs.proveedor = 'Elegí un proveedor o marcá «Sin proveedor».'
+    }
+    setErrors(errs)
+    if (Object.keys(errs).length > 0) return
+    if (excesoStock || tallePendiente) return
+
+    const idProveedorParaEnviar =
+      proveedores.length > 0 && idProveedor && idProveedor !== SIN_PROVEEDOR
+        ? idProveedor
+        : null
 
     start(async () => {
       limpiarErrores()
@@ -133,7 +154,7 @@ export function NuevoProductoForm({
         pesoGramos: llevaPeso && pesoGramos.trim() ? Number(pesoGramos) : null,
         costoInicial: puedeCargarCostos && costoInicial ? Number(costoInicial) : null,
         moneda: puedeCargarCostos ? moneda : undefined,
-        idProveedor: idProveedor || null,
+        idProveedor: idProveedorParaEnviar,
         stock: stockFinal,
       })
       if (!res.ok) return aplicarFallo(res)
@@ -269,15 +290,21 @@ export function NuevoProductoForm({
       {proveedores.length > 0 && (
         <Field
           htmlFor="prod-proveedor"
-          label="Proveedor (opcional)"
-          hint="Si elegís uno, el stock inicial se registra como un ingreso de compra a ese proveedor."
+          label="Proveedor"
+          hint={hintProveedor}
+          error={errors.proveedor}
         >
           <Select
             id="prod-proveedor"
             value={idProveedor}
-            onChange={(e) => setIdProveedor(e.target.value)}
+            onChange={(e) => {
+              setIdProveedor(e.target.value)
+              if (errors.proveedor) setErrors((prev) => ({ ...prev, proveedor: undefined }))
+            }}
+            aria-invalid={!!errors.proveedor || undefined}
           >
-            <option value="">Sin proveedor (alta directa)</option>
+            <option value="">Elegí un proveedor</option>
+            <option value={SIN_PROVEEDOR}>Sin proveedor</option>
             {proveedores.map((p) => (
               <option key={p.id_proveedor} value={p.id_proveedor}>
                 {p.nombre} · {p.tipo}

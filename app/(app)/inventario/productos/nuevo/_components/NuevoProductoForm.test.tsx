@@ -214,3 +214,193 @@ describe('NuevoProductoForm — Moneda USD y cotización', () => {
     expect(screen.getByRole('button', { name: /crear producto/i })).toBeEnabled()
   })
 })
+
+describe('NuevoProductoForm — Proveedor y tipo de ingreso', () => {
+  const categorias: CategoriaRow[] = [
+    {
+      id_categoria: 'cat-1',
+      id_tenant: 't-1',
+      nombre: 'Remeras',
+      descripcion: null,
+      talles: ['S', 'M'],
+      lleva_peso: false,
+      activa: true,
+      created_at: '',
+      updated_at: '',
+    },
+  ]
+  const productos: Array<{ nombre: string }> = []
+  const proveedores: ProveedorRow[] = [
+    {
+      id_proveedor: 'prov-consig',
+      id_tenant: 't-1',
+      nombre: 'Textil Norte',
+      tipo: 'consignatario',
+      telefono: null,
+      email: null,
+      cuit: null,
+      dias_rotacion: null,
+      notas: null,
+      activo: true,
+      created_at: '',
+      updated_at: '',
+    },
+    {
+      id_proveedor: 'prov-may',
+      id_tenant: 't-1',
+      nombre: 'Distribuidora Sur',
+      tipo: 'mayorista',
+      telefono: null,
+      email: null,
+      cuit: null,
+      dias_rotacion: null,
+      notas: null,
+      activo: true,
+      created_at: '',
+      updated_at: '',
+    },
+  ]
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockCreateProductoAction.mockResolvedValue({
+      ok: true,
+      data: { id: 'p-1', itemsCreados: 0, cotizacionDesactualizada: false },
+    })
+  })
+
+  it('con stock total declarado sin talles exige elegir proveedor o marcar Sin proveedor', () => {
+    render(
+      <NuevoProductoForm
+        categorias={categorias}
+        productos={productos}
+        proveedores={proveedores}
+        puedeCargarCostos={false}
+        consignacionHabilitada={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/nombre/i), { target: { value: 'Remera Nueva' } })
+    fireEvent.change(screen.getByLabelText(/stock total inicial/i), { target: { value: '5' } })
+
+    const form = screen.getByRole('button', { name: /crear producto/i }).closest('form')!
+    fireEvent.submit(form)
+
+    expect(screen.getByText('Elegí un proveedor o marcá «Sin proveedor».')).toBeInTheDocument()
+    expect(mockCreateProductoAction).not.toHaveBeenCalled()
+  })
+
+  it('sin stock la elección de proveedor es opcional y envía null', async () => {
+    render(
+      <NuevoProductoForm
+        categorias={categorias}
+        productos={productos}
+        proveedores={proveedores}
+        puedeCargarCostos={false}
+        consignacionHabilitada={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/nombre/i), { target: { value: 'Remera Sin Stock' } })
+
+    const form = screen.getByRole('button', { name: /crear producto/i }).closest('form')!
+    fireEvent.submit(form)
+
+    await waitFor(() => {
+      expect(mockCreateProductoAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nombre: 'Remera Sin Stock',
+          idProveedor: null,
+        }),
+      )
+    })
+  })
+
+  it('con stock y "Sin proveedor" seleccionado envía idProveedor null', async () => {
+    render(
+      <NuevoProductoForm
+        categorias={categorias}
+        productos={productos}
+        proveedores={proveedores}
+        puedeCargarCostos={false}
+        consignacionHabilitada={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/nombre/i), { target: { value: 'Remera Directa' } })
+    fireEvent.change(screen.getByLabelText(/stock total inicial/i), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText(/proveedor/i), { target: { value: '__sin_proveedor__' } })
+
+    const form = screen.getByRole('button', { name: /crear producto/i }).closest('form')!
+    fireEvent.submit(form)
+
+    await waitFor(() => {
+      expect(mockCreateProductoAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nombre: 'Remera Directa',
+          idProveedor: null,
+          stock: [{ talle: null, cantidad: 3 }],
+        }),
+      )
+    })
+  })
+
+  it('muestra el texto correcto debajo del desplegable según proveedor y capacidad de consignación', () => {
+    const { rerender } = render(
+      <NuevoProductoForm
+        categorias={categorias}
+        productos={productos}
+        proveedores={proveedores}
+        puedeCargarCostos={false}
+        consignacionHabilitada={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/proveedor/i), { target: { value: 'prov-consig' } })
+    expect(screen.getByText('Entra en consignación: se paga al vender.')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText(/proveedor/i), { target: { value: 'prov-may' } })
+    expect(screen.getByText('Entra como compra.')).toBeInTheDocument()
+
+    rerender(
+      <NuevoProductoForm
+        categorias={categorias}
+        productos={productos}
+        proveedores={proveedores}
+        puedeCargarCostos={false}
+        consignacionHabilitada={false}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText(/proveedor/i), { target: { value: 'prov-consig' } })
+    expect(screen.getByText('Entra como compra.')).toBeInTheDocument()
+  })
+
+  it('con campo oculto (sin proveedores) no exige proveedor aunque haya stock y envía null', async () => {
+    render(
+      <NuevoProductoForm
+        categorias={categorias}
+        productos={productos}
+        proveedores={[]}
+        puedeCargarCostos={false}
+        consignacionHabilitada={true}
+      />,
+    )
+
+    expect(screen.queryByLabelText(/proveedor/i)).toBeNull()
+    fireEvent.change(screen.getByLabelText(/nombre/i), { target: { value: 'Remera Oculto' } })
+    fireEvent.change(screen.getByLabelText(/stock total inicial/i), { target: { value: '4' } })
+
+    const form = screen.getByRole('button', { name: /crear producto/i }).closest('form')!
+    fireEvent.submit(form)
+
+    await waitFor(() => {
+      expect(mockCreateProductoAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nombre: 'Remera Oculto',
+          idProveedor: null,
+          stock: [{ talle: null, cantidad: 4 }],
+        }),
+      )
+    })
+  })
+})

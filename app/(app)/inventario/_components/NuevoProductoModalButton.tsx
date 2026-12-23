@@ -15,6 +15,7 @@ interface NuevoProductoModalButtonProps {
   proveedores: ProveedorRow[]
   cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
   puedeCargarCostos: boolean
+  consignacionHabilitada?: boolean
 }
 
 /**
@@ -32,6 +33,7 @@ export function NuevoProductoModalButton({
   proveedores,
   cotizacion: cotizacionProp,
   puedeCargarCostos,
+  consignacionHabilitada = false,
 }: NuevoProductoModalButtonProps) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -84,6 +86,7 @@ export function NuevoProductoModalButton({
           proveedores={proveedores}
           cotizacion={cotizacionEfectiva}
           puedeCargarCostos={puedeCargarCostos}
+          consignacionHabilitada={consignacionHabilitada}
           onSuccess={() => {
             setOpen(false)
             router.refresh()

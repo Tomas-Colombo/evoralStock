@@ -6,16 +6,20 @@ import {
   spSetCostoProducto,
 } from '@/lib/dal/inventario/producto'
 import { spCrearIngresoConStock } from '@/lib/dal/inventario/ingreso'
+import { getProveedor } from '@/lib/dal/inventario/proveedor'
 import {
   excedeOperacion,
   MAX_UNIDADES_OPERACION,
   unidadesInvalidas,
 } from '@/lib/inventario/dominio/limites'
+import { tipoIngresoDeProveedor } from '@/lib/inventario/dominio/tipo-ingreso'
+import type { TipoIngreso } from '@/lib/types/inventario'
 import { resolverConversionCarga } from './conversion-carga'
 
 /**
  * Alta de producto con costo inicial opcional (en ARS o USD) y stock inicial
- * opcional (por ingreso de compra si trae proveedor, o stock directo si no).
+ * opcional (por ingreso de compra o consignación según el proveedor si trae
+ * proveedor, o stock directo si no).
  */
 export async function crearProducto(input: {
   idCategoria: string
@@ -27,6 +31,7 @@ export async function crearProducto(input: {
   costoInicial?: number | null
   moneda?: string
   idProveedor?: string | null
+  consignacionHabilitada?: boolean
   stock?: Array<{ talle: string | null; cantidad: number }>
 }): Promise<
   | {
@@ -64,6 +69,20 @@ export async function crearProducto(input: {
   const costoOriginalUsd = conversion.lineas[0]?.costoOriginalUsd ?? null
   const cotizacionAplicada = cotizacionValor
 
+  let tipoIngreso: TipoIngreso = 'compra'
+  if (stock.length > 0 && input.idProveedor) {
+    let proveedor: Awaited<ReturnType<typeof getProveedor>>
+    try {
+      proveedor = await getProveedor(input.idProveedor)
+    } catch (e) {
+      return { ok: false, reason: (e as Error).message }
+    }
+    if (!proveedor) {
+      return { ok: false, reason: 'proveedor-not-found' }
+    }
+    tipoIngreso = tipoIngresoDeProveedor(proveedor.tipo, Boolean(input.consignacionHabilitada))
+  }
+
   try {
     const id = await spCreateProducto({
       idCategoria: input.idCategoria,
@@ -95,12 +114,13 @@ export async function crearProducto(input: {
           : null
 
       if (input.idProveedor) {
-        // Ingreso "compra" dinámico: crea borrador, inserta todos los talles y
-        // confirma en una sola transacción. Mismo circuito que /inventario/ingresos.
+        // Ingreso dinámico (compra o consignación según el proveedor): crea
+        // borrador, inserta todos los talles y confirma en una sola transacción.
+        // Mismo circuito que /inventario/ingresos.
         itemsCreados = await spCrearIngresoConStock({
           idProveedor: input.idProveedor,
           idProducto: id,
-          tipoIngreso: 'compra',
+          tipoIngreso,
           observaciones: 'Ingreso automático al alta del producto',
           items: stock,
           costoUnitario: costoParaStock,
