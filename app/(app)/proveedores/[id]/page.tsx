@@ -38,10 +38,18 @@ export default async function ProveedorPerfilPage(props: {
 }) {
   const session = await verifySession()
   const puedeEditar = hasPermission(session, 'inventario', 'editar')
+  const puedeVerIngresos = hasModuleAccess(session, 'inventario', 'ver_ingresos')
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
   const puedeVerRendiciones = hasModuleAccess(session, 'rendiciones', 'ver')
   const puedeVerMontosProveedor = puedeVerCostos || puedeVerRendiciones
   const cap = capacidades(session.modulosHabilitados)
+  const puedeVerConsignaciones =
+    cap.consignacionProveedor && hasModuleAccess(session, 'consignaciones', 'ver')
+  const puedeVerTablaRendiciones = cap.consignacionProveedor && puedeVerMontosProveedor
+  const puedeVerAlgunKpi =
+    cap.consignacionProveedor && (puedeVerMontosProveedor || puedeVerConsignaciones)
+  const mostrarFiltroPeriodo =
+    puedeVerIngresos || puedeVerConsignaciones || puedeVerTablaRendiciones
   const { id } = await props.params
   const sp = await props.searchParams
 
@@ -49,12 +57,14 @@ export default async function ProveedorPerfilPage(props: {
   if (!proveedor) notFound()
 
   const [perfil, ingresosAll, consignacionesAll, rendicionesAll] = await Promise.all([
-    cap.consignacionProveedor
+    puedeVerAlgunKpi
       ? getPerfilProveedorPorId(id, { puedeVerCostos, puedeVerRendiciones })
       : null,
-    listIngresosDeProveedor(id).then((r) => proyectarIngresosConResumen(r, puedeVerCostos)),
-    cap.consignacionProveedor ? listConsignaciones({ idProveedor: id }) : Promise.resolve([]),
-    cap.consignacionProveedor && puedeVerMontosProveedor
+    puedeVerIngresos
+      ? listIngresosDeProveedor(id).then((r) => proyectarIngresosConResumen(r, puedeVerCostos))
+      : Promise.resolve([]),
+    puedeVerConsignaciones ? listConsignaciones({ idProveedor: id }) : Promise.resolve([]),
+    puedeVerTablaRendiciones
       ? listRendiciones({ idProveedor: id })
       : Promise.resolve([]),
   ])
@@ -170,7 +180,7 @@ export default async function ProveedorPerfilPage(props: {
         </Card>
 
         {/* ─── Deuda y contadores ──────────────────────── */}
-        {cap.consignacionProveedor && perfil && (
+        {puedeVerAlgunKpi && perfil && (
           <section className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
           {puedeVerMontosProveedor && perfil.deuda_total_consignacion != null && (
             <Kpi
@@ -208,25 +218,30 @@ export default async function ProveedorPerfilPage(props: {
               value={fmtMoney(perfil.monto_rendido_historico)}
             />
           )}
-          <Kpi
-            label="Consignaciones activas"
-            value={perfil.consignaciones_activas.toString()}
-          />
+          {puedeVerConsignaciones && (
+            <Kpi
+              label="Consignaciones activas"
+              value={perfil.consignaciones_activas.toString()}
+            />
+          )}
         </section>
 
         )}
 
         {/* ─── Filtro de período compartido ────────────── */}
-        <div className="rounded-lg border border-border bg-card p-4">
-          <FiltroPeriodo
-            ariaLabel="Filtrar perfil por período"
-            idPrefix="perfil-proveedor"
-            desde={sp.desde ?? ''}
-            hasta={sp.hasta ?? ''}
-          />
-        </div>
+        {mostrarFiltroPeriodo && (
+          <div className="rounded-lg border border-border bg-card p-4">
+            <FiltroPeriodo
+              ariaLabel="Filtrar perfil por período"
+              idPrefix="perfil-proveedor"
+              desde={sp.desde ?? ''}
+              hasta={sp.hasta ?? ''}
+            />
+          </div>
+        )}
 
         {/* ─── Ingresos ────────────────────────────────── */}
+        {puedeVerIngresos && (
         <section className="space-y-2">
           <TableFrame>
             <div className="border-b border-border px-4 py-3 flex items-baseline justify-between">
@@ -288,9 +303,10 @@ export default async function ProveedorPerfilPage(props: {
             total={ingresosFiltrados.length}
           />
         </section>
+        )}
 
         {/* ─── Consignaciones ─────────────────────────── */}
-        {cap.consignacionProveedor && (
+        {puedeVerConsignaciones && (
         <section className="space-y-2">
           <TableFrame>
             <div className="border-b border-border px-4 py-3 flex items-baseline justify-between">
@@ -354,7 +370,7 @@ export default async function ProveedorPerfilPage(props: {
         )}
 
         {/* ─── Rendiciones ────────────────────────────── */}
-        {cap.consignacionProveedor && (
+        {puedeVerTablaRendiciones && (
         <section className="space-y-2">
           <TableFrame>
             <div className="border-b border-border px-4 py-3 flex items-baseline justify-between">

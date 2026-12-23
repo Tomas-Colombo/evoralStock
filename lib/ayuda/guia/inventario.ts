@@ -602,13 +602,12 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     pasos: [
       'En el listado de Proveedores, hacé clic en "Ver" sobre el proveedor a consultar.',
       'Revisá los datos de contacto, CUIT, días de rotación y notas en la cabecera.',
-      'Ajustá el filtro de período con fechas Desde y Hasta para delimitar los comprobantes a visualizar.',
-      'Revisá el historial de ingresos de mercadería asociados al proveedor.',
+      'Si tu rol tiene permiso para ver ingresos, ajustá el filtro de período con fechas Desde y Hasta y revisá el historial de ingresos de mercadería asociados al proveedor.',
     ],
     detalles: [
       {
-        tema: 'Permiso de costos',
-        texto: 'La columna de costo total en los ingresos aparece si tu rol tiene permiso para ver costos.',
+        tema: 'Permiso de ingresos y costos',
+        texto: 'El historial de ingresos requiere permiso para ver ingresos, y la columna de costo total aparece si tu rol tiene permiso para ver costos.',
       },
     ],
   },
@@ -620,10 +619,9 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     alias: ['cuenta corriente de proveedor', 'saldo con proveedor'],
     pasos: [
       'Desde Proveedores, hacé clic en "Ver" sobre el proveedor consignatario.',
-      'Revisá los indicadores de deuda total, valor de stock en consignación y monto pendiente de rendir.',
-      'Consultá las rendiciones pendientes de pago y las consignaciones activas.',
-      'Ajustá el filtro de período con fechas Desde y Hasta para acotar los movimientos.',
-      'Revisá las tablas de consignaciones recibidas y rendiciones generadas del proveedor.',
+      'Según tus permisos, revisá los indicadores de deuda total, valor de stock en consignación, monto pendiente de rendir, rendiciones pendientes de pago y consignaciones activas.',
+      'Ajustá el filtro de período con fechas Desde y Hasta para acotar los movimientos visibles.',
+      'Revisá las tablas de consignaciones recibidas (con permiso de consignaciones) y rendiciones generadas (con permiso de costos o rendiciones).',
     ],
     detalles: [
       {
@@ -631,8 +629,8 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
         texto: 'La deuda total suma el monto de ventas pendientes de rendir más el valor a costo de todos los ítems en consignación que siguen en stock.',
       },
       {
-        tema: 'Permiso de costos',
-        texto: 'El indicador de valor de stock en consignación aparece si tu rol tiene permiso para ver costos.',
+        tema: 'Permisos por sección',
+        texto: 'El indicador de valor de stock en consignación requiere ver costos; las consignaciones activas y su tabla requieren ver consignaciones; y la tabla de rendiciones junto a los montos a proveedor requieren ver costos o ver rendiciones.',
       },
     ],
   },
