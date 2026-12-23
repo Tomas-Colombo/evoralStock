@@ -99,7 +99,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
         texto: 'Los productos omitidos corresponden a costos que fueron cargados en USD antes de implementar este mecanismo y que carecen de su costo original registrado, por lo que no pueden convertirse automáticamente.',
       },
       {
-        tema: 'Invariante de stock físico',
+        tema: 'Costo de las unidades en stock',
         texto: 'La revaluación masiva actualiza el costo de catálogo y también sincroniza el costo de ingreso de las unidades compradas que siguen disponibles, reservadas o en poder de un revendedor.',
       },
     ],

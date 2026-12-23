@@ -713,7 +713,7 @@ describe.skipIf(!hasTestDb)('producto-baja-no-vendible — DB (REQ-PBAJA-01…04
       expect(e2?.message).toContain('producto-not-found')
     })
 
-    it('N3: con unidades comprometidas (reserva activa / en_revendedora / devuelto_cliente / consignación) → producto-con-unidades-comprometidas', async () => {
+    it('N3: con una reserva activa → producto-con-unidades-comprometidas', async () => {
       const f = await ventaFixture('pbaja03-n3', 2)
       tenantsToClean.push(f.tenantId)
 
@@ -747,6 +747,131 @@ describe.skipIf(!hasTestDb)('producto-baja-no-vendible — DB (REQ-PBAJA-01…04
         .eq('id_item', f.items[1])
         .single()
       expect(item1?.estado_item).toBe('disponible')
+    })
+
+    // Baja con motivo y cantidad correctos: lo único que la puede frenar es la
+    // unidad comprometida.
+    async function esperarBajaRechazada(f: Awaited<ReturnType<typeof ventaFixture>>) {
+      const leerEstados = async () =>
+        unwrapFixture(
+          'items select',
+          await sr
+            .from('item_producto')
+            .select('id_item, estado_item')
+            .eq('id_producto', f.idProducto)
+            .order('id_item'),
+        )
+      const antes = await leerEstados()
+      const disponibles = antes.filter((i) => i.estado_item === 'disponible').length
+
+      const { error } = await f.authenticated.rpc('sp_set_producto_activo', {
+        p_id_producto: f.idProducto,
+        p_activo: false,
+        p_motivo_stock: 'perdida',
+        p_unidades_esperadas: disponibles,
+      })
+      expect(error?.message).toContain('producto-con-unidades-comprometidas')
+
+      const producto = unwrapFixture(
+        'producto select',
+        await sr.from('producto').select('activo').eq('id_producto', f.idProducto).single(),
+      )
+      expect(producto.activo).toBe(true)
+      expect(await leerEstados()).toEqual(antes)
+    }
+
+    it('N3: en una consignación a revendedora, en borrador y ya entregada → producto-con-unidades-comprometidas', async () => {
+      const f = await ventaFixture('pbaja03-n3-rev', 2)
+      tenantsToClean.push(f.tenantId)
+      const rev = await crearRevendedoraSession(f, 'n3rev')
+
+      const { data: idCons, error: eCrear } = await f.authenticated.rpc(
+        'sp_crear_consignacion_revendedora_con_items',
+        { p_id_revendedora: rev.idRev, p_items: [f.items[0]], p_periodo_desde: hoyISO() },
+      )
+      expect(eCrear).toBeNull()
+      await esperarBajaRechazada(f)
+
+      const { error: eConfirmar } = await f.authenticated.rpc(
+        'sp_confirmar_consignacion_revendedora',
+        { p_id_consignacion_revendedora: idCons },
+      )
+      expect(eConfirmar).toBeNull()
+      const item = unwrapFixture(
+        'item select',
+        await sr.from('item_producto').select('estado_item').eq('id_item', f.items[0]).single(),
+      )
+      expect(item.estado_item).toBe('en_revendedora')
+      await esperarBajaRechazada(f)
+    })
+
+    it('N3: con una unidad devuelta por un cliente, en revisión → producto-con-unidades-comprometidas', async () => {
+      const f = await ventaFixture('pbaja03-n3-dev', 2)
+      tenantsToClean.push(f.tenantId)
+
+      const { data: idVenta, error: eVenta } = await f.authenticated.rpc('sp_registrar_venta', {
+        p_lineas: [{ id_item: f.items[0], precio_unitario: PRECIO }],
+        p_pagos: [{ medio: 'efectivo', monto: PRECIO, id_cuenta_destino: f.idCuenta }],
+      })
+      expect(eVenta).toBeNull()
+      const detalle = unwrapFixture(
+        'detalle select',
+        await sr.from('detalle_venta').select('id_detalle_venta').eq('id_venta', idVenta).single(),
+      )
+      const { error: eDev } = await f.authenticated.rpc('sp_registrar_devolucion_cliente', {
+        p_id_detalle_venta: detalle.id_detalle_venta,
+        p_motivo: 'Falla',
+        p_id_cuenta_reintegro: f.idCuenta,
+        p_medio_reintegro: 'efectivo',
+        p_estado_destino: 'devuelto_cliente',
+      })
+      expect(eDev).toBeNull()
+      await esperarBajaRechazada(f)
+    })
+
+    it('N3: apartada para devolver al proveedor → producto-con-unidades-comprometidas', async () => {
+      const f = await ventaFixture('pbaja03-n3-prov', 1, { tipoIngreso: 'consignacion' })
+      tenantsToClean.push(f.tenantId)
+
+      const proveedor = unwrapFixture(
+        'proveedor insert',
+        await sr
+          .from('proveedor')
+          .insert({ id_tenant: f.tenantId, nombre: withScopedTenant('prov') })
+          .select('id_proveedor')
+          .single(),
+      )
+      // Con ingreso: es de donde la consignación toma el proveedor de la unidad.
+      const { error: eIngreso } = await f.authenticated.rpc('sp_crear_ingreso_completo', {
+        p_id_proveedor: proveedor.id_proveedor,
+        p_tipo_ingreso: 'consignacion',
+        p_lineas: [
+          {
+            esNuevo: false,
+            idProducto: f.idProducto,
+            nombre: 'Prod en consignación',
+            costoUnitario: COSTO,
+            partes: [{ talle: null, cantidad: 1 }],
+          },
+        ],
+      })
+      expect(eIngreso).toBeNull()
+      const unidad = unwrapFixture(
+        'item con ingreso',
+        await sr
+          .from('item_producto')
+          .select('id_item')
+          .eq('id_producto', f.idProducto)
+          .not('id_ingreso', 'is', null)
+          .single(),
+      )
+
+      const { error: eCrear } = await f.authenticated.rpc('sp_crear_consignacion_con_items', {
+        p_id_proveedor: proveedor.id_proveedor,
+        p_items: [unidad.id_item],
+      })
+      expect(eCrear).toBeNull()
+      await esperarBajaRechazada(f)
     })
 
     it('N6: reactivar producto al día con ver_costos y ver_margenes → no queda desactualizado', async () => {
