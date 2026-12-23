@@ -19,18 +19,49 @@ describe('parsearParamsEtiquetas', () => {
     expect(parsearParamsEtiquetas({ ingreso: UUID_A })).toEqual({
       tipo: 'ingreso',
       idIngreso: UUID_A,
+      idProducto: null,
+      talle: null,
       tanda: 1,
     })
     expect(parsearParamsEtiquetas({ ingreso: UUID_A, tanda: '3' })).toEqual({
       tipo: 'ingreso',
       idIngreso: UUID_A,
+      idProducto: null,
+      talle: null,
       tanda: 3,
     })
   })
 
-  it('rechaza ingreso con UUID invalido o mezclado con producto', () => {
-    expect(parsearParamsEtiquetas({ ingreso: 'no-es-uuid' })).toEqual({ tipo: 'invalido' })
+  it('parsea ingreso con producto y talle opcional', () => {
     expect(parsearParamsEtiquetas({ ingreso: UUID_A, producto: UUID_B })).toEqual({
+      tipo: 'ingreso',
+      idIngreso: UUID_A,
+      idProducto: UUID_B,
+      talle: null,
+      tanda: 1,
+    })
+    expect(
+      parsearParamsEtiquetas({ ingreso: UUID_A, producto: UUID_B, talle: 'M', tanda: '2' }),
+    ).toEqual({
+      tipo: 'ingreso',
+      idIngreso: UUID_A,
+      idProducto: UUID_B,
+      talle: 'M',
+      tanda: 2,
+    })
+    expect(parsearParamsEtiquetas({ ingreso: UUID_A, producto: UUID_B, talle: '__sin__' })).toEqual({
+      tipo: 'ingreso',
+      idIngreso: UUID_A,
+      idProducto: UUID_B,
+      talle: '__sin__',
+      tanda: 1,
+    })
+  })
+
+  it('rechaza ingreso con UUID invalido, talle sin producto, o mezclado con qrs', () => {
+    expect(parsearParamsEtiquetas({ ingreso: 'no-es-uuid' })).toEqual({ tipo: 'invalido' })
+    expect(parsearParamsEtiquetas({ ingreso: UUID_A, talle: 'M' })).toEqual({ tipo: 'invalido' })
+    expect(parsearParamsEtiquetas({ ingreso: UUID_A, qrs: 'QR-1' })).toEqual({
       tipo: 'invalido',
     })
   })

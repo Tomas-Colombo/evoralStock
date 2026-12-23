@@ -1,13 +1,21 @@
 'use client'
 
+import { EnlaceImprimirEtiquetas } from '@/components/etiquetas/EnlaceImprimirEtiquetas'
 import { Button } from '@/components/ui/Button'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { costoVigenteDeLinea } from '@/lib/inventario/dominio/correccion-costo'
+import {
+  buildEtiquetasIngresoHref,
+  claveProductoTalle,
+  type ConteoImprimiblesIngreso,
+} from '@/lib/inventario/dominio/etiquetas'
 import type { CorreccionCostoDetalle } from '@/lib/dal/inventario/correccion-costo'
 import type { IngresoMercaderiaDetalleRow } from '@/lib/types/inventario'
 
 interface IngresoLineasTableProps {
+  idIngreso?: string
+  conteoImprimibles?: ConteoImprimiblesIngreso
   detalles: IngresoMercaderiaDetalleRow[]
   mostrarCostos: boolean
   readonly: boolean
@@ -31,6 +39,8 @@ function fmtArs(valor: number): string {
 }
 
 export function IngresoLineasTable({
+  idIngreso,
+  conteoImprimibles,
   detalles,
   mostrarCostos,
   readonly,
@@ -49,15 +59,39 @@ export function IngresoLineasTable({
   productoNombre,
 }: IngresoLineasTableProps) {
   const mostrarColAccion = !readonly || (readonly && puedeCorregirCosto)
+  const mostrarColEtiquetas = readonly && !!idIngreso
+  const totalCols = 3 + (mostrarCostos ? 2 : 0) + (mostrarColEtiquetas ? 1 : 0) + (mostrarColAccion ? 1 : 0)
 
-  // Un solo botón "Corregir costo" por producto (en su primera línea con costo cargado)
+  // Un solo botón "Corregir costo" por producto (en su primera línea con costo cargado).
+  // También calculamos primera línea por producto y por (producto, talle) para etiquetas.
   const primeraLineaConCostoPorProducto = new Set<string>()
   const idsPrimeraLinea = new Set<string>()
+  const productosVistos = new Set<string>()
+  const idsPrimeraLineaProducto = new Set<string>()
+  const productoTallesVistos = new Set<string>()
+  const idsPrimeraLineaProductoTalle = new Set<string>()
+  const tallesPorProducto = new Map<string, Set<string>>()
+
   for (const d of detalles) {
     if (d.costo_unitario != null && !primeraLineaConCostoPorProducto.has(d.id_producto)) {
       primeraLineaConCostoPorProducto.add(d.id_producto)
       idsPrimeraLinea.add(d.id_detalle)
     }
+    if (!productosVistos.has(d.id_producto)) {
+      productosVistos.add(d.id_producto)
+      idsPrimeraLineaProducto.add(d.id_detalle)
+    }
+    const claveTalle = claveProductoTalle(d.id_producto, d.talle)
+    if (!productoTallesVistos.has(claveTalle)) {
+      productoTallesVistos.add(claveTalle)
+      idsPrimeraLineaProductoTalle.add(d.id_detalle)
+    }
+    let setTalles = tallesPorProducto.get(d.id_producto)
+    if (!setTalles) {
+      setTalles = new Set<string>()
+      tallesPorProducto.set(d.id_producto, setTalles)
+    }
+    setTalles.add(d.talle ?? '__sin__')
   }
 
   return (
@@ -69,6 +103,7 @@ export function IngresoLineasTable({
           <Th align="right">Cantidad</Th>
           {mostrarCostos && <Th align="right">Costo unit.</Th>}
           {mostrarCostos && <Th align="right">Subtotal</Th>}
+          {mostrarColEtiquetas && <Th align="right">Etiquetas</Th>}
           {mostrarColAccion && <Th></Th>}
         </THead>
         <TBody>
@@ -76,7 +111,7 @@ export function IngresoLineasTable({
             <Tr>
               <Td
                 align="center"
-                colSpan={mostrarCostos ? (mostrarColAccion ? 6 : 5) : (mostrarColAccion ? 4 : 3)}
+                colSpan={totalCols}
                 className="px-4 py-6 text-muted"
               >
                 Sin líneas. Agregá al menos una antes de confirmar.
@@ -87,6 +122,12 @@ export function IngresoLineasTable({
               const corr = correccionesPorDetalle[d.id_detalle]
               const costoEfectivo = costoVigenteDeLinea(d.costo_unitario, corr?.costoNuevo)
               const nombre = productoNombre(d.id_producto)
+              const esPrimeraTalle = idsPrimeraLineaProductoTalle.has(d.id_detalle)
+              const esPrimeraProducto = idsPrimeraLineaProducto.has(d.id_detalle)
+              const tieneMultiplesTalles = (tallesPorProducto.get(d.id_producto)?.size ?? 0) > 1
+              const cantTalle =
+                conteoImprimibles?.porProductoTalle[claveProductoTalle(d.id_producto, d.talle)] ?? 0
+              const cantProducto = conteoImprimibles?.porProducto[d.id_producto] ?? 0
 
               return (
                 <Tr key={d.id_detalle}>
@@ -162,6 +203,30 @@ export function IngresoLineasTable({
                       )}
                     </Td>
                   )}
+                  {mostrarColEtiquetas && (
+                    <Td align="right">
+                      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                        {esPrimeraTalle && (
+                          <EnlaceImprimirEtiquetas
+                            href={buildEtiquetasIngresoHref(idIngreso, {
+                              idProducto: d.id_producto,
+                              talle: d.talle ?? '__sin__',
+                            })}
+                            cantidad={cantTalle}
+                          />
+                        )}
+                        {esPrimeraProducto && tieneMultiplesTalles && (
+                          <EnlaceImprimirEtiquetas
+                            href={buildEtiquetasIngresoHref(idIngreso, {
+                              idProducto: d.id_producto,
+                            })}
+                            cantidad={cantProducto}
+                            label="Todos los talles"
+                          />
+                        )}
+                      </div>
+                    </Td>
+                  )}
                   {mostrarColAccion && (
                     <Td align="right">
                       {!readonly ? (
@@ -205,6 +270,7 @@ export function IngresoLineasTable({
                   : fmtArs(totalCosto ?? 0)}
               </Td>
             )}
+            {mostrarColEtiquetas && <Td></Td>}
             {mostrarColAccion && <Td></Td>}
           </Tr>
         </TFoot>

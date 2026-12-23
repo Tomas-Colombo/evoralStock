@@ -12,6 +12,7 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { formatearRemitoConParte } from '@/lib/inventario/dominio/remito'
 
 /** Abrir (link) y Eliminar (botón) van juntos en la fila: mismo aspecto. */
 const ACCION_FILA =
@@ -19,7 +20,8 @@ const ACCION_FILA =
 
 /** Qué se borra, con los datos del ingreso: así se nota si es el equivocado. */
 function descripcionEliminar(r: IngresoConResumen): string {
-  const remito = r.numero_remito ? `, remito ${r.numero_remito}` : ''
+  const remitoFmt = formatearRemitoConParte(r.numero_remito, r.numero_parte)
+  const remito = remitoFmt ? `, remito ${remitoFmt}` : ''
   const cual = `${r.proveedor?.nombre ?? 'sin proveedor'}${remito}, del ${new Date(r.fecha).toLocaleDateString('es-AR')}`
   if (!r.confirmado) {
     return `Se borra el borrador (${cual}) con sus líneas. Todavía no sumó stock, así que el inventario no cambia.`
@@ -128,7 +130,7 @@ export function IngresosTable({
                 <Td>
                   <Badge variant={r.tipo_ingreso === 'compra' ? 'info' : 'warning'}>{r.tipo_ingreso}</Badge>
                 </Td>
-                <Td className="font-mono text-xs">{r.numero_remito ?? '—'}</Td>
+                <Td className="font-mono text-xs">{formatearRemitoConParte(r.numero_remito, r.numero_parte) ?? '—'}</Td>
                 <Td align="right" className="font-mono">{r.total_lineas}</Td>
                 <Td align="right" className="font-mono">{r.total_cantidad}</Td>
                 {puedeVerCostos && (

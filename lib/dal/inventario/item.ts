@@ -218,31 +218,18 @@ export async function listItemsParaEtiquetas(qrs: string[]): Promise<ItemParaEti
 }
 
 /**
- * Códigos QR vigentes (`disponible` o `reservado`) generados por un ingreso
- * confirmado, en una sola query y en orden determinista de creación, para
- * imprimir o reimprimir la plancha de etiquetas sin incluir ítems ya vendidos,
- * devueltos o dados de baja.
- */
-export async function listQrsByIngreso(idIngreso: string): Promise<string[]> {
-  const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('item_producto')
-    .select('qr_code')
-    .eq('id_ingreso', idIngreso)
-    .in('estado_item', [...ESTADOS_IMPRIMIBLES])
-    .order('created_at', { ascending: true })
-    .order('id_item', { ascending: true })
-  if (error) throw new Error(`listQrsByIngreso: ${error.message}`)
-  return ((data ?? []) as Array<{ qr_code: string }>).map((r) => r.qr_code)
-}
-
-/**
  * Carga una tanda paginada de etiquetas desde su origen (ingreso o producto con
  * talle opcional) con conteo total exacto en una sola consulta.
  */
 export async function listItemsParaEtiquetasPorOrigen(
   origen:
-    | { tipo: 'ingreso'; idIngreso: string; tanda: number }
+    | {
+        tipo: 'ingreso'
+        idIngreso: string
+        idProducto?: string | null
+        talle?: string | null
+        tanda: number
+      }
     | {
         tipo: 'producto'
         idProducto: string
@@ -263,6 +250,20 @@ export async function listItemsParaEtiquetasPorOrigen(
     query = query
       .eq('id_ingreso', origen.idIngreso)
       .in('estado_item', [...ESTADOS_IMPRIMIBLES])
+    if (origen.idProducto) {
+      query = query.eq('id_producto', origen.idProducto)
+    }
+    if (origen.talle === '__sin__') {
+      query = query.is('talle', null)
+    } else if (origen.talle != null) {
+      query = query.eq('talle', origen.talle)
+    }
+    // Todas las unidades de un ingreso comparten created_at: ordenar por producto,
+    // talle e id_item evita que "imprimir todo" salga mezclado.
+    query = query
+      .order('id_producto', { ascending: true })
+      .order('talle', { ascending: true, nullsFirst: true })
+      .order('id_item', { ascending: true })
   } else {
     query = query.eq('id_producto', origen.idProducto)
     const estados = origen.incluirReservados ? ['disponible', 'reservado'] : ['disponible']
@@ -272,12 +273,12 @@ export async function listItemsParaEtiquetasPorOrigen(
     } else if (origen.talle !== null) {
       query = query.eq('talle', origen.talle)
     }
+    query = query
+      .order('created_at', { ascending: true })
+      .order('id_item', { ascending: true })
   }
 
-  query = query
-    .order('created_at', { ascending: true })
-    .order('id_item', { ascending: true })
-    .range(desde, hasta)
+  query = query.range(desde, hasta)
 
   const { data, error, count } = await query
   if (error) throw new Error(`listItemsParaEtiquetasPorOrigen: ${error.message}`)

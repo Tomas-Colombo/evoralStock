@@ -132,6 +132,8 @@ export interface IngresoMercaderiaRow {
   tipo_ingreso: TipoIngreso
   fecha: string
   numero_remito: string | null
+  // 00190: parte de factura/remito (>= 1).
+  numero_parte: number
   pdf_url: string | null
   observaciones: string | null
   confirmado: boolean
@@ -220,6 +222,7 @@ export interface IngresoMercaderiaInsert {
   tipo_ingreso: TipoIngreso
   fecha?: string
   numero_remito?: string | null
+  numero_parte?: number
   pdf_url?: string | null
   observaciones?: string | null
   id_usuario_alta?: string | null

@@ -149,7 +149,11 @@ export default async function ImprimirEtiquetasPage(props: {
   if (paginacion.tieneAnterior) {
     anteriorHref =
       origen.tipo === 'ingreso'
-        ? buildEtiquetasIngresoHref(origen.idIngreso, paginacion.tandaActual - 1)
+        ? buildEtiquetasIngresoHref(origen.idIngreso, {
+            idProducto: origen.idProducto,
+            talle: origen.talle,
+            tanda: paginacion.tandaActual - 1,
+          })
         : buildEtiquetasProductoHref({
             idProducto: origen.idProducto,
             talle: origen.talle,
@@ -164,7 +168,11 @@ export default async function ImprimirEtiquetasPage(props: {
   if (paginacion.tieneSiguiente) {
     siguienteHref =
       origen.tipo === 'ingreso'
-        ? buildEtiquetasIngresoHref(origen.idIngreso, paginacion.tandaActual + 1)
+        ? buildEtiquetasIngresoHref(origen.idIngreso, {
+            idProducto: origen.idProducto,
+            talle: origen.talle,
+            tanda: paginacion.tandaActual + 1,
+          })
         : buildEtiquetasProductoHref({
             idProducto: origen.idProducto,
             talle: origen.talle,
@@ -176,6 +184,21 @@ export default async function ImprimirEtiquetasPage(props: {
     }
   }
 
+  const etiquetasLabel = `${total} ${total === 1 ? 'etiqueta' : 'etiquetas'}`
+  const talleLabel =
+    origen.talle === '__sin__'
+      ? 'Sin talle'
+      : origen.talle
+        ? `Talle ${origen.talle}`
+        : 'Todos los talles'
+  const nombreProd = items[0]?.nombre
+  const resumenImpresion =
+    origen.tipo === 'ingreso' && !origen.idProducto
+      ? `Ingreso completo · ${etiquetasLabel}`
+      : nombreProd
+        ? `${nombreProd} · ${talleLabel} · ${etiquetasLabel}`
+        : etiquetasLabel
+
   return (
     <>
       <Topbar title="Imprimir etiquetas" session={session} backHref="/inventario" />
@@ -184,6 +207,7 @@ export default async function ImprimirEtiquetasPage(props: {
         plantillas={plantillasDisponibles}
         plantillaSeleccionada={plantillaSeleccionada}
         config={config}
+        resumenImpresion={resumenImpresion}
         noEncontrados={[]}
         recortadoEn={null}
         paginacion={{

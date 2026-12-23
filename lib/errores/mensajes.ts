@@ -209,6 +209,9 @@ const MENSAJES: Record<string, string> = {
   'ingreso-not-found': 'Ese ingreso ya no existe. Recargá la página.',
   'ingreso-no-confirmado': 'El ingreso todavía no fue confirmado. Confirmalo primero.',
   'ingreso-ya-cancelado': 'Este ingreso ya estaba eliminado.',
+  'ingreso-sin-remito': 'El ingreso de origen no tiene número de remito para agregar partes.',
+  'parte-remito-conflicto':
+    'Otro usuario cargó una parte de esta factura al mismo tiempo. Volvé a intentar.',
   'sin-permiso-cargar-costos':
     'Tu rol no te permite cargar costos en el inventario.',
   'costo-invalido': 'El costo ingresado no es válido: debe ser mayor a cero.',

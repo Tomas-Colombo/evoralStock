@@ -6,6 +6,8 @@ export type OrigenEtiquetasParsed =
   | {
       tipo: 'ingreso'
       idIngreso: string
+      idProducto: string | null
+      talle: string | null
       tanda: number
     }
   | {
@@ -51,8 +53,9 @@ export function parsearParamsEtiquetas(
   const tieneProducto = Boolean(raw.producto?.trim())
   const tieneQrs = Boolean(raw.qrs && raw.qrs.trim())
 
-  const origenesCount = (tieneIngreso ? 1 : 0) + (tieneProducto ? 1 : 0) + (tieneQrs ? 1 : 0)
-  if (origenesCount > 1) {
+  // `qrs` no se combina con `ingreso` ni `producto`.
+  // `ingreso` + `producto` sí es válido (filtra un producto dentro del ingreso).
+  if (tieneQrs && (tieneIngreso || tieneProducto)) {
     return { tipo: 'invalido' }
   }
 
@@ -72,7 +75,30 @@ export function parsearParamsEtiquetas(
     if (tanda === null) {
       return { tipo: 'invalido' }
     }
-    return { tipo: 'ingreso', idIngreso, tanda }
+
+    let idProducto: string | null = null
+    if (tieneProducto) {
+      const p = raw.producto!.trim()
+      if (!UUID_RE.test(p)) {
+        return { tipo: 'invalido' }
+      }
+      idProducto = p
+    }
+
+    let talle: string | null = null
+    if (raw.talle !== undefined) {
+      // Talle sin producto es inválido cuando el origen es un ingreso.
+      if (!idProducto) {
+        return { tipo: 'invalido' }
+      }
+      const t = raw.talle.trim()
+      if (t === '' || t.length > 40) {
+        return { tipo: 'invalido' }
+      }
+      talle = t
+    }
+
+    return { tipo: 'ingreso', idIngreso, idProducto, talle, tanda }
   }
 
   if (tieneProducto) {
@@ -138,8 +164,26 @@ export function calcularPaginacionTanda(
   }
 }
 
-export function buildEtiquetasIngresoHref(idIngreso: string, tanda = 1): string {
+export interface ConteoImprimiblesIngreso {
+  total: number
+  porProducto: Record<string, number>
+  porProductoTalle: Record<string, number>
+}
+
+export function claveProductoTalle(idProducto: string, talle: string | null): string {
+  return `${idProducto}::${talle ?? '__sin__'}`
+}
+
+export function buildEtiquetasIngresoHref(
+  idIngreso: string,
+  opts?: number | { idProducto?: string | null; talle?: string | null; tanda?: number },
+): string {
+  const tanda = typeof opts === 'number' ? opts : (opts?.tanda ?? 1)
+  const idProducto = typeof opts === 'number' ? null : (opts?.idProducto ?? null)
+  const talle = typeof opts === 'number' ? null : (opts?.talle ?? null)
   const qs = new URLSearchParams({ ingreso: idIngreso })
+  if (idProducto) qs.set('producto', idProducto)
+  if (talle) qs.set('talle', talle)
   if (tanda > 1) qs.set('tanda', tanda.toString())
   return `/inventario/imprimir-etiquetas?${qs.toString()}`
 }

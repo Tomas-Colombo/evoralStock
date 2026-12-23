@@ -18,6 +18,7 @@ export function crearIngresoCompletoSchema(tipos: readonly [TipoIngreso, ...Tipo
       idProveedor: z.uuid('proveedor-invalido').nullable().optional(),
       tipoIngreso: z.enum(tipos, 'tipo-ingreso-invalido'),
       numeroRemito: z.string().nullable().optional(),
+      agregarAIngreso: z.uuid('ingreso-not-found').nullable().optional(),
       observaciones: z.string().nullable().optional(),
       moneda: z.string().optional(),
       lineas: z.array(
@@ -29,6 +30,14 @@ export function crearIngresoCompletoSchema(tipos: readonly [TipoIngreso, ...Tipo
     payloadParams,
   )
 }
+
+export const buscarIngresoPorRemitoSchema = z.strictObject(
+  {
+    idProveedor: z.uuid('proveedor-invalido').nullable(),
+    numeroRemito: z.string().trim().min(1, 'payload-invalido'),
+  },
+  payloadParams,
+)
 
 export const PESO_GRAMOS_MAX = 100_000
 

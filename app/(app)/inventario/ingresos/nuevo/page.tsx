@@ -3,9 +3,10 @@ import { Topbar } from '@/components/shell/Topbar'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { hasModuleAccess, puedeVerProveedores, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
-import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
+import { getProveedor, listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { getProducto, listProductosConDetalle, listProductosSinCosto } from '@/lib/dal/inventario/producto'
+import { getIngresoCabecera, getMaxParteRemito } from '@/lib/dal/inventario/ingreso-partes'
 import { getUltimoContextoIngresoProducto } from '@/lib/dal/inventario/item'
 import { leerCotizacionVigente } from '@/lib/dal/precios/cotizacion'
 import { capacidades, tiposIngresoPermitidos, tiposProveedorPermitidos } from '@/lib/modulos/capacidades'
@@ -13,8 +14,10 @@ import type { TipoIngreso } from '@/lib/types/inventario'
 import { NuevoIngresoView } from './_components/NuevoIngresoView'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export default async function NuevoIngresoPage(props: {
-  searchParams: Promise<{ producto?: string; from?: string }>
+  searchParams: Promise<{ producto?: string; agregarA?: string; from?: string }>
 }) {
   const session = await verifySession()
   try {
@@ -30,7 +33,37 @@ export default async function NuevoIngresoPage(props: {
   const cap = capacidades(session.modulosHabilitados)
   const tiposIngreso = tiposIngresoPermitidos(cap)
   const tiposProveedor = tiposProveedorPermitidos(cap)
-  const { producto: idProductoParam, from } = await props.searchParams
+  const { producto: idProductoParam, agregarA: agregarAParam, from } = await props.searchParams
+
+  let agregarAInicial: {
+    idIngreso: string
+    idProveedor: string | null
+    tipoIngreso: TipoIngreso
+    numeroRemito: string
+    siguienteParte: number
+  } | null = null
+  if (agregarAParam && UUID_RE.test(agregarAParam)) {
+    const origen = await getIngresoCabecera(agregarAParam).catch(() => null)
+    if (
+      origen &&
+      origen.confirmado &&
+      origen.cancelado_at == null &&
+      origen.numero_remito &&
+      tiposIngreso.includes(origen.tipo_ingreso)
+    ) {
+      const maxParte = await getMaxParteRemito({
+        idProveedor: origen.id_proveedor,
+        numeroRemito: origen.numero_remito,
+      }).catch(() => origen.numero_parte)
+      agregarAInicial = {
+        idIngreso: origen.id_ingreso,
+        idProveedor: origen.id_proveedor,
+        tipoIngreso: origen.tipo_ingreso,
+        numeroRemito: origen.numero_remito,
+        siguienteParte: maxParte + 1,
+      }
+    }
+  }
 
   // Todo se carga en una sola pantalla: proveedores para la cabecera y
   // productos/categorías para la carga de líneas (PDF o a mano). El ingreso
@@ -43,6 +76,16 @@ export default async function NuevoIngresoPage(props: {
     listCategoriasActivas(),
     leerCotizacionVigente().catch(() => null),
   ])
+
+  if (
+    agregarAInicial &&
+    verProveedores &&
+    agregarAInicial.idProveedor &&
+    !proveedores.some((p) => p.id_proveedor === agregarAInicial.idProveedor)
+  ) {
+    const provInactivo = await getProveedor(agregarAInicial.idProveedor).catch(() => null)
+    if (provInactivo) proveedores.push(provInactivo)
+  }
 
   // Modo restock: si viene ?producto=<id>, prefiliamos la línea con ese
   // producto vinculado y bloqueamos el proveedor (mono-proveedor por producto).
@@ -86,6 +129,7 @@ export default async function NuevoIngresoPage(props: {
           productos={productos}
           categorias={categorias}
           prefill={prefill}
+          agregarAInicial={agregarAInicial}
           tiposIngreso={tiposIngreso}
           tiposProveedor={tiposProveedor}
           cotizacion={cotizacion}

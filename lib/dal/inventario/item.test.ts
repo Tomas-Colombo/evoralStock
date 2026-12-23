@@ -160,54 +160,6 @@ describe('listItemsParaEtiquetas', () => {
   })
 })
 
-describe('listQrsByIngreso', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('consulta los qr_code vigentes (disponible o reservado) del ingreso en una sola query ordenada por creación', async () => {
-    const eqCalls: Array<{ col: string; val: unknown }> = []
-    const inCalls: Array<{ col: string; values: unknown[] }> = []
-    const orderCalls: Array<{ col: string; opts: unknown }> = []
-
-    const builder = {
-      select: () => builder,
-      eq: (col: string, val: unknown) => {
-        eqCalls.push({ col, val })
-        return builder
-      },
-      in: (col: string, values: unknown[]) => {
-        inCalls.push({ col, values })
-        return builder
-      },
-      order: (col: string, opts: unknown) => {
-        orderCalls.push({ col, opts })
-        return builder
-      },
-      then: (resolve: (val: unknown) => unknown) =>
-        Promise.resolve({
-          data: [{ qr_code: 'UTP-001' }, { qr_code: 'UTP-002' }],
-          error: null,
-        }).then(resolve),
-    }
-
-    createServerClientMock.mockResolvedValue({
-      from: () => builder,
-    })
-
-    const { listQrsByIngreso } = await import('./item')
-    const qrs = await listQrsByIngreso('ing-123')
-
-    expect(eqCalls).toEqual([{ col: 'id_ingreso', val: 'ing-123' }])
-    expect(inCalls).toEqual([{ col: 'estado_item', values: ['disponible', 'reservado'] }])
-    expect(orderCalls).toEqual([
-      { col: 'created_at', opts: { ascending: true } },
-      { col: 'id_item', opts: { ascending: true } },
-    ])
-    expect(qrs).toEqual(['UTP-001', 'UTP-002'])
-  })
-})
-
 describe('listItemsParaEtiquetasPorOrigen', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -276,6 +228,103 @@ describe('listItemsParaEtiquetasPorOrigen', () => {
     expect(res.items).toHaveLength(1)
     expect(res.items[0].qr_code).toBe('UTP-PR-1')
     expect(res.items[0].codigo_ean).toBe('2000000000039')
+  })
+
+  it('consulta origen ingreso con filtro de producto y talle, ordenando por id_producto, talle e id_item', async () => {
+    const eqCalls: Array<{ col: string; val: unknown }> = []
+    const orderCalls: Array<{ col: string; opts: unknown }> = []
+
+    const builder = {
+      select: () => builder,
+      eq: (col: string, val: unknown) => {
+        eqCalls.push({ col, val })
+        return builder
+      },
+      is: (col: string, val: unknown) => {
+        eqCalls.push({ col, val })
+        return builder
+      },
+      in: () => builder,
+      order: (col: string, opts: unknown) => {
+        orderCalls.push({ col, opts })
+        return builder
+      },
+      range: () => builder,
+      then: (resolve: (val: unknown) => unknown) =>
+        Promise.resolve({ data: [], count: 0, error: null }).then(resolve),
+    }
+
+    createServerClientMock.mockResolvedValue({
+      from: () => builder,
+    })
+
+    const { listItemsParaEtiquetasPorOrigen } = await import('./item')
+    await listItemsParaEtiquetasPorOrigen({
+      tipo: 'ingreso',
+      idIngreso: 'ing-1',
+      idProducto: 'prod-1',
+      talle: '__sin__',
+      tanda: 1,
+    })
+
+    expect(eqCalls).toEqual([
+      { col: 'id_ingreso', val: 'ing-1' },
+      { col: 'id_producto', val: 'prod-1' },
+      { col: 'talle', val: null },
+    ])
+    expect(orderCalls.map((o) => o.col)).toEqual(['id_producto', 'talle', 'id_item'])
+  })
+})
+
+describe('getConteoImprimiblesPorIngreso', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('pagina de a 1000 filas para contar correctamente más de 1000 unidades', async () => {
+    const page1 = Array.from({ length: 1000 }, (_, idx) => ({
+      id_producto: idx < 600 ? 'prod-a' : 'prod-b',
+      talle: idx < 600 ? 'M' : null,
+    }))
+    const page2 = [
+      { id_producto: 'prod-a', talle: 'M' },
+      { id_producto: 'prod-a', talle: 'L' },
+    ]
+    const ranges: Array<[number, number]> = []
+
+    const builder = {
+      select: () => builder,
+      eq: () => builder,
+      in: () => builder,
+      order: () => builder,
+      range: (desde: number, hasta: number) => {
+        ranges.push([desde, hasta])
+        return builder
+      },
+      then: (resolve: (val: unknown) => unknown) => {
+        const data = ranges.length === 1 ? page1 : page2
+        return Promise.resolve({ data, error: null }).then(resolve)
+      },
+    }
+
+    createServerClientMock.mockResolvedValue({
+      from: () => builder,
+    })
+
+    const { getConteoImprimiblesPorIngreso } = await import('./etiquetas-ingreso')
+    const { claveProductoTalle } = await import('@/lib/inventario/dominio/etiquetas')
+    const res = await getConteoImprimiblesPorIngreso('ing-1000')
+
+    expect(ranges).toEqual([
+      [0, 999],
+      [1000, 1999],
+    ])
+    expect(res.total).toBe(1002)
+    expect(res.porProducto['prod-a']).toBe(602)
+    expect(res.porProducto['prod-b']).toBe(400)
+    expect(res.porProductoTalle[claveProductoTalle('prod-a', 'M')]).toBe(601)
+    expect(res.porProductoTalle[claveProductoTalle('prod-a', 'L')]).toBe(1)
+    expect(res.porProductoTalle[claveProductoTalle('prod-b', null)]).toBe(400)
   })
 })
 

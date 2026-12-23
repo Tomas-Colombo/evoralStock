@@ -304,7 +304,8 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     permisos: ['inventario.ver'],
     alias: ['stickers','etiquetas de precio','codigos adhesivos','imprimir stickers'],
     pasos: [
-      'Accedé a la pantalla de impresión desde un ingreso confirmado ("Imprimir etiquetas") o desde la ficha de un producto o ítem.',
+      'Accedé a la pantalla de impresión desde un ingreso confirmado ("Imprimir etiquetas" para todo el ingreso, o "Imprimir (n)" / "Todos los talles (n)" en la tabla de líneas para imprimir por producto y talle) o desde la ficha de un producto o ítem.',
+      'Verificá en la cabecera qué se está por imprimir (producto, talle y cantidad de etiquetas).',
       'Si la cantidad de etiquetas supera el límite por tanda, navegá entre tandas con "← Anterior" o "Siguiente →".',
       'Elegí la plantilla de etiqueta adecuada en el selector de plantillas.',
       'Hacé clic en "Imprimir" para enviar la tanda a la impresora.',
@@ -367,8 +368,8 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     ],
     detalles: [
       {
-        tema: 'Número de remito único',
-        texto: 'No se permite registrar dos ingresos con el mismo número de remito para un mismo proveedor.',
+        tema: 'Número de remito y carga por partes',
+        texto: 'Si ya existe un ingreso confirmado con ese número de remito para el mismo proveedor, el sistema te ofrece agregar los productos como una nueva parte de la misma factura (parte 2, parte 3, etc.). Si existe un borrador con ese número, te ofrece abrirlo. Los ingresos sin número de remito no admiten agregar partes.',
       },
       {
         tema: 'Moneda del comprobante y conversión',
@@ -453,8 +454,8 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
         texto: 'Al consultar un ingreso confirmado, las columnas de costo unitario y subtotal aparecen si tu rol tiene permiso para ver costos.',
       },
       {
-        tema: 'Confirmación irreversible',
-        texto: 'Una vez confirmado el ingreso se generan los ítems físicos en stock y no se pueden agregar nuevas líneas al comprobante.',
+        tema: 'Confirmación irreversible y agregado por partes',
+        texto: 'Una vez confirmado el ingreso se generan los ítems físicos en stock y no se pueden agregar nuevas líneas a ese comprobante. Si tiene número de remito, podés usar "Agregar productos" para cargar una nueva parte de la misma factura; sin número de remito no se pueden agregar partes.',
       },
     ],
   },

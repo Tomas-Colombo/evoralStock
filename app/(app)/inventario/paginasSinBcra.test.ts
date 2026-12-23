@@ -113,7 +113,6 @@ vi.mock('@/lib/dal/inventario/ingreso', () => ({
 }))
 
 vi.mock('@/lib/dal/inventario/item', () => ({
-  listQrsByIngreso: vi.fn().mockResolvedValue([]),
   getUltimoContextoIngresoProducto: vi.fn().mockResolvedValue(null),
 }))
 

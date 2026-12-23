@@ -8,6 +8,10 @@ import {
   spImportarRemito,
 } from '@/lib/dal/inventario/ingreso'
 import {
+  getIngresoCabecera,
+  getMaxParteRemito,
+} from '@/lib/dal/inventario/ingreso-partes'
+import {
   type LineaRemitoInput,
   normalizarLineasRemito,
 } from '@/lib/inventario/dominio/lineas-remito'
@@ -16,7 +20,8 @@ import { resolverConversionCarga } from './conversion-carga'
 
 /**
  * Alta de ingreso en un solo flujo: normaliza líneas, convierte moneda si es USD,
- * verifica remito duplicado, crea borrador, importa y confirma.
+ * verifica remito duplicado (o resuelve cabecera y parte siguiente si viene
+ * `agregarAIngreso`), crea borrador, importa y confirma.
  * Si el import o la confirmación fallan, cancela la cabecera recién creada.
  */
 export async function crearIngresoCompleto(input: {
@@ -25,6 +30,8 @@ export async function crearIngresoCompleto(input: {
   idProveedor: string | null
   tipoIngreso: TipoIngreso
   numeroRemito?: string | null
+  agregarAIngreso?: string | null
+  tiposPermitidos?: readonly TipoIngreso[]
   observaciones?: string | null
   moneda?: string
   lineas: LineaRemitoInput[]
@@ -34,9 +41,6 @@ export async function crearIngresoCompleto(input: {
 > {
   const norm = normalizarLineasRemito(input.lineas)
   if (!norm.ok) return norm
-
-  const numeroRemito = input.numeroRemito?.trim() || null
-  const idProveedor = input.idProveedor || null
 
   const conversion = await resolverConversionCarga(
     input.moneda as 'ARS' | 'USD' | undefined,
@@ -50,7 +54,38 @@ export async function crearIngresoCompleto(input: {
     lineas: lineasParaDal,
   } = conversion
 
-  if (numeroRemito) {
+  let idProveedor = input.idProveedor || null
+  let tipoIngreso = input.tipoIngreso
+  let numeroRemito = input.numeroRemito?.trim() || null
+  let numeroParte = 1
+
+  if (input.agregarAIngreso) {
+    let origen: Awaited<ReturnType<typeof getIngresoCabecera>>
+    try {
+      origen = await getIngresoCabecera(input.agregarAIngreso)
+    } catch (e) {
+      return { ok: false, reason: (e as Error).message }
+    }
+    if (!origen) return { ok: false, reason: 'ingreso-not-found' }
+    if (!origen.confirmado) return { ok: false, reason: 'ingreso-no-confirmado' }
+    if (origen.cancelado_at != null) return { ok: false, reason: 'ingreso-ya-cancelado' }
+    if (!origen.numero_remito) return { ok: false, reason: 'ingreso-sin-remito' }
+    if (input.tiposPermitidos && !input.tiposPermitidos.includes(origen.tipo_ingreso)) {
+      return { ok: false, reason: 'tipo-ingreso-invalido' }
+    }
+
+    // Proveedor, remito y tipo se leen del ingreso de origen en el servidor.
+    idProveedor = origen.id_proveedor
+    tipoIngreso = origen.tipo_ingreso
+    numeroRemito = origen.numero_remito
+
+    try {
+      const maxParte = await getMaxParteRemito({ idProveedor, numeroRemito })
+      numeroParte = maxParte + 1
+    } catch (e) {
+      return { ok: false, reason: (e as Error).message }
+    }
+  } else if (numeroRemito) {
     try {
       const dup = await remitoDuplicado({ idProveedor, numeroRemito })
       if (dup) {
@@ -69,8 +104,9 @@ export async function crearIngresoCompleto(input: {
     idIngreso = await createIngresoBorrador({
       tenantId: input.tenantId,
       idProveedor,
-      tipoIngreso: input.tipoIngreso,
+      tipoIngreso,
       numeroRemito,
+      numeroParte,
       observaciones: input.observaciones?.trim() || null,
       idUsuarioAlta: input.userId,
     })
@@ -80,6 +116,9 @@ export async function crearIngresoCompleto(input: {
     const msg = (e as Error).message
     if (msg.includes('module-disabled')) return { ok: false, reason: 'module-disabled' }
     if (/ingreso_mercaderia_remito_uniq|duplicate key/i.test(msg)) {
+      if (input.agregarAIngreso) {
+        return { ok: false, reason: 'parte-remito-conflicto' }
+      }
       return {
         ok: false,
         reason: `remito-duplicado: ${numeroRemito}`,

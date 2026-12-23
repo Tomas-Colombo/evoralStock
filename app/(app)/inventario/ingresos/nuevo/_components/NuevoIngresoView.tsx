@@ -7,7 +7,6 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { NumberInput } from '@/components/ui/NumberInput'
-import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/components/ui/Toast'
 import {
   clampUnidades,
@@ -29,7 +28,10 @@ import type {
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { sugerirCategoria } from '@/lib/inventario/dominio/categoria-match'
 import { MAX_PDF_BYTES } from '@/lib/inventario/dominio/limites'
-import { crearIngresoCompletoAction, parseRemitoPdfAction } from '../../../_actions/ingresos'
+import {
+  crearIngresoCompletoAction,
+  parseRemitoPdfAction,
+} from '../../../_actions/ingresos'
 import { resolverProductoDeCodigoAction } from '../../../_actions/productos'
 import { ProductoBuscadorField } from '@/components/inventario/ProductoBuscadorField'
 import { NuevoProveedorModal } from '@/components/inventario/NuevoProveedorModal'
@@ -38,15 +40,15 @@ import { CampoCosto } from '@/components/inventario/CampoCosto'
 import { costoUnitarioDeLinea, type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
 import { NuevaCategoriaModal } from './NuevaCategoriaModal'
 import { ResumenIngreso } from './ResumenIngreso'
+import {
+  CabeceraNuevoIngreso,
+  type AgregarAFacturaState,
+} from './CabeceraNuevoIngreso'
+import { useRemitoPorPartes } from './useRemitoPorPartes'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { IconButton } from '@/components/ui/IconButton'
 import { Select } from '@/components/ui/Select'
 import { Card } from '@/components/ui/Card'
-
-const TIPOS: { value: TipoIngreso; label: string }[] = [
-  { value: 'compra', label: 'Compra (paga al ingresar)' },
-  { value: 'consignacion', label: 'Consignación (paga al vender)' },
-]
 
 /** Valor sentinela del select de categoría: abre el alta rápida de categoría. */
 const NUEVA_CATEGORIA = '__nueva__'
@@ -83,6 +85,7 @@ export function NuevoIngresoView({
   productos,
   categorias: categoriasIniciales,
   prefill,
+  agregarAInicial = null,
   tiposIngreso,
   tiposProveedor,
   cotizacion,
@@ -102,6 +105,14 @@ export function NuevoIngresoView({
     /** Costo del último ingreso — default del input, editable. */
     costoUnitario: number | null
   } | null
+  /** Modo agregar a factura: llega desde ?agregarA=<id> o al confirmar remito existente. */
+  agregarAInicial?: {
+    idIngreso: string
+    idProveedor: string | null
+    tipoIngreso: TipoIngreso
+    numeroRemito: string
+    siguienteParte: number
+  } | null
   tiposIngreso: readonly TipoIngreso[]
   tiposProveedor: readonly TipoProveedor[]
   cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
@@ -120,21 +131,30 @@ export function NuevoIngresoView({
   // descuido; el usuario lo elige explícitamente. Vacío = sin proveedor.
   // En modo restock, arranca con el proveedor habitual del producto y queda
   // bloqueado (regla de negocio: cada producto es mono-proveedor).
-  const [idProveedor, setIdProveedor] = useState(prefill?.idProveedor ?? '')
-  const proveedorBloqueado = !!prefill?.idProveedor
+  const [idProveedor, setIdProveedor] = useState(
+    agregarAInicial ? (agregarAInicial.idProveedor ?? '') : (prefill?.idProveedor ?? ''),
+  )
   const soloCompra = tiposIngreso.length === 1 && tiposIngreso[0] === 'compra'
   // Sin valor por defecto en alta normal — «compra» y «consignación» pagan
   // en momentos distintos, así que el usuario tiene que elegirlo. Si solo
   // hay 'compra', queda fijo en 'compra' y no se muestra el selector.
   // En modo restock arranca con el tipo del último ingreso del producto (editable).
   const [tipoIngreso, setTipoIngreso] = useState<TipoIngreso | ''>(() => {
+    if (agregarAInicial) return agregarAInicial.tipoIngreso
     if (soloCompra) return 'compra'
     if (prefill?.tipoIngreso && tiposIngreso.includes(prefill.tipoIngreso)) {
       return prefill.tipoIngreso
     }
     return ''
   })
-  const [numeroRemito, setNumeroRemito] = useState('')
+  const [numeroRemito, setNumeroRemito] = useState(agregarAInicial?.numeroRemito ?? '')
+  const remitoPartes = useRemitoPorPartes({
+    agregarAInicial,
+    setIdProveedor,
+    setTipoIngreso,
+    setNumeroRemito,
+  })
+  const proveedorBloqueado = !!prefill?.idProveedor || !!remitoPartes.agregarA
   const [observaciones, setObservaciones] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
 
@@ -202,6 +222,7 @@ export function NuevoIngresoView({
   function onProveedorCreado(nuevo: ProveedorRow) {
     setProveedores((prev) => [...prev, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)))
     setIdProveedor(nuevo.id_proveedor)
+    remitoPartes.invalidarConsulta()
     setModalOpen(false)
   }
 
@@ -414,12 +435,20 @@ export function NuevoIngresoView({
     return true
   }
 
-  function onGuardar() {
+  async function onGuardar() {
     if (!tipoIngreso) {
       toast.error('Elegí el tipo de ingreso', 'Compra o consignación')
       return
     }
+    if (remitoPartes.remitoError) {
+      // El error vive en la cabecera: con muchas líneas queda fuera de la pantalla.
+      toast.error('Revisá el número de remito', remitoPartes.remitoError)
+      return
+    }
     if (!lineasValidas()) return
+    if (remitoPartes.necesitaEsperarConsulta(idProveedor, numeroRemito)) {
+      if (await remitoPartes.hayMatchAntesDeGuardar(idProveedor, numeroRemito)) return
+    }
     setConfirmOpen(true)
   }
 
@@ -431,6 +460,7 @@ export function NuevoIngresoView({
         idProveedor: idProveedor || null,
         tipoIngreso,
         numeroRemito: numeroRemito || null,
+        ...(remitoPartes.agregarA ? { agregarAIngreso: remitoPartes.agregarA.idIngreso } : {}),
         observaciones: observaciones || null,
         moneda: puedeCargarCostos ? moneda : undefined,
         lineas: filas.map((f) => ({
@@ -458,112 +488,43 @@ export function NuevoIngresoView({
 
   return (
     <div className="space-y-6">
-      {/* ─── Cabecera ─────────────────────────────────────────────── */}
-      <Card padding="none" className="p-6 space-y-4">
-        <h2 className="text-sm font-semibold">Datos del ingreso</h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {puedeVerProveedores && (
-          <Field
-            htmlFor="i-prov"
-            label="Proveedor"
-            hint={
-              proveedorBloqueado
-                ? 'Proveedor del producto — no se puede cambiar en un restock (regla mono-proveedor).'
-                : 'Opcional: dejá «Sin proveedor» para producción propia, ofertas o ajustes.'
-            }
-          >
-            <div className="flex gap-2">
-              <Select
-                id="i-prov"
-                value={idProveedor}
-                onChange={(e) => setIdProveedor(e.target.value)}
-                disabled={proveedorBloqueado || pending}
-                className="min-w-0 flex-1"
-              >
-                <option value="">— Sin proveedor —</option>
-                {proveedores.map((p) => (
-                  <option key={p.id_proveedor} value={p.id_proveedor}>
-                    {p.nombre} · {p.tipo}
-                  </option>
-                ))}
-              </Select>
-              {!proveedorBloqueado && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setModalOpen(true)}
-                  disabled={pending}
-                >
-                  + Nuevo
-                </Button>
-              )}
-            </div>
-          </Field>
-          )}
-
-          <Field htmlFor="i-remito" label="Número de remito/factura" hint="Opcional. Único por proveedor.">
-            <Input
-              id="i-remito"
-              value={numeroRemito}
-              onChange={(e) => setNumeroRemito(e.target.value)}
-            />
-          </Field>
-
-          {!soloCompra && (
-            <Field htmlFor="i-tipo" label="Tipo de ingreso" required>
-              <Select
-                id="i-tipo"
-                value={tipoIngreso}
-                onChange={(e) => setTipoIngreso(e.target.value as TipoIngreso)}
-              >
-                <option value="" disabled>
-                  — Elegí el tipo —
-                </option>
-                {TIPOS.filter((t) => tiposIngreso.includes(t.value)).map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          )}
-
-          {puedeCargarCostos && (
-            <Field
-              htmlFor="i-moneda"
-              label="Moneda del comprobante"
-              hint={
-                moneda === 'USD'
-                  ? cotizacion?.valor
-                    ? `Cotización oficial: $ ${cotizacion.valor.toLocaleString('es-AR', {
-                        minimumFractionDigits: 2,
-                      })}${cotizacion.desactualizada ? ' (desactualizada)' : ''}. Los valores en pesos se calculan como referencia.`
-                    : 'Cotización del dólar no disponible.'
-                  : 'Comprobante en pesos argentinos (una moneda por comprobante).'
-              }
-            >
-              <Select
-                id="i-moneda"
-                value={moneda}
-                onChange={(e) => cambiarMoneda(e.target.value as 'ARS' | 'USD')}
-                disabled={pending}
-              >
-                <option value="ARS">ARS (Pesos)</option>
-                <option value="USD">USD (Dólares)</option>
-              </Select>
-            </Field>
-          )}
-
-          <Field htmlFor="i-obs" label="Observaciones">
-            <Textarea
-              id="i-obs"
-              rows={1}
-              value={observaciones}
-              onChange={(e) => setObservaciones(e.target.value)}
-            />
-          </Field>
-        </div>
-      </Card>
+      <CabeceraNuevoIngreso
+        agregarA={remitoPartes.agregarA}
+        onSalirAgregarA={() => remitoPartes.salirAgregarA(numeroRemito)}
+        puedeVerProveedores={puedeVerProveedores}
+        proveedorBloqueado={proveedorBloqueado}
+        idProveedor={idProveedor}
+        onChangeProveedor={(nextProv) => {
+          setIdProveedor(nextProv)
+          remitoPartes.invalidarConsulta()
+          void remitoPartes.consultarRemito(nextProv, numeroRemito)
+        }}
+        proveedores={proveedores}
+        onOpenNuevoProveedor={() => setModalOpen(true)}
+        numeroRemito={numeroRemito}
+        onChangeRemito={(v) => {
+          setNumeroRemito(v)
+          remitoPartes.invalidarConsulta()
+        }}
+        onBlurRemito={() => void remitoPartes.consultarRemito(idProveedor, numeroRemito)}
+        remitoError={remitoPartes.remitoError}
+        soloCompra={soloCompra}
+        tipoIngreso={tipoIngreso}
+        tiposIngreso={tiposIngreso}
+        onChangeTipoIngreso={setTipoIngreso}
+        puedeCargarCostos={puedeCargarCostos}
+        moneda={moneda}
+        cotizacion={cotizacion}
+        onChangeMoneda={cambiarMoneda}
+        observaciones={observaciones}
+        onChangeObservaciones={setObservaciones}
+        pending={pending}
+        matchRemito={remitoPartes.matchRemito}
+        onConfirmarAgregarAFactura={remitoPartes.confirmarAgregarAFactura}
+        onCancelarAgregarAFactura={remitoPartes.cancelarAgregarAFactura}
+        onConfirmarAbrirBorrador={remitoPartes.confirmarAbrirBorrador}
+        onCancelarAbrirBorrador={remitoPartes.cancelarAbrirBorrador}
+      />
 
       {/* ─── Productos ────────────────────────────────────────────── */}
       <Card className="space-y-4">

@@ -35,6 +35,7 @@ export function ImprimirEtiquetasClient({
   plantillas,
   plantillaSeleccionada,
   config,
+  resumenImpresion = null,
   noEncontrados = [],
   recortadoEn = null,
   paginacion = null,
@@ -43,6 +44,7 @@ export function ImprimirEtiquetasClient({
   plantillas: EtiquetaPlantilla[]
   plantillaSeleccionada: EtiquetaPlantilla
   config: EtiquetaConfig
+  resumenImpresion?: string | null
   noEncontrados?: string[]
   recortadoEn?: number | null
   paginacion?: PaginacionTandaClient | null
@@ -62,6 +64,9 @@ export function ImprimirEtiquetasClient({
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
           <div>
             <h1 className="font-display text-xl text-text">Impresión de etiquetas</h1>
+            {resumenImpresion && (
+              <p className="mt-1 text-sm font-medium text-ink">{resumenImpresion}</p>
+            )}
             <p className="mt-0.5 font-mono text-xs text-muted">
               {plantillaSeleccionada.nombre} ({plantillaSeleccionada.ancho_mm} × {plantillaSeleccionada.alto_mm} mm) ·{' '}
               {config.impresora_tipo === 'rollo' ? 'Rollo continuo' : 'Hoja A4'} · Método: {config.metodo.toUpperCase()}

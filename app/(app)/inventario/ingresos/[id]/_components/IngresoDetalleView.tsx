@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { costoVigenteDeLinea } from '@/lib/inventario/dominio/correccion-costo'
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -13,9 +12,9 @@ import { clampUnidades, MAX_UNIDADES_LINEA } from '@/components/inventario/Stock
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
 import { CampoCosto } from '@/components/inventario/CampoCosto'
 import { costoUnitarioDeLinea, type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
-import { buildEtiquetasIngresoHref } from '@/lib/inventario/dominio/etiquetas'
 import type {
   CategoriaRow,
+  IngresoConResumen,
   IngresoMercaderiaDetalleRow,
   IngresoMercaderiaRow,
   ProductoConDetalle,
@@ -36,12 +35,15 @@ import {
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import type { CorreccionCostoDetalle } from '@/lib/dal/inventario/correccion-costo'
+import type { ConteoImprimiblesIngreso } from '@/lib/inventario/dominio/etiquetas'
 import { Select } from '@/components/ui/Select'
 import { Card } from '@/components/ui/Card'
 import { CorregirCostoModal } from '../../../_components/CorregirCostoModal'
 import type { CorreccionTarget } from '../../../_components/CorregirCostoForm'
 import { IngresoDatos } from './IngresoDatos'
 import { IngresoLineasTable } from './IngresoLineasTable'
+import { PartesFacturaCard } from './PartesFacturaCard'
+import { EtiquetasIngresoCard } from './EtiquetasIngresoCard'
 
 type Ingreso = IngresoMercaderiaRow & {
   proveedor: Pick<ProveedorRow, 'id_proveedor' | 'nombre' | 'telefono'> | null
@@ -52,7 +54,8 @@ export function IngresoDetalleView({
   ingreso,
   productos,
   categorias,
-  qrs = [],
+  conteoImprimibles,
+  partes = [],
   cotizacion,
   puedeVerCostos,
   puedeCargarCostos,
@@ -62,7 +65,8 @@ export function IngresoDetalleView({
   ingreso: Ingreso
   productos: (ProductoConDetalle | ProductoSinCosto)[]
   categorias: CategoriaRow[]
-  qrs?: string[]
+  conteoImprimibles?: ConteoImprimiblesIngreso
+  partes?: IngresoConResumen[]
   cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
   puedeVerCostos: boolean
   puedeCargarCostos: boolean
@@ -243,8 +247,14 @@ export function IngresoDetalleView({
     <div className="space-y-6">
       <IngresoDatos ingreso={ingreso} />
 
+      {partes.length > 1 && ingreso.numero_remito && (
+        <PartesFacturaCard partes={partes} actualId={ingreso.id_ingreso} numeroRemito={ingreso.numero_remito} puedeVerCostos={puedeVerCostos} />
+      )}
+
       {/* Líneas */}
       <IngresoLineasTable
+        idIngreso={ingreso.id_ingreso}
+        conteoImprimibles={conteoImprimibles}
         detalles={lineasMostradas}
         mostrarCostos={mostrarCostos}
         readonly={readonly}
@@ -460,20 +470,7 @@ export function IngresoDetalleView({
         </Card>
       )}
 
-      {/* Etiquetas QR generadas cuando el ingreso ya está confirmado */}
-      {readonly && qrs.length > 0 && (
-        <Card className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm text-muted">
-            Este ingreso generó <b className="text-text tabular-nums">{qrs.length}</b>{' '}
-            {qrs.length === 1 ? 'ítem físico con QR único.' : 'ítems físicos con QR único.'}
-          </div>
-          <Link href={buildEtiquetasIngresoHref(ingreso.id_ingreso)}>
-            <Button size="sm" variant="secondary">
-              Imprimir etiquetas ({qrs.length})
-            </Button>
-          </Link>
-        </Card>
-      )}
+      {readonly && <EtiquetasIngresoCard idIngreso={ingreso.id_ingreso} totalImprimibles={conteoImprimibles?.total ?? 0} />}
 
       <ConfirmDialog
         open={confirmOpen}

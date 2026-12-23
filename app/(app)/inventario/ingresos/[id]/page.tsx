@@ -5,15 +5,19 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { hasModuleAccess, puedeCorregirCostos } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
-import { proyectarIngresoDetalle } from '@/lib/inventario/dominio/proyeccion-costos'
-import { omitirCostoProducto } from '@/lib/inventario/dominio/proyeccion-costos'
+import {
+  omitirCostoProducto,
+  proyectarIngresoDetalle,
+  proyectarIngresosConResumen,
+} from '@/lib/inventario/dominio/proyeccion-costos'
 import { getIngreso } from '@/lib/dal/inventario/ingreso'
+import { listPartesDeFactura } from '@/lib/dal/inventario/ingreso-partes'
 import {
   type CorreccionCostoDetalle,
   getUltimasCorreccionesIngreso,
 } from '@/lib/dal/inventario/correccion-costo'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
-import { listQrsByIngreso } from '@/lib/dal/inventario/item'
+import { getConteoImprimiblesPorIngreso } from '@/lib/dal/inventario/etiquetas-ingreso'
 import { listProductosConDetalle } from '@/lib/dal/inventario/producto'
 import { leerCotizacionVigente } from '@/lib/dal/precios/cotizacion'
 import { buildEtiquetasIngresoHref } from '@/lib/inventario/dominio/etiquetas'
@@ -29,27 +33,45 @@ export default async function IngresoDetallePage(props: {
   const { from } = await props.searchParams
   const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
+  const puedeCrear = hasModuleAccess(session, 'inventario', 'crear')
   const puedeCorregirCosto = puedeCorregirCostos(session)
   const ingresoRaw = await getIngreso(id)
   const ingreso = proyectarIngresoDetalle(ingresoRaw, puedeVerCostos)
   if (!ingreso) notFound()
 
-  const [productos, categorias, qrs, cotizacion, correccionesMap] = await Promise.all([
+  const [productos, categorias, conteoImprimibles, cotizacion, correccionesMap, partesRaw] = await Promise.all([
     listProductosConDetalle({ soloActivos: true }),
     listCategoriasActivas(),
-    ingreso.confirmado ? listQrsByIngreso(id) : Promise.resolve([] as string[]),
+    ingreso.confirmado
+      ? getConteoImprimiblesPorIngreso(id)
+      : Promise.resolve({ total: 0, porProducto: {}, porProductoTalle: {} }),
     // La cotización es pública y el borrador la necesita para estimar líneas en USD.
     leerCotizacionVigente().catch(() => null),
     ingreso.confirmado && puedeVerCostos
       ? getUltimasCorreccionesIngreso(ingreso.detalle.map((d) => d.id_detalle))
       : Promise.resolve(new Map<string, CorreccionCostoDetalle>()),
+    ingreso.numero_remito
+      ? listPartesDeFactura({
+          idProveedor: ingreso.id_proveedor,
+          numeroRemito: ingreso.numero_remito,
+        })
+      : Promise.resolve([]),
   ])
   const correccionesPorDetalle = Object.fromEntries(correccionesMap)
+  const partes = proyectarIngresosConResumen(partesRaw, puedeVerCostos)
 
   const imprimirHref =
-    ingreso.confirmado && qrs.length > 0
+    ingreso.confirmado && conteoImprimibles.total > 0
       ? buildEtiquetasIngresoHref(ingreso.id_ingreso)
       : null
+
+  const puedeAgregarProductos =
+    ingreso.confirmado && ingreso.cancelado_at == null && !!ingreso.numero_remito && puedeCrear
+  const agregarProductosHref = puedeAgregarProductos
+    ? `/inventario/ingresos/nuevo?agregarA=${ingreso.id_ingreso}&from=${encodeURIComponent(
+        `/inventario/ingresos/${ingreso.id_ingreso}${from ? `?from=${encodeURIComponent(from)}` : ''}`,
+      )}`
+    : null
 
   return (
     <>
@@ -59,10 +81,15 @@ export default async function IngresoDetallePage(props: {
         backHref={safeBackHref(from, '/inventario/ingresos')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {agregarProductosHref && (
+              <Link href={agregarProductosHref}>
+                <Button size="sm">Agregar productos</Button>
+              </Link>
+            )}
             {imprimirHref && (
               <Link href={imprimirHref}>
                 <Button size="sm" variant="secondary">
-                  Imprimir etiquetas ({qrs.length})
+                  Imprimir etiquetas ({conteoImprimibles.total})
                 </Button>
               </Link>
             )}
@@ -77,7 +104,8 @@ export default async function IngresoDetallePage(props: {
           ingreso={ingreso}
           productos={puedeCargarCostos || puedeVerCostos ? productos : productos.map(omitirCostoProducto)}
           categorias={categorias}
-          qrs={qrs}
+          conteoImprimibles={conteoImprimibles}
+          partes={partes.length > 1 ? partes : []}
           cotizacion={cotizacion}
           puedeVerCostos={puedeVerCostos}
           puedeCargarCostos={puedeCargarCostos}

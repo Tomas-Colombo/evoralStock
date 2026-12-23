@@ -6,6 +6,7 @@ import { Kpi } from '@/components/ui/Kpi'
 import { verifySession } from '@/lib/dal/session'
 import { hasModuleAccess, hasPermission } from '@/lib/dal/guard'
 import { proyectarIngresosConResumen } from '@/lib/inventario/dominio/proyeccion-costos'
+import { formatearRemitoConParte } from '@/lib/inventario/dominio/remito'
 import { capacidades } from '@/lib/modulos/capacidades'
 import {
   getPerfilProveedorPorId,
@@ -276,7 +277,9 @@ export default async function ProveedorPerfilPage(props: {
                           <span className="font-mono text-xs uppercase">{i.tipo_ingreso}</span>
                         </Td>
                         <Td className="font-mono text-xs">
-                          {i.numero_remito ?? <span className="text-muted">—</span>}
+                          {formatearRemitoConParte(i.numero_remito, i.numero_parte) ?? (
+                            <span className="text-muted">—</span>
+                          )}
                         </Td>
                         <Td align="right" className="font-mono">{i.total_lineas}</Td>
                         <Td align="right" className="font-mono">{i.total_cantidad}</Td>

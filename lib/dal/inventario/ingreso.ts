@@ -41,7 +41,7 @@ type IngresoResumenRaw = IngresoMercaderiaRow & {
   }>
 }
 
-const SELECT_RESUMEN_INGRESO = `
+export const SELECT_RESUMEN_INGRESO = `
   *,
   proveedor:proveedor(id_proveedor, nombre),
   detalle:ingreso_mercaderia_detalle(
@@ -55,7 +55,7 @@ const SELECT_RESUMEN_INGRESO = `
  * Función compartida para `listIngresosConResumen` y `listIngresosDeProveedor`:
  * suma el costo vigente de cada línea (última corrección si existe, sino el original).
  */
-function mapearIngresosConResumen(data: unknown[] | null | undefined): IngresoConResumen[] {
+export function mapearIngresosConResumen(data: unknown[] | null | undefined): IngresoConResumen[] {
   return ((data ?? []) as IngresoResumenRaw[]).map((row) => {
     const detalle = (row.detalle ?? []).map((d) => {
       const embed = Array.isArray(d.ingreso_detalle_costo)
@@ -240,6 +240,7 @@ export async function createIngresoBorrador(input: {
   idProveedor: string | null
   tipoIngreso: TipoIngreso
   numeroRemito?: string | null
+  numeroParte?: number
   observaciones?: string | null
   pdfUrl?: string | null
   idUsuarioAlta?: string | null
@@ -250,6 +251,7 @@ export async function createIngresoBorrador(input: {
     id_proveedor: input.idProveedor ?? null,
     tipo_ingreso: input.tipoIngreso,
     numero_remito: input.numeroRemito ?? null,
+    numero_parte: input.numeroParte ?? 1,
     observaciones: input.observaciones ?? null,
     pdf_url: input.pdfUrl ?? null,
     id_usuario_alta: input.idUsuarioAlta ?? null,

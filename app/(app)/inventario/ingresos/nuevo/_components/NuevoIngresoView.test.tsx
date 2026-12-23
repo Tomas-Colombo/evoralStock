@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NuevoIngresoView } from './NuevoIngresoView'
 import type { CategoriaRow, ProductoConDetalle, ProveedorRow } from '@/lib/types/inventario'
@@ -18,10 +18,12 @@ vi.mock('@/components/ui/Toast', () => ({
 }))
 
 const mockCrearIngresoCompletoAction = vi.fn()
+const mockBuscarIngresoPorRemitoAction = vi.fn()
 const mockResolverProductoDeCodigoAction = vi.fn()
 
 vi.mock('../../../_actions/ingresos', () => ({
   crearIngresoCompletoAction: (input: unknown) => mockCrearIngresoCompletoAction(input),
+  buscarIngresoPorRemitoAction: (input: unknown) => mockBuscarIngresoPorRemitoAction(input),
   parseRemitoPdfAction: vi.fn(),
 }))
 
@@ -432,5 +434,162 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
     await waitFor(() => {
       expect(mockCrearIngresoCompletoAction).toHaveBeenCalled()
     })
+  })
+})
+
+describe('NuevoIngresoView — facturas por partes', () => {
+  const proveedores: ProveedorRow[] = [
+    {
+      id_proveedor: 'prov-1',
+      id_tenant: 't-1',
+      nombre: 'Proveedor Central',
+      tipo: 'mayorista',
+      dias_rotacion: null,
+      telefono: null,
+      email: null,
+      cuit: null,
+      notas: null,
+      activo: true,
+      created_at: '',
+      updated_at: '',
+    },
+  ]
+  const categorias: CategoriaRow[] = [
+    {
+      id_categoria: 'cat-1',
+      id_tenant: 't-1',
+      nombre: 'Remeras',
+      descripcion: null,
+      talles: ['M'],
+      lleva_peso: false,
+      activa: true,
+      created_at: '',
+      updated_at: '',
+    },
+  ]
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockCrearIngresoCompletoAction.mockResolvedValue({
+      ok: true,
+      data: { id: 'ing-parte-2', itemsGenerados: 1, cotizacionDesactualizada: false },
+    })
+    mockBuscarIngresoPorRemitoAction.mockResolvedValue({
+      ok: true,
+      data: {
+        estado: 'confirmado',
+        idIngreso: 'ing-origen-1',
+        idProveedor: 'prov-1',
+        tipoIngreso: 'compra',
+        numeroRemito: 'REM-100',
+        siguienteParte: 2,
+      },
+    })
+  })
+
+  it('aceptar "Agregar a esa factura" conserva las líneas y envía agregarAIngreso al guardar', async () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={[]}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    // Cargar una línea primero
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar producto' }))
+    fireEvent.change(screen.getByPlaceholderText('Producto'), { target: { value: 'Remera Lisa' } })
+
+    // Elegir proveedor y salir del campo remito con un número existente
+    fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'prov-1' } })
+    const remitoInput = screen.getByLabelText('Número de remito/factura')
+    fireEvent.change(remitoInput, { target: { value: 'REM-100' } })
+    fireEvent.blur(remitoInput)
+
+    // Aparece el diálogo de factura existente
+    expect(
+      await screen.findByText(/Ya existe un ingreso con este número para este proveedor/i),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar a esa factura' }))
+
+    // Conserva la línea cargada y muestra el aviso de parte 2
+    expect(screen.getByDisplayValue('Remera Lisa')).toBeInTheDocument()
+    expect(screen.getByText(/Agregando a la factura REM-100 · parte 2/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar' }))
+
+    await waitFor(() => {
+      expect(mockCrearIngresoCompletoAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          agregarAIngreso: 'ing-origen-1',
+          numeroRemito: 'REM-100',
+        }),
+      )
+    })
+  })
+
+  it('cancelar el diálogo deja el error en el campo remito y Guardar no abre confirmación', async () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={[]}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar producto' }))
+    fireEvent.change(screen.getByPlaceholderText('Producto'), { target: { value: 'Remera Lisa' } })
+
+    fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'prov-1' } })
+    const remitoInput = screen.getByLabelText('Número de remito/factura')
+    fireEvent.change(remitoInput, { target: { value: 'REM-100' } })
+    fireEvent.blur(remitoInput)
+
+    await screen.findByRole('button', { name: 'Agregar a esa factura' })
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }))
+
+    expect(
+      screen.getByText('Ya existe un ingreso con este número de remito para este proveedor.'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull()
+    expect(mockCrearIngresoCompletoAction).not.toHaveBeenCalled()
+  })
+
+  it('salir del modo agregar por partes muestra el error en el campo remito', () => {
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={[]}
+        categorias={categorias}
+        agregarAInicial={{
+          idIngreso: 'ing-origen-1',
+          idProveedor: 'prov-1',
+          tipoIngreso: 'compra',
+          numeroRemito: 'REM-100',
+          siguienteParte: 2,
+        }}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        puedeCargarCostos={false}
+      />,
+    )
+
+    expect(screen.getByText(/Agregando a la factura REM-100 · parte 2/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Salir de este modo' }))
+
+    expect(screen.queryByText(/Agregando a la factura REM-100/i)).toBeNull()
+    expect(
+      screen.getByText('Ya existe un ingreso con este número de remito para este proveedor.'),
+    ).toBeInTheDocument()
   })
 })

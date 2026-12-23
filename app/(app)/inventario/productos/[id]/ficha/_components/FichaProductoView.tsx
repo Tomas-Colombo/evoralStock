@@ -10,6 +10,7 @@ import { Field } from '@/components/ui/Field'
 import { Kpi } from '@/components/ui/Kpi'
 import { BajaReactivarButton } from '@/components/acciones/BajaReactivarButton'
 import { updateProductoAction } from '@/app/(app)/inventario/_actions/productos'
+import { EnlaceImprimirEtiquetas } from '@/components/etiquetas/EnlaceImprimirEtiquetas'
 import { buildEtiquetasProductoHref } from '@/lib/inventario/dominio/etiquetas'
 import type {
   CategoriaRow,
@@ -418,16 +419,7 @@ export function FichaProductoView({
                       </Td>
                       <Td align="right" className="py-2 pr-3 font-mono">{total}</Td>
                       <Td align="right" className="py-2 pl-3">
-                        {cantImprimibleTalle > 0 ? (
-                          <Link
-                            href={hrefTalle}
-                            className="text-xs font-semibold text-ink underline decoration-line-2 underline-offset-2 hover:decoration-ink"
-                          >
-                            Imprimir ({cantImprimibleTalle})
-                          </Link>
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
+                        <EnlaceImprimirEtiquetas href={hrefTalle} cantidad={cantImprimibleTalle} />
                       </Td>
                     </Tr>
                   )

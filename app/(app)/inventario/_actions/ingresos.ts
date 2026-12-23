@@ -7,6 +7,7 @@ import { verifySession, type Session } from '@/lib/dal/session'
 import { capacidades, tiposIngresoPermitidos } from '@/lib/modulos/capacidades'
 import {
   crearIngresoCompletoSchema,
+  buscarIngresoPorRemitoSchema,
   confirmarIngresoSchema,
   importarRemitoSchema,
   completarCostoIngresoSchema,
@@ -20,6 +21,10 @@ import {
   spCompletarCostoIngreso,
   removeIngresoDetalle,
 } from '@/lib/dal/inventario/ingreso'
+import {
+  buscarIngresoPorRemito,
+  type IngresoPorRemitoMatch,
+} from '@/lib/dal/inventario/ingreso-partes'
 import {
   MAX_PDF_BYTES,
 } from '@/lib/inventario/dominio/limites'
@@ -233,6 +238,7 @@ export async function crearIngresoCompletoAction(input: {
   idProveedor: string | null
   tipoIngreso: TipoIngreso
   numeroRemito?: string | null
+  agregarAIngreso?: string | null
   observaciones?: string | null
   moneda?: string
   lineas: LineaRemitoInput[]
@@ -261,6 +267,8 @@ export async function crearIngresoCompletoAction(input: {
     idProveedor: parsed.data.idProveedor ?? null,
     tipoIngreso: parsed.data.tipoIngreso,
     numeroRemito: parsed.data.numeroRemito,
+    agregarAIngreso: parsed.data.agregarAIngreso ?? null,
+    tiposPermitidos: tipos,
     observaciones: parsed.data.observaciones,
     moneda: parsed.data.moneda,
     lineas: parsed.data.lineas as LineaRemitoInput[],
@@ -269,7 +277,37 @@ export async function crearIngresoCompletoAction(input: {
 
   revalidatePath('/inventario/ingresos')
   revalidatePath('/inventario')
+  if (parsed.data.agregarAIngreso) {
+    revalidatePath(`/inventario/ingresos/${parsed.data.agregarAIngreso}`)
+  }
   return res
+}
+
+export async function buscarIngresoPorRemitoAction(input: {
+  idProveedor: string | null
+  numeroRemito: string
+}): Promise<ActionResult<IngresoPorRemitoMatch | null>> {
+  const g = await guarded('crear')
+  if ('error' in g) return { ok: false, reason: g.error }
+
+  const parsed = buscarIngresoPorRemitoSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, reason: extraerReasonZod(parsed.error) }
+  }
+
+  try {
+    const match = await buscarIngresoPorRemito(parsed.data)
+    if (match?.estado === 'confirmado') {
+      const cap = capacidades(g.session.modulosHabilitados)
+      const tipos = tiposIngresoPermitidos(cap)
+      if (!tipos.includes(match.tipoIngreso)) {
+        return { ok: false, reason: 'tipo-ingreso-invalido' }
+      }
+    }
+    return { ok: true, data: match }
+  } catch (e) {
+    return { ok: false, reason: (e as Error).message }
+  }
 }
 
 /**
