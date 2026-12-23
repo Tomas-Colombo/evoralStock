@@ -472,6 +472,8 @@ describe.skipIf(!hasTestDb)('Slice 9c — Funciones de lectura rvp_* (REQ-RV-ACC
       'fn_sellar_costo_devolucion', // sellador de costo recuperado en devolución (00156, REQ-CPC §6.1)
       'fn_sellar_costo_ingreso', // sellador de costo en ingreso (00157, REQ-CPC §6.1)
       'fn_sellar_precio_inicial', // sellador de precio inicial al primer costo (00166)
+      'fn_sellar_cargo_ingreso', // sellador de cargo en cuenta corriente de proveedor (00193, DR-CCP-13)
+      'fn_ingreso_con_pagos_proveedor', // chequeo de pagos/saldo al quitar cargo de ingreso (00193, DR-CCP-13)
       'sp_registrar_venta_revendedora', // venta directa del portal (00169, REQ-RVP-VTA-02)
       'sp_anular_venta_revendedora', // anulación de venta desde el portal (00169, REQ-RVP-VTA-09)
       'tg_venta_cuadre_pagos', // trigger diferido: corre en el commit con el rol de la sesión y la RLS le escondía el pago de la revendedora (00169)

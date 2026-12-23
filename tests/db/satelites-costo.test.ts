@@ -22,6 +22,8 @@ describe.skipIf(!hasTestDb)('Regla de satélites de costo (Fase 3E.4 / REQ-CPC)'
     'devolucion_venta_costo',  // Satélite de costo recuperado por devolución (00156)
     'ingreso_detalle_costo',   // Satélite de costo unitario y cotización en remito de ingreso (00157)
     'ingreso_detalle_costo_correccion', // Satélite inmutable de correcciones de costo de línea de ingreso (00181)
+    'cargo_proveedor',         // Satélite de deuda por ingreso/saldo inicial (00193, DR-CCP-07)
+    'pago_proveedor',          // Satélite de pagos a proveedores en cuenta corriente (00193, REQ-CCP.md §7)
   ]
 
   /**
