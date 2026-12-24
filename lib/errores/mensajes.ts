@@ -254,7 +254,7 @@ const MENSAJES: Record<string, string> = {
   'cargo-not-found': 'Ese cargo ya no existe. Recargá la página.',
   'cargo-invalido': 'Ese cargo no corresponde al proveedor o a la moneda del pago.',
   'cargo-con-pagos':
-    'No se puede quitar ni modificar este cargo porque tiene pagos aplicados o dejaría el saldo a favor negativo.',
+    'No se puede hacer este cambio porque ya hay pagos aplicados a esta deuda. Anulá primero los pagos que correspondan.',
   'pago-not-found': 'Ese pago ya no existe. Recargá la página.',
   'pago-ya-anulado': 'Ese pago ya estaba anulado.',
   'pago-proveedor-inmutable': 'Los pagos a proveedores no se editan ni borran: anulalo y cargá uno nuevo.',

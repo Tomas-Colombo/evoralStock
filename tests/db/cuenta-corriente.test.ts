@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
 import { calcularAplicacionPago } from '@/lib/cuenta-corriente/dominio/pago'
@@ -9,18 +10,60 @@ import {
   withScopedTenant,
 } from './_helpers'
 
-async function habilitarModulo(
-  serviceRole: ReturnType<typeof createServiceRoleTestClient>,
+type ServiceClient = ReturnType<typeof createServiceRoleTestClient>
+type AuthClient = Awaited<ReturnType<typeof signInAs>>
+
+async function unwrapRpc<T>(
+  what: string,
+  promise: PromiseLike<{ data: T; error: { message: string } | null }>,
+): Promise<T> {
+  const { data, error } = await promise
+  if (error) throw new Error(`RPC ${what} failed: ${error.message}`)
+  return data
+}
+
+async function crearSuperAdmin(serviceRole: ServiceClient): Promise<string> {
+  const email = `${withScopedTenant('sa')}@utopia.test`
+  const { data, error } = await serviceRole.auth.admin.createUser({
+    email,
+    password: 'Password123!',
+    email_confirm: true,
+  })
+  if (error || !data?.user) throw new Error(`crearSuperAdmin failed: ${error?.message ?? 'no user'}`)
+  const { error: saErr } = await serviceRole
+    .from('superadmin')
+    .insert({ id_auth_user: data.user.id })
+  if (saErr) throw new Error(`superadmin insert failed: ${saErr.message}`)
+  return data.user.id
+}
+
+async function togglePaquete(
+  serviceRole: ServiceClient,
   tenantId: string,
-  codigo: string,
+  paquete: 'cuentaCorriente' | 'consignacionProveedor' | 'revendedoras',
+  habilitado: boolean,
+  actorId: string,
 ) {
+  return serviceRole.rpc('sp_toggle_tenant_modulo_admin', {
+    p_id_tenant: tenantId,
+    p_paquete: paquete,
+    p_habilitado: habilitado,
+    p_actor: actorId,
+    p_ip: null,
+  })
+}
+
+async function habilitarModulo(serviceRole: ServiceClient, tenantId: string, codigo: string) {
   const mod = unwrapFixture(
     `modulo ${codigo}`,
     await serviceRole.from('modulo').select('id_modulo').eq('codigo', codigo).single(),
   )
   const { error } = await serviceRole
     .from('tenant_modulo')
-    .upsert({ id_tenant: tenantId, id_modulo: mod.id_modulo, habilitado: true }, { onConflict: 'id_tenant,id_modulo' })
+    .upsert(
+      { id_tenant: tenantId, id_modulo: mod.id_modulo, habilitado: true },
+      { onConflict: 'id_tenant,id_modulo' },
+    )
   if (error) throw new Error(`habilitarModulo(${codigo}) failed: ${error.message}`)
 }
 
@@ -30,15 +73,6 @@ async function crearUsuarioConPermisos(
   prefix: string,
   esRevendedora = false,
 ) {
-  const nombreRol = esRevendedora ? 'Revendedora' : `Rol_${withScopedTenant(prefix)}`
-  const rol = unwrapFixture(
-    'rol custom',
-    await fixture.serviceRole
-      .from('rol')
-      .insert({ id_tenant: fixture.tenantId, nombre: nombreRol, permisos })
-      .select('id_rol')
-      .single(),
-  )
   const email = `${withScopedTenant(prefix)}@example.com`
   const password = 'Fixture-Password-1!'
   const { data: authUser, error: authError } = await fixture.serviceRole.auth.admin.createUser({
@@ -50,8 +84,16 @@ async function crearUsuarioConPermisos(
     throw new Error(`createUser failed: ${authError?.message ?? 'no user'}`)
   }
 
-  let idRevendedora: string | null = null
   if (esRevendedora) {
+    const rolRev = unwrapFixture(
+      'rol revendedora',
+      await fixture.serviceRole
+        .from('rol')
+        .select('id_rol')
+        .eq('id_tenant', fixture.tenantId)
+        .eq('nombre', 'Revendedora')
+        .single(),
+    )
     const rev = unwrapFixture(
       'revendedora insert',
       await fixture.serviceRole
@@ -59,13 +101,39 @@ async function crearUsuarioConPermisos(
         .insert({
           id_tenant: fixture.tenantId,
           nombre: `Rev ${prefix}`,
-          id_usuario: authUser.user.id,
+          apellido: 'Test',
         })
         .select('id_revendedora')
         .single(),
     )
-    idRevendedora = rev.id_revendedora
+    await unwrapRpc(
+      'sp_enlazar_revendedora_usuario',
+      fixture.serviceRole.rpc('sp_enlazar_revendedora_usuario', {
+        p_id_revendedora: rev.id_revendedora,
+        p_id_usuario: authUser.user.id,
+        p_id_tenant: fixture.tenantId,
+        p_email: email,
+        p_nombre: `Rev ${prefix}`,
+        p_id_rol: rolRev.id_rol,
+      }),
+    )
+    return {
+      userId: authUser.user.id,
+      email,
+      password,
+      idRevendedora: rev.id_revendedora as string,
+      client: await signInAs({ email, password }),
+    }
   }
+
+  const rol = unwrapFixture(
+    'rol custom',
+    await fixture.serviceRole
+      .from('rol')
+      .insert({ id_tenant: fixture.tenantId, nombre: `Rol_${withScopedTenant(prefix)}`, permisos })
+      .select('id_rol')
+      .single(),
+  )
 
   unwrapFixture(
     'usuario custom',
@@ -86,13 +154,13 @@ async function crearUsuarioConPermisos(
     userId: authUser.user.id,
     email,
     password,
-    idRevendedora,
+    idRevendedora: null as string | null,
     client: await signInAs({ email, password }),
   }
 }
 
 async function crearProveedor(
-  serviceRole: ReturnType<typeof createServiceRoleTestClient>,
+  serviceRole: ServiceClient,
   tenantId: string,
   nombre: string,
   activo = true,
@@ -107,31 +175,23 @@ async function crearProveedor(
   )
 }
 
-async function crearCuentaDestino(
-  serviceRole: ReturnType<typeof createServiceRoleTestClient>,
-  tenantId: string,
-  nombre: string,
-) {
+async function crearCuentaDestino(serviceRole: ServiceClient, tenantId: string, nombre: string) {
   return unwrapFixture(
     'cuenta_destino insert',
     await serviceRole
       .from('cuenta_destino')
-      .insert({ id_tenant: tenantId, nombre: withScopedTenant(nombre), tipo: 'caja' })
+      .insert({ id_tenant: tenantId, nombre: withScopedTenant(nombre), tipo: 'efectivo' })
       .select('id_cuenta_destino')
       .single(),
   )
 }
 
-async function crearProducto(
-  serviceRole: ReturnType<typeof createServiceRoleTestClient>,
-  tenantId: string,
-  nombre: string,
-) {
+async function crearProducto(serviceRole: ServiceClient, tenantId: string, nombre: string) {
   const cat = unwrapFixture(
     'categoria insert',
     await serviceRole
       .from('categoria')
-      .insert({ id_tenant: tenantId, nombre: withScopedTenant('cat') })
+      .insert({ id_tenant: tenantId, nombre: withScopedTenant('cat'), talles: ['U'] })
       .select('id_categoria')
       .single(),
   )
@@ -151,181 +211,263 @@ async function crearProducto(
   )
 }
 
+async function crearIngresoConfirmado(opts: {
+  serviceRole: ServiceClient
+  tenantId: string
+  adminClient: AuthClient
+  idProveedor: string | null
+  tipoIngreso?: 'compra' | 'consignacion'
+  condicionPago?: 'contado' | 'cuenta_corriente'
+  moneda?: 'ARS' | 'USD' | null
+  fecha?: string
+  fechaVencimiento?: string | null
+  numeroRemito?: string | null
+  numeroParte?: number
+  lineas: Array<{
+    idProducto: string
+    cantidad: number
+    costoUnitarioArs: number | null
+    costoOriginalUsd?: number | null
+    cotizacionAplicada?: number | null
+  }>
+  sellarCargo?: boolean
+}): Promise<{ idIngreso: string; detalles: string[] }> {
+  // Se inserta con adminClient cuando corresponde para respetar el trigger de condición de pago.
+  const ing = unwrapFixture(
+    'ingreso insert',
+    await opts.adminClient
+      .from('ingreso_mercaderia')
+      .insert({
+        id_tenant: opts.tenantId,
+        id_proveedor: opts.idProveedor,
+        tipo_ingreso: opts.tipoIngreso ?? 'compra',
+        confirmado: false,
+        condicion_pago: opts.condicionPago ?? 'contado',
+        moneda: opts.moneda === undefined ? 'ARS' : opts.moneda,
+        fecha_vencimiento: opts.fechaVencimiento ?? null,
+        numero_remito: opts.numeroRemito ?? null,
+        numero_parte: opts.numeroParte ?? 1,
+        ...(opts.fecha ? { fecha: opts.fecha } : {}),
+      })
+      .select('id_ingreso')
+      .single(),
+  )
+
+  const detalles: string[] = []
+  for (const l of opts.lineas) {
+    const det = unwrapFixture(
+      'detalle insert',
+      await opts.serviceRole
+        .from('ingreso_mercaderia_detalle')
+        .insert({
+          id_tenant: opts.tenantId,
+          id_ingreso: ing.id_ingreso,
+          id_producto: l.idProducto,
+          cantidad: l.cantidad,
+          talle: 'U',
+        })
+        .select('id_detalle')
+        .single(),
+    )
+    detalles.push(det.id_detalle as string)
+
+    if (l.costoUnitarioArs != null) {
+      unwrapFixture(
+        'ingreso_detalle_costo insert',
+        await opts.serviceRole
+          .from('ingreso_detalle_costo')
+          .insert({
+            id_detalle: det.id_detalle,
+            id_tenant: opts.tenantId,
+            costo_unitario: l.costoUnitarioArs,
+            costo_original_usd: l.costoOriginalUsd ?? null,
+            cotizacion_aplicada: l.cotizacionAplicada ?? null,
+            cotizacion_fecha_valor: l.costoOriginalUsd != null ? '2026-03-01' : null,
+          })
+          .select('id_detalle')
+          .single(),
+      )
+    }
+  }
+
+  await unwrapRpc(
+    'sp_confirmar_ingreso',
+    opts.adminClient.rpc('sp_confirmar_ingreso', { p_id_ingreso: ing.id_ingreso }),
+  )
+
+  if (opts.sellarCargo) {
+    await unwrapRpc(
+      'fn_sellar_cargo_ingreso',
+      opts.adminClient.rpc('fn_sellar_cargo_ingreso', { p_id_ingreso: ing.id_ingreso }),
+    )
+  }
+
+  return { idIngreso: ing.id_ingreso as string, detalles }
+}
+
 describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () => {
   describe('REQ-CCP-01 — Paquete opcional independiente', () => {
     it('Feliz: las cuatro combinaciones de cuentaCorriente y consignacionProveedor funcionan', async () => {
       const f = await createTenantWithUser('ccp01_feliz')
       const admin = await signInAs(f)
+      const sa = await crearSuperAdmin(f.serviceRole)
 
-      // Ninguno habilitado
-      const { data: sinMod, error: errSin } = await admin.rpc('rf_cta_cte_resumen')
-      expect(errSin).toBeNull()
-      expect(sinMod).toEqual([])
+      // 1. Ninguno habilitado
+      const res0 = await unwrapRpc('rf_cta_cte_resumen (0)', admin.rpc('rf_cta_cte_resumen'))
+      expect(res0).toEqual([])
 
-      // Solo cuentaCorriente
-      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
-      const { data: soloCcp, error: errSolo } = await admin.rpc('rf_cta_cte_resumen')
-      expect(errSolo).toBeNull()
-      expect(soloCcp).toEqual([])
+      // 2. Solo cuentaCorriente
+      const { error: eOn1 } = await togglePaquete(f.serviceRole, f.tenantId, 'cuentaCorriente', true, sa)
+      expect(eOn1).toBeNull()
+      const res1 = await unwrapRpc('rf_cta_cte_resumen (1)', admin.rpc('rf_cta_cte_resumen'))
+      expect(res1).toEqual([])
 
-      // Ambos habilitados
-      await habilitarModulo(f.serviceRole, f.tenantId, 'consignaciones')
-      await habilitarModulo(f.serviceRole, f.tenantId, 'rendiciones')
-      const { data: ambos, error: errAmbos } = await admin.rpc('rf_cta_cte_resumen')
-      expect(errAmbos).toBeNull()
-      expect(ambos).toEqual([])
+      // 3. Ambos habilitados
+      const { error: eOn2 } = await togglePaquete(
+        f.serviceRole,
+        f.tenantId,
+        'consignacionProveedor',
+        true,
+        sa,
+      )
+      expect(eOn2).toBeNull()
+      const res2 = await unwrapRpc('rf_cta_cte_resumen (2)', admin.rpc('rf_cta_cte_resumen'))
+      expect(res2).toEqual([])
+
+      // 4. Solo consignacionProveedor
+      const { error: eOff1 } = await togglePaquete(f.serviceRole, f.tenantId, 'cuentaCorriente', false, sa)
+      expect(eOff1).toBeNull()
+      const res3 = await unwrapRpc('rf_cta_cte_resumen (3)', admin.rpc('rf_cta_cte_resumen'))
+      expect(res3).toEqual([])
     })
 
     it('REQ-CCP-01 N1: apagar cuentaCorriente con saldo distinto de cero → modulo-con-estado-vivo', async () => {
       const f = await createTenantWithUser('ccp01_n1')
+      const sa = await crearSuperAdmin(f.serviceRole)
       await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
       const admin = await signInAs(f)
       const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
 
-      const { error: errSi } = await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_moneda: 'ARS',
-        p_monto: 5000,
-        p_fecha: '2026-03-01',
-      })
-      expect(errSi).toBeNull()
+      await unwrapRpc(
+        'sp_registrar_saldo_inicial_proveedor',
+        admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_moneda: 'ARS',
+          p_monto: 5000,
+          p_fecha: '2026-03-01',
+        }),
+      )
 
-      const { error: errToggle } = await f.serviceRole.rpc('sp_toggle_tenant_modulo_admin', {
-        p_tenant: f.tenantId,
-        p_codigo: 'cuenta_corriente',
-        p_habilitado: false,
-      })
-      expect(errToggle?.message).toContain('modulo-con-estado-vivo')
+      const { error: errToggle } = await togglePaquete(f.serviceRole, f.tenantId, 'cuentaCorriente', false, sa)
+      expect(errToggle?.message).toBe('modulo-con-estado-vivo')
     })
 
     it('REQ-CCP-01 N2: apagar cuentaCorriente con ingreso en cuenta corriente sin costo → modulo-con-estado-vivo', async () => {
       const f = await createTenantWithUser('ccp01_n2')
+      const sa = await crearSuperAdmin(f.serviceRole)
       await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
       const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
       const prod = await crearProducto(f.serviceRole, f.tenantId, 'Prod1')
 
-      const ing = unwrapFixture(
-        'ingreso insert',
-        await f.serviceRole
-          .from('ingreso_mercaderia')
-          .insert({
-            id_tenant: f.tenantId,
-            id_proveedor: prov.id_proveedor,
-            tipo_ingreso: 'compra',
-            confirmado: true,
-            condicion_pago: 'cuenta_corriente',
-            moneda: 'ARS',
-          })
-          .select('id_ingreso')
-          .single(),
-      )
-      unwrapFixture(
-        'detalle insert',
-        await f.serviceRole
-          .from('ingreso_mercaderia_detalle')
-          .insert({
-            id_tenant: f.tenantId,
-            id_ingreso: ing.id_ingreso,
-            id_producto: prod.id_producto,
-            cantidad: 2,
-            costo_unitario: 0,
-          })
-          .select('id_detalle')
-          .single(),
-      )
-
-      const { error: errToggle } = await f.serviceRole.rpc('sp_toggle_tenant_modulo_admin', {
-        p_tenant: f.tenantId,
-        p_codigo: 'cuenta_corriente',
-        p_habilitado: false,
+      await crearIngresoConfirmado({
+        serviceRole: f.serviceRole,
+        tenantId: f.tenantId,
+        adminClient: admin,
+        idProveedor: prov.id_proveedor,
+        condicionPago: 'cuenta_corriente',
+        moneda: 'ARS',
+        lineas: [{ idProducto: prod.id_producto, cantidad: 2, costoUnitarioArs: null }],
       })
-      expect(errToggle?.message).toContain('modulo-con-estado-vivo')
+
+      const { error: errToggle } = await togglePaquete(f.serviceRole, f.tenantId, 'cuentaCorriente', false, sa)
+      expect(errToggle?.message).toBe('modulo-con-estado-vivo')
     })
 
     it('REQ-CCP-01 N3: apagar cuentaCorriente con todo saldado → se apaga', async () => {
       const f = await createTenantWithUser('ccp01_n3')
+      const sa = await crearSuperAdmin(f.serviceRole)
       await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
       const admin = await signInAs(f)
       const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
 
-      await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_moneda: 'ARS',
-        p_monto: 5000,
-        p_fecha: '2026-03-01',
-      })
-      await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_fecha: '2026-03-02',
-        p_moneda_deuda: 'ARS',
-        p_moneda_entrega: 'ARS',
-        p_monto_entrega: 5000,
-        p_medio_pago: 'efectivo',
-      })
+      await unwrapRpc(
+        'sp_registrar_saldo_inicial_proveedor',
+        admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_moneda: 'ARS',
+          p_monto: 5000,
+          p_fecha: '2026-03-01',
+        }),
+      )
+      await unwrapRpc(
+        'sp_registrar_pago_proveedor',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-02',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 5000,
+          p_medio_pago: 'efectivo',
+        }),
+      )
 
-      const { error: errToggle } = await f.serviceRole.rpc('sp_toggle_tenant_modulo_admin', {
-        p_tenant: f.tenantId,
-        p_codigo: 'cuenta_corriente',
-        p_habilitado: false,
-      })
+      const { error: errToggle } = await togglePaquete(f.serviceRole, f.tenantId, 'cuentaCorriente', false, sa)
       expect(errToggle).toBeNull()
     })
 
     it('REQ-CCP-01 N4: otro tenant con deuda → no impide apagar el propio', async () => {
       const fA = await createTenantWithUser('ccp01_n4_a')
       const fB = await createTenantWithUser('ccp01_n4_b')
+      const sa = await crearSuperAdmin(fA.serviceRole)
       await habilitarModulo(fA.serviceRole, fA.tenantId, 'cuenta_corriente')
       await habilitarModulo(fB.serviceRole, fB.tenantId, 'cuenta_corriente')
       const adminA = await signInAs(fA)
       const provA = await crearProveedor(fA.serviceRole, fA.tenantId, 'PA')
 
-      await adminA.rpc('sp_registrar_saldo_inicial_proveedor', {
-        p_id_proveedor: provA.id_proveedor,
-        p_moneda: 'ARS',
-        p_monto: 1000,
-        p_fecha: '2026-03-01',
-      })
+      await unwrapRpc(
+        'sp_registrar_saldo_inicial_proveedor',
+        adminA.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: provA.id_proveedor,
+          p_moneda: 'ARS',
+          p_monto: 1000,
+          p_fecha: '2026-03-01',
+        }),
+      )
 
-      const { error: errB } = await fB.serviceRole.rpc('sp_toggle_tenant_modulo_admin', {
-        p_tenant: fB.tenantId,
-        p_codigo: 'cuenta_corriente',
-        p_habilitado: false,
-      })
+      const { error: errB } = await togglePaquete(fB.serviceRole, fB.tenantId, 'cuentaCorriente', false, sa)
       expect(errB).toBeNull()
     })
   })
 
   describe('REQ-CCP-02 — Permisos propios y RLS', () => {
-    it('REQ-CCP-02 N1/N2/N3/N4: vendedor sin permisos ve 0 filas; ver sin pagar rechaza pago; revendedora rechazada; ver ve proveedor', async () => {
-      const f = await createTenantWithUser('ccp02')
+    it('REQ-CCP-02 N1: vendedor con inventario.crear y sin cuenta_corriente ve 0 filas en cargo_proveedor y pago_proveedor', async () => {
+      const f = await createTenantWithUser('ccp02_n1')
       await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
       const admin = await signInAs(f)
       const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
-      const cta = await crearCuentaDestino(f.serviceRole, f.tenantId, 'Caja')
 
-      const { data: idCargo } = await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_moneda: 'ARS',
-        p_monto: 1000,
-        p_fecha: '2026-03-01',
-      })
-      const { data: idPago } = await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_fecha: '2026-03-02',
-        p_moneda_deuda: 'ARS',
-        p_moneda_entrega: 'ARS',
-        p_monto_entrega: 200,
-        p_medio_pago: 'efectivo',
-        p_id_cuenta_destino: cta.id_cuenta_destino,
-      })
-      await admin.rpc('sp_set_condicion_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_condicion: 'cuenta_corriente',
-        p_plazo_dias: 30,
-        p_moneda: 'ARS',
-      })
+      const idCargo = await unwrapRpc(
+        'saldo inicial',
+        admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_moneda: 'ARS',
+          p_monto: 1000,
+          p_fecha: '2026-03-01',
+        }),
+      )
+      const idPago = await unwrapRpc(
+        'pago',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-02',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 200,
+          p_medio_pago: 'efectivo',
+        }),
+      )
 
-      // Confirmamos con serviceRole que las filas existen
       const { data: cargosExist } = await f.serviceRole
         .from('cargo_proveedor')
         .select('id_cargo')
@@ -337,14 +479,33 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         .eq('id_pago', idPago)
       expect(pagosExist).toHaveLength(1)
 
-      // N1: vendedor con inventario.crear y sin cuenta_corriente
       const vendedor = await crearUsuarioConPermisos(f, { inventario: ['ver', 'crear'] }, 'vend')
-      const { data: vCargos } = await vendedor.client.from('cargo_proveedor').select('*')
-      const { data: vPagos } = await vendedor.client.from('pago_proveedor').select('*')
+      const { data: vCargos, error: eVC } = await vendedor.client.from('cargo_proveedor').select('*')
+      expect(eVC).toBeNull()
       expect(vCargos).toEqual([])
+      const { data: vPagos, error: eVP } = await vendedor.client.from('pago_proveedor').select('*')
+      expect(eVP).toBeNull()
       expect(vPagos).toEqual([])
+    })
 
-      // N2: operador con ver y sin pagar
+    it('REQ-CCP-02 N2: con ver y sin pagar, registrar o anular un pago → no-permission', async () => {
+      const f = await createTenantWithUser('ccp02_n2')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+
+      const idPago = await unwrapRpc(
+        'pago',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-02',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 200,
+          p_medio_pago: 'efectivo',
+        }),
+      )
+
       const soloVer = await crearUsuarioConPermisos(f, { cuenta_corriente: ['ver'] }, 'ver')
       const { error: ePagar } = await soloVer.client.rpc('sp_registrar_pago_proveedor', {
         p_id_proveedor: prov.id_proveedor,
@@ -361,28 +522,60 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         p_motivo: 'error',
       })
       expect(eAnular?.message).toBe('no-permission')
+    })
 
-      // N4: cuenta_corriente.ver sin inventario.ver_proveedores ve proveedor
-      const { data: provsVisibles } = await soloVer.client
-        .from('proveedor')
-        .select('id_proveedor')
-        .eq('id_proveedor', prov.id_proveedor)
-      expect(provsVisibles).toHaveLength(1)
-
-      // cuenta_corriente.pagar sin precios.ver ve cuenta_destino
-      const pagador = await crearUsuarioConPermisos(
-        f,
-        { cuenta_corriente: ['ver', 'pagar'] },
-        'pagador',
-      )
-      const { data: ctasVisibles } = await pagador.client
-        .from('cuenta_destino')
-        .select('id_cuenta_destino')
-        .eq('id_cuenta_destino', cta.id_cuenta_destino)
-      expect(ctasVisibles).toHaveLength(1)
-
-      // N3: revendedora → 0 filas en las 4 tablas y no-permission en sp_* / rf_*
+    it('REQ-CCP-02 N3: revendedora → 0 filas en las cuatro tablas nuevas y no-permission en sp_* y rf_cta_cte_*', async () => {
+      const f = await createTenantWithUser('ccp02_n3')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
       await habilitarModulo(f.serviceRole, f.tenantId, 'revendedoras')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+
+      await unwrapRpc(
+        'set condicion',
+        admin.rpc('sp_set_condicion_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_condicion: 'cuenta_corriente',
+          p_plazo_dias: 30,
+          p_moneda: 'ARS',
+        }),
+      )
+      await unwrapRpc(
+        'saldo inicial',
+        admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_moneda: 'ARS',
+          p_monto: 1000,
+          p_fecha: '2026-03-01',
+        }),
+      )
+      const idPago = await unwrapRpc(
+        'pago',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-02',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 200,
+          p_medio_pago: 'efectivo',
+        }),
+      )
+      await unwrapRpc(
+        'anular',
+        admin.rpc('sp_anular_pago_proveedor', { p_id_pago: idPago, p_motivo: 'error' }),
+      )
+
+      // Confirmamos con serviceRole que las filas existen
+      for (const tabla of [
+        'proveedor_condicion_pago',
+        'cargo_proveedor',
+        'pago_proveedor',
+        'pago_proveedor_anulacion',
+      ] as const) {
+        const { data } = await f.serviceRole.from(tabla).select('*').eq('id_tenant', f.tenantId)
+        expect(data?.length).toBeGreaterThanOrEqual(1)
+      }
+
       const rev = await crearUsuarioConPermisos(
         f,
         { revendedoras: ['ver_propio', 'vender'] },
@@ -398,6 +591,7 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         const { data: rows } = await rev.client.from(tabla).select('*')
         expect(rows).toEqual([])
       }
+
       const { error: eRevRf } = await rev.client.rpc('rf_cta_cte_resumen')
       expect(eRevRf?.message).toBe('no-permission')
       const { error: eRevSp } = await rev.client.rpc('sp_set_condicion_proveedor', {
@@ -406,56 +600,100 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
       })
       expect(eRevSp?.message).toBe('no-permission')
     })
+
+    it('REQ-CCP-02 N4 y policies ampliadas: ver ve proveedor y pagar ve cuenta_destino', async () => {
+      const f = await createTenantWithUser('ccp02_n4')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const cta = await crearCuentaDestino(f.serviceRole, f.tenantId, 'Caja')
+
+      const soloVer = await crearUsuarioConPermisos(f, { cuenta_corriente: ['ver'] }, 'ver')
+      const { data: provsVisibles } = await soloVer.client
+        .from('proveedor')
+        .select('id_proveedor')
+        .eq('id_proveedor', prov.id_proveedor)
+      expect(provsVisibles).toHaveLength(1)
+
+      const pagador = await crearUsuarioConPermisos(
+        f,
+        { cuenta_corriente: ['ver', 'pagar'] },
+        'pagador',
+      )
+      const { data: ctasVisibles } = await pagador.client
+        .from('cuenta_destino')
+        .select('id_cuenta_destino')
+        .eq('id_cuenta_destino', cta.id_cuenta_destino)
+      expect(ctasVisibles).toHaveLength(1)
+    })
   })
 
   describe('REQ-CCP-03 — Condición habitual del proveedor', () => {
-    it('Feliz + N1..N4', async () => {
-      const f = await createTenantWithUser('ccp03')
-      const fOtro = await createTenantWithUser('ccp03_otro')
+    it('Feliz: proveedor en cuenta corriente, 30 días, USD', async () => {
+      const f = await createTenantWithUser('ccp03_feliz')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
       const admin = await signInAs(f)
       const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
-      const provOtro = await crearProveedor(fOtro.serviceRole, fOtro.tenantId, 'POtro')
 
-      // N3: módulo apagado
-      const { error: eN3 } = await admin.rpc('sp_set_condicion_proveedor', {
+      const { error } = await admin.rpc('sp_set_condicion_proveedor', {
         p_id_proveedor: prov.id_proveedor,
         p_condicion: 'cuenta_corriente',
         p_plazo_dias: 30,
         p_moneda: 'USD',
       })
-      expect(eN3?.message).toBe('module-disabled')
+      expect(error).toBeNull()
+    })
 
+    it('REQ-CCP-03 N1: sin cuenta_corriente.editar (con inventario.editar) → no-permission', async () => {
+      const f = await createTenantWithUser('ccp03_n1')
       await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
-
-      // Feliz
-      const { error: eOk } = await admin.rpc('sp_set_condicion_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_condicion: 'cuenta_corriente',
-        p_plazo_dias: 30,
-        p_moneda: 'USD',
-      })
-      expect(eOk).toBeNull()
-
-      // N1: sin cuenta_corriente.editar (con inventario.editar)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
       const invEdit = await crearUsuarioConPermisos(
         f,
         { inventario: ['ver', 'editar', 'ver_proveedores'] },
         'invedit',
       )
-      const { error: eN1 } = await invEdit.client.rpc('sp_set_condicion_proveedor', {
+
+      const { error } = await invEdit.client.rpc('sp_set_condicion_proveedor', {
         p_id_proveedor: prov.id_proveedor,
         p_condicion: 'contado',
       })
-      expect(eN1?.message).toBe('no-permission')
+      expect(error?.message).toBe('no-permission')
+    })
 
-      // N2: otro tenant
-      const { error: eN2 } = await admin.rpc('sp_set_condicion_proveedor', {
+    it('REQ-CCP-03 N2: proveedor de otro tenant → proveedor-not-found', async () => {
+      const f = await createTenantWithUser('ccp03_n2a')
+      const fOtro = await createTenantWithUser('ccp03_n2b')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const provOtro = await crearProveedor(fOtro.serviceRole, fOtro.tenantId, 'POtro')
+
+      const { error } = await admin.rpc('sp_set_condicion_proveedor', {
         p_id_proveedor: provOtro.id_proveedor,
         p_condicion: 'contado',
       })
-      expect(eN2?.message).toBe('proveedor-not-found')
+      expect(error?.message).toBe('proveedor-not-found')
+    })
 
-      // N4: plazos y monedas inválidas
+    it('REQ-CCP-03 N3: módulo apagado → module-disabled', async () => {
+      const f = await createTenantWithUser('ccp03_n3')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+
+      const { error } = await admin.rpc('sp_set_condicion_proveedor', {
+        p_id_proveedor: prov.id_proveedor,
+        p_condicion: 'cuenta_corriente',
+        p_plazo_dias: 30,
+        p_moneda: 'USD',
+      })
+      expect(error?.message).toBe('module-disabled')
+    })
+
+    it('REQ-CCP-03 N4: plazo inválido y moneda inválida', async () => {
+      const f = await createTenantWithUser('ccp03_n4')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+
       for (const plazo of [0, -5, 366]) {
         const { error } = await admin.rpc('sp_set_condicion_proveedor', {
           p_id_proveedor: prov.id_proveedor,
@@ -465,6 +703,7 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         })
         expect(error?.message).toBe('plazo-invalido')
       }
+
       const { error: eContadoPlazo } = await admin.rpc('sp_set_condicion_proveedor', {
         p_id_proveedor: prov.id_proveedor,
         p_condicion: 'contado',
@@ -484,17 +723,129 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
   })
 
   describe('REQ-CCP-04 y REQ-CCP-11 (M1) — Triggers en PostgREST directo', () => {
-    it('escritura directa sin cuenta_corriente.editar: INSERT, UPDATE de cada columna y DELETE', async () => {
+    it('REQ-CCP-04 N1 (sin remito): vendedor sin cuenta_corriente.editar con paquete encendido', async () => {
+      const f = await createTenantWithUser('ccp04_vend')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const provContado = await crearProveedor(f.serviceRole, f.tenantId, 'PContado')
+      const provCc = await crearProveedor(f.serviceRole, f.tenantId, 'PCc')
+      const vend = await crearUsuarioConPermisos(
+        f,
+        { inventario: ['ver', 'crear', 'ver_proveedores'] },
+        'vend',
+      )
+
+      await unwrapRpc(
+        'set contado',
+        admin.rpc('sp_set_condicion_proveedor', {
+          p_id_proveedor: provContado.id_proveedor,
+          p_condicion: 'contado',
+          p_moneda: 'ARS',
+        }),
+      )
+      await unwrapRpc(
+        'set cc',
+        admin.rpc('sp_set_condicion_proveedor', {
+          p_id_proveedor: provCc.id_proveedor,
+          p_condicion: 'cuenta_corriente',
+          p_plazo_dias: null,
+          p_moneda: 'ARS',
+        }),
+      )
+
+      // Proveedor de contado pasa
+      const { error: eContadoOk } = await vend.client.from('ingreso_mercaderia').insert({
+        id_tenant: f.tenantId,
+        id_proveedor: provContado.id_proveedor,
+        tipo_ingreso: 'compra',
+        condicion_pago: 'contado',
+        moneda: 'ARS',
+      })
+      expect(eContadoOk).toBeNull()
+
+      // Proveedor con condición habitual de cuenta corriente (sin plazo) pasa
+      const { error: eCcOk } = await vend.client.from('ingreso_mercaderia').insert({
+        id_tenant: f.tenantId,
+        id_proveedor: provCc.id_proveedor,
+        tipo_ingreso: 'compra',
+        condicion_pago: 'cuenta_corriente',
+        moneda: 'ARS',
+        fecha_vencimiento: null,
+      })
+      expect(eCcOk).toBeNull()
+
+      // Otra condición (cuenta_corriente para proveedor contado) → no-permission
+      const { error: eOtraCond } = await vend.client.from('ingreso_mercaderia').insert({
+        id_tenant: f.tenantId,
+        id_proveedor: provContado.id_proveedor,
+        tipo_ingreso: 'compra',
+        condicion_pago: 'cuenta_corriente',
+        moneda: 'ARS',
+      })
+      expect(eOtraCond?.message).toBe('no-permission')
+
+      // Otro vencimiento (vencimiento para proveedor sin plazo) → no-permission
+      const { error: eOtroVenc } = await vend.client.from('ingreso_mercaderia').insert({
+        id_tenant: f.tenantId,
+        id_proveedor: provCc.id_proveedor,
+        tipo_ingreso: 'compra',
+        condicion_pago: 'cuenta_corriente',
+        moneda: 'ARS',
+        fecha_vencimiento: '2026-06-01',
+      })
+      expect(eOtroVenc?.message).toBe('no-permission')
+    })
+
+    it('REQ-CCP-04 N1 (con remito): vendedor que carga otra parte pasa con la condición de la primera parte', async () => {
+      const f = await createTenantWithUser('ccp04_parte')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const vend = await crearUsuarioConPermisos(
+        f,
+        { inventario: ['ver', 'crear', 'ver_proveedores'] },
+        'vend',
+      )
+
+      // El proveedor es de contado, pero el admin creó la parte 1 en cuenta_corriente.
+      const { error: eP1 } = await admin.from('ingreso_mercaderia').insert({
+        id_tenant: f.tenantId,
+        id_proveedor: prov.id_proveedor,
+        tipo_ingreso: 'compra',
+        numero_remito: 'REM-001',
+        numero_parte: 1,
+        condicion_pago: 'cuenta_corriente',
+        moneda: 'ARS',
+        fecha_vencimiento: '2026-04-30',
+      })
+      expect(eP1).toBeNull()
+
+      // Vendedor carga la parte 2 heredando la condición y vencimiento de la parte 1 → pasa.
+      const { error: eP2 } = await vend.client.from('ingreso_mercaderia').insert({
+        id_tenant: f.tenantId,
+        id_proveedor: prov.id_proveedor,
+        tipo_ingreso: 'compra',
+        numero_remito: 'REM-001',
+        numero_parte: 2,
+        condicion_pago: 'cuenta_corriente',
+        moneda: 'ARS',
+        fecha_vencimiento: '2026-04-30',
+      })
+      expect(eP2).toBeNull()
+    })
+
+    it('REQ-CCP-04 N1/N3/N4 y REQ-CCP-11 N5: UPDATE de cada columna, módulo apagado, consignación/sin proveedor y DELETE con pagos', async () => {
       const f = await createTenantWithUser('ccp04_trig')
       const admin = await signInAs(f)
       const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const prod = await crearProducto(f.serviceRole, f.tenantId, 'P')
       const vend = await crearUsuarioConPermisos(
         f,
         { inventario: ['ver', 'crear', 'eliminar', 'ver_proveedores'] },
         'vend',
       )
 
-      // Módulo apagado: pedir cuenta_corriente directo → module-disabled
+      // REQ-CCP-04 N3: módulo apagado, pedir cuenta_corriente directo → module-disabled
       const { error: eModOff } = await admin.from('ingreso_mercaderia').insert({
         id_tenant: f.tenantId,
         id_proveedor: prov.id_proveedor,
@@ -505,23 +856,8 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
       expect(eModOff?.message).toBe('module-disabled')
 
       await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
-      await admin.rpc('sp_set_condicion_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_condicion: 'contado',
-        p_moneda: 'ARS',
-      })
 
-      // REQ-CCP-04 N1: vendedor sin editar intenta INSERT cuenta_corriente para proveedor de contado → no-permission
-      const { error: eInsDist } = await vend.client.from('ingreso_mercaderia').insert({
-        id_tenant: f.tenantId,
-        id_proveedor: prov.id_proveedor,
-        tipo_ingreso: 'compra',
-        condicion_pago: 'cuenta_corriente',
-        moneda: 'ARS',
-      })
-      expect(eInsDist?.message).toBe('no-permission')
-
-      // REQ-CCP-04 N4: consignación o sin proveedor o sin moneda en cuenta_corriente → condicion-pago-invalida
+      // REQ-CCP-04 N4: consignación, sin proveedor, o sin moneda → condicion-pago-invalida
       const { error: eCons } = await admin.from('ingreso_mercaderia').insert({
         id_tenant: f.tenantId,
         id_proveedor: prov.id_proveedor,
@@ -549,7 +885,7 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
       })
       expect(eSinMon?.message).toBe('condicion-pago-invalida')
 
-      // INSERT contado válido por vendedor
+      // UPDATE de cada columna por separado sin cuenta_corriente.editar → no-permission
       const ing = unwrapFixture(
         'ing vend',
         await vend.client
@@ -565,7 +901,6 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
           .single(),
       )
 
-      // REQ-CCP-04 N1: UPDATE de cada columna por separado sin cuenta_corriente.editar → no-permission
       const { error: eUpdCond } = await vend.client
         .from('ingreso_mercaderia')
         .update({ condicion_pago: 'cuenta_corriente' })
@@ -585,65 +920,41 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
       expect(eUpdVenc?.message).toBe('no-permission')
 
       // REQ-CCP-11 N5: DELETE directo sobre ingreso en cuenta corriente con pago vigente → cargo-con-pagos
-      const prod = await crearProducto(f.serviceRole, f.tenantId, 'P')
-      const ingCc = unwrapFixture(
-        'ing cc',
+      const { idIngreso: idIngCc } = await crearIngresoConfirmado({
+        serviceRole: f.serviceRole,
+        tenantId: f.tenantId,
+        adminClient: admin,
+        idProveedor: prov.id_proveedor,
+        condicionPago: 'cuenta_corriente',
+        moneda: 'ARS',
+        lineas: [{ idProducto: prod.id_producto, cantidad: 1, costoUnitarioArs: 1000 }],
+        sellarCargo: true,
+      })
+      const cargo = unwrapFixture(
+        'cargo',
         await f.serviceRole
-          .from('ingreso_mercaderia')
-          .insert({
-            id_tenant: f.tenantId,
-            id_proveedor: prov.id_proveedor,
-            tipo_ingreso: 'compra',
-            confirmado: true,
-            condicion_pago: 'cuenta_corriente',
-            moneda: 'ARS',
-          })
-          .select('id_ingreso')
+          .from('cargo_proveedor')
+          .select('id_cargo')
+          .eq('id_ingreso', idIngCc)
           .single(),
       )
-      const det = unwrapFixture(
-        'det',
-        await f.serviceRole
-          .from('ingreso_mercaderia_detalle')
-          .insert({
-            id_tenant: f.tenantId,
-            id_ingreso: ingCc.id_ingreso,
-            id_producto: prod.id_producto,
-            cantidad: 1,
-            costo_unitario: 1000,
-          })
-          .select('id_detalle')
-          .single(),
+      await unwrapRpc(
+        'pago',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-01',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 500,
+          p_medio_pago: 'efectivo',
+          p_id_cargo: cargo.id_cargo,
+        }),
       )
-      await f.serviceRole.from('ingreso_detalle_costo').insert({
-        id_detalle: det.id_detalle,
-        id_tenant: f.tenantId,
-        costo_unitario: 1000,
-      })
-      const { error: eSellar } = await admin.rpc('fn_sellar_cargo_ingreso', {
-        p_id_ingreso: ingCc.id_ingreso,
-      })
-      expect(eSellar).toBeNull()
-
-      const { data: cargo } = await f.serviceRole
-        .from('cargo_proveedor')
-        .select('id_cargo')
-        .eq('id_ingreso', ingCc.id_ingreso)
-        .single()
-      await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_fecha: '2026-03-01',
-        p_moneda_deuda: 'ARS',
-        p_moneda_entrega: 'ARS',
-        p_monto_entrega: 500,
-        p_medio_pago: 'efectivo',
-        p_id_cargo: cargo!.id_cargo,
-      })
 
       const { error: eDel } = await vend.client
         .from('ingreso_mercaderia')
         .delete()
-        .eq('id_ingreso', ingCc.id_ingreso)
+        .eq('id_ingreso', idIngCc)
       expect(eDel?.message).toBe('cargo-con-pagos')
     })
   })
@@ -664,71 +975,69 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
 
       for (const c of casos) {
         const preview = calcularAplicacionPago(c)
-        const { data: idPago, error } = await admin.rpc('sp_registrar_pago_proveedor', {
-          p_id_proveedor: prov.id_proveedor,
-          p_fecha: '2026-03-10',
-          p_moneda_deuda: c.monedaDeuda,
-          p_moneda_entrega: c.monedaEntrega,
-          p_monto_entrega: c.montoEntrega,
-          p_cotizacion: c.cotizacion,
-          p_medio_pago: 'transferencia',
-        })
-        expect(error).toBeNull()
-        const { data: row } = await f.serviceRole
-          .from('pago_proveedor')
-          .select('monto_aplicado, monto_ars')
-          .eq('id_pago', idPago)
-          .single()
-        expect(Number(row!.monto_aplicado)).toBe(preview.montoAplicado)
-        expect(Number(row!.monto_ars)).toBe(preview.montoArs)
+        const idPago = await unwrapRpc(
+          'sp_registrar_pago_proveedor',
+          admin.rpc('sp_registrar_pago_proveedor', {
+            p_id_proveedor: prov.id_proveedor,
+            p_fecha: '2026-03-10',
+            p_moneda_deuda: c.monedaDeuda,
+            p_moneda_entrega: c.monedaEntrega,
+            p_monto_entrega: c.montoEntrega,
+            p_cotizacion: c.cotizacion,
+            p_medio_pago: 'transferencia',
+          }),
+        )
+        const row = unwrapFixture(
+          'pago_proveedor',
+          await f.serviceRole
+            .from('pago_proveedor')
+            .select('monto_aplicado, monto_ars')
+            .eq('id_pago', idPago)
+            .single(),
+        )
+        expect(Number(row.monto_aplicado)).toBe(preview.montoAplicado)
+        expect(Number(row.monto_ars)).toBe(preview.montoArs)
       }
     })
 
-    it('REQ-CCP-07 N1..N8', async () => {
-      const f = await createTenantWithUser('ccp07_neg')
-      const fOtro = await createTenantWithUser('ccp07_otro')
+    it('REQ-CCP-07 N1: sin cuenta_corriente.pagar → no-permission', async () => {
+      const f = await createTenantWithUser('ccp07_n1')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const soloVer = await crearUsuarioConPermisos(f, { cuenta_corriente: ['ver'] }, 'ver')
+
+      const { error } = await soloVer.client.rpc('sp_registrar_pago_proveedor', {
+        p_id_proveedor: prov.id_proveedor,
+        p_fecha: '2026-03-01',
+        p_moneda_deuda: 'ARS',
+        p_moneda_entrega: 'ARS',
+        p_monto_entrega: 100,
+        p_medio_pago: 'efectivo',
+      })
+      expect(error?.message).toBe('no-permission')
+    })
+
+    it('REQ-CCP-07 N2: proveedor, cuenta o cargo de otro tenant → *-not-found', async () => {
+      const f = await createTenantWithUser('ccp07_n2a')
+      const fOtro = await createTenantWithUser('ccp07_n2b')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      await habilitarModulo(fOtro.serviceRole, fOtro.tenantId, 'cuenta_corriente')
       const admin = await signInAs(f)
       const adminOtro = await signInAs(fOtro)
       const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
-      const provBaja = await crearProveedor(f.serviceRole, f.tenantId, 'PBaja', false)
       const provOtro = await crearProveedor(fOtro.serviceRole, fOtro.tenantId, 'POtro')
       const ctaOtro = await crearCuentaDestino(fOtro.serviceRole, fOtro.tenantId, 'CtaOtro')
+      const cargoOtro = await unwrapRpc(
+        'cargo otro',
+        adminOtro.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: provOtro.id_proveedor,
+          p_moneda: 'ARS',
+          p_monto: 1000,
+          p_fecha: '2026-03-01',
+        }),
+      )
 
-      await habilitarModulo(fOtro.serviceRole, fOtro.tenantId, 'cuenta_corriente')
-      const { data: cargoOtro } = await adminOtro.rpc('sp_registrar_saldo_inicial_proveedor', {
-        p_id_proveedor: provOtro.id_proveedor,
-        p_moneda: 'ARS',
-        p_monto: 1000,
-        p_fecha: '2026-03-01',
-      })
-
-      // N3: módulo apagado
-      const { error: eN3 } = await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_fecha: '2026-03-01',
-        p_moneda_deuda: 'ARS',
-        p_moneda_entrega: 'ARS',
-        p_monto_entrega: 100,
-        p_medio_pago: 'efectivo',
-      })
-      expect(eN3?.message).toBe('module-disabled')
-
-      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
-
-      // N1: sin cuenta_corriente.pagar
-      const soloVer = await crearUsuarioConPermisos(f, { cuenta_corriente: ['ver'] }, 'ver')
-      const { error: eN1 } = await soloVer.client.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_fecha: '2026-03-01',
-        p_moneda_deuda: 'ARS',
-        p_moneda_entrega: 'ARS',
-        p_monto_entrega: 100,
-        p_medio_pago: 'efectivo',
-      })
-      expect(eN1?.message).toBe('no-permission')
-
-      // N2: otro tenant
-      const { error: eN2Prov } = await admin.rpc('sp_registrar_pago_proveedor', {
+      const { error: eProv } = await admin.rpc('sp_registrar_pago_proveedor', {
         p_id_proveedor: provOtro.id_proveedor,
         p_fecha: '2026-03-01',
         p_moneda_deuda: 'ARS',
@@ -736,9 +1045,9 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         p_monto_entrega: 100,
         p_medio_pago: 'efectivo',
       })
-      expect(eN2Prov?.message).toBe('proveedor-not-found')
+      expect(eProv?.message).toBe('proveedor-not-found')
 
-      const { error: eN2Cta } = await admin.rpc('sp_registrar_pago_proveedor', {
+      const { error: eCta } = await admin.rpc('sp_registrar_pago_proveedor', {
         p_id_proveedor: prov.id_proveedor,
         p_fecha: '2026-03-01',
         p_moneda_deuda: 'ARS',
@@ -747,9 +1056,9 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         p_medio_pago: 'efectivo',
         p_id_cuenta_destino: ctaOtro.id_cuenta_destino,
       })
-      expect(eN2Cta?.message).toBe('cuenta-not-found')
+      expect(eCta?.message).toBe('cuenta-not-found')
 
-      const { error: eN2Cargo } = await admin.rpc('sp_registrar_pago_proveedor', {
+      const { error: eCargo } = await admin.rpc('sp_registrar_pago_proveedor', {
         p_id_proveedor: prov.id_proveedor,
         p_fecha: '2026-03-01',
         p_moneda_deuda: 'ARS',
@@ -758,10 +1067,32 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         p_medio_pago: 'efectivo',
         p_id_cargo: cargoOtro,
       })
-      expect(eN2Cargo?.message).toBe('cargo-not-found')
+      expect(eCargo?.message).toBe('cargo-not-found')
+    })
 
-      // N4: idempotencia con p_id_operacion en paralelo
-      const idOp = crypto.randomUUID()
+    it('REQ-CCP-07 N3: módulo apagado → module-disabled', async () => {
+      const f = await createTenantWithUser('ccp07_n3')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+
+      const { error } = await admin.rpc('sp_registrar_pago_proveedor', {
+        p_id_proveedor: prov.id_proveedor,
+        p_fecha: '2026-03-01',
+        p_moneda_deuda: 'ARS',
+        p_moneda_entrega: 'ARS',
+        p_monto_entrega: 100,
+        p_medio_pago: 'efectivo',
+      })
+      expect(error?.message).toBe('module-disabled')
+    })
+
+    it('REQ-CCP-07 N4: doble clic en paralelo con el mismo p_id_operacion → un solo pago y el mismo id', async () => {
+      const f = await createTenantWithUser('ccp07_n4')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const idOp = randomUUID()
+
       const [r1, r2] = await Promise.all([
         admin.rpc('sp_registrar_pago_proveedor', {
           p_id_proveedor: prov.id_proveedor,
@@ -785,8 +1116,14 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
       expect(r1.error).toBeNull()
       expect(r2.error).toBeNull()
       expect(r1.data).toBe(r2.data)
+    })
 
-      // N5: monto 0 / negativo / redondea a 0; sin cotización; fecha futura
+    it('REQ-CCP-07 N5: monto inválido, redondea a 0, falta cotización y fecha futura', async () => {
+      const f = await createTenantWithUser('ccp07_n5')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+
       for (const monto of [0, -10]) {
         const { error } = await admin.rpc('sp_registrar_pago_proveedor', {
           p_id_proveedor: prov.id_proveedor,
@@ -798,6 +1135,7 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         })
         expect(error?.message).toBe('monto-invalido')
       }
+
       const { error: eRedondea0 } = await admin.rpc('sp_registrar_pago_proveedor', {
         p_id_proveedor: prov.id_proveedor,
         p_fecha: '2026-03-01',
@@ -828,16 +1166,27 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         p_medio_pago: 'efectivo',
       })
       expect(eFutura?.message).toBe('fecha-invalida')
+    })
 
-      // N6: cargo de otro proveedor o de otra moneda
-      const { data: cargoUsd } = await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
-        p_id_proveedor: provBaja.id_proveedor,
-        p_moneda: 'USD',
-        p_monto: 100,
-        p_fecha: '2026-03-01',
-      })
-      const { error: eOtroProvCargo } = await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
+    it('REQ-CCP-07 N6: cargo de otro proveedor o de otra moneda → cargo-invalido', async () => {
+      const f = await createTenantWithUser('ccp07_n6')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov1 = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const prov2 = await crearProveedor(f.serviceRole, f.tenantId, 'P2')
+
+      const cargoUsd = await unwrapRpc(
+        'saldo inicial',
+        admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: prov2.id_proveedor,
+          p_moneda: 'USD',
+          p_monto: 100,
+          p_fecha: '2026-03-01',
+        }),
+      )
+
+      const { error: eOtroProv } = await admin.rpc('sp_registrar_pago_proveedor', {
+        p_id_proveedor: prov1.id_proveedor,
         p_fecha: '2026-03-01',
         p_moneda_deuda: 'USD',
         p_moneda_entrega: 'USD',
@@ -846,10 +1195,10 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         p_medio_pago: 'efectivo',
         p_id_cargo: cargoUsd,
       })
-      expect(eOtroProvCargo?.message).toBe('cargo-invalido')
+      expect(eOtroProv?.message).toBe('cargo-invalido')
 
-      const { error: eOtraMonCargo } = await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: provBaja.id_proveedor,
+      const { error: eOtraMon } = await admin.rpc('sp_registrar_pago_proveedor', {
+        p_id_proveedor: prov2.id_proveedor,
         p_fecha: '2026-03-01',
         p_moneda_deuda: 'ARS',
         p_moneda_entrega: 'ARS',
@@ -857,181 +1206,401 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         p_medio_pago: 'efectivo',
         p_id_cargo: cargoUsd,
       })
-      expect(eOtraMonCargo?.message).toBe('cargo-invalido')
+      expect(eOtraMon?.message).toBe('cargo-invalido')
+    })
 
-      // N7 & N8: pagar de más a proveedor dado de baja → OK y saldo a favor
-      const { error: eBajaOk } = await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: provBaja.id_proveedor,
-        p_fecha: '2026-03-01',
-        p_moneda_deuda: 'USD',
-        p_moneda_entrega: 'USD',
-        p_monto_entrega: 150,
-        p_cotizacion: 1500,
-        p_medio_pago: 'efectivo',
-      })
-      expect(eBajaOk).toBeNull()
-      const { data: provs } = await admin.rpc('rf_cta_cte_proveedores')
-      const rowBaja = (provs as Array<{ id_proveedor: string; saldo: number }>).find(
+    it('REQ-CCP-07 N7 y N8: pago mayor al saldo a proveedor dado de baja → OK y saldo a favor', async () => {
+      const f = await createTenantWithUser('ccp07_n78')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const provBaja = await crearProveedor(f.serviceRole, f.tenantId, 'PBaja', false)
+
+      await unwrapRpc(
+        'saldo inicial',
+        admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: provBaja.id_proveedor,
+          p_moneda: 'USD',
+          p_monto: 100,
+          p_fecha: '2026-03-01',
+        }),
+      )
+
+      await unwrapRpc(
+        'pago mayor al saldo',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: provBaja.id_proveedor,
+          p_fecha: '2026-03-01',
+          p_moneda_deuda: 'USD',
+          p_moneda_entrega: 'USD',
+          p_monto_entrega: 150,
+          p_cotizacion: 1500,
+          p_medio_pago: 'efectivo',
+        }),
+      )
+
+      const provs = await unwrapRpc('rf_cta_cte_proveedores', admin.rpc('rf_cta_cte_proveedores'))
+      const row = (provs as Array<{ id_proveedor: string; saldo: number }>).find(
         (r) => r.id_proveedor === provBaja.id_proveedor,
       )
-      expect(Number(rowBaja!.saldo)).toBe(-50)
+      expect(Number(row?.saldo)).toBe(-50)
     })
   })
 
   describe('REQ-CCP-08 — Anular un pago', () => {
-    it('Feliz + N1..N5', async () => {
-      const f = await createTenantWithUser('ccp08')
-      const fOtro = await createTenantWithUser('ccp08_otro')
+    it('REQ-CCP-08 N1: sin cuenta_corriente.pagar → no-permission', async () => {
+      const f = await createTenantWithUser('ccp08_n1')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const idPago = await unwrapRpc(
+        'pago',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-02',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 400,
+          p_medio_pago: 'efectivo',
+        }),
+      )
+      const soloVer = await crearUsuarioConPermisos(f, { cuenta_corriente: ['ver'] }, 'ver')
+      const { error } = await soloVer.client.rpc('sp_anular_pago_proveedor', {
+        p_id_pago: idPago,
+        p_motivo: 'error',
+      })
+      expect(error?.message).toBe('no-permission')
+    })
+
+    it('REQ-CCP-08 N2: pago de otro tenant → pago-not-found', async () => {
+      const f = await createTenantWithUser('ccp08_n2a')
+      const fOtro = await createTenantWithUser('ccp08_n2b')
       await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
       await habilitarModulo(fOtro.serviceRole, fOtro.tenantId, 'cuenta_corriente')
       const admin = await signInAs(f)
       const adminOtro = await signInAs(fOtro)
-      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
       const provOtro = await crearProveedor(fOtro.serviceRole, fOtro.tenantId, 'POtro')
+      const idPagoOtro = await unwrapRpc(
+        'pago otro',
+        adminOtro.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: provOtro.id_proveedor,
+          p_fecha: '2026-03-02',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 100,
+          p_medio_pago: 'efectivo',
+        }),
+      )
 
-      const { data: idCargo } = await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_moneda: 'ARS',
-        p_monto: 1000,
-        p_fecha: '2026-03-01',
-      })
-      const { data: idPago } = await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_fecha: '2026-03-02',
-        p_moneda_deuda: 'ARS',
-        p_moneda_entrega: 'ARS',
-        p_monto_entrega: 400,
-        p_medio_pago: 'efectivo',
-        p_id_cargo: idCargo,
-      })
-      const { data: idPagoOtro } = await adminOtro.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: provOtro.id_proveedor,
-        p_fecha: '2026-03-02',
-        p_moneda_deuda: 'ARS',
-        p_moneda_entrega: 'ARS',
-        p_monto_entrega: 100,
-        p_medio_pago: 'efectivo',
-      })
-
-      // N1: sin pagar
-      const soloVer = await crearUsuarioConPermisos(f, { cuenta_corriente: ['ver'] }, 'ver')
-      const { error: eN1 } = await soloVer.client.rpc('sp_anular_pago_proveedor', {
-        p_id_pago: idPago,
-        p_motivo: 'error',
-      })
-      expect(eN1?.message).toBe('no-permission')
-
-      // N2: otro tenant
-      const { error: eN2 } = await admin.rpc('sp_anular_pago_proveedor', {
+      const { error } = await admin.rpc('sp_anular_pago_proveedor', {
         p_id_pago: idPagoOtro,
         p_motivo: 'error',
       })
-      expect(eN2?.message).toBe('pago-not-found')
+      expect(error?.message).toBe('pago-not-found')
+    })
 
-      // N3: motivo vacío o > 200
-      const { error: eN3a } = await admin.rpc('sp_anular_pago_proveedor', {
+    it('REQ-CCP-08 N3: motivo vacío o > 200 caracteres → motivo-invalido', async () => {
+      const f = await createTenantWithUser('ccp08_n3')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const idPago = await unwrapRpc(
+        'pago',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-02',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 100,
+          p_medio_pago: 'efectivo',
+        }),
+      )
+
+      const { error: eVacio } = await admin.rpc('sp_anular_pago_proveedor', {
         p_id_pago: idPago,
         p_motivo: '   ',
       })
-      expect(eN3a?.message).toBe('motivo-invalido')
-      const { error: eN3b } = await admin.rpc('sp_anular_pago_proveedor', {
+      expect(eVacio?.message).toBe('motivo-invalido')
+
+      const { error: eLargo } = await admin.rpc('sp_anular_pago_proveedor', {
         p_id_pago: idPago,
         p_motivo: 'x'.repeat(201),
       })
-      expect(eN3b?.message).toBe('motivo-invalido')
+      expect(eLargo?.message).toBe('motivo-invalido')
+    })
 
-      // N4: UPDATE / DELETE directo sobre pago_proveedor → pago-proveedor-inmutable
-      const { error: eUpd } = await f.serviceRole
+    it('REQ-CCP-08 N4: anular dos veces en paralelo → pago-ya-anulado; UPDATE/DELETE por usuario con permisos deja fila intacta', async () => {
+      const f = await createTenantWithUser('ccp08_n4')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const idPago = await unwrapRpc(
+        'pago',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-02',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 400,
+          p_medio_pago: 'efectivo',
+        }),
+      )
+
+      // UPDATE y DELETE directo por usuario con permisos (admin): RLS/grants bloquean y la fila queda intacta
+      await admin
         .from('pago_proveedor')
         .update({ monto_entrega: 1 })
         .eq('id_pago', idPago)
-      expect(eUpd?.message).toContain('pago-proveedor-inmutable')
 
-      const { error: eDel } = await f.serviceRole
+      await admin
         .from('pago_proveedor')
         .delete()
         .eq('id_pago', idPago)
-      expect(eDel?.message).toContain('pago-proveedor-inmutable')
 
-      // N5 (vigente): eliminar cargo con pago vigente → cargo-con-pagos
-      const { error: eCargoVig } = await admin.rpc('sp_eliminar_saldo_inicial_proveedor', {
-        p_id_cargo: idCargo,
-      })
-      expect(eCargoVig?.message).toBe('cargo-con-pagos')
+      const { error: eUpdSrv } = await f.serviceRole
+        .from('pago_proveedor')
+        .update({ monto_entrega: 1 })
+        .eq('id_pago', idPago)
+      expect(eUpdSrv?.message).toBe('pago-proveedor-inmutable')
 
-      // Feliz + N4 (anular dos veces en paralelo)
+      const { error: eDelSrv } = await f.serviceRole
+        .from('pago_proveedor')
+        .delete()
+        .eq('id_pago', idPago)
+      expect(eDelSrv?.message).toBe('pago-proveedor-inmutable')
+
+      // La fila sigue intacta
+      const pagoIntacto = unwrapFixture(
+        'pago intacto',
+        await f.serviceRole
+          .from('pago_proveedor')
+          .select('id_pago, monto_entrega')
+          .eq('id_pago', idPago)
+          .single(),
+      )
+      expect(Number(pagoIntacto.monto_entrega)).toBe(400)
+
+      // Anular en paralelo
       const [a1, a2] = await Promise.all([
         admin.rpc('sp_anular_pago_proveedor', { p_id_pago: idPago, p_motivo: 'duplicado' }),
         admin.rpc('sp_anular_pago_proveedor', { p_id_pago: idPago, p_motivo: 'duplicado' }),
       ])
       const errores = [a1.error?.message, a2.error?.message].filter(Boolean)
       expect(errores).toEqual(['pago-ya-anulado'])
+    })
 
-      // N5 (anulado): ahora sí se puede eliminar el cargo y el pago queda con id_cargo = null
-      const { error: eDelCargo } = await admin.rpc('sp_eliminar_saldo_inicial_proveedor', {
+    it('REQ-CCP-08 N5: eliminar cargo con pago dirigido vigente → cargo-con-pagos; tras anularlo → id_cargo pasa a null', async () => {
+      const f = await createTenantWithUser('ccp08_n5')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+
+      const idCargo = await unwrapRpc(
+        'saldo inicial',
+        admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_moneda: 'ARS',
+          p_monto: 1000,
+          p_fecha: '2026-03-01',
+        }),
+      )
+      const idPago = await unwrapRpc(
+        'pago',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-02',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 400,
+          p_medio_pago: 'efectivo',
+          p_id_cargo: idCargo,
+        }),
+      )
+
+      const { error: eVig } = await admin.rpc('sp_eliminar_saldo_inicial_proveedor', {
         p_id_cargo: idCargo,
       })
-      expect(eDelCargo).toBeNull()
+      expect(eVig?.message).toBe('cargo-con-pagos')
 
-      const { data: pagoTras } = await f.serviceRole
-        .from('pago_proveedor')
-        .select('id_pago, id_cargo')
-        .eq('id_pago', idPago)
-        .single()
-      expect(pagoTras!.id_cargo).toBeNull()
+      await unwrapRpc(
+        'anular',
+        admin.rpc('sp_anular_pago_proveedor', { p_id_pago: idPago, p_motivo: 'error' }),
+      )
+
+      await unwrapRpc(
+        'eliminar saldo inicial',
+        admin.rpc('sp_eliminar_saldo_inicial_proveedor', { p_id_cargo: idCargo }),
+      )
+
+      const pagoTras = unwrapFixture(
+        'pago tras eliminar cargo',
+        await f.serviceRole
+          .from('pago_proveedor')
+          .select('id_pago, id_cargo')
+          .eq('id_pago', idPago)
+          .single(),
+      )
+      expect(pagoTras.id_cargo).toBeNull()
+    })
+
+    it('Cascada de tenant: borrar un tenant con cargos, pagos y anulación funciona', async () => {
+      const f = await createTenantWithUser('ccp_del_tenant')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+
+      const idCargo = await unwrapRpc(
+        'saldo inicial',
+        admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_moneda: 'ARS',
+          p_monto: 1000,
+          p_fecha: '2026-03-01',
+        }),
+      )
+      const idPago = await unwrapRpc(
+        'pago',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-02',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 300,
+          p_medio_pago: 'efectivo',
+          p_id_cargo: idCargo,
+        }),
+      )
+      await unwrapRpc(
+        'anular',
+        admin.rpc('sp_anular_pago_proveedor', { p_id_pago: idPago, p_motivo: 'error' }),
+      )
+
+      const { error: eDelTenant } = await f.serviceRole
+        .from('tenant')
+        .delete()
+        .eq('id_tenant', f.tenantId)
+      expect(eDelTenant).toBeNull()
     })
   })
 
   describe('REQ-CCP-09 — Saldo inicial', () => {
-    it('Feliz + N1..N4', async () => {
-      const f = await createTenantWithUser('ccp09')
-      const fOtro = await createTenantWithUser('ccp09_otro')
+    it('Feliz: eliminar un saldo inicial sin pagos borra el cargo, actualiza el saldo y audita el monto', async () => {
+      const f = await createTenantWithUser('ccp09_feliz')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
       const admin = await signInAs(f)
-      const adminOtro = await signInAs(fOtro)
       const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+
+      const idCargo = await unwrapRpc(
+        'registrar saldo inicial',
+        admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_moneda: 'ARS',
+          p_monto: 1234.56,
+          p_fecha: '2026-03-01',
+        }),
+      )
+
+      await unwrapRpc(
+        'eliminar saldo inicial',
+        admin.rpc('sp_eliminar_saldo_inicial_proveedor', { p_id_cargo: idCargo }),
+      )
+
+      const { data: cargoRestante } = await f.serviceRole
+        .from('cargo_proveedor')
+        .select('id_cargo')
+        .eq('id_cargo', idCargo)
+      expect(cargoRestante).toEqual([])
+
+      const provs = await unwrapRpc('rf_cta_cte_proveedores', admin.rpc('rf_cta_cte_proveedores'))
+      expect(provs).toEqual([])
+
+      const audit = unwrapFixture(
+        'auditoria eliminar_saldo_inicial',
+        await f.serviceRole
+          .from('auditoria')
+          .select('accion, cambios')
+          .eq('id_tenant', f.tenantId)
+          .eq('entidad', 'cargo_proveedor')
+          .eq('entidad_id', idCargo)
+          .eq('accion', 'eliminar_saldo_inicial')
+          .single(),
+      )
+      expect(Number((audit.cambios as { total_eliminado: number }).total_eliminado)).toBe(1234.56)
+    })
+
+    it('REQ-CCP-09 N1: sin cuenta_corriente.editar → no-permission', async () => {
+      const f = await createTenantWithUser('ccp09_n1')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const soloVer = await crearUsuarioConPermisos(f, { cuenta_corriente: ['ver'] }, 'ver')
+
+      const { error } = await soloVer.client.rpc('sp_registrar_saldo_inicial_proveedor', {
+        p_id_proveedor: prov.id_proveedor,
+        p_moneda: 'ARS',
+        p_monto: 1000,
+        p_fecha: '2026-03-01',
+      })
+      expect(error?.message).toBe('no-permission')
+    })
+
+    it('REQ-CCP-09 N2: proveedor de otro tenant → proveedor-not-found', async () => {
+      const f = await createTenantWithUser('ccp09_n2a')
+      const fOtro = await createTenantWithUser('ccp09_n2b')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
       const provOtro = await crearProveedor(fOtro.serviceRole, fOtro.tenantId, 'POtro')
 
-      // N3: módulo apagado
-      const { error: eN3 } = await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_moneda: 'ARS',
-        p_monto: 1000,
-        p_fecha: '2026-03-01',
-      })
-      expect(eN3?.message).toBe('module-disabled')
-
-      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
-      await habilitarModulo(fOtro.serviceRole, fOtro.tenantId, 'cuenta_corriente')
-
-      // N1: sin editar
-      const soloVer = await crearUsuarioConPermisos(f, { cuenta_corriente: ['ver'] }, 'ver')
-      const { error: eN1 } = await soloVer.client.rpc('sp_registrar_saldo_inicial_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_moneda: 'ARS',
-        p_monto: 1000,
-        p_fecha: '2026-03-01',
-      })
-      expect(eN1?.message).toBe('no-permission')
-
-      // N2: otro tenant
-      const { error: eN2 } = await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+      const { error } = await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
         p_id_proveedor: provOtro.id_proveedor,
         p_moneda: 'ARS',
         p_monto: 1000,
         p_fecha: '2026-03-01',
       })
-      expect(eN2?.message).toBe('proveedor-not-found')
+      expect(error?.message).toBe('proveedor-not-found')
+    })
 
-      // Feliz
-      const { data: idCargo, error: eOk } = await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+    it('REQ-CCP-09 N3: módulo apagado → module-disabled', async () => {
+      const f = await createTenantWithUser('ccp09_n3')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+
+      const { error } = await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
         p_id_proveedor: prov.id_proveedor,
         p_moneda: 'ARS',
         p_monto: 1000,
         p_fecha: '2026-03-01',
       })
-      expect(eOk).toBeNull()
+      expect(error?.message).toBe('module-disabled')
+    })
 
-      // N4: duplicado
+    it('REQ-CCP-09 N4: saldo inicial duplicado, monto 0.001 y eliminación bloqueada si saldo queda negativo', async () => {
+      const f = await createTenantWithUser('ccp09_n4')
+      const fOtro = await createTenantWithUser('ccp09_n4_otro')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      await habilitarModulo(fOtro.serviceRole, fOtro.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const adminOtro = await signInAs(fOtro)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const provOtro = await crearProveedor(fOtro.serviceRole, fOtro.tenantId, 'POtro')
+
+      // Monto 0.001 redondea a 0 → monto-invalido
+      const { error: eRedondea0 } = await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+        p_id_proveedor: prov.id_proveedor,
+        p_moneda: 'ARS',
+        p_monto: 0.001,
+        p_fecha: '2026-03-01',
+      })
+      expect(eRedondea0?.message).toBe('monto-invalido')
+
+      const idCargo = await unwrapRpc(
+        'saldo inicial',
+        admin.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_moneda: 'ARS',
+          p_monto: 1000,
+          p_fecha: '2026-03-01',
+        }),
+      )
+
       const { error: eDup } = await admin.rpc('sp_registrar_saldo_inicial_proveedor', {
         p_id_proveedor: prov.id_proveedor,
         p_moneda: 'ARS',
@@ -1040,27 +1609,31 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
       })
       expect(eDup?.message).toBe('saldo-inicial-duplicado')
 
-      // Matriz: eliminar saldo inicial de otro tenant → cargo-not-found
-      const { data: cargoOtro } = await adminOtro.rpc('sp_registrar_saldo_inicial_proveedor', {
-        p_id_proveedor: provOtro.id_proveedor,
-        p_moneda: 'ARS',
-        p_monto: 500,
-        p_fecha: '2026-03-01',
-      })
+      const cargoOtro = await unwrapRpc(
+        'saldo inicial otro',
+        adminOtro.rpc('sp_registrar_saldo_inicial_proveedor', {
+          p_id_proveedor: provOtro.id_proveedor,
+          p_moneda: 'ARS',
+          p_monto: 500,
+          p_fecha: '2026-03-01',
+        }),
+      )
       const { error: eOtroCargo } = await admin.rpc('sp_eliminar_saldo_inicial_proveedor', {
         p_id_cargo: cargoOtro,
       })
       expect(eOtroCargo?.message).toBe('cargo-not-found')
 
-      // N4: eliminar si saldo quedaría negativo → cargo-con-pagos (pago sin dirigir)
-      await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_fecha: '2026-03-02',
-        p_moneda_deuda: 'ARS',
-        p_moneda_entrega: 'ARS',
-        p_monto_entrega: 300,
-        p_medio_pago: 'efectivo',
-      })
+      await unwrapRpc(
+        'pago sin dirigir',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-02',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 300,
+          p_medio_pago: 'efectivo',
+        }),
+      )
       const { error: eNeg } = await admin.rpc('sp_eliminar_saldo_inicial_proveedor', {
         p_id_cargo: idCargo,
       })
@@ -1069,94 +1642,55 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
   })
 
   describe('REQ-CCP-10 — Cambiar condición de ingreso confirmado (incl. N6)', () => {
-    it('Feliz + N1..N6', async () => {
-      const f = await createTenantWithUser('ccp10')
-      const fOtro = await createTenantWithUser('ccp10_otro')
+    it('REQ-CCP-10 N1: sin cuenta_corriente.editar → no-permission', async () => {
+      const f = await createTenantWithUser('ccp10_n1')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
       const admin = await signInAs(f)
       const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
-      const prod1 = await crearProducto(f.serviceRole, f.tenantId, 'Prod1')
-      const prod2 = await crearProducto(f.serviceRole, f.tenantId, 'Prod2')
-
-      // Ingreso viejo de contado con moneda null y costo en USD
-      const ingUsdViejo = unwrapFixture(
-        'ing usd viejo',
-        await f.serviceRole
-          .from('ingreso_mercaderia')
-          .insert({
-            id_tenant: f.tenantId,
-            id_proveedor: prov.id_proveedor,
-            tipo_ingreso: 'compra',
-            confirmado: true,
-            condicion_pago: 'contado',
-            moneda: null,
-          })
-          .select('id_ingreso')
-          .single(),
-      )
-      const detUsd = unwrapFixture(
-        'det usd',
-        await f.serviceRole
-          .from('ingreso_mercaderia_detalle')
-          .insert({
-            id_tenant: f.tenantId,
-            id_ingreso: ingUsdViejo.id_ingreso,
-            id_producto: prod1.id_producto,
-            cantidad: 10,
-            costo_unitario: 0,
-          })
-          .select('id_detalle')
-          .single(),
-      )
-      await f.serviceRole.from('ingreso_detalle_costo').insert({
-        id_detalle: detUsd.id_detalle,
-        id_tenant: f.tenantId,
-        costo_unitario: 28000,
-        costo_original_usd: 20,
-        cotizacion_aplicada: 1400,
+      const prod = await crearProducto(f.serviceRole, f.tenantId, 'Prod')
+      const { idIngreso } = await crearIngresoConfirmado({
+        serviceRole: f.serviceRole,
+        tenantId: f.tenantId,
+        adminClient: admin,
+        idProveedor: prov.id_proveedor,
+        lineas: [{ idProducto: prod.id_producto, cantidad: 1, costoUnitarioArs: 1000 }],
       })
 
-      // N3: módulo apagado
-      const { error: eN3 } = await admin.rpc('sp_cambiar_condicion_ingreso', {
-        p_id_ingreso: ingUsdViejo.id_ingreso,
-        p_condicion: 'cuenta_corriente',
-        p_plazo_dias: 30,
-      })
-      expect(eN3?.message).toBe('module-disabled')
-
-      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
-
-      // N1: sin editar
       const soloVer = await crearUsuarioConPermisos(f, { cuenta_corriente: ['ver'] }, 'ver')
-      const { error: eN1 } = await soloVer.client.rpc('sp_cambiar_condicion_ingreso', {
-        p_id_ingreso: ingUsdViejo.id_ingreso,
+      const { error } = await soloVer.client.rpc('sp_cambiar_condicion_ingreso', {
+        p_id_ingreso: idIngreso,
         p_condicion: 'cuenta_corriente',
       })
-      expect(eN1?.message).toBe('no-permission')
+      expect(error?.message).toBe('no-permission')
+    })
 
-      // N2: otro tenant / borrador
+    it('REQ-CCP-10 N2: ingreso de otro tenant → ingreso-not-found; borrador → ingreso-no-confirmado', async () => {
+      const f = await createTenantWithUser('ccp10_n2a')
+      const fOtro = await createTenantWithUser('ccp10_n2b')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const adminOtro = await signInAs(fOtro)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
       const provOtro = await crearProveedor(fOtro.serviceRole, fOtro.tenantId, 'POtro')
-      const ingOtro = unwrapFixture(
-        'ing otro',
-        await fOtro.serviceRole
-          .from('ingreso_mercaderia')
-          .insert({
-            id_tenant: fOtro.tenantId,
-            id_proveedor: provOtro.id_proveedor,
-            tipo_ingreso: 'compra',
-            confirmado: true,
-          })
-          .select('id_ingreso')
-          .single(),
-      )
-      const { error: eN2Otro } = await admin.rpc('sp_cambiar_condicion_ingreso', {
-        p_id_ingreso: ingOtro.id_ingreso,
+      const prodOtro = await crearProducto(fOtro.serviceRole, fOtro.tenantId, 'ProdOtro')
+
+      const { idIngreso: idIngOtro } = await crearIngresoConfirmado({
+        serviceRole: fOtro.serviceRole,
+        tenantId: fOtro.tenantId,
+        adminClient: adminOtro,
+        idProveedor: provOtro.id_proveedor,
+        lineas: [{ idProducto: prodOtro.id_producto, cantidad: 1, costoUnitarioArs: 1000 }],
+      })
+
+      const { error: eOtro } = await admin.rpc('sp_cambiar_condicion_ingreso', {
+        p_id_ingreso: idIngOtro,
         p_condicion: 'cuenta_corriente',
       })
-      expect(eN2Otro?.message).toBe('ingreso-not-found')
+      expect(eOtro?.message).toBe('ingreso-not-found')
 
       const ingBorrador = unwrapFixture(
         'ing borrador',
-        await f.serviceRole
+        await admin
           .from('ingreso_mercaderia')
           .insert({
             id_tenant: f.tenantId,
@@ -1167,31 +1701,169 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
           .select('id_ingreso')
           .single(),
       )
-      const { error: eN2Borr } = await admin.rpc('sp_cambiar_condicion_ingreso', {
+      const { error: eBorr } = await admin.rpc('sp_cambiar_condicion_ingreso', {
         p_id_ingreso: ingBorrador.id_ingreso,
         p_condicion: 'cuenta_corriente',
       })
-      expect(eN2Borr?.message).toBe('ingreso-no-confirmado')
+      expect(eBorr?.message).toBe('ingreso-no-confirmado')
+    })
 
-      // N3b: consignación / sin proveedor
-      const ingCons = unwrapFixture(
-        'ing cons',
-        await f.serviceRole
-          .from('ingreso_mercaderia')
-          .insert({
-            id_tenant: f.tenantId,
-            id_proveedor: prov.id_proveedor,
-            tipo_ingreso: 'consignacion',
-            confirmado: true,
-          })
-          .select('id_ingreso')
-          .single(),
+    it('REQ-CCP-10 N3: módulo apagado → module-disabled; consignación o sin proveedor → condicion-pago-invalida', async () => {
+      const f = await createTenantWithUser('ccp10_n3')
+      const sa = await crearSuperAdmin(f.serviceRole)
+      const { error: eConsOn } = await togglePaquete(
+        f.serviceRole,
+        f.tenantId,
+        'consignacionProveedor',
+        true,
+        sa,
       )
+      expect(eConsOn).toBeNull()
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const prod = await crearProducto(f.serviceRole, f.tenantId, 'Prod')
+
+      const { idIngreso: idCompra } = await crearIngresoConfirmado({
+        serviceRole: f.serviceRole,
+        tenantId: f.tenantId,
+        adminClient: admin,
+        idProveedor: prov.id_proveedor,
+        lineas: [{ idProducto: prod.id_producto, cantidad: 1, costoUnitarioArs: 1000 }],
+      })
+
+      const { error: eModOff } = await admin.rpc('sp_cambiar_condicion_ingreso', {
+        p_id_ingreso: idCompra,
+        p_condicion: 'cuenta_corriente',
+      })
+      expect(eModOff?.message).toBe('module-disabled')
+
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+
+      const { idIngreso: idCons } = await crearIngresoConfirmado({
+        serviceRole: f.serviceRole,
+        tenantId: f.tenantId,
+        adminClient: admin,
+        idProveedor: prov.id_proveedor,
+        tipoIngreso: 'consignacion',
+        lineas: [{ idProducto: prod.id_producto, cantidad: 1, costoUnitarioArs: 1000 }],
+      })
       const { error: eCons } = await admin.rpc('sp_cambiar_condicion_ingreso', {
-        p_id_ingreso: ingCons.id_ingreso,
+        p_id_ingreso: idCons,
         p_condicion: 'cuenta_corriente',
       })
       expect(eCons?.message).toBe('condicion-pago-invalida')
+
+      const { idIngreso: idSinProv } = await crearIngresoConfirmado({
+        serviceRole: f.serviceRole,
+        tenantId: f.tenantId,
+        adminClient: admin,
+        idProveedor: null,
+        lineas: [{ idProducto: prod.id_producto, cantidad: 1, costoUnitarioArs: 1000 }],
+      })
+      const { error: eSinProv } = await admin.rpc('sp_cambiar_condicion_ingreso', {
+        p_id_ingreso: idSinProv,
+        p_condicion: 'cuenta_corriente',
+      })
+      expect(eSinProv?.message).toBe('condicion-pago-invalida')
+    })
+
+    it('REQ-CCP-10 N4: pasar a contado una factura de dos partes con pago vigente dirigido a una → cargo-con-pagos y ninguna parte cambia', async () => {
+      const f = await createTenantWithUser('ccp10_n4')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const prod1 = await crearProducto(f.serviceRole, f.tenantId, 'Prod1')
+      const prod2 = await crearProducto(f.serviceRole, f.tenantId, 'Prod2')
+
+      const { idIngreso: p1 } = await crearIngresoConfirmado({
+        serviceRole: f.serviceRole,
+        tenantId: f.tenantId,
+        adminClient: admin,
+        idProveedor: prov.id_proveedor,
+        condicionPago: 'cuenta_corriente',
+        moneda: 'ARS',
+        numeroRemito: 'REM-2P',
+        numeroParte: 1,
+        lineas: [{ idProducto: prod1.id_producto, cantidad: 1, costoUnitarioArs: 1000 }],
+        sellarCargo: true,
+      })
+      const { idIngreso: p2 } = await crearIngresoConfirmado({
+        serviceRole: f.serviceRole,
+        tenantId: f.tenantId,
+        adminClient: admin,
+        idProveedor: prov.id_proveedor,
+        condicionPago: 'cuenta_corriente',
+        moneda: 'ARS',
+        numeroRemito: 'REM-2P',
+        numeroParte: 2,
+        lineas: [{ idProducto: prod2.id_producto, cantidad: 1, costoUnitarioArs: 2000 }],
+        sellarCargo: true,
+      })
+
+      const cargoP2 = unwrapFixture(
+        'cargo p2',
+        await f.serviceRole
+          .from('cargo_proveedor')
+          .select('id_cargo')
+          .eq('id_ingreso', p2)
+          .single(),
+      )
+      await unwrapRpc(
+        'pago dirigido a parte 2',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-10',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 500,
+          p_medio_pago: 'efectivo',
+          p_id_cargo: cargoP2.id_cargo,
+        }),
+      )
+
+      const { error: eN4 } = await admin.rpc('sp_cambiar_condicion_ingreso', {
+        p_id_ingreso: p1,
+        p_condicion: 'contado',
+      })
+      expect(eN4?.message).toBe('cargo-con-pagos')
+
+      // Ninguna parte cambió
+      const { data: partes } = await f.serviceRole
+        .from('ingreso_mercaderia')
+        .select('id_ingreso, condicion_pago')
+        .in('id_ingreso', [p1, p2])
+      expect(partes).toHaveLength(2)
+      for (const parte of partes ?? []) {
+        expect(parte.condicion_pago).toBe('cuenta_corriente')
+      }
+    })
+
+    it('REQ-CCP-10 N5 y N6: factura vieja en USD cambiada sin inventario.ver_costos deduce USD; mezcla → moneda-ingreso-mezclada', async () => {
+      const f = await createTenantWithUser('ccp10_n56')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'P1')
+      const prod1 = await crearProducto(f.serviceRole, f.tenantId, 'Prod1')
+      const prod2 = await crearProducto(f.serviceRole, f.tenantId, 'Prod2')
+
+      // Ingreso viejo con moneda null y costo USD
+      const { idIngreso: ingUsdViejo } = await crearIngresoConfirmado({
+        serviceRole: f.serviceRole,
+        tenantId: f.tenantId,
+        adminClient: admin,
+        idProveedor: prov.id_proveedor,
+        condicionPago: 'contado',
+        moneda: null,
+        lineas: [
+          {
+            idProducto: prod1.id_producto,
+            cantidad: 10,
+            costoUnitarioArs: 28000,
+            costoOriginalUsd: 20,
+            cotizacionAplicada: 1400,
+          },
+        ],
+      })
 
       // N6: operador con cuenta_corriente.editar y SIN inventario.ver_costos
       const editorSinCostos = await crearUsuarioConPermisos(
@@ -1199,88 +1871,48 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
         { cuenta_corriente: ['ver', 'editar'] },
         'sin_costos',
       )
-      const { error: eN6 } = await editorSinCostos.client.rpc('sp_cambiar_condicion_ingreso', {
-        p_id_ingreso: ingUsdViejo.id_ingreso,
-        p_condicion: 'cuenta_corriente',
-        p_plazo_dias: 30,
-      })
-      expect(eN6).toBeNull()
+      await unwrapRpc(
+        'sp_cambiar_condicion_ingreso sin ver_costos',
+        editorSinCostos.client.rpc('sp_cambiar_condicion_ingreso', {
+          p_id_ingreso: ingUsdViejo,
+          p_condicion: 'cuenta_corriente',
+          p_plazo_dias: 30,
+        }),
+      )
 
-      const { data: cargoUsd } = await f.serviceRole
-        .from('cargo_proveedor')
-        .select('id_cargo, moneda, total')
-        .eq('id_ingreso', ingUsdViejo.id_ingreso)
-        .single()
-      expect(cargoUsd!.moneda).toBe('USD')
-      expect(Number(cargoUsd!.total)).toBe(200)
-
-      // N4: pasar a contado con pago vigente dirigido → cargo-con-pagos
-      await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_fecha: '2026-03-10',
-        p_moneda_deuda: 'USD',
-        p_moneda_entrega: 'USD',
-        p_monto_entrega: 50,
-        p_cotizacion: 1400,
-        p_medio_pago: 'efectivo',
-        p_id_cargo: cargoUsd!.id_cargo,
-      })
-      const { error: eN4 } = await admin.rpc('sp_cambiar_condicion_ingreso', {
-        p_id_ingreso: ingUsdViejo.id_ingreso,
-        p_condicion: 'contado',
-      })
-      expect(eN4?.message).toBe('cargo-con-pagos')
-
-      // N5: factura con costos mezclados USD y ARS → moneda-ingreso-mezclada
-      const ingMezcla = unwrapFixture(
-        'ing mezcla',
+      const cargoUsd = unwrapFixture(
+        'cargo usd',
         await f.serviceRole
-          .from('ingreso_mercaderia')
-          .insert({
-            id_tenant: f.tenantId,
-            id_proveedor: prov.id_proveedor,
-            tipo_ingreso: 'compra',
-            confirmado: true,
-            condicion_pago: 'contado',
-            moneda: null,
-          })
-          .select('id_ingreso')
+          .from('cargo_proveedor')
+          .select('id_cargo, moneda, total')
+          .eq('id_ingreso', ingUsdViejo)
           .single(),
       )
-      const d1 = unwrapFixture(
-        'd1',
-        await f.serviceRole
-          .from('ingreso_mercaderia_detalle')
-          .insert({
-            id_tenant: f.tenantId,
-            id_ingreso: ingMezcla.id_ingreso,
-            id_producto: prod1.id_producto,
+      expect(cargoUsd.moneda).toBe('USD')
+      expect(Number(cargoUsd.total)).toBe(200)
+
+      // N5: mezcla USD y ARS en una factura → moneda-ingreso-mezclada
+      const { idIngreso: ingMezcla } = await crearIngresoConfirmado({
+        serviceRole: f.serviceRole,
+        tenantId: f.tenantId,
+        adminClient: admin,
+        idProveedor: prov.id_proveedor,
+        condicionPago: 'contado',
+        moneda: null,
+        lineas: [
+          { idProducto: prod1.id_producto, cantidad: 1, costoUnitarioArs: 1000, costoOriginalUsd: null },
+          {
+            idProducto: prod2.id_producto,
             cantidad: 1,
-            costo_unitario: 0,
-          })
-          .select('id_detalle')
-          .single(),
-      )
-      const d2 = unwrapFixture(
-        'd2',
-        await f.serviceRole
-          .from('ingreso_mercaderia_detalle')
-          .insert({
-            id_tenant: f.tenantId,
-            id_ingreso: ingMezcla.id_ingreso,
-            id_producto: prod2.id_producto,
-            cantidad: 1,
-            costo_unitario: 0,
-          })
-          .select('id_detalle')
-          .single(),
-      )
-      await f.serviceRole.from('ingreso_detalle_costo').insert([
-        { id_detalle: d1.id_detalle, id_tenant: f.tenantId, costo_unitario: 1000, costo_original_usd: null },
-        { id_detalle: d2.id_detalle, id_tenant: f.tenantId, costo_unitario: 14000, costo_original_usd: 10, cotizacion_aplicada: 1400 },
-      ])
+            costoUnitarioArs: 14000,
+            costoOriginalUsd: 10,
+            cotizacionAplicada: 1400,
+          },
+        ],
+      })
+
       const { error: eMezcla } = await admin.rpc('sp_cambiar_condicion_ingreso', {
-        p_id_ingreso: ingMezcla.id_ingreso,
+        p_id_ingreso: ingMezcla,
         p_condicion: 'cuenta_corriente',
       })
       expect(eMezcla?.message).toBe('moneda-ingreso-mezclada')
@@ -1296,76 +1928,60 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
       const prod = await crearProducto(f.serviceRole, f.tenantId, 'Prod')
 
       const crearCargo = async (fecha: string) => {
-        const ing = unwrapFixture(
-          'ing',
-          await f.serviceRole
-            .from('ingreso_mercaderia')
-            .insert({
-              id_tenant: f.tenantId,
-              id_proveedor: prov.id_proveedor,
-              tipo_ingreso: 'compra',
-              fecha: `${fecha}T12:00:00-03:00`,
-              confirmado: true,
-              condicion_pago: 'cuenta_corriente',
-              moneda: 'ARS',
-            })
-            .select('id_ingreso')
-            .single(),
-        )
-        const det = unwrapFixture(
-          'det',
-          await f.serviceRole
-            .from('ingreso_mercaderia_detalle')
-            .insert({
-              id_tenant: f.tenantId,
-              id_ingreso: ing.id_ingreso,
-              id_producto: prod.id_producto,
-              cantidad: 1,
-              costo_unitario: 100,
-            })
-            .select('id_detalle')
-            .single(),
-        )
-        await f.serviceRole.from('ingreso_detalle_costo').insert({
-          id_detalle: det.id_detalle,
-          id_tenant: f.tenantId,
-          costo_unitario: 100,
+        const { idIngreso } = await crearIngresoConfirmado({
+          serviceRole: f.serviceRole,
+          tenantId: f.tenantId,
+          adminClient: admin,
+          idProveedor: prov.id_proveedor,
+          condicionPago: 'cuenta_corriente',
+          moneda: 'ARS',
+          fecha: `${fecha}T12:00:00-03:00`,
+          lineas: [{ idProducto: prod.id_producto, cantidad: 1, costoUnitarioArs: 100 }],
+          sellarCargo: true,
         })
-        await admin.rpc('fn_sellar_cargo_ingreso', { p_id_ingreso: ing.id_ingreso })
-        const { data: cargo } = await f.serviceRole
-          .from('cargo_proveedor')
-          .select('id_cargo')
-          .eq('id_ingreso', ing.id_ingreso)
-          .single()
-        return cargo!.id_cargo as string
+        const cargo = unwrapFixture(
+          'cargo',
+          await f.serviceRole
+            .from('cargo_proveedor')
+            .select('id_cargo')
+            .eq('id_ingreso', idIngreso)
+            .single(),
+        )
+        return cargo.id_cargo as string
       }
 
       const idA = await crearCargo('2026-03-01')
       const idB = await crearCargo('2026-03-05')
       const idC = await crearCargo('2026-03-10')
 
-      await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_fecha: '2026-03-11',
-        p_moneda_deuda: 'ARS',
-        p_moneda_entrega: 'ARS',
-        p_monto_entrega: 50,
-        p_medio_pago: 'efectivo',
-        p_id_cargo: idC,
-      })
-      await admin.rpc('sp_registrar_pago_proveedor', {
-        p_id_proveedor: prov.id_proveedor,
-        p_fecha: '2026-03-12',
-        p_moneda_deuda: 'ARS',
-        p_moneda_entrega: 'ARS',
-        p_monto_entrega: 120,
-        p_medio_pago: 'efectivo',
-      })
+      await unwrapRpc(
+        'pago dirigido C',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-11',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 50,
+          p_medio_pago: 'efectivo',
+          p_id_cargo: idC,
+        }),
+      )
+      await unwrapRpc(
+        'pago a cuenta',
+        admin.rpc('sp_registrar_pago_proveedor', {
+          p_id_proveedor: prov.id_proveedor,
+          p_fecha: '2026-03-12',
+          p_moneda_deuda: 'ARS',
+          p_moneda_entrega: 'ARS',
+          p_monto_entrega: 120,
+          p_medio_pago: 'efectivo',
+        }),
+      )
 
-      const { data: cargos, error } = await admin.rpc('rf_cta_cte_proveedor_cargos', {
-        p_id_proveedor: prov.id_proveedor,
-      })
-      expect(error).toBeNull()
+      const cargos = await unwrapRpc(
+        'rf_cta_cte_proveedor_cargos',
+        admin.rpc('rf_cta_cte_proveedor_cargos', { p_id_proveedor: prov.id_proveedor }),
+      )
       const byId = new Map(
         (cargos as Array<{ id_cargo: string; dirigido: number; a_cuenta: number; resta: number }>).map(
           (r) => [r.id_cargo, r],
@@ -1384,18 +2000,19 @@ describe.skipIf(!hasTestDb)('Cuenta corriente de proveedores — Base (M1)', () 
       expect(Number(byId.get(idC)!.a_cuenta)).toBe(0)
       expect(Number(byId.get(idC)!.resta)).toBe(50)
 
-      const { data: provs } = await admin.rpc('rf_cta_cte_proveedores')
+      const provs = await unwrapRpc('rf_cta_cte_proveedores', admin.rpc('rf_cta_cte_proveedores'))
       expect(Number((provs as Array<{ saldo: number }>)[0].saldo)).toBe(130)
 
       // Matriz: otro tenant ve 0 filas
       const fOtro = await createTenantWithUser('ccp_imp_otro')
       await habilitarModulo(fOtro.serviceRole, fOtro.tenantId, 'cuenta_corriente')
       const adminOtro = await signInAs(fOtro)
-      const { data: cargosOtro } = await adminOtro.rpc('rf_cta_cte_proveedor_cargos', {
-        p_id_proveedor: prov.id_proveedor,
-      })
+      const cargosOtro = await unwrapRpc(
+        'cargos otro tenant',
+        adminOtro.rpc('rf_cta_cte_proveedor_cargos', { p_id_proveedor: prov.id_proveedor }),
+      )
       expect(cargosOtro).toEqual([])
-      const { data: provsOtro } = await adminOtro.rpc('rf_cta_cte_proveedores')
+      const provsOtro = await unwrapRpc('provs otro tenant', adminOtro.rpc('rf_cta_cte_proveedores'))
       expect(provsOtro).toEqual([])
 
       // Matriz: sin cuenta_corriente.ver → no-permission

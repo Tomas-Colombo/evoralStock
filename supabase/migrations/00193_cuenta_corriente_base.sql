@@ -663,6 +663,10 @@ begin
      and id_tenant = v_tenant
      for update;
 
+  if not found then
+    raise exception 'ingreso-not-found' using errcode = '42704';
+  end if;
+
   if not found or not v_ing.confirmado then
     return;
   end if;
@@ -807,11 +811,13 @@ security invoker
 set search_path = public, pg_temp
 as $$
 declare
-  v_esp_cond  text := 'contado';
-  v_esp_venc  date := null;
-  v_parte     record;
-  v_hab       record;
-  v_zona      text;
+  v_esp_cond   text := 'contado';
+  v_esp_venc   date := null;
+  v_parte_cond text := null;
+  v_parte_venc date := null;
+  v_hab_cond   text := null;
+  v_hab_plazo  integer := null;
+  v_zona       text;
 begin
   if tg_op = 'UPDATE' then
     if new.condicion_pago is not distinct from old.condicion_pago
@@ -860,7 +866,7 @@ begin
        and new.id_proveedor is not null then
       if new.numero_remito is not null then
         select condicion_pago, fecha_vencimiento
-          into v_parte
+          into v_parte_cond, v_parte_venc
           from ingreso_mercaderia
          where id_tenant = new.id_tenant
            and id_proveedor is not distinct from new.id_proveedor
@@ -870,21 +876,21 @@ begin
          limit 1;
       end if;
 
-      if v_parte.condicion_pago is not null then
-        v_esp_cond := v_parte.condicion_pago;
-        v_esp_venc := v_parte.fecha_vencimiento;
+      if v_parte_cond is not null then
+        v_esp_cond := v_parte_cond;
+        v_esp_venc := v_parte_venc;
       else
         select condicion_pago, plazo_dias
-          into v_hab
+          into v_hab_cond, v_hab_plazo
           from proveedor_condicion_pago
          where id_proveedor = new.id_proveedor
            and id_tenant = new.id_tenant;
 
-        if found and v_hab.condicion_pago = 'cuenta_corriente' then
+        if v_hab_cond = 'cuenta_corriente' then
           v_esp_cond := 'cuenta_corriente';
-          if v_hab.plazo_dias is not null then
+          if v_hab_plazo is not null then
             select zona_horaria into v_zona from tenant where id_tenant = new.id_tenant;
-            v_esp_venc := (coalesce(new.fecha, now()) at time zone v_zona)::date + v_hab.plazo_dias;
+            v_esp_venc := (coalesce(new.fecha, now()) at time zone v_zona)::date + v_hab_plazo;
           end if;
         end if;
       end if;
@@ -1143,6 +1149,10 @@ begin
      and id_tenant = v_tenant
      for update;
 
+  if not found then
+    raise exception 'ingreso-not-found' using errcode = '42704';
+  end if;
+
   if not v_ing.confirmado then
     raise exception 'ingreso-no-confirmado' using errcode = '22023';
   end if;
@@ -1220,6 +1230,7 @@ declare
   v_tenant   uuid := auth_tenant_id();
   v_actor    uuid := auth.uid();
   v_id_cargo uuid := gen_random_uuid();
+  v_monto    numeric(14, 2);
 begin
   if not (select auth_tiene_permiso('cuenta_corriente', 'editar')) then
     raise exception 'no-permission' using errcode = '42501';
@@ -1237,7 +1248,12 @@ begin
     raise exception 'moneda-invalida' using errcode = '22023';
   end if;
 
-  if p_monto is null or p_monto <= 0 or p_monto = 'NaN'::numeric then
+  if p_monto is null or p_monto = 'NaN'::numeric or p_monto <= 0 then
+    raise exception 'monto-invalido' using errcode = '22023';
+  end if;
+
+  v_monto := round(p_monto, 2);
+  if v_monto <= 0 then
     raise exception 'monto-invalido' using errcode = '22023';
   end if;
 
@@ -1257,7 +1273,7 @@ begin
     insert into cargo_proveedor (
       id_cargo, id_tenant, id_proveedor, origen, fecha, fecha_vencimiento, moneda, total
     ) values (
-      v_id_cargo, v_tenant, p_id_proveedor, 'saldo_inicial', p_fecha, p_fecha_vencimiento, p_moneda, round(p_monto, 2)
+      v_id_cargo, v_tenant, p_id_proveedor, 'saldo_inicial', p_fecha, p_fecha_vencimiento, p_moneda, v_monto
     );
   exception
     when unique_violation then
@@ -1267,7 +1283,7 @@ begin
   insert into auditoria (id_tenant, id_usuario, entidad, entidad_id, accion, cambios, ip)
   values (
     v_tenant, v_actor, 'cargo_proveedor', v_id_cargo::text, 'crear_saldo_inicial',
-    jsonb_build_object('id_proveedor', p_id_proveedor, 'moneda', p_moneda, 'total', round(p_monto, 2), 'fecha', p_fecha, 'fecha_vencimiento', p_fecha_vencimiento),
+    jsonb_build_object('id_proveedor', p_id_proveedor, 'moneda', p_moneda, 'total', v_monto, 'fecha', p_fecha, 'fecha_vencimiento', p_fecha_vencimiento),
     p_ip
   );
 
@@ -1325,8 +1341,7 @@ begin
     from cargo_proveedor
    where id_cargo = p_id_cargo
      and id_tenant = v_tenant
-     and origen = 'saldo_inicial'
-     for update;
+     and origen = 'saldo_inicial';
 
   if not found then
     raise exception 'cargo-not-found' using errcode = '42704';
@@ -1369,6 +1384,10 @@ begin
   delete from cargo_proveedor
    where id_cargo = v_cargo.id_cargo
      and id_tenant = v_tenant;
+
+  if not found then
+    raise exception 'cargo-not-found' using errcode = '42704';
+  end if;
 
   insert into auditoria (id_tenant, id_usuario, entidad, entidad_id, accion, cambios, ip)
   values (
