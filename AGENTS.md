@@ -51,11 +51,11 @@ Layers detail: `docs/capas.md`.
 - **INVOKER / DEFINER**: writes/reads are INVOKER. DEFINER only for `rvp_*` portal
   reads, `auth_tiene_permiso`, revendedoras (`fn_auto_crear_rol_revendedora`,
   `sp_enlazar_revendedora_usuario`, `sp_revocar_acceso_revendedora`, `sp_registrar_venta_revendedora`, `sp_anular_venta_revendedora`),
-  `tg_venta_cuadre_pagos`, and selladores (`fn_sellar_costo_*`, `fn_sellar_precio_inicial`).
+  `tg_venta_cuadre_pagos`, and selladores (`fn_sellar_costo_*`, `fn_sellar_precio_inicial`, `fn_sellar_cargo_ingreso`, `fn_ingreso_con_pagos_proveedor`).
   Shared write kernels live in schema `interno` (not exposed via PostgREST). Enforced by `tests/db/rvp-lecturas.test.ts`.
 - **Regla de satélites**: costo, margen o monto a proveedor vive SOLO en satélites
   (`item_costo`, `detalle_venta_costo`, `detalle_venta_rendicion`, `devolucion_venta_costo`,
-  `ingreso_detalle_costo`, `ingreso_detalle_costo_correccion`) o `costo_producto`, con policy restrictiva de select por
+  `ingreso_detalle_costo`, `ingreso_detalle_costo_correccion`, `cargo_proveedor`, `pago_proveedor`) o `costo_producto`, con policy restrictiva de select por
   permiso; pendiente = sin fila, nunca 0; reportes sin permiso devuelven null (D-CPC-08);
   escritores INVOKER no leen satélites: sellan vía `fn_sellar_costo_*`. Detalle: `supabase/README.md`.
 - Allowed SQL outside `lib/dal`: auth (`app/(auth)/login/actions.ts`,

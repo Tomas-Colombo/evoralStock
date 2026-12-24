@@ -69,6 +69,11 @@ const SLUGS_DE_LA_APP = [
   'item-no-en-poder', 'declaracion-duplicada', 'declaracion-no-encontrada', 'declaracion-no-pendiente', 'no-revendedora', 'estado-filtro-invalido',
   'formato-ean12-invalido', 'etiqueta-config-invalida', 'ticket-ancho-invalido', 'plantilla-nombre-duplicado', 'plantilla-nombre-invalido', 'plantilla-medidas-invalidas', 'plantilla-ancho-impresion-invalido',
   'plantilla-predeterminada-no-se-borra', 'plantilla-no-encontrada', 'plantillas-limite', 'codigo-ean-inmutable', 'etiqueta-chica-para-codigo', 'etiqueta-no-entra-en-hoja',
+  // Cuenta corriente de proveedores
+  'condicion-pago-invalida', 'moneda-invalida', 'moneda-requerida', 'moneda-ingreso-distinta',
+  'moneda-ingreso-mezclada', 'plazo-invalido', 'cotizacion-requerida', 'cargo-not-found',
+  'cargo-invalido', 'cargo-con-pagos', 'pago-not-found', 'pago-ya-anulado',
+  'pago-proveedor-inmutable', 'saldo-inicial-duplicado',
   // Rutas de API
   'elegir-talle', 'item-no-disponible', 'item-no-es-consignacion', 'proveedor-vacio',
   'qr-vacio', 'item-ya-marcado', 'sin-precio-lista', 'sku-sin-stock', 'sku-sin-stock-libre',

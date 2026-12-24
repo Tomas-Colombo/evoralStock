@@ -19,6 +19,7 @@ export const PAQUETES_OPCIONALES = {
   revendedoras: ['revendedoras'],
   consignacionProveedor: ['consignaciones', 'rendiciones'],
   ayuda: ['ayuda'],
+  cuentaCorriente: ['cuenta_corriente'],
 } as const
 
 export type PaqueteOpcional = keyof typeof PAQUETES_OPCIONALES
@@ -46,5 +47,10 @@ export const PAQUETES_INFO: Record<
     nombre: 'Asistente de ayuda',
     descripcion:
       'Chat que guía al usuario a la pantalla correcta. Cada consulta tiene costo.',
+  },
+  cuentaCorriente: {
+    nombre: 'Cuenta corriente de proveedores',
+    descripcion:
+      'Seguimiento de deuda por compras a plazo o a cuenta, pagos y vencimientos por moneda.',
   },
 }

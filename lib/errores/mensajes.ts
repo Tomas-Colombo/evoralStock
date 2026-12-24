@@ -243,6 +243,22 @@ const MENSAJES: Record<string, string> = {
   'proveedor-vacio': 'Elegí un proveedor.',
   'proveedor-con-items': 'No se puede cambiar el proveedor: ya hay ítems apartados.',
   'tipo-proveedor-invalido': 'Elegí un tipo de proveedor válido.',
+  'condicion-pago-invalida': 'La condición de pago elegida no es válida para esta operación.',
+  'moneda-invalida': 'Elegí una moneda válida (pesos o dólares).',
+  'moneda-requerida': 'Elegí la moneda de la compra para este proveedor.',
+  'moneda-ingreso-distinta': 'La moneda del costo tiene que coincidir con la del ingreso.',
+  'moneda-ingreso-mezclada':
+    'Las partes o costos de esta factura mezclan pesos y dólares. Corregilos antes de pasarla a cuenta corriente.',
+  'plazo-invalido': 'El plazo en días tiene que ser entre 1 y 365, y solo aplica en cuenta corriente.',
+  'cotizacion-requerida': 'Ingresá la cotización del dólar para calcular el pago.',
+  'cargo-not-found': 'Ese cargo ya no existe. Recargá la página.',
+  'cargo-invalido': 'Ese cargo no corresponde al proveedor o a la moneda del pago.',
+  'cargo-con-pagos':
+    'No se puede quitar ni modificar este cargo porque tiene pagos aplicados o dejaría el saldo a favor negativo.',
+  'pago-not-found': 'Ese pago ya no existe. Recargá la página.',
+  'pago-ya-anulado': 'Ese pago ya estaba anulado.',
+  'pago-proveedor-inmutable': 'Los pagos a proveedores no se editan ni borran: anulalo y cargá uno nuevo.',
+  'saldo-inicial-duplicado': 'Este proveedor ya tiene un saldo inicial cargado en esa moneda.',
 
   // ─── Ventas ────────────────────────────────────────────────────────
   'lineas-vacias': 'Agregá al menos un ítem al carrito.',

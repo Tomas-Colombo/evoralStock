@@ -22,7 +22,7 @@ de la tabla `modulo`. Si cambia el mapeo, se actualiza acá en el mismo commit.
 | — (sin ruta propia) | — | `reservas` |
 
 
-Permisos existentes (10 módulos, 39 acciones en total en `CATALOGO_PERMISOS`): administracion, ayuda, consignaciones, gastos, inventario, precios, rendiciones, reportes, revendedoras, ventas (incluye `inventario.ver_ingresos`, `inventario.ver_proveedores`, `ventas.eliminar`, `ventas.ver_historial`, `ayuda.consultar` y `precios.editar_cotizacion`). **No existen** `clientes`, `cuotas` ni `proveedores` como permiso.
+Permisos existentes (11 módulos, 42 acciones en total en `CATALOGO_PERMISOS`): administracion, ayuda, consignaciones, cuenta_corriente, gastos, inventario, precios, rendiciones, reportes, revendedoras, ventas (incluye `inventario.ver_ingresos`, `inventario.ver_proveedores`, `ventas.eliminar`, `ventas.ver_historial`, `ayuda.consultar`, `precios.editar_cotizacion`, y `cuenta_corriente.{ver,pagar,editar}`). **No existen** `clientes`, `cuotas` ni `proveedores` como permiso.
 
 La acción `precios.editar_cotizacion` es un **guard de aplicación** (`requireModuleRole`) que permite configurar el modo de cotización (automático/manual), fijar el valor manual del dólar y revaluar costos en lote en Control de Precios, separando esta potestad del permiso general `precios.editar`. Al igual que el resto de los permisos del sistema, a nivel de base de datos las funciones son INVOKER y validan aislamiento por tenant (`auth_tenant_id()`), no restricciones por usuario.
 
@@ -57,6 +57,7 @@ Cada paquete agrupa uno o más códigos de módulo de `tenant_modulo`:
 - **`revendedoras`**: código `['revendedoras']`. Portal de revendedores, stock en poder, venta directa y liquidaciones.
 - **`consignacionProveedor`**: códigos `['consignaciones', 'rendiciones']`. Ingreso de mercadería por consignación, tipo de proveedor consignatario, devoluciones a proveedor y rendiciones de ventas. Se habilitan y apagan siempre de a par (invariante en DB).
 - **`ayuda`**: código `['ayuda']`. Panel flotante de consulta con asistente IA (permiso `ayuda.consultar`). Sin ruta propia: es un panel flotante y sus actions viven en `app/(app)/ayuda/actions.ts` sin `page.tsx`.
+- **`cuentaCorriente`**: código `['cuenta_corriente']`. Condiciones de pago a proveedores, saldos iniciales, cargos, imputación y pagos por moneda (permisos `cuenta_corriente.{ver,pagar,editar}`). Sin ruta ni menú hasta la tanda 3.
 
 ### Regla de capacidades en la UI
 La UI y los Server Actions **nunca** chequean códigos de módulos sueltos directamente (`session.modulosHabilitados.includes(...)` está prohibido en `app/` y `components/`). Toda consulta funcional deriva de **capacidades**:

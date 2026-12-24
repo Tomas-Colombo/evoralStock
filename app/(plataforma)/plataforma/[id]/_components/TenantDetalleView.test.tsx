@@ -39,6 +39,7 @@ const MOCK_DETALLE: TenantPlataformaDetalle = {
     revendedoras: true,
     consignacionProveedor: false,
     ayuda: false,
+    cuentaCorriente: false,
   },
   saldo: 15000,
   totalCargos: 40000,

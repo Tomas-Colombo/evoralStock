@@ -71,6 +71,7 @@ const _CATALOGO = {
   administracion: ['ver', 'crear', 'editar', 'eliminar'],
   revendedoras: ['ver', 'crear', 'editar', 'eliminar', 'liquidar', 'ver_propio', 'vender'],
   ayuda: ['consultar'],
+  cuenta_corriente: ['ver', 'pagar', 'editar'],
 } as const satisfies Record<string, readonly string[]>
 
 export const CATALOGO_PERMISOS: typeof _CATALOGO & Record<string, readonly string[]> = _CATALOGO
@@ -102,6 +103,7 @@ export const MODULO_NOMBRE: Record<string, string> = {
   administracion: 'Administración',
   revendedoras: 'Revendedores',
   ayuda: 'Ayuda',
+  cuenta_corriente: 'Cuenta corriente',
 }
 
 export const ACCION_LABEL: Record<string, string> = {
@@ -120,6 +122,7 @@ export const ACCION_LABEL: Record<string, string> = {
   ver_propio: 'Ver propio',
   vender: 'Vender',
   consultar: 'Consultar',
+  pagar: 'Pagar',
 }
 
 export const ACCION_AYUDA: Record<string, string> = {
@@ -141,4 +144,8 @@ export const ACCION_AYUDA: Record<string, string> = {
     'Permite ver ventas y totales de días anteriores. Sin este permiso solo se ven las ventas de hoy y se puede buscar una venta puntual.',
   liquidar: 'Permite generar liquidaciones de comisiones para revendedores.',
   consultar: 'Permite consultar al asistente de ayuda.',
+  'cuenta_corriente.ver': 'Permite ver saldos, vencimientos y pagos de cuenta corriente.',
+  pagar: 'Permite registrar y anular pagos a proveedores.',
+  'cuenta_corriente.editar':
+    'Permite definir la condición de pago del proveedor, cambiar la de un ingreso y cargar saldos iniciales.',
 }

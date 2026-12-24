@@ -80,7 +80,8 @@ export function puedeVerProveedores(session: Session): boolean {
   return (
     hasModuleAccess(session, 'inventario', 'ver_proveedores') ||
     hasModuleAccess(session, 'consignaciones', 'ver') ||
-    hasModuleAccess(session, 'rendiciones', 'ver')
+    hasModuleAccess(session, 'rendiciones', 'ver') ||
+    hasModuleAccess(session, 'cuenta_corriente', 'ver')
   )
 }
 
