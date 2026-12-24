@@ -18,7 +18,9 @@ export async function crearIngresoCompleto(input: {
   numeroRemito?: string | null
   agregarAIngreso?: string | null
   observaciones?: string | null
-  moneda?: string
+  moneda?: string | null
+  condicionPago?: string | null
+  plazoDias?: number | null
   ip?: string | null
   lineas: LineaRemitoInput[]
 }): Promise<
@@ -29,7 +31,7 @@ export async function crearIngresoCompleto(input: {
   if (!norm.ok) return norm
 
   const conversion = await resolverConversionCarga(
-    input.moneda as 'ARS' | 'USD' | undefined,
+    input.moneda,
     norm.lineas,
   )
   if (!conversion.ok) return conversion
@@ -48,7 +50,9 @@ export async function crearIngresoCompleto(input: {
       numeroRemito: input.numeroRemito?.trim() || null,
       agregarAIngreso: input.agregarAIngreso ?? null,
       observaciones: input.observaciones?.trim() || null,
-      moneda: input.moneda,
+      moneda: input.moneda ?? null,
+      condicionPago: input.condicionPago ?? null,
+      plazoDias: input.plazoDias ?? null,
       cotizacionAplicada: cotizacionValor,
       cotizacionFechaValor,
       ip: input.ip ?? null,

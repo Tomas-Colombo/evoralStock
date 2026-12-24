@@ -1,4 +1,35 @@
-import type { CondicionPago } from '@/lib/types/cuenta-corriente'
+import type {
+  CondicionPago,
+  ProveedorCondicionPagoRow,
+} from '@/lib/types/cuenta-corriente'
+import type { Moneda } from '@/lib/types/moneda'
+
+/**
+ * Resuelve el estado de condición de pago y moneda propuesta al elegir o crear
+ * un proveedor en Nuevo ingreso y Nuevo producto.
+ * Solo propone la moneda habitual del proveedor si el usuario no eligió moneda
+ * y no hay costos cargados manualmente, por PDF o por calculadora de peso.
+ */
+export function resolverCambioProveedor(opts: {
+  cuentaCorrienteHabilitada: boolean
+  condicionHabitual?: Pick<ProveedorCondicionPagoRow, 'condicion_pago' | 'plazo_dias' | 'moneda'> | null
+  monedaActual: Moneda
+  monedaElegidaPorUsuario: boolean
+  tieneCostoCargado: boolean
+}): {
+  condicionPago: CondicionPago
+  plazoDias: number | null
+  moneda: Moneda
+} {
+  const hab = opts.cuentaCorrienteHabilitada ? opts.condicionHabitual : null
+  const condicionPago: CondicionPago = hab?.condicion_pago ?? 'contado'
+  const plazoDias: number | null =
+    condicionPago === 'cuenta_corriente' ? (hab?.plazo_dias ?? null) : null
+  const debeProponerMoneda =
+    opts.cuentaCorrienteHabilitada && !opts.monedaElegidaPorUsuario && !opts.tieneCostoCargado
+  const moneda: Moneda = debeProponerMoneda ? (hab?.moneda ?? 'ARS') : opts.monedaActual
+  return { condicionPago, plazoDias, moneda }
+}
 
 /**
  * Calcula la fecha de vencimiento (`YYYY-MM-DD`) a partir de la fecha del

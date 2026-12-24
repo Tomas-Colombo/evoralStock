@@ -15,6 +15,7 @@ import type { IngresoMercaderiaDetalleRow } from '@/lib/types/inventario'
 
 interface IngresoLineasTableProps {
   idIngreso?: string
+  moneda?: 'ARS' | 'USD' | null
   conteoImprimibles?: ConteoImprimiblesIngreso
   detalles: IngresoMercaderiaDetalleRow[]
   mostrarCostos: boolean
@@ -40,6 +41,7 @@ function fmtArs(valor: number): string {
 
 export function IngresoLineasTable({
   idIngreso,
+  moneda = null,
   conteoImprimibles,
   detalles,
   mostrarCostos,
@@ -167,6 +169,8 @@ export function IngresoLineasTable({
                                 .join(' · ')}
                             </div>
                           </div>
+                        ) : d.costo_original_usd != null ? (
+                          `US$ ${d.costo_original_usd.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${fmtArs(d.costo_unitario)})`
                         ) : (
                           fmtArs(d.costo_unitario)
                         )
@@ -180,7 +184,7 @@ export function IngresoLineasTable({
                         >
                           <NumberInput
                             thousands
-                            placeholder="Costo"
+                            placeholder={moneda === 'USD' ? 'US$' : 'Costo'}
                             aria-label={`Completar costo para ${nombre}`}
                             value={costosPendientes[d.id_detalle] ?? ''}
                             onChange={(e) => onCostoPendienteChange(d.id_detalle, e.target.value)}

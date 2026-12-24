@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { NuevoProductoForm } from '../productos/nuevo/_components/NuevoProductoForm'
+import type { ProveedorCondicionPagoRow } from '@/lib/types/cuenta-corriente'
 import type { CategoriaRow, ProveedorRow } from '@/lib/types/inventario'
 import { leerCotizacionVigenteAction } from '../_actions/productos'
 
@@ -16,6 +17,10 @@ interface NuevoProductoModalButtonProps {
   cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
   puedeCargarCostos: boolean
   consignacionHabilitada?: boolean
+  cuentaCorrienteHabilitada: boolean
+  puedeEditarCuentaCorriente: boolean
+  condicionesProveedor: ProveedorCondicionPagoRow[]
+  fechaHoyIso: string
 }
 
 /**
@@ -34,6 +39,10 @@ export function NuevoProductoModalButton({
   cotizacion: cotizacionProp,
   puedeCargarCostos,
   consignacionHabilitada = false,
+  cuentaCorrienteHabilitada,
+  puedeEditarCuentaCorriente,
+  condicionesProveedor,
+  fechaHoyIso,
 }: NuevoProductoModalButtonProps) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -87,6 +96,10 @@ export function NuevoProductoModalButton({
           cotizacion={cotizacionEfectiva}
           puedeCargarCostos={puedeCargarCostos}
           consignacionHabilitada={consignacionHabilitada}
+          cuentaCorrienteHabilitada={cuentaCorrienteHabilitada}
+          puedeEditarCuentaCorriente={puedeEditarCuentaCorriente}
+          condicionesProveedor={condicionesProveedor}
+          fechaHoyIso={fechaHoyIso}
           onSuccess={() => {
             setOpen(false)
             router.refresh()

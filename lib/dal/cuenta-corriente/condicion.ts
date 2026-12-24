@@ -23,6 +23,18 @@ export async function getCondicionProveedor(
   return (data as ProveedorCondicionPagoRow | null) ?? null
 }
 
+export async function listCondicionesProveedor(): Promise<ProveedorCondicionPagoRow[]> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .from('proveedor_condicion_pago')
+    .select('id_proveedor, id_tenant, condicion_pago, plazo_dias, moneda, updated_at')
+
+  if (error) {
+    throw new Error(`listCondicionesProveedor: ${error.message}`)
+  }
+  return (data as ProveedorCondicionPagoRow[] | null) ?? []
+}
+
 export async function setCondicionProveedor(input: {
   idProveedor: string
   condicion: CondicionPago

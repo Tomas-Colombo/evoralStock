@@ -54,6 +54,10 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
         tema: 'Peso en gramos y cálculo por peso',
         texto: 'Si la categoría tiene marcado "Lleva peso", podés cargar opcionalmente el peso en gramos del producto y usar el toggle "Calcular por peso" (peso × costo por gramo) para completar el costo inicial en la moneda elegida.',
       },
+      {
+        tema: 'Condición de pago y moneda del proveedor',
+        texto: 'Si la tienda tiene Cuenta corriente habilitada y elegís un proveedor para una compra con stock inicial, el sistema propone su moneda habitual y aplica su condición de pago (contado o cuenta corriente). Con permiso de editar cuenta corriente podés cambiar la condición y el plazo antes de guardar.',
+      },
     ],
   },
   {
@@ -389,7 +393,11 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       },
       {
         tema: 'Moneda del comprobante y conversión',
-        texto: 'Podés elegir si el comprobante está expresado en ARS o USD. Con USD, se toma la cotización oficial del día de carga para registrar el costo unitario en pesos de las unidades físicas ingresadas.',
+        texto: 'Podés elegir si el comprobante está expresado en ARS o USD. Si elegís un proveedor con moneda habitual definida, se propone automáticamente salvo que ya hayas elegido otra. Al agregar una parte a una factura existente, la moneda y la condición quedan fijas.',
+      },
+      {
+        tema: 'Condición de pago en compras',
+        texto: 'Si la tienda tiene Cuenta corriente habilitada y el ingreso es una compra con proveedor, ves la condición de pago aplicada (contado o cuenta corriente con su vencimiento). Con permiso para editar cuenta corriente podés cambiarla antes de confirmar.',
       },
       {
         tema: 'Cálculo de costo por peso en líneas',
@@ -495,6 +503,10 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       {
         tema: 'Prendas con costo pendiente',
         texto: 'Si un ingreso se confirmó sin costo o con costo incompleto, las prendas generadas quedan bloqueadas y no se pueden vender hasta que cargues su costo.',
+      },
+      {
+        tema: 'Moneda al completar el costo',
+        texto: 'Si el ingreso fue cargado en dólares (USD), el campo pide el costo en USD y lo convierte a pesos con la cotización vigente del servidor al guardar.',
       },
       {
         tema: 'Permiso requerido',

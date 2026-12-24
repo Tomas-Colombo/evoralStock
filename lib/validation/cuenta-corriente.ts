@@ -3,14 +3,14 @@ import { esFechaValida } from '@/lib/fechas'
 import { CONDICIONES_PAGO } from '@/lib/types/cuenta-corriente'
 import { MONEDAS } from '@/lib/types/moneda'
 
-const monedaSchema = z.enum(MONEDAS, { message: 'moneda-invalida' })
-const condicionSchema = z.enum(CONDICIONES_PAGO, { message: 'condicion-pago-invalida' })
+export const monedaSchema = z.enum(MONEDAS, { message: 'moneda-invalida' })
+export const condicionSchema = z.enum(CONDICIONES_PAGO, { message: 'condicion-pago-invalida' })
 
 const fechaCalendarioSchema = z
   .string()
   .refine((v) => esFechaValida(v), { message: 'fecha-invalida' })
 
-const plazoOpcionalSchema = z
+export const plazoOpcionalSchema = z
   .number()
   .int('plazo-invalido')
   .min(1, 'plazo-invalido')

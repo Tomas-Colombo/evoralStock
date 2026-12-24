@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { TipoIngreso, TipoProveedor } from '@/lib/types/inventario'
 import { normalizarTelefono } from '@/lib/utils/telefono'
+import { condicionSchema, monedaSchema, plazoOpcionalSchema } from './cuenta-corriente'
 
 const payloadParams = {
   error: (issue: z.core.$ZodRawIssue) =>
@@ -13,22 +14,29 @@ const payloadParams = {
  * del tenant (REQ-MODOP-05).
  */
 export function crearIngresoCompletoSchema(tipos: readonly [TipoIngreso, ...TipoIngreso[]]) {
-  return z.strictObject(
-    {
-      idProveedor: z.uuid('proveedor-invalido').nullable().optional(),
-      tipoIngreso: z.enum(tipos, 'tipo-ingreso-invalido'),
-      numeroRemito: z.string().nullable().optional(),
-      agregarAIngreso: z.uuid('ingreso-not-found').nullable().optional(),
-      observaciones: z.string().nullable().optional(),
-      moneda: z.string().optional(),
-      lineas: z.array(
-        z.object({
-          costoUnitario: z.number().nullable().optional(),
-        }).passthrough(),
-      ),
-    },
-    payloadParams,
-  )
+  return z
+    .strictObject(
+      {
+        idProveedor: z.uuid('proveedor-invalido').nullable().optional(),
+        tipoIngreso: z.enum(tipos, 'tipo-ingreso-invalido'),
+        numeroRemito: z.string().nullable().optional(),
+        agregarAIngreso: z.uuid('ingreso-not-found').nullable().optional(),
+        observaciones: z.string().nullable().optional(),
+        moneda: monedaSchema.nullable().optional(),
+        condicionPago: condicionSchema.nullable().optional(),
+        plazoDias: plazoOpcionalSchema.optional(),
+        lineas: z.array(
+          z.object({
+            costoUnitario: z.number().nullable().optional(),
+          }).passthrough(),
+        ),
+      },
+      payloadParams,
+    )
+    .refine((d) => d.condicionPago !== 'contado' || d.plazoDias == null, {
+      message: 'plazo-invalido',
+      path: ['plazoDias'],
+    })
 }
 
 export const buscarIngresoPorRemitoSchema = z.strictObject(
@@ -66,8 +74,8 @@ export const updateCategoriaSchema = z.strictObject(
   payloadParams,
 )
 
-export const createProductoSchema = z.object(
-  {
+export const createProductoSchema = z
+  .object({
     idCategoria: z.string().min(1, 'falta-categoria'),
     nombre: z.string().trim().min(1, 'nombre-requerido'),
     sku: z.string().nullable().optional(),
@@ -75,7 +83,9 @@ export const createProductoSchema = z.object(
     descripcion: z.string().nullable().optional(),
     pesoGramos: pesoGramosSchema.nullable().optional(),
     costoInicial: z.number().nonnegative('costo-invalido').nullable().optional(),
-    moneda: z.string().optional(),
+    moneda: monedaSchema.nullable().optional(),
+    condicionPago: condicionSchema.nullable().optional(),
+    plazoDias: plazoOpcionalSchema.optional(),
     idProveedor: z.string().nullable().optional(),
     stock: z
       .array(
@@ -85,8 +95,11 @@ export const createProductoSchema = z.object(
         }),
       )
       .optional(),
-  },
-)
+  })
+  .refine((d) => d.condicionPago !== 'contado' || d.plazoDias == null, {
+    message: 'plazo-invalido',
+    path: ['plazoDias'],
+  })
 
 export const updateProductoSchema = z.strictObject(
   {
@@ -139,7 +152,7 @@ export const lineaRemitoSchema = z.object(
 export const importarRemitoSchema = z.object(
   {
     idIngreso: z.string().min(1, 'ingreso-not-found'),
-    moneda: z.string().optional(),
+    moneda: monedaSchema.optional(),
     lineas: z.array(lineaRemitoSchema),
   },
 )
@@ -147,6 +160,7 @@ export const importarRemitoSchema = z.object(
 export const completarCostoIngresoSchema = z.strictObject(
   {
     idIngreso: z.string().min(1, 'ingreso-not-found'),
+    moneda: monedaSchema.nullable().optional(),
     lineas: z
       .array(
         z.strictObject(

@@ -18,7 +18,6 @@ import {
   spCancelarIngreso,
   spConfirmarIngreso,
   spImportarRemito,
-  spCompletarCostoIngreso,
   removeIngresoDetalle,
 } from '@/lib/dal/inventario/ingreso'
 import {
@@ -33,10 +32,16 @@ import {
   normalizarLineasRemito,
 } from '@/lib/inventario/dominio/lineas-remito'
 import { resolverConversionCarga } from '@/lib/inventario/aplicacion/conversion-carga'
+import {
+  completarCostoIngreso,
+  type DetalleCostoCompletado,
+} from '@/lib/inventario/aplicacion/completar-costo-ingreso'
 import { crearIngresoCompleto } from '@/lib/inventario/aplicacion/crear-ingreso-completo'
 import { extraerRemitoDesdePdf } from '@/lib/inventario/remito-pdf.server'
 import { pareceUnPdf, type ParsedRemito } from '@/lib/inventario/dominio/remito-pdf'
+import type { CondicionPago } from '@/lib/types/cuenta-corriente'
 import type { TipoIngreso } from '@/lib/types/inventario'
+import type { Moneda } from '@/lib/types/moneda'
 import type { ActionResult } from './helpers'
 
 async function guarded(
@@ -240,7 +245,9 @@ export async function crearIngresoCompletoAction(input: {
   numeroRemito?: string | null
   agregarAIngreso?: string | null
   observaciones?: string | null
-  moneda?: string
+  moneda?: Moneda | null
+  condicionPago?: CondicionPago | null
+  plazoDias?: number | null
   lineas: LineaRemitoInput[]
 }): Promise<ActionResult<{ id: string; itemsGenerados: number; cotizacionDesactualizada?: boolean }>> {
   const g = await guarded('crear')
@@ -261,6 +268,15 @@ export async function crearIngresoCompletoAction(input: {
     return { ok: false, reason: 'sin-permiso-cargar-costos' }
   }
 
+  if (parsed.data.condicionPago != null || parsed.data.plazoDias != null) {
+    if (!cap.cuentaCorriente && parsed.data.condicionPago === 'cuenta_corriente') {
+      return { ok: false, reason: 'module-disabled' }
+    }
+    if (!parsed.data.agregarAIngreso && !hasModuleAccess(g.session, 'cuenta_corriente', 'editar')) {
+      return { ok: false, reason: 'no-permission' }
+    }
+  }
+
   const ip = await getClientIp()
   const res = await crearIngresoCompleto({
     idProveedor: parsed.data.idProveedor ?? null,
@@ -268,7 +284,9 @@ export async function crearIngresoCompletoAction(input: {
     numeroRemito: parsed.data.numeroRemito,
     agregarAIngreso: parsed.data.agregarAIngreso ?? null,
     observaciones: parsed.data.observaciones,
-    moneda: parsed.data.moneda,
+    moneda: parsed.data.moneda ?? null,
+    condicionPago: parsed.data.condicionPago ?? null,
+    plazoDias: parsed.data.plazoDias ?? null,
     ip,
     lineas: parsed.data.lineas as LineaRemitoInput[],
   })
@@ -315,8 +333,15 @@ export async function buscarIngresoPorRemitoAction(input: {
  */
 export async function completarCostoIngresoAction(input: {
   idIngreso: string
+  moneda?: Moneda | null
   lineas: Array<{ idDetalle: string; costoUnitario: number }>
-}): Promise<ActionResult<{ itemsActualizados: number }>> {
+}): Promise<
+  ActionResult<{
+    itemsActualizados: number
+    cotizacionDesactualizada?: boolean
+    detalles?: DetalleCostoCompletado[]
+  }>
+> {
   const g = await guarded('cargar_costos')
   if ('error' in g) return { ok: false, reason: g.error }
 
@@ -325,18 +350,17 @@ export async function completarCostoIngresoAction(input: {
     return { ok: false, reason: extraerReasonZod(parsed.error) }
   }
 
-  try {
-    const ip = await getClientIp()
-    const itemsActualizados = await spCompletarCostoIngreso({
-      idIngreso: parsed.data.idIngreso,
-      lineas: parsed.data.lineas,
-      ip,
-    })
-    revalidatePath(`/inventario/ingresos/${parsed.data.idIngreso}`)
-    revalidatePath('/inventario/ingresos')
-    revalidatePath('/inventario')
-    return { ok: true, data: { itemsActualizados } }
-  } catch (e) {
-    return { ok: false, reason: (e as Error).message }
-  }
+  const ip = await getClientIp()
+  const res = await completarCostoIngreso({
+    idIngreso: parsed.data.idIngreso,
+    moneda: parsed.data.moneda ?? null,
+    lineas: parsed.data.lineas,
+    ip,
+  })
+  if (!res.ok) return res
+
+  revalidatePath(`/inventario/ingresos/${parsed.data.idIngreso}`)
+  revalidatePath('/inventario/ingresos')
+  revalidatePath('/inventario')
+  return res
 }

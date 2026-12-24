@@ -86,6 +86,9 @@ export function useRemitoPorPartes(opts: {
       tipoIngreso: matchRemito.tipoIngreso,
       numeroRemito: matchRemito.numeroRemito,
       siguienteParte: matchRemito.siguienteParte,
+      condicionPago: matchRemito.condicionPago,
+      moneda: matchRemito.moneda,
+      fechaVencimiento: matchRemito.fechaVencimiento,
     })
     opts.setIdProveedor(matchRemito.idProveedor ?? '')
     opts.setTipoIngreso(matchRemito.tipoIngreso)

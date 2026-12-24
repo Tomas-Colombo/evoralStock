@@ -141,6 +141,9 @@ export interface IngresoMercaderiaRow {
   cancelado_at: string | null
   motivo_cancelacion: string | null
   id_usuario_alta: string | null
+  condicion_pago?: 'contado' | 'cuenta_corriente'
+  moneda?: 'ARS' | 'USD' | null
+  fecha_vencimiento?: string | null
   created_at: string
   updated_at: string
 }

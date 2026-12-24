@@ -46,7 +46,9 @@ export async function createProductoAction(input: {
   descripcion?: string | null
   pesoGramos?: number | null
   costoInicial?: number | null
-  moneda?: string
+  moneda?: string | null
+  condicionPago?: 'contado' | 'cuenta_corriente' | null
+  plazoDias?: number | null
   // Proveedor opcional: si viene, el stock inicial se carga como un ingreso
   // dinámico (de compra o consignación según el proveedor) vinculado a ese
   // proveedor (igual que un ingreso de mercadería). Si va vacío, el stock se
@@ -68,7 +70,17 @@ export async function createProductoAction(input: {
     return { ok: false, reason: 'sin-permiso-cargar-costos' }
   }
 
-  const consignacionHabilitada = capacidades(g.session.modulosHabilitados).consignacionProveedor
+  const cap = capacidades(g.session.modulosHabilitados)
+  if (parsed.data.condicionPago != null || parsed.data.plazoDias != null) {
+    if (!cap.cuentaCorriente && parsed.data.condicionPago === 'cuenta_corriente') {
+      return { ok: false, reason: 'module-disabled' }
+    }
+    if (!hasModuleAccess(g.session, 'cuenta_corriente', 'editar')) {
+      return { ok: false, reason: 'no-permission' }
+    }
+  }
+
+  const consignacionHabilitada = cap.consignacionProveedor
   const ip = await getClientIp()
   const res = await crearProducto({ ...parsed.data, consignacionHabilitada, ip })
   if (!res.ok) return res

@@ -10,13 +10,15 @@ import { NumberInput } from '@/components/ui/NumberInput'
 import { useToast } from '@/components/ui/Toast'
 import {
   clampUnidades,
-  MAX_UNIDADES_LINEA,
-  type BorradorTalle,
   type LineaTalle,
 } from '@/components/inventario/StockTalleLoader'
-import { LineaTallesField, mensajeTallePendiente } from '@/components/inventario/LineaTallesField'
-import { NuevoReestockToggle } from '@/components/inventario/NuevoReestockToggle'
+import { mensajeTallePendiente } from '@/components/inventario/LineaTallesField'
 import { AdvertenciasPdf } from '@/components/inventario/AdvertenciasPdf'
+import { resolverCambioProveedor } from '@/lib/cuenta-corriente/dominio/condicion-pago'
+import type {
+  CondicionPago,
+  ProveedorCondicionPagoRow,
+} from '@/lib/types/cuenta-corriente'
 import type {
   CategoriaRow,
   ProductoConDetalle,
@@ -25,6 +27,7 @@ import type {
   TipoIngreso,
   TipoProveedor,
 } from '@/lib/types/inventario'
+import type { Moneda } from '@/lib/types/moneda'
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { sugerirCategoria } from '@/lib/inventario/dominio/categoria-match'
 import { MAX_PDF_BYTES } from '@/lib/inventario/dominio/limites'
@@ -33,11 +36,7 @@ import {
   parseRemitoPdfAction,
 } from '../../../_actions/ingresos'
 import { resolverProductoDeCodigoAction } from '../../../_actions/productos'
-import { ProductoBuscadorField } from '@/components/inventario/ProductoBuscadorField'
 import { NuevoProveedorModal } from '@/components/inventario/NuevoProveedorModal'
-import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
-import { CampoCosto } from '@/components/inventario/CampoCosto'
-import { type ModoCosto } from '@/lib/inventario/dominio/costo-linea'
 import {
   aplicarCantidadFila,
   totalCostoFilas,
@@ -50,32 +49,15 @@ import {
   CabeceraNuevoIngreso,
   type AgregarAFacturaState,
 } from './CabeceraNuevoIngreso'
+import {
+  LineaNuevoIngreso,
+  type FilaNuevoIngreso,
+} from './LineaNuevoIngreso'
 import { useRemitoPorPartes } from './useRemitoPorPartes'
 import { mensajeDeError } from '@/lib/errores/mensajes'
-import { IconButton } from '@/components/ui/IconButton'
-import { Select } from '@/components/ui/Select'
 import { Card } from '@/components/ui/Card'
 
-/** Valor sentinela del select de categoría: abre el alta rápida de categoría. */
-const NUEVA_CATEGORIA = '__nueva__'
-
-/** Línea en edición: producto (nuevo o vinculado) + cantidad + costo + talles. */
-type Fila = {
-  clave: string
-  nombre: string
-  cantidad: string
-  costo: string // lo tipeado: por unidad o total, según modoCosto
-  modoCosto: ModoCosto
-  // El costo vino precargado del producto (siempre en ARS): en un comprobante
-  // USD se mandaba como dólares y se convertía otra vez, dando costos millonarios.
-  costoPrecargado?: boolean
-  esNuevo: boolean
-  idProducto: string // producto vinculado cuando esNuevo=false
-  idCategoria: string // categoría del producto nuevo (por línea)
-  talles: LineaTalle[] // desglose por talle (opcional)
-  tallesAbierto: boolean
-  borradorTalle?: BorradorTalle | null
-}
+type Fila = FilaNuevoIngreso
 
 /** Costo por unidad de la fila, que es lo que se guarda. */
 const unitarioDe = unitarioDeFila
@@ -98,6 +80,10 @@ export function NuevoIngresoView({
   puedeCargarCostos,
   puedeVerProveedores = true,
   puedeVerIngresos = true,
+  cuentaCorrienteHabilitada,
+  puedeEditarCuentaCorriente,
+  condicionesProveedor,
+  fechaHoyIso,
   backHref = '/inventario',
 }: {
   proveedores: ProveedorRow[]
@@ -120,6 +106,9 @@ export function NuevoIngresoView({
     tipoIngreso: TipoIngreso
     numeroRemito: string
     siguienteParte: number
+    condicionPago?: CondicionPago
+    moneda?: Moneda | null
+    fechaVencimiento?: string | null
   } | null
   tiposIngreso: readonly TipoIngreso[]
   tiposProveedor: readonly TipoProveedor[]
@@ -127,6 +116,10 @@ export function NuevoIngresoView({
   puedeCargarCostos: boolean
   puedeVerProveedores?: boolean
   puedeVerIngresos?: boolean
+  cuentaCorrienteHabilitada: boolean
+  puedeEditarCuentaCorriente: boolean
+  condicionesProveedor: ProveedorCondicionPagoRow[]
+  fechaHoyIso: string
   backHref?: string
 }) {
   const router = useRouter()
@@ -134,8 +127,28 @@ export function NuevoIngresoView({
   const [pending, start] = useTransition()
   const fileRef = useRef<HTMLInputElement>(null)
 
+  const condicionesPorProveedor = useMemo(
+    () => new Map(condicionesProveedor.map((c) => [c.id_proveedor, c])),
+    [condicionesProveedor],
+  )
+  const provInicial = agregarAInicial ? (agregarAInicial.idProveedor ?? '') : (prefill?.idProveedor ?? '')
+  const condInicial = cuentaCorrienteHabilitada && provInicial
+    ? condicionesPorProveedor.get(provInicial)
+    : undefined
+  const monedaInicial: Moneda =
+    cuentaCorrienteHabilitada && agregarAInicial?.moneda
+      ? agregarAInicial.moneda
+      : (condInicial?.moneda ?? 'ARS')
+
   // ─── Cabecera ──────────────────────────────────────────────────────
-  const [moneda, setMoneda] = useState<'ARS' | 'USD'>('ARS')
+  const monedaTouchedRef = useRef(false)
+  const [moneda, setMoneda] = useState<Moneda>(monedaInicial)
+  const [condicionPago, setCondicionPago] = useState<CondicionPago>(
+    () => condInicial?.condicion_pago ?? 'contado',
+  )
+  const [plazoDias, setPlazoDias] = useState<number | null>(
+    () => condInicial?.plazo_dias ?? null,
+  )
   const [proveedores, setProveedores] = useState(proveedoresIniciales)
   // Arranca SIEMPRE en "sin proveedor" para evitar cargar a un proveedor por
   // descuido; el usuario lo elige explícitamente. Vacío = sin proveedor.
@@ -187,15 +200,17 @@ export function NuevoIngresoView({
         clave: `prefill-${prod.id_producto}`,
         nombre: prod.nombre,
         cantidad: '1',
-        // Prefill del costo: solo si puedeCargarCostos
+        // Prefill del costo: solo si puedeCargarCostos y la moneda inicial no es USD
         modoCosto: 'unitario',
         costo:
-          puedeCargarCostos && prefill.costoUnitario != null
-            ? String(prefill.costoUnitario)
-            : puedeCargarCostos && prodConCosto?.costo_vigente != null
-              ? String(prodConCosto.costo_vigente)
-              : '',
-        costoPrecargado: puedeCargarCostos,
+          monedaInicial === 'USD'
+            ? ''
+            : puedeCargarCostos && prefill.costoUnitario != null
+              ? String(prefill.costoUnitario)
+              : puedeCargarCostos && prodConCosto?.costo_vigente != null
+                ? String(prodConCosto.costo_vigente)
+                : '',
+        costoPrecargado: puedeCargarCostos && monedaInicial !== 'USD',
         esNuevo: false,
         idProducto: prod.id_producto,
         idCategoria: '',
@@ -232,11 +247,30 @@ export function NuevoIngresoView({
   const totalCosto = totalCostoFilas(filas)
   const totalEstimadoArs = moneda === 'USD' ? totalEstimadoArsFilas(filas, cotizacion?.valor) : null
 
+  function aplicarProveedor(nextProvId: string) {
+    setIdProveedor(nextProvId)
+    setConsignacionSinProvError(false)
+    if (!remitoPartes.agregarA) {
+      const hab = nextProvId ? condicionesPorProveedor.get(nextProvId) : undefined
+      const next = resolverCambioProveedor({
+        cuentaCorrienteHabilitada,
+        condicionHabitual: hab,
+        monedaActual: moneda,
+        monedaElegidaPorUsuario: monedaTouchedRef.current,
+        tieneCostoCargado: filas.some((f) => !f.costoPrecargado && f.costo.trim() !== ''),
+      })
+      setCondicionPago(next.condicionPago)
+      setPlazoDias(next.plazoDias)
+      if (next.moneda !== moneda) {
+        cambiarMoneda(next.moneda)
+      }
+    }
+    remitoPartes.invalidarConsulta()
+  }
+
   function onProveedorCreado(nuevo: ProveedorRow) {
     setProveedores((prev) => [...prev, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)))
-    setIdProveedor(nuevo.id_proveedor)
-    setConsignacionSinProvError(false)
-    remitoPartes.invalidarConsulta()
+    aplicarProveedor(nuevo.id_proveedor)
     setModalOpen(false)
   }
 
@@ -281,8 +315,6 @@ export function NuevoIngresoView({
         toast.error('No se detectaron productos', parsed.advertencias[0] ?? 'Revisá el formato del PDF')
         return
       }
-      // Cada renglón del PDF se suma a lo que ya haya cargado. Si el nombre
-      // matchea un producto existente, arranca en «Reestock»; si no, es nuevo.
       setFilas((fs) => [
         ...fs,
         ...parsed.lineas.map((l) => {
@@ -295,7 +327,6 @@ export function NuevoIngresoView({
             modoCosto: 'unitario' as const,
             esNuevo: !match,
             idProducto: match?.id_producto ?? '',
-            // Producto nuevo: sugerimos categoría por el nombre; vinculado: da igual.
             idCategoria: sugerirCategoria(l.nombre, categorias) ?? '',
             talles: [] as LineaTalle[],
             tallesAbierto: false,
@@ -310,15 +341,10 @@ export function NuevoIngresoView({
     setFilas((fs) => fs.map((f) => (f.clave === clave ? { ...f, ...patch } : f)))
   }
 
-  // Pasar a USD vacía los costos precargados en ARS; los tipeados se respetan.
   function cambiarMoneda(m: 'ARS' | 'USD') {
     setMoneda(m)
     if (m === 'USD') {
-      setFilas((fs) =>
-        fs.map((f) =>
-          f.costoPrecargado ? { ...f, costo: '', costoPrecargado: false } : f,
-        ),
-      )
+      setFilas((fs) => fs.map((f) => (f.costoPrecargado ? { ...f, costo: '', costoPrecargado: false } : f)))
     }
   }
 
@@ -470,6 +496,12 @@ export function NuevoIngresoView({
         ...(remitoPartes.agregarA ? { agregarAIngreso: remitoPartes.agregarA.idIngreso } : {}),
         observaciones: observaciones || null,
         moneda: puedeCargarCostos ? moneda : undefined,
+        ...(cuentaCorrienteHabilitada &&
+        tipoIngreso === 'compra' &&
+        !remitoPartes.agregarA &&
+        puedeEditarCuentaCorriente
+          ? { condicionPago, plazoDias }
+          : {}),
         lineas: filas.map((f) => ({
           esNuevo: f.esNuevo,
           idProducto: f.esNuevo ? null : f.idProducto || null,
@@ -502,9 +534,7 @@ export function NuevoIngresoView({
         proveedorBloqueado={proveedorBloqueado}
         idProveedor={idProveedor}
         onChangeProveedor={(nextProv) => {
-          setIdProveedor(nextProv)
-          setConsignacionSinProvError(false)
-          remitoPartes.invalidarConsulta()
+          aplicarProveedor(nextProv)
           void remitoPartes.consultarRemito(nextProv, numeroRemito)
         }}
         proveedores={proveedores}
@@ -532,13 +562,32 @@ export function NuevoIngresoView({
         puedeCargarCostos={puedeCargarCostos}
         moneda={moneda}
         cotizacion={cotizacion}
-        onChangeMoneda={cambiarMoneda}
+        onChangeMoneda={(m) => {
+          monedaTouchedRef.current = true
+          cambiarMoneda(m)
+        }}
+        cuentaCorrienteHabilitada={cuentaCorrienteHabilitada}
+        puedeEditarCuentaCorriente={puedeEditarCuentaCorriente}
+        condicionPago={condicionPago}
+        plazoDias={plazoDias}
+        fechaHoyIso={fechaHoyIso}
+        onChangeCondicionPago={(next) => {
+          setCondicionPago(next.condicion)
+          setPlazoDias(next.plazoDias)
+        }}
         observaciones={observaciones}
         onChangeObservaciones={setObservaciones}
         pending={pending}
         matchRemito={remitoPartes.matchRemito}
         onConfirmarAgregarAFactura={() => {
           setConsignacionSinProvError(false)
+          if (
+            cuentaCorrienteHabilitada &&
+            remitoPartes.matchRemito?.tipo === 'confirmado' &&
+            remitoPartes.matchRemito.moneda
+          ) {
+            cambiarMoneda(remitoPartes.matchRemito.moneda)
+          }
           remitoPartes.confirmarAgregarAFactura()
         }}
         onCancelarAgregarAFactura={remitoPartes.cancelarAgregarAFactura}
@@ -581,171 +630,28 @@ export function NuevoIngresoView({
           </div>
         ) : (
           <div className="space-y-2">
-            {filas.map((f) => {
-              const talles = tallesDisponibles(f)
-              const cantNum = Number(f.cantidad || 0)
-              const match = matchDe(f)
-              const prodLinea = !f.esNuevo && f.idProducto ? productos.find((p) => p.id_producto === f.idProducto) : undefined
-              const catLinea = f.esNuevo
-                ? categorias.find((c) => c.id_categoria === f.idCategoria)
-                : prodLinea
-                  ? (prodLinea.categoria ?? categorias.find((c) => c.id_categoria === prodLinea.id_categoria))
-                  : undefined
-              const llevaPeso = catLinea?.lleva_peso ?? false
-              const pesoInicialLinea = prodLinea?.peso_gramos ?? null
-              return (
-                <div key={f.clave} className="rounded-lg border border-border bg-card-2 px-3 py-2.5">
-                  {/* Fila única: nombre · nuevo/vincular · categoría/producto · cantidad · precio · quitar */}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    {/* En «Reestock» el nombre lo define el select de abajo: no
-                        duplicamos el dato con un input de texto. */}
-                    {f.esNuevo && (
-                      <Input
-                        value={f.nombre}
-                        onChange={(e) => cambiarNombre(f.clave, e.target.value)}
-                        placeholder="Producto"
-                        className="min-w-[9rem] flex-[2]"
-                      />
-                    )}
-
-                    <NuevoReestockToggle
-                      esNuevo={f.esNuevo}
-                      onNuevo={() =>
-                        actualizar(f.clave, {
-                          esNuevo: true,
-                          idCategoria: sugerirCategoria(f.nombre, categorias) ?? '',
-                          talles: [],
-                          tallesAbierto: false,
-                          borradorTalle: null,
-                        })
-                      }
-                      onReestock={() => vincularProducto(f.clave, match?.id_producto ?? f.idProducto)}
-                    />
-
-                    {f.esNuevo && (
-                      <Select
-                        value={f.idCategoria}
-                        onChange={(e) => {
-                          // Última opción: abre el alta rápida para esta fila y
-                          // deja el select en su valor previo (no en el sentinela).
-                          if (e.target.value === NUEVA_CATEGORIA) {
-                            setNuevaCatParaFila(f.clave)
-                            return
-                          }
-                          actualizar(f.clave, {
-                            idCategoria: e.target.value,
-                            talles: [],
-                            tallesAbierto: false,
-                            borradorTalle: null,
-                          })
-                        }}
-                        aria-label="Categoría del producto nuevo"
-                        className="min-w-[8rem] flex-1"
-                      >
-                        {/* Sin esta opción el select mostraba la primera categoría
-                            mientras el estado seguía en '' y el submit la rechazaba. */}
-                        <option value="" disabled>
-                          Elegí una categoría
-                        </option>
-                        {categorias.map((c) => (
-                          <option key={c.id_categoria} value={c.id_categoria}>
-                            {c.nombre}
-                          </option>
-                        ))}
-                        <option value={NUEVA_CATEGORIA}>+ Nueva categoría…</option>
-                      </Select>
-                    )}
-
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <span className="text-xs text-muted">Cant.</span>
-                      <NumberInput
-                        min={1}
-                        max={MAX_UNIDADES_LINEA}
-                        step={1}
-                        value={f.cantidad}
-                        onChange={(e) => cambiarCantidad(f.clave, e.target.value)}
-                        aria-label="Cantidad"
-                        className="w-16 text-right"
-                      />
-                    </div>
-
-                    {puedeCargarCostos && (
-                      <CampoCosto
-                        modo={f.modoCosto}
-                        costo={f.costo}
-                        cantidad={f.cantidad}
-                        moneda={moneda}
-                        cotizacion={cotizacion?.valor}
-                        disabled={pending}
-                        onCostoChange={(costo) => actualizar(f.clave, { costo, costoPrecargado: false })}
-                        onModoChange={(modoCosto, costo) => actualizar(f.clave, { modoCosto, costo })}
-                      />
-                    )}
-
-                    <IconButton
-                      type="button"
-                      onClick={() => quitar(f.clave)}
-                      disabled={pending}
-                      aria-label="Quitar línea"
-                      className="ml-auto"
-                    >
-                      ✕
-                    </IconButton>
-                  </div>
-
-                  {!f.esNuevo && (
-                    <div className="mt-2">
-                      <ProductoBuscadorField
-                        id={`prod-buscador-${f.clave}`}
-                        label="Producto existente"
-                        productos={productosBuscador}
-                        idProducto={f.idProducto}
-                        onElegir={(id) => vincularProducto(f.clave, id)}
-                        resolverCodigo={resolverProductoDeCodigoAction}
-                        slugNoDisponible="producto-no-disponible-ingreso"
-                        disabled={pending}
-                      />
-                    </div>
-                  )}
-
-                  {/* Segunda fila (solo si aplica): calculadora por peso + aviso + talles */}
-                  {puedeCargarCostos && llevaPeso && (
-                    <div className="mt-2">
-                      <CalculadoraCostoPorPeso
-                        key={`${prodLinea?.id_producto ?? (f.esNuevo ? 'nuevo' : 'sin-prod')}-${f.modoCosto}`}
-                        modo={f.modoCosto}
-                        pesoInicial={f.modoCosto === 'unitario' ? pesoInicialLinea : null}
-                        moneda={moneda}
-                        disabled={pending}
-                        onCostoCalculado={(costo) =>
-                          actualizar(f.clave, { costo, costoPrecargado: false })
-                        }
-                      />
-                    </div>
-                  )}
-                  {(match && f.esNuevo) || talles.length > 0 ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                      {match && f.esNuevo && (
-                        <span className="text-xs text-alerta-ink">
-                          Ya existe un producto con este nombre. Cambiá el nombre o usá «Reestock».
-                        </span>
-                      )}
-                      <LineaTallesField
-                        talles={talles}
-                        value={f.talles}
-                        max={cantNum}
-                        abierto={f.tallesAbierto}
-                        borrador={f.borradorTalle ?? null}
-                        disabled={pending}
-                        onToggleAbierto={(abierto) => actualizar(f.clave, { tallesAbierto: abierto })}
-                        onChange={(v) => actualizar(f.clave, { talles: v })}
-                        onBorradorChange={(b) => actualizar(f.clave, { borradorTalle: b })}
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              )
-            })}
+            {filas.map((f) => (
+              <LineaNuevoIngreso
+                key={f.clave}
+                fila={f}
+                categorias={categorias}
+                productos={productos}
+                productosBuscador={productosBuscador}
+                talles={tallesDisponibles(f)}
+                match={matchDe(f)}
+                moneda={moneda}
+                cotizacionValor={cotizacion?.valor}
+                puedeCargarCostos={puedeCargarCostos}
+                pending={pending}
+                onActualizar={actualizar}
+                onCambiarNombre={cambiarNombre}
+                onCambiarCantidad={cambiarCantidad}
+                onVincularProducto={vincularProducto}
+                onQuitar={quitar}
+                onAbrirNuevaCategoria={setNuevaCatParaFila}
+                resolverCodigo={resolverProductoDeCodigoAction}
+              />
+            ))}
           </div>
         )}
 
@@ -781,17 +687,9 @@ export function NuevoIngresoView({
         open={nuevaCatParaFila !== null}
         onClose={() => setNuevaCatParaFila(null)}
         onCreated={(cat) => {
-          setCategorias((prev) =>
-            [...prev, cat].sort((a, b) => a.nombre.localeCompare(b.nombre)),
-          )
-          // La asignamos a la fila que disparó el alta.
+          setCategorias((prev) => [...prev, cat].sort((a, b) => a.nombre.localeCompare(b.nombre)))
           if (nuevaCatParaFila !== null) {
-            actualizar(nuevaCatParaFila, {
-              idCategoria: cat.id_categoria,
-              talles: [],
-              tallesAbierto: false,
-              borradorTalle: null,
-            })
+            actualizar(nuevaCatParaFila, { idCategoria: cat.id_categoria, talles: [], tallesAbierto: false, borradorTalle: null })
           }
           setNuevaCatParaFila(null)
         }}

@@ -24,7 +24,9 @@ export async function crearProducto(input: {
   descripcion?: string | null
   pesoGramos?: number | null
   costoInicial?: number | null
-  moneda?: string
+  moneda?: string | null
+  condicionPago?: string | null
+  plazoDias?: number | null
   idProveedor?: string | null
   consignacionHabilitada?: boolean
   stock?: Array<{ talle: string | null; cantidad: number }>
@@ -94,7 +96,9 @@ export async function crearProducto(input: {
       descripcion: input.descripcion?.trim() || null,
       pesoGramos: input.pesoGramos ?? null,
       costoInicial: costoInicialParam,
-      moneda: input.moneda ?? 'ARS',
+      moneda: input.moneda ?? null,
+      condicionPago: input.condicionPago ?? null,
+      plazoDias: input.plazoDias ?? null,
       costoOriginalUsd,
       cotizacionAplicada,
       cotizacionFechaValor,

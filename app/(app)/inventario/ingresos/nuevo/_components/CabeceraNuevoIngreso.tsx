@@ -7,7 +7,10 @@ import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
+import { SelectorCondicionPago } from '@/components/inventario/SelectorCondicionPago'
+import type { CondicionPago } from '@/lib/types/cuenta-corriente'
 import type { ProveedorRow, TipoIngreso } from '@/lib/types/inventario'
+import type { Moneda } from '@/lib/types/moneda'
 import { AvisoFacturaPorPartes } from './AvisoFacturaPorPartes'
 
 const TIPOS: { value: TipoIngreso; label: string }[] = [
@@ -21,6 +24,9 @@ export type AgregarAFacturaState = {
   tipoIngreso: TipoIngreso
   numeroRemito: string
   siguienteParte: number
+  condicionPago?: CondicionPago
+  moneda?: Moneda | null
+  fechaVencimiento?: string | null
 }
 
 export type MatchRemitoState =
@@ -50,6 +56,12 @@ export function CabeceraNuevoIngreso({
   moneda,
   cotizacion,
   onChangeMoneda,
+  cuentaCorrienteHabilitada = false,
+  puedeEditarCuentaCorriente = false,
+  condicionPago = 'contado',
+  plazoDias = null,
+  fechaHoyIso = '',
+  onChangeCondicionPago,
   observaciones,
   onChangeObservaciones,
   pending,
@@ -81,6 +93,12 @@ export function CabeceraNuevoIngreso({
   moneda: 'ARS' | 'USD'
   cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
   onChangeMoneda: (m: 'ARS' | 'USD') => void
+  cuentaCorrienteHabilitada?: boolean
+  puedeEditarCuentaCorriente?: boolean
+  condicionPago?: CondicionPago
+  plazoDias?: number | null
+  fechaHoyIso?: string
+  onChangeCondicionPago?: (next: { condicion: CondicionPago; plazoDias: number | null }) => void
   observaciones: string
   onChangeObservaciones: (v: string) => void
   pending: boolean
@@ -206,12 +224,27 @@ export function CabeceraNuevoIngreso({
                 id="i-moneda"
                 value={moneda}
                 onChange={(e) => onChangeMoneda(e.target.value as 'ARS' | 'USD')}
-                disabled={pending}
+                disabled={pending || Boolean(cuentaCorrienteHabilitada && agregarA?.moneda)}
               >
                 <option value="ARS">ARS (Pesos)</option>
                 <option value="USD">USD (Dólares)</option>
               </Select>
             </Field>
+          )}
+
+          {cuentaCorrienteHabilitada && tipoIngreso === 'compra' && (idProveedor || agregarA) && (
+            <div className="md:col-span-2">
+              <SelectorCondicionPago
+                condicion={agregarA ? (agregarA.condicionPago ?? 'contado') : condicionPago}
+                plazoDias={plazoDias}
+                fechaIngresoIso={fechaHoyIso}
+                puedeEditar={puedeEditarCuentaCorriente}
+                fijo={Boolean(agregarA)}
+                fechaVencimientoFija={agregarA?.fechaVencimiento ?? null}
+                disabled={pending}
+                onChange={onChangeCondicionPago}
+              />
+            </div>
           )}
 
           <Field htmlFor="i-obs" label="Observaciones">

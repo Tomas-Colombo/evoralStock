@@ -233,6 +233,7 @@ const SLUGS_LIMPIOS_INGRESO_COMPLETO = [
   'remito-duplicado',
   'parte-remito-conflicto',
   'module-disabled',
+  'no-permission',
   'ingreso-not-found',
   'ingreso-no-confirmado',
   'ingreso-ya-cancelado',
@@ -240,6 +241,12 @@ const SLUGS_LIMPIOS_INGRESO_COMPLETO = [
   'tipo-ingreso-invalido',
   'proveedor-requerido',
   'proveedor-not-found',
+  'condicion-pago-invalida',
+  'plazo-invalido',
+  'moneda-invalida',
+  'moneda-requerida',
+  'moneda-ingreso-distinta',
+  'producto-dado-de-baja',
 ] as const
 
 /**
@@ -253,7 +260,9 @@ export async function spCrearIngresoCompleto(input: {
   numeroRemito?: string | null
   agregarAIngreso?: string | null
   observaciones?: string | null
-  moneda?: string
+  moneda?: string | null
+  condicionPago?: string | null
+  plazoDias?: number | null
   cotizacionAplicada?: number | null
   cotizacionFechaValor?: string | null
   ip?: string | null
@@ -274,11 +283,13 @@ export async function spCrearIngresoCompleto(input: {
     p_numero_remito: input.numeroRemito ?? null,
     p_agregar_a_ingreso: input.agregarAIngreso ?? null,
     p_observaciones: input.observaciones ?? null,
-    p_moneda: input.moneda ?? 'ARS',
+    p_moneda: input.moneda ?? null,
     p_lineas: input.lineas,
     p_cotizacion_aplicada: input.cotizacionAplicada ?? null,
     p_cotizacion_fecha_valor: input.cotizacionFechaValor ?? null,
     p_ip: input.ip ?? null,
+    p_condicion: input.condicionPago ?? null,
+    p_plazo_dias: input.plazoDias ?? null,
   })
   if (error) {
     const limpio = SLUGS_LIMPIOS_INGRESO_COMPLETO.find((s) => error.message.startsWith(s))
@@ -349,18 +360,25 @@ export async function spImportarRemito(input: {
  */
 export async function spCompletarCostoIngreso(input: {
   idIngreso: string
-  lineas: Array<{ idDetalle: string; costoUnitario: number }>
+  moneda?: string | null
+  cotizacionAplicada?: number | null
+  cotizacionFechaValor?: string | null
+  lineas: Array<{ idDetalle: string; costoUnitario: number; costoOriginalUsd?: number | null }>
   ip?: string | null
 }): Promise<number> {
   const supabase = await createServerClient()
   const payloadLineas = input.lineas.map((l) => ({
     id_detalle: l.idDetalle,
     costo_unitario: l.costoUnitario,
+    ...(l.costoOriginalUsd != null ? { costo_original_usd: l.costoOriginalUsd } : {}),
   }))
   const { data, error } = await supabase.rpc('sp_completar_costo_ingreso', {
     p_id_ingreso: input.idIngreso,
     p_lineas: payloadLineas,
     p_ip: input.ip ?? null,
+    p_moneda: input.moneda ?? null,
+    p_cotizacion_aplicada: input.cotizacionAplicada ?? null,
+    p_cotizacion_fecha_valor: input.cotizacionFechaValor ?? null,
   })
   if (error) throw new Error(errorDeRpc('sp_completar_costo_ingreso', error))
   return Number(data ?? 0)

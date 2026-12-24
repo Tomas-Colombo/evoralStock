@@ -4,13 +4,17 @@ import { AuthorizationError } from '@/lib/dal/errors'
 import { hasModuleAccess, puedeVerProveedores, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { getProveedor, listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
+import { listCondicionesProveedor } from '@/lib/dal/cuenta-corriente/condicion'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { getProducto, listProductosConDetalle, listProductosSinCosto } from '@/lib/dal/inventario/producto'
 import { getIngresoCabecera, getMaxParteRemito } from '@/lib/dal/inventario/ingreso-partes'
 import { getUltimoContextoIngresoProducto } from '@/lib/dal/inventario/item'
 import { leerCotizacionVigente } from '@/lib/dal/precios/cotizacion'
 import { capacidades, tiposIngresoPermitidos, tiposProveedorPermitidos } from '@/lib/modulos/capacidades'
+import type { ProveedorCondicionPagoRow } from '@/lib/types/cuenta-corriente'
 import type { TipoIngreso } from '@/lib/types/inventario'
+import type { Moneda } from '@/lib/types/moneda'
+import { hoyISO } from '@/lib/utils/hoy'
 import { NuevoIngresoView } from './_components/NuevoIngresoView'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
 
@@ -32,6 +36,9 @@ export default async function NuevoIngresoPage(props: {
   const puedeVerIngresos = hasModuleAccess(session, 'inventario', 'ver_ingresos')
   const verProveedores = puedeVerProveedores(session)
   const cap = capacidades(session.modulosHabilitados)
+  const cuentaCorrienteHabilitada = cap.cuentaCorriente
+  const puedeEditarCuentaCorriente =
+    cuentaCorrienteHabilitada && hasModuleAccess(session, 'cuenta_corriente', 'editar')
   const tiposIngreso = tiposIngresoPermitidos(cap)
   const tiposProveedor = tiposProveedorPermitidos(cap)
   const { producto: idProductoParam, agregarA: agregarAParam, from } = await props.searchParams
@@ -43,6 +50,9 @@ export default async function NuevoIngresoPage(props: {
     tipoIngreso: TipoIngreso
     numeroRemito: string
     siguienteParte: number
+    condicionPago?: 'contado' | 'cuenta_corriente'
+    moneda?: Moneda | null
+    fechaVencimiento?: string | null
   } | null = null
   if (agregarAParam && UUID_RE.test(agregarAParam)) {
     const origen = await getIngresoCabecera(agregarAParam).catch(() => null)
@@ -63,6 +73,9 @@ export default async function NuevoIngresoPage(props: {
         tipoIngreso: origen.tipo_ingreso,
         numeroRemito: origen.numero_remito,
         siguienteParte: maxParte + 1,
+        condicionPago: origen.condicion_pago ?? 'contado',
+        moneda: origen.moneda ?? null,
+        fechaVencimiento: origen.fecha_vencimiento ?? null,
       }
     }
   }
@@ -70,13 +83,14 @@ export default async function NuevoIngresoPage(props: {
   // Todo se carga en una sola pantalla: proveedores para la cabecera y
   // productos/categorías para la carga de líneas (PDF o a mano). El ingreso
   // puede ser «sin proveedor», y el proveedor se crea inline desde el form.
-  const [proveedores, productos, categorias, cotizacion] = await Promise.all([
+  const [proveedores, productos, categorias, cotizacion, condicionesProveedor] = await Promise.all([
     verProveedores ? listProveedoresActivos() : Promise.resolve([]),
     puedeCargarCostos
       ? listProductosConDetalle({ soloActivos: true })
       : listProductosSinCosto({ soloActivos: true }),
     listCategoriasActivas(),
     leerCotizacionVigente().catch(() => null),
+    cuentaCorrienteHabilitada ? listCondicionesProveedor() : Promise.resolve([] as ProveedorCondicionPagoRow[]),
   ])
 
   if (
@@ -138,6 +152,10 @@ export default async function NuevoIngresoPage(props: {
           puedeCargarCostos={puedeCargarCostos}
           puedeVerProveedores={verProveedores}
           puedeVerIngresos={puedeVerIngresos}
+          cuentaCorrienteHabilitada={cuentaCorrienteHabilitada}
+          puedeEditarCuentaCorriente={puedeEditarCuentaCorriente}
+          condicionesProveedor={condicionesProveedor}
+          fechaHoyIso={hoyISO()}
           backHref={backHref}
         />
       </main>

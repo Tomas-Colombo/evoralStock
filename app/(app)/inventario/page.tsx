@@ -11,6 +11,7 @@ import {
 } from '@/lib/dal/inventario/producto'
 import { parsearEstadoActivo } from '@/lib/utils/estadoActivo'
 import { countProveedoresActivos, listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
+import { listCondicionesProveedor } from '@/lib/dal/cuenta-corriente/condicion'
 import { NuevoProductoModalButton } from './_components/NuevoProductoModalButton'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import {
@@ -20,7 +21,9 @@ import {
 import { hasModuleAccess, puedeCorregirCostos, puedeVerProveedores } from '@/lib/dal/guard'
 import { capacidades } from '@/lib/modulos/capacidades'
 import { obtenerStockPorTenencia } from '@/lib/dal/revendedoras/consignacion'
+import type { ProveedorCondicionPagoRow } from '@/lib/types/cuenta-corriente'
 import type { StockPorTenenciaRow } from '@/lib/types/revendedoras'
+import { hoyISO } from '@/lib/utils/hoy'
 import { AlertasReposicion } from './_components/AlertasReposicion'
 import { ProductosTableClient } from './_components/ProductosTableClient'
 
@@ -39,7 +42,11 @@ export default async function InventarioHome(props: {
   const tieneModuloRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
   const verProveedores = puedeVerProveedores(session)
-  const consignacionHabilitada = capacidades(session.modulosHabilitados).consignacionProveedor
+  const cap = capacidades(session.modulosHabilitados)
+  const consignacionHabilitada = cap.consignacionProveedor
+  const cuentaCorrienteHabilitada = cap.cuentaCorriente
+  const puedeEditarCuentaCorriente =
+    cuentaCorrienteHabilitada && hasModuleAccess(session, 'cuenta_corriente', 'editar')
   const puedeCrearIngreso = hasModuleAccess(session, 'inventario', 'crear')
 
   const [
@@ -53,6 +60,7 @@ export default async function InventarioHome(props: {
     alertasRot,
     tenenciaList,
     proveedores,
+    condicionesProveedor,
   ] = await Promise.all([
     listProductosSinCostoPaginado({
       search: searchParams.q,
@@ -70,6 +78,7 @@ export default async function InventarioHome(props: {
     listAlertaRotacionVencida(),
     tieneModuloRevendedoras ? obtenerStockPorTenencia() : Promise.resolve([] as StockPorTenenciaRow[]),
     verProveedores ? listProveedoresActivos() : Promise.resolve([]),
+    cuentaCorrienteHabilitada ? listCondicionesProveedor() : Promise.resolve([] as ProveedorCondicionPagoRow[]),
   ])
 
   let tenenciaStockMap: Record<string, StockPorTenenciaRow> | null = null
@@ -103,6 +112,10 @@ export default async function InventarioHome(props: {
               proveedores={proveedores}
               puedeCargarCostos={puedeCargarCostos}
               consignacionHabilitada={consignacionHabilitada}
+              cuentaCorrienteHabilitada={cuentaCorrienteHabilitada}
+              puedeEditarCuentaCorriente={puedeEditarCuentaCorriente}
+              condicionesProveedor={condicionesProveedor}
+              fechaHoyIso={hoyISO()}
             />
           </div>
         }

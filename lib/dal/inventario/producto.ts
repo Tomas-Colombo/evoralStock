@@ -256,7 +256,7 @@ export async function spCrearProductoCompleto(input: {
   descripcion?: string | null
   pesoGramos?: number | null
   costoInicial?: number | null
-  moneda?: string
+  moneda?: string | null
   costoOriginalUsd?: number | null
   cotizacionAplicada?: number | null
   cotizacionFechaValor?: string | null
@@ -264,6 +264,8 @@ export async function spCrearProductoCompleto(input: {
   tipoIngreso?: TipoIngreso
   stock?: Array<{ talle: string | null; cantidad: number }>
   ip?: string | null
+  condicionPago?: string | null
+  plazoDias?: number | null
 }): Promise<{ idProducto: string; itemsCreados: number }> {
   const supabase = await createServerClient()
   const { data, error } = await supabase.rpc('sp_crear_producto_completo', {
@@ -274,7 +276,7 @@ export async function spCrearProductoCompleto(input: {
     p_descripcion: input.descripcion ?? null,
     p_peso_gramos: input.pesoGramos ?? null,
     p_costo_inicial: input.costoInicial ?? null,
-    p_moneda: input.moneda ?? 'ARS',
+    p_moneda: input.moneda ?? null,
     p_costo_original_usd: input.costoOriginalUsd ?? null,
     p_cotizacion_aplicada: input.cotizacionAplicada ?? null,
     p_cotizacion_fecha_valor: input.cotizacionFechaValor ?? null,
@@ -282,6 +284,8 @@ export async function spCrearProductoCompleto(input: {
     p_tipo_ingreso: input.tipoIngreso ?? 'compra',
     p_stock: input.stock ?? [],
     p_ip: input.ip ?? null,
+    p_condicion: input.condicionPago ?? null,
+    p_plazo_dias: input.plazoDias ?? null,
   })
   if (error) throw new Error(errorDeRpc('sp_crear_producto_completo', error))
   const r = (data ?? {}) as { id_producto?: string; items_creados?: number }

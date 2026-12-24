@@ -9,14 +9,23 @@ import { mapearIngresosConResumen, SELECT_RESUMEN_INGRESO } from './ingreso'
 
 export type IngresoCabecera = Pick<
   IngresoMercaderiaRow,
-  'id_ingreso' | 'id_proveedor' | 'tipo_ingreso' | 'numero_remito' | 'numero_parte' | 'confirmado' | 'cancelado_at'
+  | 'id_ingreso'
+  | 'id_proveedor'
+  | 'tipo_ingreso'
+  | 'numero_remito'
+  | 'numero_parte'
+  | 'confirmado'
+  | 'cancelado_at'
+  | 'condicion_pago'
+  | 'moneda'
+  | 'fecha_vencimiento'
 >
 
 export async function getIngresoCabecera(idIngreso: string): Promise<IngresoCabecera | null> {
   const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('ingreso_mercaderia')
-    .select('id_ingreso, id_proveedor, tipo_ingreso, numero_remito, numero_parte, confirmado, cancelado_at')
+    .select('id_ingreso, id_proveedor, tipo_ingreso, numero_remito, numero_parte, confirmado, cancelado_at, condicion_pago, moneda, fecha_vencimiento')
     .eq('id_ingreso', idIngreso)
     .maybeSingle<IngresoCabecera>()
   if (error) throw new Error(`getIngresoCabecera: ${error.message}`)
@@ -57,6 +66,9 @@ export type IngresoPorRemitoMatch =
       tipoIngreso: TipoIngreso
       numeroRemito: string
       siguienteParte: number
+      condicionPago: 'contado' | 'cuenta_corriente'
+      moneda: 'ARS' | 'USD' | null
+      fechaVencimiento: string | null
     }
 
 /**
@@ -70,7 +82,7 @@ export async function buscarIngresoPorRemito(input: {
   const supabase = await createServerClient()
   let query = supabase
     .from('ingreso_mercaderia')
-    .select('id_ingreso, id_proveedor, tipo_ingreso, numero_remito, numero_parte, confirmado')
+    .select('id_ingreso, id_proveedor, tipo_ingreso, numero_remito, numero_parte, confirmado, condicion_pago, moneda, fecha_vencimiento')
     .eq('numero_remito', input.numeroRemito)
     .is('cancelado_at', null)
   query = input.idProveedor
@@ -86,6 +98,9 @@ export async function buscarIngresoPorRemito(input: {
     numero_remito: string
     numero_parte: number
     confirmado: boolean
+    condicion_pago: 'contado' | 'cuenta_corriente'
+    moneda: 'ARS' | 'USD' | null
+    fecha_vencimiento: string | null
   }>
   if (rows.length === 0) return null
 
@@ -103,6 +118,9 @@ export async function buscarIngresoPorRemito(input: {
     tipoIngreso: primero.tipo_ingreso,
     numeroRemito: primero.numero_remito,
     siguienteParte: maxParte + 1,
+    condicionPago: primero.condicion_pago ?? 'contado',
+    moneda: primero.moneda ?? null,
+    fechaVencimiento: primero.fecha_vencimiento ?? null,
   }
 }
 

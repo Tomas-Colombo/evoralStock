@@ -82,6 +82,10 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
         tiposProveedor={['mayorista']}
         cotizacion={cotizacion}
         puedeCargarCostos={true}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -102,6 +106,10 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
         tiposProveedor={['mayorista']}
         cotizacion={cotizacion}
         puedeCargarCostos={true}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
     const btnAgregar = screen.getByRole('button', { name: /\+ agregar producto/i })
@@ -133,6 +141,10 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
         tiposProveedor={['mayorista']}
         cotizacion={cotizacion}
         puedeCargarCostos={true}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -170,6 +182,10 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
         tiposProveedor={['mayorista']}
         cotizacion={cotizacion}
         puedeCargarCostos={true}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -222,6 +238,10 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
         tiposProveedor={['mayorista']}
         cotizacion={cotizacion}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -267,6 +287,10 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
         tiposProveedor={['mayorista']}
         cotizacion={cotizacion}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -307,6 +331,10 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
         tiposProveedor={['mayorista']}
         cotizacion={cotizacion}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -339,6 +367,10 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
         tiposProveedor={['mayorista']}
         cotizacion={cotizacion}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -367,6 +399,10 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
         tiposProveedor={['mayorista']}
         cotizacion={cotizacion}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -445,6 +481,10 @@ describe('NuevoIngresoView — Selector de moneda y cotización USD', () => {
         tiposProveedor={['mayorista']}
         cotizacion={cotizacion}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -527,6 +567,10 @@ describe('NuevoIngresoView — facturas por partes', () => {
         tiposIngreso={['compra']}
         tiposProveedor={['mayorista']}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -573,6 +617,10 @@ describe('NuevoIngresoView — facturas por partes', () => {
         tiposIngreso={['compra']}
         tiposProveedor={['mayorista']}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -612,6 +660,10 @@ describe('NuevoIngresoView — facturas por partes', () => {
         tiposIngreso={['compra']}
         tiposProveedor={['mayorista']}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -673,6 +725,10 @@ describe('NuevoIngresoView — permisos separados y consignación sin proveedor'
         tiposIngreso={['compra']}
         tiposProveedor={['mayorista']}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
         puedeVerIngresos={true}
         backHref="/inventario"
       />,
@@ -704,6 +760,10 @@ describe('NuevoIngresoView — permisos separados y consignación sin proveedor'
         tiposIngreso={['compra']}
         tiposProveedor={['mayorista']}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
         puedeVerIngresos={false}
         backHref="/inventario/productos/p-1/ficha"
       />,
@@ -743,6 +803,10 @@ describe('NuevoIngresoView — permisos separados y consignación sin proveedor'
         tiposIngreso={['compra']}
         tiposProveedor={['mayorista']}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
         puedeVerIngresos={false}
       />,
     )
@@ -784,6 +848,10 @@ describe('NuevoIngresoView — permisos separados y consignación sin proveedor'
         tiposIngreso={['compra', 'consignacion']}
         tiposProveedor={['mayorista']}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
         puedeVerProveedores={true}
       />,
     )
@@ -818,6 +886,10 @@ describe('NuevoIngresoView — permisos separados y consignación sin proveedor'
         tiposIngreso={['compra', 'consignacion']}
         tiposProveedor={['mayorista']}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
         puedeVerProveedores={false}
       />,
     )
@@ -857,6 +929,10 @@ describe('NuevoIngresoView — permisos separados y consignación sin proveedor'
         tiposIngreso={['compra', 'consignacion']}
         tiposProveedor={['mayorista']}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 

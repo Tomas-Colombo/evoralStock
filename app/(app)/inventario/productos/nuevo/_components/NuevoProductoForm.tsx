@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
+import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
@@ -21,7 +21,14 @@ import { AvisoCupoUnidades } from '@/components/inventario/AvisoCupoUnidades'
 import { excedeMaximoOperacion } from '@/lib/inventario/dominio/limites'
 import { esBorradorTallePendiente } from '@/lib/inventario/dominio/talles'
 import { CalculadoraCostoPorPeso } from '@/components/inventario/CalculadoraCostoPorPeso'
+import { SelectorCondicionPago } from '@/components/inventario/SelectorCondicionPago'
+import { resolverCambioProveedor } from '@/lib/cuenta-corriente/dominio/condicion-pago'
+import type {
+  CondicionPago,
+  ProveedorCondicionPagoRow,
+} from '@/lib/types/cuenta-corriente'
 import type { CategoriaRow, ProveedorRow } from '@/lib/types/inventario'
+import type { Moneda } from '@/lib/types/moneda'
 import { buscarMatchNombre, indexarPorNombre } from '@/lib/inventario/dominio/producto-match'
 import { tipoIngresoDeProveedor } from '@/lib/inventario/dominio/tipo-ingreso'
 import { convertirUsdEnArsSeguro } from '@/lib/cotizacion/convertir'
@@ -38,6 +45,10 @@ export function NuevoProductoForm({
   cotizacion,
   puedeCargarCostos,
   consignacionHabilitada = false,
+  cuentaCorrienteHabilitada,
+  puedeEditarCuentaCorriente,
+  condicionesProveedor,
+  fechaHoyIso,
   onSuccess,
   onCancel,
 }: {
@@ -47,12 +58,24 @@ export function NuevoProductoForm({
   cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
   puedeCargarCostos: boolean
   consignacionHabilitada?: boolean
+  cuentaCorrienteHabilitada: boolean
+  puedeEditarCuentaCorriente: boolean
+  condicionesProveedor: ProveedorCondicionPagoRow[]
+  fechaHoyIso: string
   onSuccess?: () => void
   onCancel?: () => void
 }) {
   const router = useRouter()
   const toast = useToast()
   const [pending, start] = useTransition()
+
+  const condicionesPorProveedor = useMemo(
+    () => new Map(condicionesProveedor.map((c) => [c.id_proveedor, c])),
+    [condicionesProveedor],
+  )
+  const monedaTouchedRef = useRef(false)
+  const [condicionPago, setCondicionPago] = useState<CondicionPago>('contado')
+  const [plazoDias, setPlazoDias] = useState<number | null>(null)
 
   const [nombre, setNombre] = useState('')
   const [idCategoria, setIdCategoria] = useState(categorias[0]?.id_categoria ?? '')
@@ -82,8 +105,16 @@ export function NuevoProductoForm({
   const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   const proveedorSeleccionado = proveedores.find((p) => p.id_proveedor === idProveedor)
+  const tipoIngresoProveedor = proveedorSeleccionado
+    ? tipoIngresoDeProveedor(proveedorSeleccionado.tipo, consignacionHabilitada)
+    : null
+  const mostrarCondicion =
+    cuentaCorrienteHabilitada &&
+    Boolean(proveedorSeleccionado) &&
+    tipoIngresoProveedor === 'compra' &&
+    unidadesACrear > 0
   const hintProveedor = proveedorSeleccionado
-    ? tipoIngresoDeProveedor(proveedorSeleccionado.tipo, consignacionHabilitada) === 'consignacion'
+    ? tipoIngresoProveedor === 'consignacion'
       ? 'Entra en consignación: se paga al vender.'
       : 'Entra como compra.'
     : undefined
@@ -157,7 +188,10 @@ export function NuevoProductoForm({
         descripcion: descripcion || null,
         pesoGramos: llevaPeso && pesoGramos.trim() ? Number(pesoGramos) : null,
         costoInicial: puedeCargarCostos && costoInicial ? Number(costoInicial) : null,
-        moneda: puedeCargarCostos ? moneda : undefined,
+        moneda: puedeCargarCostos ? (moneda as Moneda) : null,
+        ...(mostrarCondicion && puedeEditarCuentaCorriente
+          ? { condicionPago, plazoDias }
+          : {}),
         idProveedor: idProveedorParaEnviar,
         stock: stockFinal,
       })
@@ -250,7 +284,10 @@ export function NuevoProductoForm({
                 />
                 <Select
                   value={moneda}
-                  onChange={(e) => setMoneda(e.target.value)}
+                  onChange={(e) => {
+                    monedaTouchedRef.current = true
+                    setMoneda(e.target.value)
+                  }}
                   aria-label="Moneda"
                   className="w-auto"
                 >
@@ -302,8 +339,23 @@ export function NuevoProductoForm({
             id="prod-proveedor"
             value={idProveedor}
             onChange={(e) => {
-              setIdProveedor(e.target.value)
+              const nextProv = e.target.value
+              setIdProveedor(nextProv)
               if (errors.proveedor) setErrors((prev) => ({ ...prev, proveedor: undefined }))
+              const hab =
+                nextProv && nextProv !== SIN_PROVEEDOR
+                  ? condicionesPorProveedor.get(nextProv)
+                  : undefined
+              const next = resolverCambioProveedor({
+                cuentaCorrienteHabilitada,
+                condicionHabitual: hab,
+                monedaActual: moneda as Moneda,
+                monedaElegidaPorUsuario: monedaTouchedRef.current,
+                tieneCostoCargado: costoInicial.trim() !== '',
+              })
+              setCondicionPago(next.condicionPago)
+              setPlazoDias(next.plazoDias)
+              setMoneda(next.moneda)
             }}
             aria-invalid={!!errors.proveedor || undefined}
           >
@@ -316,6 +368,20 @@ export function NuevoProductoForm({
             ))}
           </Select>
         </Field>
+      )}
+
+      {mostrarCondicion && (
+        <SelectorCondicionPago
+          condicion={condicionPago}
+          plazoDias={plazoDias}
+          fechaIngresoIso={fechaHoyIso}
+          puedeEditar={puedeEditarCuentaCorriente}
+          disabled={pending}
+          onChange={(next) => {
+            setCondicionPago(next.condicion)
+            setPlazoDias(next.plazoDias)
+          }}
+        />
       )}
 
       <Field

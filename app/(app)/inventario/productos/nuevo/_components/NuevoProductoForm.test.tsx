@@ -56,6 +56,10 @@ describe('NuevoProductoForm — Moneda USD y cotización', () => {
         proveedores={proveedores}
         cotizacion={cotizacion}
         puedeCargarCostos={true}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -77,6 +81,10 @@ describe('NuevoProductoForm — Moneda USD y cotización', () => {
         proveedores={proveedores}
         cotizacion={cotizacion}
         puedeCargarCostos={true}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -111,6 +119,10 @@ describe('NuevoProductoForm — Moneda USD y cotización', () => {
         proveedores={proveedores}
         cotizacion={cotizacion}
         puedeCargarCostos={true}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -137,6 +149,10 @@ describe('NuevoProductoForm — Moneda USD y cotización', () => {
         proveedores={proveedores}
         cotizacion={cotizacion}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -165,6 +181,10 @@ describe('NuevoProductoForm — Moneda USD y cotización', () => {
         proveedores={proveedores}
         cotizacion={cotizacion}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -200,6 +220,10 @@ describe('NuevoProductoForm — Moneda USD y cotización', () => {
         proveedores={proveedores}
         cotizacion={cotizacion}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
 
@@ -276,6 +300,10 @@ describe('NuevoProductoForm — Proveedor y tipo de ingreso', () => {
         productos={productos}
         proveedores={proveedores}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
         consignacionHabilitada={true}
       />,
     )
@@ -297,6 +325,10 @@ describe('NuevoProductoForm — Proveedor y tipo de ingreso', () => {
         productos={productos}
         proveedores={proveedores}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
         consignacionHabilitada={true}
       />,
     )
@@ -323,6 +355,10 @@ describe('NuevoProductoForm — Proveedor y tipo de ingreso', () => {
         productos={productos}
         proveedores={proveedores}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
         consignacionHabilitada={true}
       />,
     )
@@ -352,6 +388,10 @@ describe('NuevoProductoForm — Proveedor y tipo de ingreso', () => {
         productos={productos}
         proveedores={proveedores}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
         consignacionHabilitada={true}
       />,
     )
@@ -368,6 +408,10 @@ describe('NuevoProductoForm — Proveedor y tipo de ingreso', () => {
         productos={productos}
         proveedores={proveedores}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
         consignacionHabilitada={false}
       />,
     )
@@ -382,6 +426,10 @@ describe('NuevoProductoForm — Proveedor y tipo de ingreso', () => {
         productos={productos}
         proveedores={[]}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
         consignacionHabilitada={true}
       />,
     )
@@ -414,6 +462,10 @@ describe('NuevoProductoForm — máximo de unidades por carga', () => {
         productos={[]}
         proveedores={[]}
         puedeCargarCostos={false}
+        cuentaCorrienteHabilitada={false}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={[]}
+        fechaHoyIso="2026-03-10"
       />,
     )
     const crear = screen.getByRole('button', { name: /crear producto/i })
