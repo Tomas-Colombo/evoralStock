@@ -36,6 +36,7 @@ const RUTA_A_PERMISO_VER: Record<string, Permiso> = {
   administracion: 'administracion.ver',
   clientes: 'ventas.ver',
   consignaciones: 'consignaciones.ver',
+  'cuenta-corriente': 'cuenta_corriente.ver',
   cuotas: 'ventas.ver',
   gastos: 'gastos.ver',
   inventario: 'inventario.ver',

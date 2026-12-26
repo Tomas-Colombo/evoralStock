@@ -54,6 +54,30 @@ export function calcularFechaVencimiento(
 }
 
 /**
+ * Calcula el plazo inicial en días (1..365) entre la fecha de la primera parte
+ * (`YYYY-MM-DD`) y la fecha de vencimiento (`YYYY-MM-DD`).
+ */
+export function calcularPlazoInicial(
+  condicion: CondicionPago,
+  fechaPrimeraParteIso: string,
+  fechaVencimientoIso: string | null,
+): number | null {
+  if (condicion !== 'cuenta_corriente' || !fechaVencimientoIso) return null
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(fechaPrimeraParteIso) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(fechaVencimientoIso)
+  ) {
+    return null
+  }
+  const [y1, m1, d1] = fechaPrimeraParteIso.split('-').map(Number)
+  const [y2, m2, d2] = fechaVencimientoIso.split('-').map(Number)
+  const diffDias = Math.round(
+    (Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000,
+  )
+  return diffDias >= 1 && diffDias <= 365 ? diffDias : null
+}
+
+/**
  * Texto descriptivo de la condición aplicada en Nuevo ingreso / Nuevo producto (REQ-CCP-12).
  */
 export function textoCondicionAplicada(

@@ -33,6 +33,9 @@ import { IngresoDatos } from './IngresoDatos'
 import { IngresoLineasTable } from './IngresoLineasTable'
 import { PartesFacturaCard } from './PartesFacturaCard'
 import { EtiquetasIngresoCard } from './EtiquetasIngresoCard'
+import { CambiarCondicionIngresoModal } from './CambiarCondicionIngresoModal'
+import { textoCondicionAplicada } from '@/lib/cuenta-corriente/dominio/condicion-pago'
+import { hoyISO } from '@/lib/utils/hoy'
 
 type Ingreso = IngresoMercaderiaRow & {
   proveedor: Pick<ProveedorRow, 'id_proveedor' | 'nombre' | 'telefono'> | null
@@ -50,6 +53,9 @@ export function IngresoDetalleView({
   puedeCargarCostos,
   puedeCorregirCosto = false,
   correccionesPorDetalle = {},
+  cuentaCorrienteHabilitada = false,
+  puedeEditarCuentaCorriente = false,
+  fechaIngresoIso,
 }: {
   ingreso: Ingreso
   productos: (ProductoConDetalle | ProductoSinCosto)[]
@@ -61,6 +67,9 @@ export function IngresoDetalleView({
   puedeCargarCostos: boolean
   puedeCorregirCosto?: boolean
   correccionesPorDetalle?: Record<string, CorreccionCostoDetalle>
+  cuentaCorrienteHabilitada?: boolean
+  puedeEditarCuentaCorriente?: boolean
+  fechaIngresoIso?: string
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -76,6 +85,14 @@ export function IngresoDetalleView({
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [costosPendientes, setCostosPendientes] = useState<Record<string, string>>({})
   const [correccionTarget, setCorreccionTarget] = useState<CorreccionTarget | null>(null)
+  const [cambiarCondOpen, setCambiarCondOpen] = useState(false)
+
+  const puedeMostrarCondicion =
+    cuentaCorrienteHabilitada &&
+    ingreso.confirmado &&
+    ingreso.cancelado_at == null &&
+    ingreso.tipo_ingreso === 'compra' &&
+    Boolean(ingreso.id_proveedor)
 
   const readonly = ingreso.confirmado
   const lineasMostradas = (readonly ? ingreso.detalle : detalles).map((d) => {
@@ -190,6 +207,26 @@ export function IngresoDetalleView({
     <div className="space-y-6">
       <IngresoDatos ingreso={ingreso} />
 
+      {puedeMostrarCondicion && (
+        <Card className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-muted">
+            {textoCondicionAplicada(
+              ingreso.condicion_pago ?? 'contado',
+              ingreso.fecha_vencimiento ?? null,
+            )}
+          </span>
+          {puedeEditarCuentaCorriente && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setCambiarCondOpen(true)}
+            >
+              Cambiar condición
+            </Button>
+          )}
+        </Card>
+      )}
+
       {partes.length > 1 && ingreso.numero_remito && (
         <PartesFacturaCard partes={partes} actualId={ingreso.id_ingreso} numeroRemito={ingreso.numero_remito} puedeVerCostos={puedeVerCostos} />
       )}
@@ -285,6 +322,18 @@ export function IngresoDetalleView({
         target={correccionTarget}
         onClose={() => setCorreccionTarget(null)}
       />
+
+      {puedeMostrarCondicion && puedeEditarCuentaCorriente && (
+        <CambiarCondicionIngresoModal
+          open={cambiarCondOpen}
+          onClose={() => setCambiarCondOpen(false)}
+          idIngreso={ingreso.id_ingreso}
+          condicionActual={ingreso.condicion_pago ?? 'contado'}
+          fechaPrimeraParteIso={fechaIngresoIso ?? hoyISO(new Date(ingreso.fecha))}
+          fechaVencimientoActual={ingreso.fecha_vencimiento ?? null}
+          tienePartes={partes.length > 1}
+        />
+      )}
     </div>
   )
 }

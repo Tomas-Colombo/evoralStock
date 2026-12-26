@@ -341,9 +341,11 @@ export function NuevoIngresoView({
     setFilas((fs) => fs.map((f) => (f.clave === clave ? { ...f, ...patch } : f)))
   }
 
-  function cambiarMoneda(m: 'ARS' | 'USD') {
+  function cambiarMoneda(m: 'ARS' | 'USD', limpiarTodosCostos = false) {
     setMoneda(m)
-    if (m === 'USD') {
+    if (limpiarTodosCostos) {
+      setFilas((fs) => fs.map((f) => ({ ...f, costo: '', costoPrecargado: false })))
+    } else if (m === 'USD') {
       setFilas((fs) => fs.map((f) => (f.costoPrecargado ? { ...f, costo: '', costoPrecargado: false } : f)))
     }
   }
@@ -581,12 +583,11 @@ export function NuevoIngresoView({
         matchRemito={remitoPartes.matchRemito}
         onConfirmarAgregarAFactura={() => {
           setConsignacionSinProvError(false)
-          if (
-            cuentaCorrienteHabilitada &&
-            remitoPartes.matchRemito?.tipo === 'confirmado' &&
-            remitoPartes.matchRemito.moneda
-          ) {
-            cambiarMoneda(remitoPartes.matchRemito.moneda)
+          const monFactura = cuentaCorrienteHabilitada && remitoPartes.matchRemito?.tipo === 'confirmado' ? remitoPartes.matchRemito.moneda : null
+          if (monFactura && monFactura !== moneda) {
+            const conCosto = filas.some((f) => f.costo.trim() !== '')
+            cambiarMoneda(monFactura, conCosto)
+            if (conCosto) toast.info(monFactura === 'USD' ? 'Esta factura está en dólares. Volvé a cargar los costos.' : 'Esta factura está en pesos. Volvé a cargar los costos.')
           }
           remitoPartes.confirmarAgregarAFactura()
         }}

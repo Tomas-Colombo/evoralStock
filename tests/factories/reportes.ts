@@ -48,6 +48,7 @@ export function crearFinanzasFlujo(overrides: Partial<FinanzasFlujoRow> = {}): F
     neto_cobros: 950,
     compras_mercaderia: 300,
     pagos_proveedores: 100,
+    pagos_cuenta_corriente: 0,
     gastos: 200,
     flujo_neto: 350,
     por_acreditar: null,

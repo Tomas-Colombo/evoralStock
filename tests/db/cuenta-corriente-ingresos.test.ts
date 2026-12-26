@@ -862,6 +862,62 @@ describe.skipIf(!hasTestDb)('Cuenta corriente proveedores — Tanda 2 Ingresos (
       expect(cargo).toBeNull()
     })
 
+    it('REQ-CCP-05 N1: un costo heredado del catálogo no crea cargo', async () => {
+      const f = await createTenantWithUser('ccp05_n1_catalogo')
+      await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')
+      const admin = await signInAs(f)
+      const prov = await crearProveedor(f.serviceRole, f.tenantId, 'Prov Catalogo')
+      const cat = await crearCategoria(f.serviceRole, f.tenantId)
+      const prod = await crearProducto(f.serviceRole, f.tenantId, cat.id_categoria, 'Producto Con Catalogo')
+
+      // El producto ya tiene costo en el catálogo (costo_producto) por una compra previa de contado
+      await unwrapRpc(
+        'compra previa contado para poblar costo catalogo',
+        admin.rpc('sp_crear_ingreso_completo', {
+          p_id_proveedor: prov.id_proveedor,
+          p_tipo_ingreso: 'compra',
+          p_moneda: 'ARS',
+          p_condicion: 'contado',
+          p_lineas: [
+            {
+              esNuevo: false,
+              idProducto: prod.id_producto,
+              idCategoria: cat.id_categoria,
+              nombre: 'Producto Con Catalogo',
+              costoUnitario: 5000,
+              partes: [{ talle: null, cantidad: 1 }],
+            },
+          ],
+        }),
+      )
+
+      const ing = (await unwrapRpc(
+        'ingreso producto existente sin costo en remito',
+        admin.rpc('sp_crear_ingreso_completo', {
+          p_id_proveedor: prov.id_proveedor,
+          p_tipo_ingreso: 'compra',
+          p_moneda: 'ARS',
+          p_condicion: 'cuenta_corriente',
+          p_lineas: [
+            {
+              esNuevo: false,
+              idProducto: prod.id_producto,
+              idCategoria: cat.id_categoria,
+              nombre: 'Producto Con Catalogo',
+              partes: [{ talle: null, cantidad: 4 }],
+            },
+          ],
+        }),
+      )) as { id_ingreso: string }
+
+      const { data: cargo } = await admin
+        .from('cargo_proveedor')
+        .select('id_cargo')
+        .eq('id_ingreso', ing.id_ingreso)
+        .maybeSingle()
+      expect(cargo).toBeNull()
+    })
+
     it('REQ-CCP-05 N2: corregir costo con pago previo recalcula cargo y deja saldo a favor', async () => {
       const f = await createTenantWithUser('ccp05_n2_saldo_favor')
       await habilitarModulo(f.serviceRole, f.tenantId, 'cuenta_corriente')

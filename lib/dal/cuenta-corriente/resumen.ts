@@ -1,6 +1,8 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import type {
+  FiltroCuentaCorriente,
+  ProveedorCuentaCorrienteAgrupado,
   ProveedorCuentaCorrienteResumen,
   ResumenCuentaCorrienteMoneda,
 } from '@/lib/types/cuenta-corriente'
@@ -43,4 +45,61 @@ export async function listProveedoresCuentaCorriente(): Promise<
     vencido: Number(row.vencido),
     sin_valorizar: Number(row.sin_valorizar),
   }))
+}
+
+export async function getResumenProveedorCuentaCorriente(
+  idProveedor: string,
+): Promise<ResumenCuentaCorrienteMoneda[]> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .rpc('rf_cta_cte_proveedores')
+    .eq('id_proveedor', idProveedor)
+
+  if (error) {
+    throw new Error(`getResumenProveedorCuentaCorriente: ${error.message}`)
+  }
+
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    moneda: row.moneda as Moneda,
+    saldo: Number(row.saldo),
+    vencido: Number(row.vencido),
+    sin_valorizar: Number(row.sin_valorizar),
+  }))
+}
+
+export async function listProveedoresCuentaCorrientePaginado(opts: {
+  busqueda?: string
+  filtro?: FiltroCuentaCorriente
+  limite?: number
+  desplazamiento?: number
+}): Promise<{ items: ProveedorCuentaCorrienteAgrupado[]; total: number }> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase.rpc('rf_cta_cte_proveedores_paginado', {
+    p_busqueda: opts.busqueda?.trim() || null,
+    p_filtro: opts.filtro ?? 'todos',
+    p_limite: opts.limite ?? 25,
+    p_desplazamiento: opts.desplazamiento ?? 0,
+  })
+
+  if (error) {
+    throw new Error(`rf_cta_cte_proveedores_paginado: ${error.message}`)
+  }
+
+  const rows = (data ?? []) as Array<Record<string, unknown>>
+  const total = rows.length > 0 ? Number(rows[0].total_count ?? 0) : 0
+
+  return {
+    items: rows.map((row) => ({
+      id_proveedor: String(row.id_proveedor),
+      nombre: String(row.nombre),
+      activo: Boolean(row.activo),
+      saldos: ((row.saldos as Array<Record<string, unknown>>) ?? []).map((s) => ({
+        moneda: s.moneda as Moneda,
+        saldo: Number(s.saldo),
+        vencido: Number(s.vencido),
+        sin_valorizar: Number(s.sin_valorizar),
+      })),
+    })),
+    total,
+  }
 }

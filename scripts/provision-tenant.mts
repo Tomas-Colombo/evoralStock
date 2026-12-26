@@ -114,7 +114,12 @@ const MODULOS_NUCLEO = [
   'reportes',
 ] as const
 
-const MODULOS_OPCIONALES = ['revendedoras', 'consignaciones', 'rendiciones'] as const
+const MODULOS_OPCIONALES = [
+  'revendedoras',
+  'consignaciones',
+  'rendiciones',
+  'cuenta_corriente',
+] as const
 
 /**
  * Resolves which modules the new tenant gets. The core modules are ALWAYS
@@ -136,8 +141,7 @@ async function resolverModulos(
   if (catalogo.length === 0) {
     throw new Error('El catálogo `modulo` está vacío — aplicá supabase/seed.sql primero')
   }
-  // Tanda 1 de cuenta-corriente-proveedores: el paquete queda apagado por defecto hasta cerrar la tanda 3.
-  if (!codigos) return catalogo.filter((m) => m.codigo !== 'cuenta_corriente')
+  if (!codigos) return catalogo
 
   const porCodigo = new Map(catalogo.map((m) => [m.codigo, m]))
 

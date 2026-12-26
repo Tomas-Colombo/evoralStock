@@ -107,6 +107,7 @@ export interface FinanzasFlujoRow {
   neto_cobros: number
   compras_mercaderia: number | null
   pagos_proveedores: number | null
+  pagos_cuenta_corriente: number | null
   gastos: number
   flujo_neto: number | null
   por_acreditar: Record<string, number> | null

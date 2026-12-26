@@ -15,13 +15,17 @@ interface BloqueMovimientoPlataProps {
   flujo: FinanzasFlujoRow
   tieneGastos: boolean
   tieneConsignacion: boolean
+  tieneCuentaCorriente?: boolean
 }
 
 export function BloqueMovimientoPlata({
   flujo,
   tieneGastos,
   tieneConsignacion,
+  tieneCuentaCorriente = false,
 }: BloqueMovimientoPlataProps) {
+  const mostrarCuentaCorriente =
+    Boolean(tieneCuentaCorriente) || (flujo.pagos_cuenta_corriente ?? 0) > 0
   const porAcreditarList = Object.entries(flujo.por_acreditar ?? {})
     .map(([cuenta, monto]) => ({ cuenta, monto }))
     .filter(x => x.monto > 0)
@@ -65,7 +69,11 @@ export function BloqueMovimientoPlata({
             )}
             <Tr className="bg-panel/30">
               <Td className="text-ink">Compras de mercadería</Td>
-              <Td className="text-muted hidden sm:table-cell">Se asumen pagadas al recibirlas</Td>
+              <Td className="text-muted hidden sm:table-cell">
+                {mostrarCuentaCorriente
+                  ? 'Compras al contado, pagadas al recibirlas'
+                  : 'Se asumen pagadas al recibirlas'}
+              </Td>
               <Td align="right">
                 {flujo.compras_mercaderia != null && flujo.compras_mercaderia > 0 ? '-' : ''}{formatMoney(flujo.compras_mercaderia)}
               </Td>
@@ -76,6 +84,15 @@ export function BloqueMovimientoPlata({
                 <Td className="text-muted hidden sm:table-cell">Rendiciones pagadas</Td>
                 <Td align="right">
                   {flujo.pagos_proveedores != null && flujo.pagos_proveedores > 0 ? '-' : ''}{formatMoney(flujo.pagos_proveedores)}
+                </Td>
+              </Tr>
+            )}
+            {mostrarCuentaCorriente && (
+              <Tr>
+                <Td className="text-ink">Pagos de cuenta corriente</Td>
+                <Td className="text-muted hidden sm:table-cell">Pagos a proveedores en cuenta corriente</Td>
+                <Td align="right">
+                  {flujo.pagos_cuenta_corriente != null && flujo.pagos_cuenta_corriente > 0 ? '-' : ''}{formatMoney(flujo.pagos_cuenta_corriente)}
                 </Td>
               </Tr>
             )}

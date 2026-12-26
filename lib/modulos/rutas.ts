@@ -44,6 +44,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/consignaciones', label: 'Devoluciones prov.', icon: 'consignaciones', moduloCodigo: 'consignaciones', group: 'OPERACIONES' },
   { href: '/gastos', label: 'Gastos', icon: 'gastos', moduloCodigo: 'gastos', group: 'FINANZAS' },
   { href: '/rendiciones', label: 'Rendiciones', icon: 'rendiciones', moduloCodigo: 'rendiciones', group: 'FINANZAS' },
+  { href: '/cuenta-corriente', label: 'Cuenta corriente', icon: 'cuenta_corriente', moduloCodigo: 'cuenta_corriente', group: 'FINANZAS' },
   { href: '/reportes', label: 'Reportes', icon: 'reportes', moduloCodigo: 'reportes', group: 'FINANZAS' },
   { href: '/administracion', label: 'Configuración', icon: 'administracion', moduloCodigo: 'administracion', group: 'SISTEMA' },
 ] as const

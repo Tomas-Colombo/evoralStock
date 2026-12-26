@@ -163,7 +163,7 @@ describe('ProveedorPerfilPage — Permisos y consultas', () => {
     expect(screen.getByText('Consignaciones activas')).toBeInTheDocument()
     expect(screen.queryByText('Ingresos de mercadería')).toBeNull()
     expect(screen.queryByText('Rendiciones')).toBeNull()
-    expect(screen.queryByText('Deuda total')).toBeNull()
+    expect(screen.queryByText('Deuda por consignación')).toBeNull()
 
     expect(proveedorDal.getPerfilProveedorPorId).toHaveBeenCalledWith('prov-1', {
       puedeVerCostos: false,
@@ -187,7 +187,7 @@ describe('ProveedorPerfilPage — Permisos y consultas', () => {
 
     expect(screen.getByRole('search', { name: 'Filtrar perfil por período' })).toBeInTheDocument()
     expect(screen.getByText('Rendiciones')).toBeInTheDocument()
-    expect(screen.getByText('Deuda total')).toBeInTheDocument()
+    expect(screen.getByText('Deuda por consignación')).toBeInTheDocument()
     expect(screen.queryByText('Consignaciones activas')).toBeNull()
     expect(screen.queryByText('Consignaciones')).toBeNull()
     expect(screen.queryByText('Ingresos de mercadería')).toBeNull()

@@ -28,53 +28,98 @@ type PagoRaw = {
     | null
 }
 
+const PAGO_SELECT = `
+  id_pago, id_tenant, id_proveedor, fecha,
+  moneda_deuda, moneda_entrega, monto_entrega, cotizacion,
+  monto_aplicado, monto_ars, medio_pago, id_cuenta_destino,
+  referencia, id_cargo, id_operacion, id_usuario, created_at,
+  anulacion:pago_proveedor_anulacion(motivo)
+`
+
+function mapearPago(row: PagoRaw): PagoProveedorRow {
+  const anul = Array.isArray(row.anulacion) ? row.anulacion[0] : row.anulacion
+  return {
+    id_pago: row.id_pago,
+    id_tenant: row.id_tenant,
+    id_proveedor: row.id_proveedor,
+    fecha: row.fecha,
+    moneda_deuda: row.moneda_deuda,
+    moneda_entrega: row.moneda_entrega,
+    monto_entrega: Number(row.monto_entrega),
+    cotizacion: row.cotizacion == null ? null : Number(row.cotizacion),
+    monto_aplicado: Number(row.monto_aplicado),
+    monto_ars: Number(row.monto_ars),
+    medio_pago: row.medio_pago,
+    id_cuenta_destino: row.id_cuenta_destino,
+    referencia: row.referencia,
+    id_cargo: row.id_cargo,
+    id_operacion: row.id_operacion,
+    id_usuario: row.id_usuario,
+    created_at: row.created_at,
+    anulado: Boolean(anul),
+    motivo_anulacion: anul?.motivo ?? null,
+  }
+}
+
+export async function listPagosProveedorPaginado(
+  idProveedor: string,
+  opts: { pagina?: number; limite?: number } = {},
+): Promise<{ items: PagoProveedorRow[]; total: number }> {
+  const limite = Math.min(Math.max(opts.limite ?? 25, 1), 100)
+  const pagina = Math.max(opts.pagina ?? 1, 1)
+  const desde = (pagina - 1) * limite
+  const hasta = desde + limite - 1
+
+  const supabase = await createServerClient()
+  const { data, error, count } = await supabase
+    .from('pago_proveedor')
+    .select(PAGO_SELECT, { count: 'exact' })
+    .eq('id_proveedor', idProveedor)
+    .order('fecha', { ascending: false })
+    .order('created_at', { ascending: false })
+    .range(desde, hasta)
+
+  if (error?.code === 'PGRST103') {
+    return { items: [], total: 0 }
+  }
+  if (error) {
+    throw new Error(`listPagosProveedorPaginado: ${error.message}`)
+  }
+
+  return {
+    items: ((data ?? []) as PagoRaw[]).map(mapearPago),
+    total: count ?? 0,
+  }
+}
+
 export async function listPagosProveedor(
   idProveedor: string,
 ): Promise<PagoProveedorRow[]> {
   const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('pago_proveedor')
-    .select(
-      `
-      id_pago, id_tenant, id_proveedor, fecha,
-      moneda_deuda, moneda_entrega, monto_entrega, cotizacion,
-      monto_aplicado, monto_ars, medio_pago, id_cuenta_destino,
-      referencia, id_cargo, id_operacion, id_usuario, created_at,
-      anulacion:pago_proveedor_anulacion(motivo)
-    `,
-    )
-    .eq('id_proveedor', idProveedor)
-    .order('fecha', { ascending: false })
-    .order('created_at', { ascending: false })
+  const todos: PagoProveedorRow[] = []
+  const lote = 1000
+  let offset = 0
 
-  if (error) {
-    throw new Error(`listPagosProveedor: ${error.message}`)
+  while (true) {
+    const { data, error } = await supabase
+      .from('pago_proveedor')
+      .select(PAGO_SELECT)
+      .eq('id_proveedor', idProveedor)
+      .order('fecha', { ascending: false })
+      .order('created_at', { ascending: false })
+      .range(offset, offset + lote - 1)
+
+    if (error) {
+      throw new Error(`listPagosProveedor: ${error.message}`)
+    }
+
+    const rows = ((data ?? []) as PagoRaw[]).map(mapearPago)
+    todos.push(...rows)
+    if (rows.length < lote) break
+    offset += lote
   }
 
-  return ((data ?? []) as PagoRaw[]).map((row) => {
-    const anul = Array.isArray(row.anulacion) ? row.anulacion[0] : row.anulacion
-    return {
-      id_pago: row.id_pago,
-      id_tenant: row.id_tenant,
-      id_proveedor: row.id_proveedor,
-      fecha: row.fecha,
-      moneda_deuda: row.moneda_deuda,
-      moneda_entrega: row.moneda_entrega,
-      monto_entrega: Number(row.monto_entrega),
-      cotizacion: row.cotizacion == null ? null : Number(row.cotizacion),
-      monto_aplicado: Number(row.monto_aplicado),
-      monto_ars: Number(row.monto_ars),
-      medio_pago: row.medio_pago,
-      id_cuenta_destino: row.id_cuenta_destino,
-      referencia: row.referencia,
-      id_cargo: row.id_cargo,
-      id_operacion: row.id_operacion,
-      id_usuario: row.id_usuario,
-      created_at: row.created_at,
-      anulado: Boolean(anul),
-      motivo_anulacion: anul?.motivo ?? null,
-    }
-  })
+  return todos
 }
 
 export async function registrarPagoProveedor(input: {

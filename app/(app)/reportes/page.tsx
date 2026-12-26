@@ -13,6 +13,9 @@ import {
   getRankingProductos,
 } from '@/lib/dal/reportes/finanzas'
 import {
+  getResumenCuentaCorriente,
+} from '@/lib/dal/cuenta-corriente/resumen'
+import {
   getPerfilRevendedoras,
   getCumplimientoObjetivos,
   getResumenCanal,
@@ -73,6 +76,8 @@ export default async function ReportesPage(props: {
   const bloques = bloquesVisibles(session)
   const tieneGastos = bloques.includes('gastos')
   const puedeVerProveedores = bloques.includes('proveedores')
+  const tieneConsignacionProv = cap.consignacionProveedor && hasModuleAccess(session, 'rendiciones', 'ver')
+  const tieneCuentaCorrienteProv = cap.cuentaCorriente && hasModuleAccess(session, 'cuenta_corriente', 'ver')
   const idRevendedora = parsed.success ? parsed.data.id_revendedora : undefined
 
   // Las funciones rf_finanzas_* reciben fechas y tratan `hasta` como inclusivo:
@@ -84,6 +89,7 @@ export default async function ReportesPage(props: {
     posicionReq, serieReq,
     rankingReq, gastosReq,
     resumenCanalReq, perfilRevendedorasReq, objetivosReq,
+    resumenCtaCteReq,
   ] = await Promise.all([
     tryFetch(getResultados(desde, hasta)),
     tryFetch(getResultados(prev.desde, prev.hasta)),
@@ -96,6 +102,7 @@ export default async function ReportesPage(props: {
     puedeVerRevendedoras ? tryFetch(getResumenCanal(desde, hasta)) : Promise.resolve({ ok: false as const }),
     puedeVerRevendedoras ? tryFetch(getPerfilRevendedoras(desde, hasta, idRevendedora)) : Promise.resolve({ ok: false as const }),
     puedeVerRevendedoras ? tryFetch(getCumplimientoObjetivos(desde, hasta, idRevendedora)) : Promise.resolve({ ok: false as const }),
+    tieneCuentaCorrienteProv ? tryFetch(getResumenCuentaCorriente()) : Promise.resolve({ ok: false as const }),
   ])
 
   return (
@@ -135,7 +142,12 @@ export default async function ReportesPage(props: {
           )}
 
           {flujoReq.ok ? (
-            <BloqueMovimientoPlata flujo={flujoReq.data!} tieneGastos={tieneGastos} tieneConsignacion={cap.consignacionProveedor} />
+            <BloqueMovimientoPlata
+              flujo={flujoReq.data!}
+              tieneGastos={tieneGastos}
+              tieneConsignacion={cap.consignacionProveedor}
+              tieneCuentaCorriente={cap.cuentaCorriente}
+            />
           ) : (
             <BloqueError />
           )}
@@ -171,15 +183,16 @@ export default async function ReportesPage(props: {
           )}
 
           {puedeVerProveedores && (
-            posicionReq.ok ? (
-              <div className="md:col-span-1 xl:col-span-1">
-                <BloqueProveedores posicion={posicionReq.data!} />
-              </div>
-            ) : (
-              <div className="md:col-span-1 xl:col-span-1">
-                <BloqueError />
-              </div>
-            )
+            <div className="md:col-span-1 xl:col-span-1">
+              <BloqueProveedores
+                posicion={posicionReq.ok ? posicionReq.data! : null}
+                errorConsignacion={!posicionReq.ok}
+                tieneConsignacion={tieneConsignacionProv}
+                tieneCuentaCorriente={tieneCuentaCorrienteProv}
+                resumenCuentaCorriente={resumenCtaCteReq.ok ? resumenCtaCteReq.data : null}
+                errorCuentaCorriente={tieneCuentaCorrienteProv && !resumenCtaCteReq.ok}
+              />
+            </div>
           )}
         </div>
 

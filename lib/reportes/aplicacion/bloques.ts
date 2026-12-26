@@ -37,8 +37,10 @@ export function bloquesVisibles(session: Session): TipoBloqueFinanzas[] {
     visibles.push('mercaderia', 'ranking')
   }
 
-  // - proveedores → capacidad consignacionProveedor y permiso rendiciones (REQ-MODOP-08)
-  if (cap.consignacionProveedor && hasModuleAccess(session, 'rendiciones', 'ver')) {
+  // - proveedores → consignación o cuenta corriente con su permiso respectivo
+  const verConsignacion = cap.consignacionProveedor && hasModuleAccess(session, 'rendiciones', 'ver')
+  const verCuentaCorriente = cap.cuentaCorriente && hasModuleAccess(session, 'cuenta_corriente', 'ver')
+  if (verConsignacion || verCuentaCorriente) {
     visibles.push('proveedores')
   }
 

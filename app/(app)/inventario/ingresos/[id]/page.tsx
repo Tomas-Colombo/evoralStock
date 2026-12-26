@@ -22,6 +22,8 @@ import { getConteoImprimiblesPorIngreso } from '@/lib/dal/inventario/etiquetas-i
 import { listProductosConDetalle } from '@/lib/dal/inventario/producto'
 import { leerCotizacionVigente } from '@/lib/dal/precios/cotizacion'
 import { buildEtiquetasIngresoHref } from '@/lib/inventario/dominio/etiquetas'
+import { capacidades } from '@/lib/modulos/capacidades'
+import { hoyISO } from '@/lib/utils/hoy'
 import { IngresoDetalleView } from './_components/IngresoDetalleView'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
 
@@ -44,6 +46,8 @@ export default async function IngresoDetallePage(props: {
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
   const puedeCrear = hasModuleAccess(session, 'inventario', 'crear')
   const puedeCorregirCosto = puedeCorregirCostos(session)
+  const cap = capacidades(session.modulosHabilitados)
+  const puedeEditarCuentaCorriente = hasModuleAccess(session, 'cuenta_corriente', 'editar')
   const ingresoRaw = await getIngreso(id)
   const ingreso = proyectarIngresoDetalle(ingresoRaw, puedeVerCostos)
   if (!ingreso) notFound()
@@ -81,6 +85,9 @@ export default async function IngresoDetallePage(props: {
         `/inventario/ingresos/${ingreso.id_ingreso}${from ? `?from=${encodeURIComponent(from)}` : ''}`,
       )}`
     : null
+
+  const primeraParte =
+    partes.find((p) => p.numero_parte === 1) ?? partes[0] ?? ingreso
 
   return (
     <>
@@ -120,6 +127,9 @@ export default async function IngresoDetallePage(props: {
           puedeCargarCostos={puedeCargarCostos}
           puedeCorregirCosto={puedeCorregirCosto}
           correccionesPorDetalle={correccionesPorDetalle}
+          cuentaCorrienteHabilitada={cap.cuentaCorriente}
+          puedeEditarCuentaCorriente={puedeEditarCuentaCorriente}
+          fechaIngresoIso={hoyISO(new Date(primeraParte.fecha))}
         />
       </main>
     </>

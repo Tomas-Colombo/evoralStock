@@ -8,6 +8,7 @@ import { GUIA_REPORTES } from './reportes'
 import { GUIA_ADMINISTRACION } from './administracion'
 import { GUIA_CONSIGNACIONES } from './consignaciones'
 import { GUIA_REVENDEDORAS } from './revendedoras'
+import { GUIA_CUENTA_CORRIENTE } from './cuenta-corriente'
 
 export const GUIA: readonly EntradaGuia[] = [
   ...GUIA_AYUDA,
@@ -19,4 +20,5 @@ export const GUIA: readonly EntradaGuia[] = [
   ...GUIA_ADMINISTRACION,
   ...GUIA_CONSIGNACIONES,
   ...GUIA_REVENDEDORAS,
+  ...GUIA_CUENTA_CORRIENTE,
 ]

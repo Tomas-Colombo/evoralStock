@@ -9,6 +9,7 @@ de la tabla `modulo`. Si cambia el mapeo, se actualiza acá en el mismo commit.
 | `administracion` | `administracion` | `administracion` |
 | `clientes` | `ventas` | `clientes` |
 | `consignaciones` | `consignaciones` | `consignaciones` |
+| `cuenta-corriente` | `cuenta_corriente` | `cuenta-corriente` |
 | `cuotas` | `ventas` | `cuotas` |
 | `gastos` | `gastos` | `gastos` |
 | `inventario` | `inventario` (`ingresos`: `inventario.ver_ingresos`; `ingresos/nuevo`: + `inventario.crear`) | `inventario` |
@@ -57,7 +58,7 @@ Cada paquete agrupa uno o más códigos de módulo de `tenant_modulo`:
 - **`revendedoras`**: código `['revendedoras']`. Portal de revendedores, stock en poder, venta directa y liquidaciones.
 - **`consignacionProveedor`**: códigos `['consignaciones', 'rendiciones']`. Ingreso de mercadería por consignación, tipo de proveedor consignatario, devoluciones a proveedor y rendiciones de ventas. Se habilitan y apagan siempre de a par (invariante en DB).
 - **`ayuda`**: código `['ayuda']`. Panel flotante de consulta con asistente IA (permiso `ayuda.consultar`). Sin ruta propia: es un panel flotante y sus actions viven en `app/(app)/ayuda/actions.ts` sin `page.tsx`.
-- **`cuentaCorriente`**: código `['cuenta_corriente']`. Condiciones de pago a proveedores, saldos iniciales, cargos, imputación y pagos por moneda (permisos `cuenta_corriente.{ver,pagar,editar}`). Sin ruta ni menú hasta la tanda 3.
+- **`cuentaCorriente`**: código `['cuenta_corriente']`. Condiciones de pago a proveedores, saldos iniciales, cargos, imputación y pagos por moneda (permisos `cuenta_corriente.{ver,pagar,editar}`, ruta `/cuenta-corriente`).
 
 ### Regla de capacidades en la UI
 La UI y los Server Actions **nunca** chequean códigos de módulos sueltos directamente (`session.modulosHabilitados.includes(...)` está prohibido en `app/` y `components/`). Toda consulta funcional deriva de **capacidades**:

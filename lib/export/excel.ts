@@ -1,7 +1,7 @@
 import type ExcelJS from 'exceljs'
 import { ZONA_HORARIA } from '@/lib/utils/hoy'
 
-export type TipoColumnaExcel = 'texto' | 'numero' | 'moneda' | 'porcentaje' | 'fecha'
+export type TipoColumnaExcel = 'texto' | 'numero' | 'decimal' | 'moneda' | 'porcentaje' | 'fecha'
 
 export interface ColumnaExcel {
   clave: string
@@ -47,7 +47,7 @@ const BORDE_CIERRE: Partial<ExcelJS.Borders> = {
 }
 
 const esColumnaNumerica = (tipo: TipoColumnaExcel) =>
-  tipo === 'numero' || tipo === 'moneda' || tipo === 'porcentaje'
+  tipo === 'numero' || tipo === 'decimal' || tipo === 'moneda' || tipo === 'porcentaje'
 
 const FORMATO_SELLO = new Intl.DateTimeFormat('es-AR', {
   timeZone: ZONA_HORARIA,
@@ -62,6 +62,7 @@ const FORMATO_SELLO = new Intl.DateTimeFormat('es-AR', {
 const FORMATOS_POR_TIPO: Record<TipoColumnaExcel, string | undefined> = {
   texto: '@',
   numero: '#,##0',
+  decimal: '#,##0.00',
   moneda: '"$" #,##0',
   porcentaje: '0.0%',
   fecha: 'dd/mm/yyyy',
@@ -169,7 +170,12 @@ function calcularAnchoColumna(col: ColumnaExcel, filas: Record<string, unknown>[
     if (raw instanceof Date) {
       len = 12
     } else if (typeof raw === 'number') {
-      len = col.tipo === 'moneda' ? String(Math.round(raw)).length + 5 : String(raw).length + 2
+      len =
+        col.tipo === 'moneda'
+          ? String(Math.round(raw)).length + 5
+          : col.tipo === 'decimal'
+            ? String(Math.round(raw)).length + 4
+            : String(raw).length + 2
     } else {
       len = String(raw).length
     }

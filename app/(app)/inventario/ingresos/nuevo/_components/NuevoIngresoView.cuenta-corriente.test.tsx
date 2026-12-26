@@ -1,15 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { NuevoIngresoView } from './NuevoIngresoView'
+import { buscarIngresoPorRemitoAction } from '../../../_actions/ingresos'
 import type { ProveedorCondicionPagoRow } from '@/lib/types/cuenta-corriente'
 import type { CategoriaRow, ProductoConDetalle, ProveedorRow } from '@/lib/types/inventario'
+
+const toastInfoMock = vi.fn()
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), back: vi.fn() }),
 }))
 
 vi.mock('@/components/ui/Toast', () => ({
-  useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
+  useToast: () => ({ success: vi.fn(), error: vi.fn(), info: toastInfoMock }),
 }))
 
 vi.mock('../../../_actions/ingresos', () => ({
@@ -271,5 +274,109 @@ describe('NuevoIngresoView — cuenta corriente y moneda propuesta', () => {
 
     expect((screen.getByLabelText('Moneda del comprobante') as HTMLSelectElement).value).toBe('ARS')
     expect(screen.getByTestId('condicion-pago-texto').textContent).toBe('Entra de contado.')
+  })
+
+  it('agregar a factura en USD cuando había costos en ARS: cambia moneda, vacía costos y avisa', async () => {
+    toastInfoMock.mockClear()
+    vi.mocked(buscarIngresoPorRemitoAction).mockResolvedValueOnce({
+      ok: true,
+      data: {
+        idIngreso: 'ing-1',
+        estado: 'confirmado',
+        idProveedor: 'prov-ars',
+        tipoIngreso: 'compra',
+        numeroRemito: 'REM-USD',
+        siguienteParte: 2,
+        condicionPago: 'cuenta_corriente',
+        moneda: 'USD',
+        fechaVencimiento: null,
+      },
+    })
+
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={[]}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        puedeCargarCostos={true}
+        cuentaCorrienteHabilitada={true}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={condiciones}
+        fechaHoyIso="2026-03-10"
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /\+ agregar producto/i }))
+    const inputCosto = screen.getByLabelText(/costo unitario/i) as HTMLInputElement
+    fireEvent.change(inputCosto, { target: { value: '1500' } })
+    fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'prov-ars' } })
+    const inputRemito = screen.getByLabelText(/número de remito\/factura/i)
+    fireEvent.change(inputRemito, { target: { value: 'REM-USD' } })
+    fireEvent.blur(inputRemito)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Agregar a esa factura' })).toBeTruthy()
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar a esa factura' }))
+
+    expect((screen.getByLabelText('Moneda del comprobante') as HTMLSelectElement).value).toBe('USD')
+    expect((screen.getByLabelText(/costo unitario/i) as HTMLInputElement).value).toBe('')
+    expect(toastInfoMock).toHaveBeenCalledWith(
+      'Esta factura está en dólares. Volvé a cargar los costos.',
+    )
+  })
+
+  it('agregar a factura en ARS cuando había costos en USD: cambia moneda, vacía costos y avisa', async () => {
+    toastInfoMock.mockClear()
+    vi.mocked(buscarIngresoPorRemitoAction).mockResolvedValueOnce({
+      ok: true,
+      data: {
+        idIngreso: 'ing-2',
+        estado: 'confirmado',
+        idProveedor: 'prov-usd',
+        tipoIngreso: 'compra',
+        numeroRemito: 'REM-ARS',
+        siguienteParte: 2,
+        condicionPago: 'cuenta_corriente',
+        moneda: 'ARS',
+        fechaVencimiento: null,
+      },
+    })
+
+    render(
+      <NuevoIngresoView
+        proveedores={proveedores}
+        productos={[]}
+        categorias={categorias}
+        tiposIngreso={['compra']}
+        tiposProveedor={['mayorista']}
+        puedeCargarCostos={true}
+        cuentaCorrienteHabilitada={true}
+        puedeEditarCuentaCorriente={false}
+        condicionesProveedor={condiciones}
+        fechaHoyIso="2026-03-10"
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'prov-usd' } })
+    fireEvent.click(screen.getByRole('button', { name: /\+ agregar producto/i }))
+    const inputCosto = screen.getByLabelText(/costo unitario/i) as HTMLInputElement
+    fireEvent.change(inputCosto, { target: { value: '20' } })
+    const inputRemito = screen.getByLabelText(/número de remito\/factura/i)
+    fireEvent.change(inputRemito, { target: { value: 'REM-ARS' } })
+    fireEvent.blur(inputRemito)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Agregar a esa factura' })).toBeTruthy()
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar a esa factura' }))
+
+    expect((screen.getByLabelText('Moneda del comprobante') as HTMLSelectElement).value).toBe('ARS')
+    expect((screen.getByLabelText(/costo unitario/i) as HTMLInputElement).value).toBe('')
+    expect(toastInfoMock).toHaveBeenCalledWith(
+      'Esta factura está en pesos. Volvé a cargar los costos.',
+    )
   })
 })

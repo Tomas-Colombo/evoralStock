@@ -642,6 +642,10 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
         tema: 'Permiso de ingresos y costos',
         texto: 'El historial de ingresos requiere permiso para ver ingresos, y la columna de costo total aparece si tu rol tiene permiso para ver costos.',
       },
+      {
+        tema: 'Saldo en cuenta corriente',
+        texto: 'Si el módulo de cuenta corriente está activo y tu rol tiene permiso para verlo, la ficha muestra el saldo por moneda y un enlace directo a su cuenta corriente.',
+      },
     ],
   },
   {
@@ -652,14 +656,14 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     alias: ['cuenta corriente de proveedor', 'saldo con proveedor'],
     pasos: [
       'Desde Proveedores, hacé clic en "Ver" sobre el proveedor consignatario.',
-      'Según tus permisos, revisá los indicadores de deuda total, valor de stock en consignación, monto pendiente de rendir, rendiciones pendientes de pago y consignaciones activas.',
+      'Según tus permisos, revisá los indicadores de deuda por consignación, valor de stock en consignación, monto pendiente de rendir, rendiciones pendientes de pago y consignaciones activas.',
       'Ajustá el filtro de período con fechas Desde y Hasta para acotar los movimientos visibles.',
       'Revisá las tablas de consignaciones recibidas (con permiso de consignaciones) y rendiciones generadas (con permiso de costos o rendiciones).',
     ],
     detalles: [
       {
-        tema: 'Cálculo de deuda total',
-        texto: 'La deuda total suma el monto de ventas pendientes de rendir más el valor a costo de todos los ítems en consignación que siguen en stock.',
+        tema: 'Cálculo de deuda por consignación',
+        texto: 'La deuda por consignación suma el monto de ventas pendientes de rendir más el valor a costo de todos los ítems en consignación que siguen en stock. No se suma con la cuenta corriente.',
       },
       {
         tema: 'Permisos por sección',
@@ -721,6 +725,18 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
         tema: 'Historial y ventas cerradas',
         texto: 'El registro anterior queda visible tachado junto al nuevo valor. Las unidades ya vendidas conservan el costo con el que se vendieron.',
       },
+    ],
+  },
+  {
+    id: 'inventario-ingreso-cambiar-condicion',
+    titulo: 'Cómo cambiar la condición de pago de un ingreso confirmado',
+    ruta: '/inventario/ingresos',
+    permisos: ['inventario.ver', 'inventario.ver_ingresos', 'cuenta_corriente.editar'],
+    alias: ['pasar compra a cuenta corriente', 'cambiar condicion de pago ingreso'],
+    pasos: [
+      'Abrí el detalle de una compra confirmada con proveedor.',
+      'Hacé clic en "Cambiar condición" y elegí Contado o Cuenta corriente con su plazo opcional.',
+      'Confirmá el cambio: se aplica a todas las partes de la factura y actualiza el movimiento de plata del mes de la compra.',
     ],
   },
 ]

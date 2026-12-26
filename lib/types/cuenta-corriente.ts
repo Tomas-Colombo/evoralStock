@@ -9,6 +9,16 @@ export const CONDICION_PAGO_LABEL: Record<CondicionPago, string> = {
   cuenta_corriente: 'Cuenta corriente',
 }
 
+export const MEDIOS_PAGO_PROVEEDOR = [
+  { value: 'efectivo', label: 'Efectivo' },
+  { value: 'transferencia', label: 'Transferencia' },
+  { value: 'tarjeta_debito', label: 'Tarjeta de débito' },
+  { value: 'tarjeta_credito', label: 'Tarjeta de crédito' },
+] as const
+
+export const MEDIO_PAGO_PROVEEDOR_LABEL: Record<string, string> =
+  Object.fromEntries(MEDIOS_PAGO_PROVEEDOR.map((m) => [m.value, m.label]))
+
 export interface ProveedorCondicionPagoRow {
   id_proveedor: string
   id_tenant: string
@@ -96,3 +106,22 @@ export type EstadoCargoProveedor =
   | 'vencido'
   | 'pendiente'
   | 'sin_vencimiento'
+  | 'falta_costo'
+
+export type FiltroCuentaCorriente = 'todos' | 'con_deuda' | 'vencidos'
+
+export interface ProveedorCuentaCorrienteAgrupado {
+  id_proveedor: string
+  nombre: string
+  activo: boolean
+  saldos: ResumenCuentaCorrienteMoneda[]
+}
+
+export interface IngresoSinValorizarProveedor {
+  id_ingreso: string
+  numero_remito: string | null
+  numero_parte: number | null
+  fecha: string
+  fecha_vencimiento: string | null
+  moneda: Moneda | null
+}

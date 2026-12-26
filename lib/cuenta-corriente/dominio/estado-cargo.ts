@@ -9,6 +9,7 @@ export const ESTADO_CARGO_LABEL: Record<EstadoCargoProveedor, string> = {
   vencido: 'Vencido',
   pendiente: 'Pendiente',
   sin_vencimiento: 'Sin vencimiento',
+  falta_costo: 'Falta cargar el costo',
 }
 
 /**

@@ -438,6 +438,13 @@ const NAV_ICONS: Record<string, ReactNode> = {
       <path d="M8 13h8M8 17h6" />
     </>
   ),
+  cuenta_corriente: (
+    <>
+      <path d="M3 6h18v12H3z" />
+      <path d="M3 10h18" />
+      <path d="M7 14h5" />
+    </>
+  ),
   gastos: (
     <>
       <rect x="3" y="6" width="18" height="13" rx="2" />

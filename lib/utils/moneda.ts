@@ -1,3 +1,5 @@
+import { MONEDA_SIMBOLO, type Moneda } from '@/lib/types/moneda'
+
 export function formatearMoneda(n: number): string {
   const formateador = new Intl.NumberFormat('es-AR', {
     style: 'currency',
@@ -8,6 +10,16 @@ export function formatearMoneda(n: number): string {
   
   const formateado = formateador.format(Math.abs(n)).replace(/\u00A0/g, ' ')
   return n < 0 ? `-${formateado}` : formateado
+}
+
+export function formatearMontoMoneda(n: number, moneda: Moneda): string {
+  const formateador = new Intl.NumberFormat('es-AR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })
+  const simbolo = MONEDA_SIMBOLO[moneda]
+  const abs = formateador.format(Math.abs(n)).replace(/\u00A0/g, ' ')
+  return n < 0 ? `-${simbolo} ${abs}` : `${simbolo} ${abs}`
 }
 
 export function formatearPorcentaje(n: number): string {

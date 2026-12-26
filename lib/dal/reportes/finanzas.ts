@@ -67,6 +67,7 @@ export async function getFlujo(desde: string, hasta: string): Promise<FinanzasFl
     neto_cobros: Number(row.neto_cobros ?? 0),
     compras_mercaderia: toNullableNumber(row.compras_mercaderia),
     pagos_proveedores: toNullableNumber(row.pagos_proveedores),
+    pagos_cuenta_corriente: toNullableNumber(row.pagos_cuenta_corriente),
     gastos: Number(row.gastos ?? 0),
     flujo_neto: toNullableNumber(row.flujo_neto),
     por_acreditar: row.por_acreditar ? (row.por_acreditar as Record<string, number>) : null,

@@ -15,6 +15,8 @@ import {
 import { listIngresosDeProveedor } from '@/lib/dal/inventario/ingreso'
 import { listConsignaciones } from '@/lib/dal/consignaciones/consignacion'
 import { listRendiciones } from '@/lib/dal/rendiciones/rendicion'
+import { getResumenProveedorCuentaCorriente } from '@/lib/dal/cuenta-corriente/resumen'
+import { SaldoCuentaCorrienteCard } from './_components/SaldoCuentaCorrienteCard'
 import { waMeLink } from '@/lib/utils/waMeLink'
 import { ESTADO_CONSIGNACION_LABEL } from '@/lib/types/consignaciones'
 import { ESTADO_RENDICION_LABEL } from '@/lib/types/rendiciones'
@@ -46,6 +48,8 @@ export default async function ProveedorPerfilPage(props: {
   const cap = capacidades(session.modulosHabilitados)
   const puedeVerConsignaciones =
     cap.consignacionProveedor && hasModuleAccess(session, 'consignaciones', 'ver')
+  const puedeVerCuentaCorriente =
+    cap.cuentaCorriente && hasModuleAccess(session, 'cuenta_corriente', 'ver')
   const puedeVerTablaRendiciones = cap.consignacionProveedor && puedeVerMontosProveedor
   const puedeVerAlgunKpi =
     cap.consignacionProveedor && (puedeVerMontosProveedor || puedeVerConsignaciones)
@@ -57,7 +61,7 @@ export default async function ProveedorPerfilPage(props: {
   const proveedor = await getProveedor(id)
   if (!proveedor) notFound()
 
-  const [perfil, ingresosAll, consignacionesAll, rendicionesAll] = await Promise.all([
+  const [perfil, ingresosAll, consignacionesAll, rendicionesAll, resumenCuentaCorriente] = await Promise.all([
     puedeVerAlgunKpi
       ? getPerfilProveedorPorId(id, { puedeVerCostos, puedeVerRendiciones })
       : null,
@@ -68,6 +72,7 @@ export default async function ProveedorPerfilPage(props: {
     puedeVerTablaRendiciones
       ? listRendiciones({ idProveedor: id })
       : Promise.resolve([]),
+    puedeVerCuentaCorriente ? getResumenProveedorCuentaCorriente(id) : Promise.resolve([]),
   ])
 
   // Filtro de fechas compartido (vacío = sin filtro). El input <input type="date">
@@ -185,7 +190,7 @@ export default async function ProveedorPerfilPage(props: {
           <section className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
           {puedeVerMontosProveedor && perfil.deuda_total_consignacion != null && (
             <Kpi
-              label="Deuda total"
+              label="Deuda por consignación"
               value={fmtMoney(perfil.deuda_total_consignacion)}
               sub="Pendiente de rendir + valor stock consig."
               variant={perfil.deuda_total_consignacion > 0 ? 'alert' : 'default'}
@@ -227,6 +232,10 @@ export default async function ProveedorPerfilPage(props: {
           )}
         </section>
 
+        )}
+
+        {puedeVerCuentaCorriente && (
+          <SaldoCuentaCorrienteCard idProveedor={id} resumen={resumenCuentaCorriente} />
         )}
 
         {/* ─── Filtro de período compartido ────────────── */}

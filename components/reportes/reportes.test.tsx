@@ -274,5 +274,101 @@ describe('BloqueRevendedoras (Reportes)', () => {
     vi.unstubAllGlobals()
   })
 
+  it('BloqueMovimientoPlata con cuenta corriente apagada y sin pagos conserva textos originales; con cuenta corriente o pagos > 0 muestra la fila nueva', async () => {
+    const { crearFinanzasFlujo } = await import('@/tests/factories/reportes')
+    const flujoBase = crearFinanzasFlujo({ pagos_cuenta_corriente: 0 })
+    const { rerender } = render(
+      <BloqueMovimientoPlata
+        flujo={flujoBase}
+        tieneGastos={true}
+        tieneConsignacion={false}
+        tieneCuentaCorriente={false}
+      />,
+    )
+    expect(screen.getByText('Se asumen pagadas al recibirlas')).toBeDefined()
+    expect(screen.queryByText('Pagos de cuenta corriente')).toBeNull()
+
+    rerender(
+      <BloqueMovimientoPlata
+        flujo={{ ...flujoBase, pagos_cuenta_corriente: 500 }}
+        tieneGastos={true}
+        tieneConsignacion={false}
+        tieneCuentaCorriente={false}
+      />,
+    )
+    expect(screen.getByText('Compras al contado, pagadas al recibirlas')).toBeDefined()
+    expect(screen.getByText('Pagos de cuenta corriente')).toBeDefined()
+  })
+
+  it('BloqueProveedores muestra consignación y cuenta corriente en secciones separadas', async () => {
+    const { crearFinanzasPosicion } = await import('@/tests/factories/reportes')
+    render(
+      <BloqueProveedores
+        posicion={crearFinanzasPosicion({ deuda_proveedores: 15000 })}
+        tieneConsignacion={true}
+        tieneCuentaCorriente={true}
+        resumenCuentaCorriente={[
+          { moneda: 'USD', saldo: 40, vencido: 40, sin_valorizar: 0 },
+        ]}
+      />,
+    )
+    expect(screen.getByText('A proveedores')).toBeDefined()
+    expect(screen.getByText('Cuenta corriente')).toBeDefined()
+    expect(screen.getByText('Ver rendiciones pendientes →')).toBeDefined()
+    expect(screen.getByText('Ver cuenta corriente →')).toBeDefined()
+  })
+
+  it('BloqueProveedores: error en getResumenCuentaCorriente muestra error sin ocultar consignación', async () => {
+    const { crearFinanzasPosicion } = await import('@/tests/factories/reportes')
+    render(
+      <BloqueProveedores
+        posicion={crearFinanzasPosicion({ deuda_proveedores: 15000 })}
+        tieneConsignacion={true}
+        tieneCuentaCorriente={true}
+        resumenCuentaCorriente={null}
+        errorCuentaCorriente={true}
+      />,
+    )
+    expect(screen.getByText('A proveedores')).toBeDefined()
+    expect(screen.getByText('Ver rendiciones pendientes →')).toBeDefined()
+    expect(
+      screen.getByText('No se pudo cargar el saldo de cuenta corriente.'),
+    ).toBeDefined()
+  })
+
+  it('BloqueProveedores: error en getPosicion muestra error en consignación sin ocultar cuenta corriente', () => {
+    render(
+      <BloqueProveedores
+        posicion={null}
+        errorConsignacion={true}
+        tieneConsignacion={true}
+        tieneCuentaCorriente={true}
+        resumenCuentaCorriente={[
+          { moneda: 'ARS', saldo: 5000, vencido: 0, sin_valorizar: 0 },
+        ]}
+      />,
+    )
+    expect(
+      screen.getByText('No se pudo cargar la deuda por consignación.'),
+    ).toBeDefined()
+    expect(screen.getByText('Cuenta corriente')).toBeDefined()
+    expect(screen.getByText('Al día')).toBeDefined()
+  })
+
+  it('BloqueProveedores: saldo negativo muestra (a favor) y con sin_valorizar > 0 no dice Al día', () => {
+    render(
+      <BloqueProveedores
+        posicion={null}
+        tieneConsignacion={false}
+        tieneCuentaCorriente={true}
+        resumenCuentaCorriente={[
+          { moneda: 'USD', saldo: -25, vencido: 0, sin_valorizar: 2 },
+        ]}
+      />,
+    )
+    expect(screen.getByText('-US$ 25 (a favor)')).toBeDefined()
+    expect(screen.getByText('2 sin valorizar')).toBeDefined()
+    expect(screen.queryByText('Al día')).toBeNull()
+  })
 })
 
