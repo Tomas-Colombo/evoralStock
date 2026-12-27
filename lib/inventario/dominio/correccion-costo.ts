@@ -1,4 +1,4 @@
-import { convertirUsdEnArs } from '@/lib/cotizacion/convertir'
+import { convertirUsdEnArs } from '@/lib/cotizacion/publico'
 import { redondearCentavos } from '@/lib/utils/redondeo'
 import type { CostoProductoVigente } from '@/lib/types/inventario'
 

@@ -1,4 +1,4 @@
-import { calcularCostoCobro, resolverArancel } from '@/lib/cobros/calcular-costo'
+import { calcularCostoCobro, resolverArancel } from '@/lib/cobros/publico'
 import type { PlanCuotasRow, RecargoCuotasRow } from '@/lib/types/precios'
 import type {
   ArancelCobroRow,

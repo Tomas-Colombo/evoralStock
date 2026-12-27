@@ -1,7 +1,7 @@
 import { createServerClient } from '../supabase'
 import { parsearSku } from '../../inventario/dominio/codigo'
 import { escaparPatronLike } from '../../utils/patron-like'
-import { esEan13Valido } from '../../etiquetas/ean13'
+import { esEan13Valido } from '@/lib/etiquetas/publico'
 import type { CodigoResuelto, ProductoRowConCategoria } from '../../types/inventario'
 import { findItemByEan, findItemByQr } from './item'
 import { findProductoBySku } from './producto'

@@ -1,7 +1,7 @@
 import 'server-only'
 
-import { getCotizacionVigente } from '@/lib/dal/precios/cotizacion'
-import { convertirUsdEnArs } from '@/lib/cotizacion/convertir'
+import { getCotizacionVigente } from '@/lib/precios/servidor'
+import { convertirUsdEnArs } from '@/lib/cotizacion/publico'
 
 /**
  * Helper compartido para resolver cotización vigente y convertir líneas de carga en USD a ARS.

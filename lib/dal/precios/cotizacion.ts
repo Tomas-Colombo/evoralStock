@@ -2,7 +2,7 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createServerClient } from '@/lib/dal/supabase'
-import { fetchCotizacionBcra } from '@/lib/cotizacion/bcra'
+import { fetchCotizacionBcra } from '@/lib/cotizacion/servidor'
 
 export type CotizacionVigente = {
   modo: 'automatica' | 'manual'

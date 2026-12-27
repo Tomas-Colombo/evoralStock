@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { resolverCodigo } from '@/lib/dal/inventario/codigo'
+import { resolverCodigo } from '@/lib/inventario/servidor'
 import {
   buscarVentaPorNumero,
   buscarVentasPorProductoOItem,

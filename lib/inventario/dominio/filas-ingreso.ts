@@ -1,4 +1,4 @@
-import { convertirUsdEnArsSeguro } from '@/lib/cotizacion/convertir'
+import { convertirUsdEnArsSeguro } from '@/lib/cotizacion/publico'
 import { costoUnitarioDeLinea, type ModoCosto } from './costo-linea'
 
 export interface FilaIngresoCalculable {

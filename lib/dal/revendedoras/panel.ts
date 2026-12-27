@@ -1,6 +1,6 @@
 import { createServerClient } from '../supabase'
 import { extractErrorSlug } from '../slug-error'
-import { resolverCodigo } from '../inventario/codigo'
+import { resolverCodigo } from '@/lib/inventario/servidor'
 import type {
   PanelRevendedoraRow,
   PanelRevendedorasResponse,

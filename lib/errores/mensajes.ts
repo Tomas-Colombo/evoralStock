@@ -20,7 +20,7 @@
  *  5. Voseo y punto final, como el resto de la UI.
  */
 
-import { MAX_UNIDADES_OPERACION } from '@/lib/inventario/dominio/limites'
+import { MAX_UNIDADES_OPERACION } from '@/lib/inventario/publico'
 
 /** Lo que el mensaje necesita saber del contexto para ser preciso. */
 export interface ContextoMensaje {

@@ -1,15 +1,17 @@
 import { createServerClient } from '../supabase'
-import { calcularSnapshotPrecio } from '../precios/resolucion'
-import { resolverCodigo } from '../inventario/codigo'
-import { listItemsDisponibles } from '../inventario/item'
-import { getProductoConCategoria } from '../inventario/producto'
+import { calcularSnapshotPrecio } from '@/lib/precios/servidor'
+import {
+  getProductoConCategoria,
+  listItemsDisponibles,
+  resolverCodigo,
+} from '@/lib/inventario/servidor'
 import {
   armarRespuestaElegirTalle,
   decidirLookupPorTalle,
+  evaluarCantidadDisponible,
   motivoProductoNoOperable,
   type ResultadoArmarElegirTalle,
-} from '../../inventario/dominio/codigo'
-import { evaluarCantidadDisponible } from '../../inventario/dominio/cantidades'
+} from '@/lib/inventario/publico'
 import type { ItemProductoRow, ProductoRowConCategoria } from '../../types/inventario'
 import type { LineaCarrito } from '../../types/ventas'
 

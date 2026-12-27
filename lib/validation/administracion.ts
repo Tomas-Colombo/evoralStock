@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { CATALOGO_PERMISOS } from '@/lib/types/administracion'
 import { requisitosFaltantes, type PermisosRol } from '@/lib/permisos/dependencias'
 import { LOGO_MAX_BYTES, LOGO_MIME } from '@/lib/tenant/logo'
-import { ANCHOS_TICKET_MM } from '@/lib/configuracion/dominio/ancho-ticket'
+import { ANCHOS_TICKET_MM } from '@/lib/configuracion/publico'
 
 /**
  * Validación de runtime para los payloads de roles. Los Server Actions son un
