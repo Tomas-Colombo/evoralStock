@@ -15,7 +15,7 @@ import {
   updateArancelCobro,
 } from '@/lib/dal/ventas/arancel'
 import { crearCuentaDestinoSchema, diasAcreditacionValidos } from '@/lib/validation/precios'
-import { extraerReasonZod } from '@/lib/validation/inventario'
+import { extraerReasonZod } from '@/lib/validation/razon'
 import { getClientIp } from '@/lib/utils/ip'
 import type { MedioPago, TipoCuentaDestino } from '@/lib/types/ventas'
 import { hoyISO } from '@/lib/utils/hoy'

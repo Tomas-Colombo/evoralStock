@@ -6,10 +6,8 @@ import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession, type Session } from '@/lib/dal/session'
 import { capacidades, tiposProveedorPermitidos } from '@/lib/modulos/capacidades'
-import {
-  proveedorPatchSchema,
-  extraerReasonZod,
-} from '@/lib/validation/inventario'
+import { proveedorPatchSchema } from '@/lib/validation/inventario'
+import { extraerReasonZod } from '@/lib/validation/razon'
 import { getProveedor, updateProveedor } from '@/lib/dal/inventario/proveedor'
 import type { TipoProveedor } from '@/lib/types/inventario'
 

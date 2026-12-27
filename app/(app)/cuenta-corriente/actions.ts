@@ -22,7 +22,7 @@ import {
   registrarPagoProveedorSchema,
   registrarSaldoInicialSchema,
 } from '@/lib/validation/cuenta-corriente'
-import { extraerReasonZod } from '@/lib/validation/inventario'
+import { extraerReasonZod } from '@/lib/validation/razon'
 
 type ActionResult<T = unknown> =
   | { ok: true; data?: T }

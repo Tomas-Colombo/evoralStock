@@ -20,8 +20,8 @@ import {
   togglePaqueteSchema,
   altaTenantSchema,
   cambiarEstadoTenantSchema,
-  extraerReasonZod,
 } from '@/lib/validation/plataforma'
+import { extraerReasonZod } from '@/lib/validation/razon'
 
 export type ActionResult<T = void> =
   | ({ ok: true } & (T extends void ? object : { data: T }))

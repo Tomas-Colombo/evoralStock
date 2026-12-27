@@ -174,15 +174,6 @@ export const cambiarEstadoTenantSchema = z.strictObject(
 
 export type CambiarEstadoTenantInput = z.infer<typeof cambiarEstadoTenantSchema>
 
-/**
- * Extrae el slug de error del primer issue de Zod.
- */
-export function extraerReasonZod(error: z.ZodError): string {
-  const issue = error.issues[0]
-  if (!issue) return 'payload-invalido'
-  return issue.message || 'payload-invalido'
-}
-
 
 /**
  * Schema para parseo y saneamiento de queryParams en el listado /plataforma (REQ-SA-11 / D2, D3).

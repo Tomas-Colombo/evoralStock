@@ -13,7 +13,7 @@ import {
   cambiarCondicionIngresoSchema,
   setCondicionProveedorSchema,
 } from '@/lib/validation/cuenta-corriente'
-import { extraerReasonZod } from '@/lib/validation/inventario'
+import { extraerReasonZod } from '@/lib/validation/razon'
 
 type ActionResult = { ok: true } | { ok: false; reason: string }
 

@@ -7,8 +7,8 @@ import {
   altaTenantSchema,
   cambiarEstadoTenantSchema,
   parseFiltrosTenants,
-  extraerReasonZod,
 } from './plataforma'
+import { extraerReasonZod } from './razon'
 
 const UUID_TENANT = '3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
 const UUID_MOVIMIENTO = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'

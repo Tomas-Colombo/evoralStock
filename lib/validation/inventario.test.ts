@@ -3,7 +3,6 @@ import {
   crearIngresoCompletoSchema,
   proveedorSchema,
   proveedorPatchSchema,
-  extraerReasonZod,
   createProductoSchema,
   confirmarIngresoSchema,
   importarRemitoSchema,
@@ -12,6 +11,7 @@ import {
   updateProductoSchema,
   cambiarActivoProductoSchema,
 } from './inventario'
+import { extraerReasonZod } from './razon'
 
 describe('Validación de inventario: ingresos — REQ-MODOP-05', () => {
   it('REQ-MODOP-05 Feliz: permite compra y consignación cuando ambos están habilitados', () => {

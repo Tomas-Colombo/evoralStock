@@ -11,8 +11,8 @@ import {
   confirmarIngresoSchema,
   importarRemitoSchema,
   completarCostoIngresoSchema,
-  extraerReasonZod,
 } from '@/lib/validation/inventario'
+import { extraerReasonZod } from '@/lib/validation/razon'
 import { getClientIp } from '@/lib/utils/ip'
 import {
   spCancelarIngreso,

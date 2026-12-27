@@ -50,8 +50,3 @@ export const crearCuentaDestinoSchema = z.strictObject({
 })
 
 export type CrearCuentaDestinoInput = z.infer<typeof crearCuentaDestinoSchema>
-
-export {
-  resolverProductoCodigoSchema,
-  type ResolverProductoCodigoInput,
-} from './inventario'

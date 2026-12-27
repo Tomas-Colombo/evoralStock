@@ -24,7 +24,8 @@ import type {
   TipoRegla,
   TipoValorRegla,
 } from '@/lib/types/precios'
-import { reglaIdSchema, resolverProductoCodigoSchema } from '@/lib/validation/precios'
+import { reglaIdSchema } from '@/lib/validation/precios'
+import { resolverProductoCodigoSchema } from '@/lib/validation/inventario'
 import { extractErrorSlug } from '@/lib/dal/revendedoras/slug-error'
 import type { ActionResult, Guarded } from './helpers'
 

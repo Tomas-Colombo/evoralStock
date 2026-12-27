@@ -9,8 +9,8 @@ import {
   updateProductoSchema,
   cambiarActivoProductoSchema,
   resolverProductoCodigoSchema,
-  extraerReasonZod,
 } from '@/lib/validation/inventario'
+import { extraerReasonZod } from '@/lib/validation/razon'
 import { spSetProductoActivo, updateProducto } from '@/lib/dal/inventario/producto'
 import { resolverCodigo } from '@/lib/dal/inventario/codigo'
 import { idProductoDeCodigoResuelto } from '@/lib/inventario/dominio/codigo'

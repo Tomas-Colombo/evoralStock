@@ -19,10 +19,10 @@ import { redondearCentavos } from '@/lib/utils/redondeo'
 import {
   corregirCostoIngresoSchema,
   corregirCostoProductoSchema,
-  extraerReasonZod,
   leerAvisosIngresoSchema,
   leerAvisosProductoSchema,
 } from '@/lib/validation/inventario'
+import { extraerReasonZod } from '@/lib/validation/razon'
 import type { ActionResult } from './helpers'
 
 async function guardedCorreccion(): Promise<{ ok: true } | { ok: false; reason: string }> {

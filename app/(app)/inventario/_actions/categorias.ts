@@ -7,8 +7,8 @@ import { verifySession, type Session } from '@/lib/dal/session'
 import {
   createCategoriaSchema,
   updateCategoriaSchema,
-  extraerReasonZod,
 } from '@/lib/validation/inventario'
+import { extraerReasonZod } from '@/lib/validation/razon'
 import {
   createCategoria,
   toggleCategoriaActiva,

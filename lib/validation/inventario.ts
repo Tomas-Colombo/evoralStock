@@ -212,11 +212,6 @@ export function proveedorPatchSchema(tipos: readonly [TipoProveedor, ...TipoProv
   return proveedorSchema(tipos).partial()
 }
 
-export function extraerReasonZod(error: z.ZodError): string {
-  const issue = error.issues[0]
-  return issue ? issue.message : 'payload-invalido'
-}
-
 const costoCorreccionSchema = z
   .number({ message: 'costo-invalido' })
   .refine((n) => Number.isFinite(n) && Math.round(n * 100) / 100 > 0, {
