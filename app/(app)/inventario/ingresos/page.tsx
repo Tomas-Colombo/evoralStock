@@ -1,9 +1,8 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
+import { BandAction } from '@/components/shell/BandAction'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { Topbar } from '@/components/shell/Topbar'
-import { Button } from '@/components/ui/Button'
 import { hasModuleAccess, puedeVerProveedores, requireModuleRole } from '@/lib/dal/guard'
 import { AuthorizationError } from '@/lib/dal/errors'
 import { verifySession } from '@/lib/dal/session'
@@ -165,9 +164,12 @@ export default async function IngresosPage(props: {
         }
         actions={
           puedeCrear ? (
-            <Link href="/inventario/ingresos/nuevo">
-              <Button size="sm">Nuevo ingreso</Button>
-            </Link>
+            <BandAction
+              href="/inventario/ingresos/nuevo"
+              tone="primary"
+              title="Nuevo ingreso"
+              description="Cargar mercadería de proveedor y actualizar stock."
+            />
           ) : undefined
         }
       />
