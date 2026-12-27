@@ -15,7 +15,7 @@ reglas permanentes viven en `AGENTS.md`; acá está el procedimiento.
 
 ~~~text
 Slice <N> — <nombre>. Spec: openspec/changes/<cambio>/tasks.md, "Slice <N>". Cierra: <REQ-...>.
-Rama: <tipo>/<nombre> desde main, en tu propio worktree.
+Trabajás directo en main: sin ramas, sin worktrees y sin push.
 Leé AGENTS.md, este protocolo y el spec del slice. Antes de tocar un sp_*: pnpm sp:last <nombre>.
 TDD: test primero (incluidos los casos negativos del spec), mostrá que falla, después implementá.
 Alcance cerrado: lo que veas fuera del spec lo anotás en el reporte, no lo hacés.
@@ -77,14 +77,13 @@ en el cuerpo del commit o en el reporte.
 
 ## Ramas y worktrees
 
-Una rama por tarea, desde main. Un worktree por agente:
+Se trabaja directo en `main`, con un solo agente escribiendo a la vez: dos en el
+mismo árbol se pisan los archivos, y el gate de uno mide el código a medio
+escribir del otro. Una rama o un worktree se crean solo si la persona lo pide, y
+se borran al integrarlos.
 
-```bash
-git worktree add ../utopia-<tarea> -b <tipo>/<tarea> main
-```
-
-Nunca dos agentes en el mismo árbol de trabajo: uno pisa los archivos del otro
-y el gate de uno mide el código a medio escribir del otro.
+El push lo decide la persona. Si hay migraciones, primero se aplican en la base
+oficial (`supabase/README.md`, "Apply order").
 
 ## Tests de seguridad
 
@@ -96,7 +95,7 @@ prueba nada. No hace falta para el resto de los tests.
 
 ## Convención del bloque DOWN
 
-`pnpm gate:db` ejecuta el `-- DOWN:` de cada migración nueva de la rama, en
+`pnpm gate:db` ejecuta el `-- DOWN:` de cada migración que no está en `origin/main`, en
 orden inverso, dentro de una transacción que siempre termina en ROLLBACK. El
 bloque son las líneas de comentario que siguen a `-- DOWN:`; a cada una se le
 quita el prefijo `-- ` y se ejecuta como SQL.

@@ -48,16 +48,12 @@ Layers detail: `docs/capas.md`.
   a new Action on one widens that OR. Detail: `supabase/README.md`.
 - **Writes go through `sp_*` stored procedures** called from `lib/dal`. A
   multi-table write assembled in TypeScript breaks between two awaits.
-- **INVOKER / DEFINER**: writes/reads are INVOKER. DEFINER only for `rvp_*` portal
-  reads, `auth_tiene_permiso`, revendedoras (`fn_auto_crear_rol_revendedora`,
-  `sp_enlazar_revendedora_usuario`, `sp_revocar_acceso_revendedora`, `sp_registrar_venta_revendedora`, `sp_anular_venta_revendedora`),
-  `tg_venta_cuadre_pagos`, and selladores (`fn_sellar_costo_*`, `fn_sellar_precio_inicial`, `fn_sellar_cargo_ingreso`, `fn_ingreso_con_pagos_proveedor`).
-  Shared write kernels live in schema `interno` (not exposed via PostgREST). Enforced by `tests/db/rvp-lecturas.test.ts`.
-- **Regla de satélites**: costo, margen o monto a proveedor vive SOLO en satélites
-  (`item_costo`, `detalle_venta_costo`, `detalle_venta_rendicion`, `devolucion_venta_costo`,
-  `ingreso_detalle_costo`, `ingreso_detalle_costo_correccion`, `cargo_proveedor`, `pago_proveedor`) o `costo_producto`, con policy restrictiva de select por
-  permiso; pendiente = sin fila, nunca 0; reportes sin permiso devuelven null (D-CPC-08);
-  escritores INVOKER no leen satélites: sellan vía `fn_sellar_costo_*`. Detalle: `supabase/README.md`.
+- **INVOKER / DEFINER**: writes/reads are INVOKER. DEFINER only for `rvp_*` portal reads, `auth_tiene_permiso`,
+  revendedora access and sales, `tg_venta_cuadre_pagos`, the `fn_sellar_*` sealers and `fn_ingreso_con_pagos_proveedor`; exact whitelist in
+  `tests/db/rvp-lecturas.test.ts`. Shared write kernels live in schema `interno` (not exposed via PostgREST).
+- **Satellite rule**: cost, margin or amounts owed to suppliers live ONLY in satellite tables or
+  `costo_producto`, behind a restrictive select policy; pending = no row, never 0; reports without
+  permission return null (D-CPC-08); INVOKER writers never read satellites, they seal via `fn_sellar_costo_*`. Table list: `supabase/README.md`.
 - Allowed SQL outside `lib/dal`: auth (`app/(auth)/login/actions.ts`,
   `app/(auth)/settings/password-actions.ts`, `logoutAction`) and `proxy.ts`.
   **Known debt, do not add to it**: `components/theming/persistThemePreference.ts`.
@@ -65,6 +61,13 @@ Layers detail: `docs/capas.md`.
   no route group or module under `app/` imports from another. A Server Action
   shared across modules lives in `lib/<domain>/actions.ts`. Enforced by
   `tests/arquitectura-imports.test.ts`; no exceptions.
+- **Module doors**: from another module of `lib/`, import only `lib/<m>/publico.ts` (pure), `lib/<m>/servidor.ts`
+  (server-only), `lib/types/<m>.ts` or `lib/validation/<m>.ts`; no cycles. `app/` and `components/` are
+  exempt. Enforced by `tests/arquitectura-{puertas,ciclos}.test.ts`.
+- **Dates**: production runs in UTC. "Today", day ranges and timestamps shown use the store's zone: `hoyISO` and `ZONA_HORARIA`
+  (`lib/utils/hoy.ts`), `lib/fechas.ts`, SQL `fn_hoy_tenant()`. Never format a timestamp without `timeZone` (older screens do: do not copy).
+- **Also enforced by tests**: money rounding only via `lib/utils/redondeo.ts`; text search inside `.or()`
+  only via `filtroOrContiene`; explicit columns on tables with cost, never `select('*')`; files ≤500 lines.
 - **Reuse before writing (never broken)**: search `components/` first. Logic that
   another screen already has is extracted to `components/`, never copied; a
   behavior change goes into the shared component for every consumer, never as a
@@ -101,16 +104,15 @@ folder name — see `docs/modulos.md`.
 
 # Rules for agents
 
-- **Migrations**: never edit a migration that is on main; fix forward with a
-  new one (next free number). Every migration has a `-- DOWN:` block
-  (prose lines as `-- NOTE:`); `pnpm gate:db` executes it.
+- **Migrations**: never edit one that is on main; fix forward with the next free number. Every migration has
+  a `-- DOWN:` block (prose lines as `-- NOTE:`) that `pnpm gate:db` executes. Only the user applies them:
+  agents never run `db push`, SQL writes or MCP migrations.
 - **Changing an `sp_*`**: run `pnpm sp:last <name>` first, copy that
   definition, and show only the intended diff.
 - **Config**: never modify tsconfig/next/eslint/playwright/vitest config; revert tool-regenerated changes.
 - **Specs**: never tick human gates in `tasks.md` nor edit `specs/golden.md` without the user's OK.
-- **STOP AND ASK** when existing behavior conflicts with the spec or with the
-  finance logic: do not change a shared `sp_*`, config, a merged migration or
-  the golden on your own.
+- **STOP AND ASK** when existing behavior conflicts with the spec or the finance logic, or before changing
+  a shared `sp_*`.
 - **A test fails**: say whether the test or the code is wrong, citing the spec
   line, before touching an assertion. Before deleting a file, `rg` who imports it.
 - **"Not verified" is a valid report; fabricating output is the only serious error.** Reports: detail to files, chat ≤ 10 lines.
@@ -119,14 +121,13 @@ folder name — see `docs/modulos.md`.
 
 - **Commits**: Conventional Commits, subject and body in Spanish. Never any
   `Co-Authored-By` or AI attribution (project rule; overrides provider defaults).
-  Add files by name, never `git add -A`.
+  Add files by name, never `git add -A`. Work on `main`: no new branch, worktree or push unless the user asks.
 - **Language**: Spanish for domain code/comments (`app/**`, `lib/dal/**`,
   `lib/<dominio>/**`); English in `components/ui/**` and in this file. UI copy
   Spanish, voseo ("Elegí un proveedor").
 - Comments explain *why* (what broke before), not what. Match surrounding code.
-- **Tests**: colocated `*.test.ts`, behaviour not implementation; row fixtures
-  from `tests/factories/`. Coverage measures a deliberate subset of pure
-  logic; adding to `include` is welcome, lowering a threshold is not.
+- **Tests**: colocated `*.test.ts`, behaviour not implementation; row fixtures from `tests/factories/`.
+  Never lower a coverage threshold.
 - **Size of change**: small → do it and gate; medium → approach in 3-5 lines
   first; large/schema/new module → spec in `openspec/changes/<name>/`
   (template `openspec/templates/spec.md`) and approval first.
@@ -137,7 +138,8 @@ folder name — see `docs/modulos.md`.
 | --- | --- |
 | Any route, permission, layout | `docs/modulos.md`, `lib/types/administracion.ts` (`CATALOGO_PERMISOS`) |
 | A screen, button or permission | `docs/ayuda.md`: update `lib/ayuda/guia/` (enforced by `cobertura.test.ts`) |
-| A migration or `sp_*` | `supabase/README.md` (apply via `supabase db push` BEFORE pushing code that depends on it) |
+| A migration or `sp_*` | skill `.claude/skills/migracion-supabase/SKILL.md`, then `supabase/README.md` |
+| A screen with a list, filters or paging | skill `.claude/skills/pantalla-listado/SKILL.md` |
 | A mutation | the three gates above + `lib/dal/guard.ts` |
 | An error message | `lib/errores/mensajes.ts` |
 | Next.js API | `node_modules/next/dist/docs/` |

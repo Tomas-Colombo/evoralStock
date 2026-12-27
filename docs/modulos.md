@@ -13,7 +13,7 @@ de la tabla `modulo`. Si cambia el mapeo, se actualiza acá en el mismo commit.
 | `cuotas` | `ventas` | `cuotas` |
 | `gastos` | `gastos` | `gastos` |
 | `inventario` | `inventario` (`ingresos`: `inventario.ver_ingresos`; `ingresos/nuevo`: + `inventario.crear`) | `inventario` |
-| `precios` | `precios` | `precios` |
+| `precios` | `precios` (`descuentos`: + `ventas.ver_historial`) | `precios` (`descuentos`: `ventas`) |
 | `proveedores` | `inventario.ver_proveedores` | (dentro de `inventario`) |
 | `rendiciones` | `rendiciones` | `rendiciones` |
 | `reportes` | `reportes` | `reportes` |

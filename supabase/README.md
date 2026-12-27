@@ -6,8 +6,8 @@ the Supabase CLI:
 - **Local**: `supabase start` / `supabase db reset` (needs Docker) applies them
   to the local stack for development and `tests/db/*`.
 - **Production** (`utopia-dev`): link the project (`supabase link`) and apply
-  via `supabase db push` (or `supabase db reset --linked` when re-initializing
-  from scratch).
+  via `npx supabase db push --remote`. Without `--remote` the CLI targets the
+  LOCAL database and production stays behind. Add `--dry-run` to preview the list.
 
 Do not paste migrations into a dashboard SQL Editor when using the CLI flow: it
 bypasses the migration history that `db push` relies on.
@@ -25,14 +25,15 @@ supabase/migrations/NNNNN_verb_scope.sql
 Each migration file MUST include a reversible **down-step** documented as a SQL
 comment header at the top of the file (see "Rollback" below).
 
-## Legacy manual apply order
+## Apply order
 
-1. Run `pnpm gate:db` locally against the local Supabase stack (`supabase start`).
-2. Once green, apply the pending migration file (in ascending `NNNNN` order) to
-   **`utopia-dev`** via `supabase db push` (preferred) or the SQL Editor.
+1. Run `pnpm gate:db` BEFORE pushing: it checks the DOWN of migrations missing
+   from `origin/main`, so after the push it checks none.
+2. Once green, the user runs `npx supabase db push --remote`.
+3. Confirm production lists the new version, then push the code.
 
 `supabase/seed.sql` is applied automatically on local resets only. `db push`
-does not run it: apply it to `utopia-dev` with `supabase db push --include-seed`
+does not run it: apply it to `utopia-dev` with `npx supabase db push --remote --include-seed`
 after all migrations have landed.
 
 Vercel deploys `main` on every push (there is no CI and no `vercel.json` gate).
