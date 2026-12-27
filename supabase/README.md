@@ -46,13 +46,20 @@ It is not a migration, never runs against production, and is idempotent —
 re-running it completes whatever is missing instead of duplicating rows. The
 target tenants are the `v_subs` array on the first lines of the file.
 
-It is gitignored on purpose: it seeds one developer's local database, not a
-shared fixture. `config.toml` no longer loads `./seeds/*.sql` (24c6deb): with
-the glob, `supabase db reset --linked` would push demo tenants and the dev
-admin into a cloud database. Load them locally with `pnpm db:seed:local`
-(both seed files, against the `supabase_db_utopia` container), or reset and
-seed in one step with `pnpm db:reset:local`. `pnpm gate:db` resets without
-seeding, so run `pnpm db:seed:local` again after it.
+`supabase/seeds/` contiene los scripts de desarrollo local (nunca corren en
+producción ni están en `config.toml`):
+- `seed_dev.sql` (gitignored): crea el único tenant local (`utopia-local` /
+  `EvoralStock`), sus roles (`Administrador` y `Vendedor`), usuarios de auth y
+  el `superadmin@utopia.test`. Idempotente; el array `v_subs` fija el tenant.
+- `seed_datos_prueba.sql`: datos de prueba generales (ventas, cuotas,
+  consignaciones, revendedoras y gastos) para `utopia-local`.
+- `seed_cuenta_corriente.sql`: proveedores, ingresos en cuenta corriente,
+  saldos iniciales y pagos en ARS/USD para `utopia-local`.
+
+Load them locally with `pnpm db:seed:local` (los tres scripts en orden, against
+the `supabase_db_utopia` container), or reset and seed in one step with
+`pnpm db:reset:local`. `pnpm gate:db` resets without seeding, so run
+`pnpm db:seed:local` again after it.
 
 Products are deliberately out of scope (they come from the PDF importer), but
 the **development admin user is not**: §12 writes it straight into
