@@ -45,6 +45,7 @@ const getIngresoMock = vi.fn(async () => ({
 vi.mock('@/lib/dal/inventario/ingreso', () => ({
   INGRESOS_PAGE_SIZE: 25,
   listIngresosConResumen: () => listIngresosMock(),
+  contarIngresosBorrador: async () => 0,
   getIngreso: () => getIngresoMock(),
 }))
 

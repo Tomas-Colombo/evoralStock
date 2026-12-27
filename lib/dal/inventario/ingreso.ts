@@ -88,9 +88,7 @@ export function mapearIngresosConResumen(data: unknown[] | null | undefined): In
   })
 }
 
-export async function listIngresosConResumen(opts?: {
-  page?: number
-  pageSize?: number
+export interface FiltrosIngresos {
   /** Instante inicial inclusivo. */
   desde?: string
   /** Instante final EXCLUSIVO (arranque del día siguiente). */
@@ -100,27 +98,56 @@ export async function listIngresosConResumen(opts?: {
   confirmado?: boolean
   /** Busca por parte del número de remito. */
   remito?: string
-}): Promise<{ rows: IngresoConResumen[]; total: number }> {
+}
+
+/** Lo que se usa del builder: con su tipo completo, TypeScript no termina de resolverlo. */
+interface ConsultaFiltrable {
+  is(columna: string, valor: null): this
+  eq(columna: string, valor: string | boolean): this
+  gte(columna: string, valor: string): this
+  lt(columna: string, valor: string): this
+  ilike(columna: string, patron: string): this
+}
+
+/** Los mismos filtros para el listado y para sus totales: si difieren, no cierran. */
+function filtrarIngresos<Q>(consulta: Q, f: FiltrosIngresos): Q {
+  // Los cancelados se borran de verdad (00039); este filtro oculta cualquier
+  // registro viejo que todavía tenga cancelado_at.
+  let query = (consulta as ConsultaFiltrable).is('cancelado_at', null)
+  if (f.desde) query = query.gte('fecha', f.desde)
+  if (f.hastaExclusivo) query = query.lt('fecha', f.hastaExclusivo)
+  if (f.idProveedor) query = query.eq('id_proveedor', f.idProveedor)
+  if (f.tipoIngreso) query = query.eq('tipo_ingreso', f.tipoIngreso)
+  if (f.confirmado !== undefined) query = query.eq('confirmado', f.confirmado)
+  if (f.remito) query = query.ilike('numero_remito', `%${escaparPatronLike(f.remito)}%`)
+  return query as Q
+}
+
+/** Cuántos ingresos siguen en borrador dentro de los filtros. */
+export async function contarIngresosBorrador(
+  filtros: Omit<FiltrosIngresos, 'confirmado'>,
+): Promise<number> {
+  const supabase = await createServerClient()
+  const { count, error } = await filtrarIngresos(
+    supabase.from('ingreso_mercaderia').select('id_ingreso', { count: 'exact', head: true }),
+    { ...filtros, confirmado: false },
+  )
+  if (error) throw new Error(`contarIngresosBorrador: ${error.message}`)
+  return count ?? 0
+}
+
+export async function listIngresosConResumen(
+  opts?: FiltrosIngresos & { page?: number; pageSize?: number },
+): Promise<{ rows: IngresoConResumen[]; total: number }> {
   const supabase = await createServerClient()
   const page = Math.max(1, opts?.page ?? 1)
   const pageSize = opts?.pageSize ?? INGRESOS_PAGE_SIZE
   const from = (page - 1) * pageSize
 
-  let query = supabase
-    .from('ingreso_mercaderia')
-    .select(SELECT_RESUMEN_INGRESO, { count: 'exact' })
-    // Los cancelados se borran de verdad (00039); este filtro oculta cualquier
-    // registro viejo que todavía tenga cancelado_at.
-    .is('cancelado_at', null)
-
-  if (opts?.desde) query = query.gte('fecha', opts.desde)
-  if (opts?.hastaExclusivo) query = query.lt('fecha', opts.hastaExclusivo)
-  if (opts?.idProveedor) query = query.eq('id_proveedor', opts.idProveedor)
-  if (opts?.tipoIngreso) query = query.eq('tipo_ingreso', opts.tipoIngreso)
-  if (opts?.confirmado !== undefined) query = query.eq('confirmado', opts.confirmado)
-  if (opts?.remito) query = query.ilike('numero_remito', `%${escaparPatronLike(opts.remito)}%`)
-
-  const { data, error, count } = await query
+  const { data, error, count } = await filtrarIngresos(
+    supabase.from('ingreso_mercaderia').select(SELECT_RESUMEN_INGRESO, { count: 'exact' }),
+    opts ?? {},
+  )
     .order('fecha', { ascending: false })
     // Desempate: con dos ingresos de la misma fecha, sin esto uno podría
     // repetirse o faltar entre una página y la siguiente.

@@ -356,6 +356,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     alias: ['compras a proveedores', 'remitos cargados', 'historial de ingresos'],
     pasos: [
       'Ingresá a Ingresos desde el menú principal de navegación (o hacé clic en "Nuevo ingreso" en Inventario).',
+      'Arriba ves cuántos ingresos hay, cuántos están confirmados y cuántos siguen en borrador, según los filtros elegidos.',
       'Revisá la lista con fecha, proveedor, tipo de ingreso, remito, líneas, unidades, costo total y estado.',
       'Usá los filtros de arriba para acotar por fecha, proveedor, tipo o estado, o buscá por número de remito.',
       'Hacé clic en "Abrir" para consultar o continuar la carga de un ingreso.',

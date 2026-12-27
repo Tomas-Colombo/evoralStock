@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '@/lib/dal/session'
 import { verifySession } from '@/lib/dal/session'
-import { listIngresosConResumen } from '@/lib/dal/inventario/ingreso'
+import { contarIngresosBorrador, listIngresosConResumen } from '@/lib/dal/inventario/ingreso'
 import { listProveedores } from '@/lib/dal/inventario/proveedor'
 import { inicioDelDia, inicioDelDiaSiguiente } from '@/lib/fechas'
 import IngresosPage from './page'
@@ -16,6 +16,7 @@ vi.mock('@/lib/dal/session', () => ({ verifySession: vi.fn() }))
 vi.mock('@/lib/dal/inventario/ingreso', () => ({
   INGRESOS_PAGE_SIZE: 20,
   listIngresosConResumen: vi.fn(),
+  contarIngresosBorrador: vi.fn(),
 }))
 vi.mock('@/lib/dal/inventario/proveedor', () => ({ listProveedores: vi.fn() }))
 vi.mock('./_components/IngresosTable', () => ({ IngresosTable: () => null }))
@@ -51,6 +52,7 @@ describe('IngresosPage: filtros', () => {
     vi.clearAllMocks()
     sesion(['ver', 'ver_ingresos', 'ver_proveedores'])
     vi.mocked(listIngresosConResumen).mockResolvedValue({ rows: [{ detalle: [] } as never], total: 1 })
+    vi.mocked(contarIngresosBorrador).mockResolvedValue(0)
     vi.mocked(listProveedores).mockResolvedValue([])
   })
 
@@ -120,6 +122,16 @@ describe('IngresosPage: filtros', () => {
       'REDIRECT:/inventario/ingresos?estado=borrador&remito=R+7',
     )
     await expect(cargar({ page: '9' })).rejects.toThrow(/REDIRECT:\/inventario\/ingresos$/)
+  })
+
+  it('los totales de la franja respetan los filtros', async () => {
+    vi.mocked(listIngresosConResumen).mockResolvedValue({ rows: [], total: 7 })
+    vi.mocked(contarIngresosBorrador).mockResolvedValue(2)
+    const pagina = (await cargar({ remito: 'R 7' })) as ReactElement
+    const topbar = (pagina.props as { children: ReactElement[] }).children[0]
+    const { kpis } = topbar.props as { kpis: Array<{ value: string }> }
+    expect(kpis.map((k) => k.value)).toEqual(['7', '5', '2'])
+    expect(vi.mocked(contarIngresosBorrador).mock.calls[0][0].remito).toBe('R 7')
   })
 
   it('sin resultados en la primera página no redirige', async () => {

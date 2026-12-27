@@ -7,7 +7,11 @@ import { hasModuleAccess, puedeVerProveedores, requireModuleRole } from '@/lib/d
 import { AuthorizationError } from '@/lib/dal/errors'
 import { verifySession } from '@/lib/dal/session'
 import { proyectarIngresosConResumen } from '@/lib/inventario/dominio/proyeccion-costos'
-import { INGRESOS_PAGE_SIZE, listIngresosConResumen } from '@/lib/dal/inventario/ingreso'
+import {
+  INGRESOS_PAGE_SIZE,
+  contarIngresosBorrador,
+  listIngresosConResumen,
+} from '@/lib/dal/inventario/ingreso'
 import { listProveedores } from '@/lib/dal/inventario/proveedor'
 import { esFechaValida, inicioDelDia, inicioDelDiaSiguiente } from '@/lib/fechas'
 import { capacidades, tiposIngresoPermitidos } from '@/lib/modulos/capacidades'
@@ -69,17 +73,22 @@ export default async function IngresosPage(props: {
   const remito = searchParams.remito?.trim().slice(0, 60) ?? ''
   const hayFiltros = Boolean(desde || hasta || idProveedor || tipo || estado || remito)
 
-  const [{ rows: rowsRaw, total }, proveedores] = await Promise.all([
+  const filtros = {
+    desde: desde ? inicioDelDia(desde) : undefined,
+    hastaExclusivo: hasta ? inicioDelDiaSiguiente(hasta) : undefined,
+    idProveedor: idProveedor || undefined,
+    tipoIngreso: tipo || undefined,
+    remito: remito || undefined,
+  }
+  const [{ rows: rowsRaw, total }, borradores, proveedores] = await Promise.all([
     listIngresosConResumen({
+      ...filtros,
       page,
       pageSize: INGRESOS_PAGE_SIZE,
-      desde: desde ? inicioDelDia(desde) : undefined,
-      hastaExclusivo: hasta ? inicioDelDiaSiguiente(hasta) : undefined,
-      idProveedor: idProveedor || undefined,
-      tipoIngreso: tipo || undefined,
       confirmado: estado ? estado === 'confirmado' : undefined,
-      remito: remito || undefined,
     }),
+    // Con "Confirmado" elegido no hay borradores que contar.
+    estado === 'confirmado' ? Promise.resolve(0) : contarIngresosBorrador(filtros),
     // Incluye los dados de baja: su historial de ingresos se sigue consultando.
     verProveedores ? listProveedores() : Promise.resolve([]),
   ])
@@ -162,6 +171,15 @@ export default async function IngresosPage(props: {
             </div>
           </div>
         }
+        kpis={[
+          { label: 'Ingresos en el filtro', value: total.toLocaleString('es-AR') },
+          { label: 'Confirmados', value: (total - borradores).toLocaleString('es-AR') },
+          {
+            label: 'Borradores',
+            value: borradores.toLocaleString('es-AR'),
+            tone: borradores > 0 ? 'warn' : 'default',
+          },
+        ]}
         actions={
           puedeCrear ? (
             <BandAction
