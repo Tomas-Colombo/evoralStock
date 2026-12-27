@@ -26,7 +26,7 @@ test.describe('Rendiciones', () => {
     await page.goto('/rendiciones/nueva')
 
     await contenido(page).getByLabel(/^Proveedor/)
-      .selectOption({ label: `${seed.proveedorConsignatario.nombre} · consignatario` })
+      .selectOption({ label: seed.proveedorConsignatario.nombre })
 
     await expect(page).toHaveURL(new RegExp(`prov=${seed.proveedorConsignatario.id}`))
     await expect(page.getByText('No hay líneas pendientes')).toBeVisible()

@@ -23,7 +23,6 @@ export default async function NuevaRendicionPage(props: {
           proveedores={proveedores.map((p) => ({
             id: p.id_proveedor,
             nombre: p.nombre,
-            tipo: p.tipo,
           }))}
           idProvSeleccionado={idProv}
           lineas={preview}

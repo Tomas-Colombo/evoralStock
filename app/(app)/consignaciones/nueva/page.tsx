@@ -23,7 +23,6 @@ export default async function NuevaConsignacionPage() {
             proveedores={(consignatarios.length > 0 ? consignatarios : proveedores).map((p) => ({
               id: p.id_proveedor,
               nombre: p.nombre,
-              tipo: p.tipo,
             }))}
             soloConsignatarios={consignatarios.length > 0}
             puedeVerProveedores={verProveedores}

@@ -20,7 +20,7 @@ import type { ItemElegibleConsignacion } from '@/lib/dal/consignaciones/consigna
 import { crearConsignacionAction } from '../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 
-interface Prov { id: string; nombre: string; tipo: string }
+interface Prov { id: string; nombre: string }
 
 /** Unidades libres de un mismo producto, agrupadas para el buscador. */
 interface GrupoProducto {
@@ -348,7 +348,7 @@ export function NuevaConsignacionForm({
           <Select id="c-prov" value={idProv} onChange={(e) => cambiarProveedor(e.target.value)}>
             {proveedores.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.nombre} · {p.tipo}
+                {p.nombre}
               </option>
             ))}
           </Select>

@@ -14,7 +14,7 @@ import type { Moneda } from '@/lib/types/moneda'
 import { AvisoFacturaPorPartes } from './AvisoFacturaPorPartes'
 
 const TIPOS: { value: TipoIngreso; label: string }[] = [
-  { value: 'compra', label: 'Compra (paga al ingresar)' },
+  { value: 'compra', label: 'Compra' },
   { value: 'consignacion', label: 'Consignación (paga al vender)' },
 ]
 
@@ -147,7 +147,7 @@ export function CabeceraNuevoIngreso({
                   <option value="">— Sin proveedor —</option>
                   {proveedores.map((p) => (
                     <option key={p.id_proveedor} value={p.id_proveedor}>
-                      {p.nombre} · {p.tipo}
+                      {p.nombre}
                     </option>
                   ))}
                 </Select>

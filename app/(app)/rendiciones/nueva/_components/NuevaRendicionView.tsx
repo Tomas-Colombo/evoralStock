@@ -18,7 +18,7 @@ import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/compon
 import { SelectUrl } from '@/components/filtros/SelectUrl'
 import { Card } from '@/components/ui/Card'
 
-interface Prov { id: string; nombre: string; tipo: string }
+interface Prov { id: string; nombre: string }
 
 /**
  * Vista de "Generar rendición" (Ejecucion §L227/L228):
@@ -110,7 +110,7 @@ export function NuevaRendicionView({
               { value: '', label: '— Elegí un proveedor —' },
               ...proveedores.map((p) => ({
                 value: p.id,
-                label: `${p.nombre} · ${p.tipo}`,
+                label: p.nombre,
               })),
             ]}
           />

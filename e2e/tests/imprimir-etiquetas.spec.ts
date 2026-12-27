@@ -16,10 +16,10 @@ test.describe('Impresión de etiquetas', () => {
 
     await contenido(page)
       .getByLabel(/^Proveedor/)
-      .selectOption({ label: `${seed.proveedorMayorista.nombre} · mayorista` })
+      .selectOption({ label: seed.proveedorMayorista.nombre })
     await contenido(page)
       .getByLabel(/^Tipo de ingreso/)
-      .selectOption({ label: 'Compra (paga al ingresar)' })
+      .selectOption({ label: 'Compra' })
     await contenido(page)
       .getByLabel(/^Número de remito/)
       .fill(unique('R').replace(/\s/g, '-'))

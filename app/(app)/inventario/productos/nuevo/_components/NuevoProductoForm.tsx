@@ -363,7 +363,7 @@ export function NuevoProductoForm({
             <option value={SIN_PROVEEDOR}>Sin proveedor</option>
             {proveedores.map((p) => (
               <option key={p.id_proveedor} value={p.id_proveedor}>
-                {p.nombre} · {p.tipo}
+                {p.nombre}
               </option>
             ))}
           </Select>

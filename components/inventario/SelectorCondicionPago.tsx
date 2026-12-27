@@ -47,55 +47,57 @@ export function SelectorCondicionPago({
   }
 
   return (
-    <div className="space-y-2">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Condición de pago" htmlFor="selector-condicion-pago">
-          <Select
-            id="selector-condicion-pago"
-            value={condicion}
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Field label="Condición de pago" htmlFor="selector-condicion-pago">
+        <Select
+          id="selector-condicion-pago"
+          value={condicion}
+          disabled={disabled}
+          onChange={(e) => {
+            const nextCond = e.target.value as CondicionPago
+            onChange?.({
+              condicion: nextCond,
+              plazoDias: nextCond === 'contado' ? null : plazoDias,
+            })
+          }}
+        >
+          <option value="contado">Contado (abonado)</option>
+          <option value="cuenta_corriente">Cuenta corriente (a abonar)</option>
+        </Select>
+        {/* Dentro del campo: queda a la misma altura que la ayuda del plazo. */}
+        <p className="text-xs text-muted" data-testid="condicion-pago-texto">
+          {texto}
+        </p>
+      </Field>
+
+      {condicion === 'cuenta_corriente' && (
+        <Field
+          label="Plazo en días (opcional)"
+          htmlFor="selector-plazo-dias"
+          hint="Pasado el plazo, la deuda se marca como vencida en Cuenta corriente. Sin plazo, nunca vence."
+        >
+          <NumberInput
+            id="selector-plazo-dias"
+            min={1}
+            max={365}
+            step={1}
+            value={plazoDias == null ? '' : String(plazoDias)}
+            placeholder="Sin vencimiento"
             disabled={disabled}
             onChange={(e) => {
-              const nextCond = e.target.value as CondicionPago
-              onChange?.({
-                condicion: nextCond,
-                plazoDias: nextCond === 'contado' ? null : plazoDias,
-              })
+              const raw = e.target.value.trim()
+              if (!raw) {
+                onChange?.({ condicion, plazoDias: null })
+                return
+              }
+              const num = Number(raw)
+              if (Number.isInteger(num) && num >= 1 && num <= 365) {
+                onChange?.({ condicion, plazoDias: num })
+              }
             }}
-          >
-            <option value="contado">Contado</option>
-            <option value="cuenta_corriente">Cuenta corriente</option>
-          </Select>
+          />
         </Field>
-
-        {condicion === 'cuenta_corriente' && (
-          <Field label="Plazo en días (opcional)" htmlFor="selector-plazo-dias">
-            <NumberInput
-              id="selector-plazo-dias"
-              min={1}
-              max={365}
-              step={1}
-              value={plazoDias == null ? '' : String(plazoDias)}
-              placeholder="Sin vencimiento"
-              disabled={disabled}
-              onChange={(e) => {
-                const raw = e.target.value.trim()
-                if (!raw) {
-                  onChange?.({ condicion, plazoDias: null })
-                  return
-                }
-                const num = Number(raw)
-                if (Number.isInteger(num) && num >= 1 && num <= 365) {
-                  onChange?.({ condicion, plazoDias: num })
-                }
-              }}
-            />
-          </Field>
-        )}
-      </div>
-
-      <p className="text-xs text-muted" data-testid="condicion-pago-texto">
-        {texto}
-      </p>
+      )}
     </div>
   )
 }

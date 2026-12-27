@@ -50,6 +50,9 @@ export function ProveedorFields({
 }) {
   const id = (campo: string) => `${idPrefix}-${campo}`
 
+  // Los días de rotación solo alimentan la alerta de mercadería en consignación.
+  const esConsignatario = values.tipo === 'consignatario'
+
   const opciones = tiposPermitidos.map((val) => ({
     value: val,
     label: TIPOS_LABEL[val] ?? val,
@@ -67,7 +70,7 @@ export function ProveedorFields({
         />
       </Field>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className={`grid grid-cols-1 gap-4 ${esConsignatario ? 'sm:grid-cols-2' : ''}`}>
         <Field
           htmlFor={id('tipo')}
           label="Tipo"
@@ -77,7 +80,11 @@ export function ProveedorFields({
           <Select
             id={id('tipo')}
             value={values.tipo}
-            onChange={(e) => onChange({ tipo: e.target.value as TipoProveedor })}
+            onChange={(e) => {
+              const tipo = e.target.value as TipoProveedor
+              // Sin limpiar, se guardaría un valor que ya no está a la vista.
+              onChange(tipo === 'consignatario' ? { tipo } : { tipo, dias: '' })
+            }}
             disabled={tipoBloqueado}
           >
             {opciones.map((t) => (
@@ -87,18 +94,16 @@ export function ProveedorFields({
             ))}
           </Select>
         </Field>
-        <Field
-          htmlFor={id('dias')}
-          label="Días de rotación esperados"
-          hint="Usado por Reportes (RF-12)"
-        >
-          <NumberInput
-            id={id('dias')}
-            min={0}
-            value={values.dias}
-            onChange={(e) => onChange({ dias: e.target.value })}
-          />
-        </Field>
+        {esConsignatario && (
+          <Field htmlFor={id('dias')} label="Días de rotación esperados">
+            <NumberInput
+              id={id('dias')}
+              min={0}
+              value={values.dias}
+              onChange={(e) => onChange({ dias: e.target.value })}
+            />
+          </Field>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

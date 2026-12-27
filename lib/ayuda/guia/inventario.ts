@@ -397,7 +397,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       },
       {
         tema: 'Condición de pago en compras',
-        texto: 'Si la tienda tiene Cuenta corriente habilitada y el ingreso es una compra con proveedor, ves la condición de pago aplicada (contado o cuenta corriente con su vencimiento). Con permiso para editar cuenta corriente podés cambiarla antes de confirmar.',
+        texto: 'Si la tienda tiene Cuenta corriente habilitada y el ingreso es una compra con proveedor, ves la condición de pago aplicada (contado o cuenta corriente con su vencimiento). Con permiso para editar cuenta corriente podés cambiarla antes de confirmar. Si ponés un plazo en días, al pasar esa fecha la deuda se marca como vencida en Cuenta corriente; sin plazo, nunca vence.',
       },
       {
         tema: 'Cálculo de costo por peso en líneas',
@@ -581,8 +581,8 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá a Proveedores y hacé clic en "Nuevo proveedor" (o accedé a la pantalla de nuevo proveedor).',
       'Ingresá el Nombre del proveedor (mínimo 2 caracteres).',
-      'Seleccioná el Tipo entre Mayorista o Particular.',
-      'Completá opcionalmente los Días de rotación esperados, Teléfono, Email, CUIT y Notas.',
+      'Seleccioná el Tipo: Mayorista, Particular o, si la tienda trabaja con consignación, Consignatario.',
+      'Completá opcionalmente Teléfono, Email, CUIT y Notas. Si es Consignatario, también podés indicar los Días de rotación esperados.',
       'Hacé clic en "Crear proveedor" para guardar el registro.',
     ],
   },

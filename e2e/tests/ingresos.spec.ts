@@ -19,8 +19,8 @@ test.describe('Ingresos de mercadería', () => {
     await expect(shell.titulo).toHaveText('Nuevo ingreso')
 
     await contenido(page).getByLabel(/^Proveedor/)
-      .selectOption({ label: `${seed.proveedorMayorista.nombre} · mayorista` })
-    await contenido(page).getByLabel(/^Tipo de ingreso/).selectOption({ label: 'Compra (paga al ingresar)' })
+      .selectOption({ label: seed.proveedorMayorista.nombre })
+    await contenido(page).getByLabel(/^Tipo de ingreso/).selectOption({ label: 'Compra' })
     await contenido(page).getByLabel(/^Número de remito/).fill(unique('R').replace(/\s/g, '-'))
 
     await page.getByRole('button', { name: '+ Agregar producto' }).click()
@@ -63,7 +63,7 @@ test.describe('Ingresos de mercadería', () => {
   // which reads `Number(cantidad || 0) <= 0` and so treats empty as zero.
   test('rechaza una línea sin cantidad', async ({ page, shell, seed }) => {
     await page.goto('/inventario/ingresos/nuevo')
-    await contenido(page).getByLabel(/^Tipo de ingreso/).selectOption({ label: 'Compra (paga al ingresar)' })
+    await contenido(page).getByLabel(/^Tipo de ingreso/).selectOption({ label: 'Compra' })
 
     await page.getByRole('button', { name: '+ Agregar producto' }).click()
     await page.getByPlaceholder('Producto').fill(unique('Cantidad cero'))
@@ -89,7 +89,7 @@ test.describe('Ingresos de mercadería', () => {
     await page.goto('/inventario/ingresos/nuevo')
     await contenido(page)
       .getByLabel(/^Tipo de ingreso/)
-      .selectOption({ label: 'Compra (paga al ingresar)' })
+      .selectOption({ label: 'Compra' })
     await page.getByRole('button', { name: '+ Agregar producto' }).click()
     await page.getByPlaceholder('Producto').fill(nombre)
 
@@ -104,7 +104,7 @@ test.describe('Ingresos de mercadería', () => {
     await page.goto('/inventario/ingresos/nuevo')
     await contenido(page)
       .getByLabel(/^Tipo de ingreso/)
-      .selectOption({ label: 'Compra (paga al ingresar)' })
+      .selectOption({ label: 'Compra' })
 
     await page.getByRole('button', { name: '+ Agregar producto' }).click()
     await page.getByRole('button', { name: 'Reestock', exact: true }).click()
