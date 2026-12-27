@@ -42,10 +42,15 @@ export function TableFrame({ className = '', ...rest }: HTMLAttributes<HTMLDivEl
   )
 }
 
+/**
+ * `relative` keeps absolutely positioned content (the `sr-only` action headers)
+ * inside the horizontal scroller: without it that text is placed against the page
+ * and the whole screen scrolls sideways when the table is wider than its frame.
+ */
 export function DataTable({ className = '', ...rest }: HTMLAttributes<HTMLTableElement>) {
   return (
     <table
-      className={join('w-full border-collapse text-[13.5px] text-text tabular-nums', className)}
+      className={join('relative w-full border-collapse text-[13.5px] text-text tabular-nums', className)}
       {...rest}
     />
   )

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
 import { SelectUrl } from '@/components/filtros/SelectUrl'
+import { anchoMontos, MontoColumna } from '@/components/ui/MontoColumna'
 import { Table, type Column } from '@/components/ui/Table'
 import { waMeLink } from '@/lib/utils/waMeLink'
 import {
@@ -49,6 +50,10 @@ export function CuotasView({
     return `/clientes/${d.id_cliente}?from=cuotas`
   }
 
+  // Redondeado como el resto de la pantalla: el ancho sale de lo que se muestra.
+  const anchoAdeudado = anchoMontos(rows.map((d) => ({ valor: Math.round(d.adeudado) })))
+  const anchoVencido = anchoMontos(rows.map((d) => ({ valor: Math.round(d.vencido) })))
+
   const columns: Column<DeudorRow>[] = [
     {
       key: 'cliente',
@@ -78,7 +83,13 @@ export function CuotasView({
       key: 'adeudado',
       label: 'Adeudado',
       align: 'right',
-      render: (d) => <span className="font-mono font-semibold">{money(d.adeudado)}</span>,
+      render: (d) => (
+        <MontoColumna
+          valor={Math.round(d.adeudado)}
+          ancho={anchoAdeudado}
+          className="font-semibold"
+        />
+      ),
     },
     {
       key: 'vencido',
@@ -93,9 +104,11 @@ export function CuotasView({
         const atraso = d.vencida_desde ? diasHasta(d.vencida_desde, hoy) : 0
         return (
           <div>
-            <span className="font-mono font-semibold text-alerta-ink">
-              {money(d.vencido)}
-            </span>
+            <MontoColumna
+              valor={Math.round(d.vencido)}
+              ancho={anchoVencido}
+              className="font-semibold text-alerta-ink"
+            />
             <div className="text-xs text-muted">
               {d.vencidas} cuota{d.vencidas === 1 ? '' : 's'}
               {atraso > 0 && ` · ${textoAtraso(atraso)}`}
@@ -213,8 +226,4 @@ export function CuotasView({
 
 function fecha(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('es-AR')
-}
-
-function money(n: number): string {
-  return `$ ${n.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`
 }

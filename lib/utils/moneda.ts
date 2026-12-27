@@ -12,14 +12,22 @@ export function formatearMoneda(n: number): string {
   return n < 0 ? `-${formateado}` : formateado
 }
 
-export function formatearMontoMoneda(n: number, moneda: Moneda): string {
+/** Signo, símbolo y número por separado, para alinear cada parte en una columna. */
+export function partesMonto(n: number, moneda: Moneda) {
   const formateador = new Intl.NumberFormat('es-AR', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })
-  const simbolo = MONEDA_SIMBOLO[moneda]
-  const abs = formateador.format(Math.abs(n)).replace(/\u00A0/g, ' ')
-  return n < 0 ? `-${simbolo} ${abs}` : `${simbolo} ${abs}`
+  return {
+    signo: n < 0 ? '-' : '',
+    simbolo: MONEDA_SIMBOLO[moneda],
+    numero: formateador.format(Math.abs(n)).replace(/\u00A0/g, ' '),
+  }
+}
+
+export function formatearMontoMoneda(n: number, moneda: Moneda): string {
+  const { signo, simbolo, numero } = partesMonto(n, moneda)
+  return `${signo}${simbolo} ${numero}`
 }
 
 export function formatearPorcentaje(n: number): string {

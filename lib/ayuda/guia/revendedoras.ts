@@ -172,7 +172,7 @@ export const GUIA_REVENDEDORAS: readonly EntradaGuia[] = [
     detalles: [
       {
         tema: 'Si devuelve todo',
-        texto: 'Las consignaciones que quedan sin prendas se cierran solas. Devolver no mueve plata: si tiene ventas sin liquidar, la pantalla te ofrece ir a "Liquidar".',
+        texto: 'Las consignaciones que quedan sin prendas se cierran solas. Devolver no mueve dinero: si tiene ventas sin liquidar, la pantalla te ofrece ir a "Liquidar".',
       },
     ],
   },

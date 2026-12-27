@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Select } from '@/components/ui/Select'
+import { anchoMontos, MontoColumna } from '@/components/ui/MontoColumna'
+import { formatearMoneda as money } from '@/lib/utils/moneda'
 import { Table, type Column } from '@/components/ui/Table'
 import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/components/ui/Toast'
@@ -180,6 +182,8 @@ export function CuotasClienteView({
     })
   }
 
+  const anchoMonto = anchoMontos(visibles.map((c) => ({ valor: Math.round(Number(c.monto)) })))
+  const anchoSaldo = anchoMontos(visibles.map((c) => ({ valor: Math.round(saldoCuota(c)) })))
   const columns: Column<CuotaListada>[] = [
     {
       key: 'cuota',
@@ -207,7 +211,7 @@ export function CuotasClienteView({
       key: 'monto',
       label: 'Monto',
       align: 'right',
-      render: (c) => <span className="font-mono">{money(Number(c.monto))}</span>,
+      render: (c) => <MontoColumna valor={Math.round(Number(c.monto))} ancho={anchoMonto} />,
     },
     {
       key: 'saldo',
@@ -217,7 +221,7 @@ export function CuotasClienteView({
         if (!esDeuda(c.estado)) return <span className="text-muted">—</span>
         return (
           <div>
-            <span className="font-mono font-semibold">{money(saldoCuota(c))}</span>
+            <MontoColumna valor={Math.round(saldoCuota(c))} ancho={anchoSaldo} className="font-semibold" />
             {Number(c.monto_pagado) > 0 && (
               <div className="font-mono text-xs text-muted">
                 pagó {money(Number(c.monto_pagado))}
@@ -608,8 +612,4 @@ function nombreMes(mes: string): string {
   const d = new Date(`${mes}-01T00:00:00`)
   const s = d.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
   return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
-function money(n: number): string {
-  return `$ ${n.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`
 }
