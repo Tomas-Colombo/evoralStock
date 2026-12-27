@@ -45,7 +45,7 @@ describe.skipIf(!hasTestDb)('Cuenta corriente — filtros y paginación en la ba
       await db
         .from('proveedor')
         .insert([
-          { id_tenant: f.tenantId, nombre: 'Pérez, Juan (h)', tipo: 'mayorista', cuit: '20-111' },
+          { id_tenant: f.tenantId, nombre: 'Pérez, Juan (h)', tipo: 'mayorista', cuit: '20-111', activo: true },
           { id_tenant: f.tenantId, nombre: 'Baja SA', tipo: 'particular', activo: false },
         ])
         .select('id_proveedor, nombre'),
