@@ -60,6 +60,8 @@ export interface AlertaRotacionVencida {
  */
 export interface CuentasPorCobrar {
   a_cobrar: number
+  /** Parte de `a_cobrar` que deben las revendedoras (00198). */
+  revendedoras?: number
   vence_este_mes: number
   vencido: number
   cuotas_pendientes: number
@@ -90,6 +92,9 @@ export interface FinanzasResultadosRow {
   ventas_netas: number
   costo_mercaderia: number | null
   ganancia_sobre_ventas: number | null
+  costo_cobro: number
+  incobrables: number
+  bajas_inventario: number | null
   gastos: number
   comision_liquidada: number
   comision_pendiente_estimada: number
@@ -129,6 +134,8 @@ export interface FinanzasPosicion {
   productos_sin_precio: number
   por_cobrar: CuentasPorCobrar | null
   deuda_proveedores: number | null
+  /** Unidades en stock con el costo pendiente. null = sin permiso de ver costos. */
+  items_sin_costo: number | null
 }
 
 export interface FinanzasRankingRow {

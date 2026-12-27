@@ -6,11 +6,11 @@ interface VariacionBadgeProps {
 
 export function VariacionBadge({ variacion }: VariacionBadgeProps) {
   if (variacion === null || isNaN(variacion)) {
-    return <span className="text-muted">Sin datos previos</span>
+    return <span className="text-muted">Sin datos para comparar</span>
   }
 
   if (variacion === 0) {
-    return <span className="text-muted">Igual que el período anterior</span>
+    return <span className="text-muted">Igual que antes</span>
   }
 
   const isPositive = variacion > 0
@@ -28,7 +28,7 @@ export function VariacionBadge({ variacion }: VariacionBadgeProps) {
     <span className={`inline-flex items-center gap-1 font-medium ${colorClass}`}>
       <span aria-hidden="true" className="font-bold">{flecha}</span>
       <span>
-        {pctStr} {isPositive ? 'más' : 'menos'} que el período anterior
+        {pctStr} {isPositive ? 'más' : 'menos'}
       </span>
     </span>
   )

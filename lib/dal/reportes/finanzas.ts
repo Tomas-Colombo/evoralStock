@@ -38,6 +38,9 @@ export async function getResultados(desde: string, hasta: string): Promise<Finan
     ventas_netas: Number(row.ventas_netas ?? 0),
     costo_mercaderia: toNullableNumber(row.costo_mercaderia),
     ganancia_sobre_ventas: toNullableNumber(row.ganancia_sobre_ventas),
+    costo_cobro: Number(row.costo_cobro ?? 0),
+    incobrables: Number(row.incobrables ?? 0),
+    bajas_inventario: toNullableNumber(row.bajas_inventario),
     gastos: Number(row.gastos ?? 0),
     comision_liquidada: Number(row.comision_liquidada ?? 0),
     comision_pendiente_estimada: Number(row.comision_pendiente_estimada ?? 0),
@@ -107,6 +110,7 @@ export async function getPosicion(): Promise<FinanzasPosicion | null> {
     productos_sin_precio: Number(row.productos_sin_precio ?? 0),
     por_cobrar: row.por_cobrar ? (row.por_cobrar as CuentasPorCobrar) : null,
     deuda_proveedores: toNullableNumber(row.deuda_proveedores),
+    items_sin_costo: toNullableNumber(row.items_sin_costo),
   }
 }
 

@@ -28,6 +28,9 @@ export function crearFinanzasResultados(overrides: Partial<FinanzasResultadosRow
     ventas_netas: 1000,
     costo_mercaderia: 400,
     ganancia_sobre_ventas: 600,
+    costo_cobro: 0,
+    incobrables: 0,
+    bajas_inventario: 0,
     gastos: 200,
     comision_liquidada: 0,
     comision_pendiente_estimada: 0,
@@ -89,6 +92,7 @@ export function crearFinanzasPosicion(overrides: Partial<FinanzasPosicion> = {})
     productos_sin_precio: 0,
     por_cobrar: crearCuentasPorCobrar(),
     deuda_proveedores: 0,
+    items_sin_costo: 0,
     ...overrides,
   }
 }

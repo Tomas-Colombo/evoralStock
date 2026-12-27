@@ -3,6 +3,7 @@ import type { FinanzasFlujoRow } from '@/lib/types/reportes'
 import { flujoAntesDeGastos } from '@/lib/reportes/dominio/flujo'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
+import { TIPO_CUENTA_DESTINO_LABEL, type TipoCuentaDestino } from '@/lib/types/ventas'
 
 function formatMoney(value: number | null | undefined) {
   if (value == null) return 'Sin permiso'
@@ -33,7 +34,7 @@ export function BloqueMovimientoPlata({
   return (
     <Card as="section" padding="none" aria-labelledby="h2-flujo" className="overflow-hidden">
       <div className="p-4 border-b border-border bg-panel">
-        <h2 id="h2-flujo" className="font-display text-lg">Movimiento de plata</h2>
+        <h2 id="h2-flujo" className="font-display text-lg">Movimientos de dinero</h2>
       </div>
       
       <div className="overflow-x-auto">
@@ -46,7 +47,7 @@ export function BloqueMovimientoPlata({
           <TBody>
             <Tr>
               <Td className="font-medium text-ink">Cobrado</Td>
-              <Td className="text-muted hidden sm:table-cell">Plata que entró (ventas y saldos)</Td>
+              <Td className="text-muted hidden sm:table-cell">Dinero que entró (ventas y saldos)</Td>
               <Td align="right" className="font-medium">{formatMoney(flujo.cobrado)}</Td>
             </Tr>
             {flujo.devuelto_clientes > 0 && (
@@ -109,7 +110,7 @@ export function BloqueMovimientoPlata({
               <Td className="text-ink">
                 {tieneGastos ? 'Flujo neto del período' : 'Flujo neto (antes de gastos)'}
               </Td>
-              <Td className="text-muted hidden sm:table-cell">Diferencia entre entradas y salidas</Td>
+              <Td className="text-muted hidden text-sm font-normal sm:table-cell">Diferencia entre entradas y salidas</Td>
               <Td align="right">
                 {formatMoney(tieneGastos ? flujo.flujo_neto : flujoAntesDeGastos(flujo))}
               </Td>
@@ -120,11 +121,14 @@ export function BloqueMovimientoPlata({
 
       {porAcreditarList.length > 0 && (
         <div className="p-4 bg-panel-2 border-t border-border">
-          <h3 className="text-sm font-medium text-ink mb-2">Por acreditar de este período</h3>
+          <h3 className="text-sm font-medium text-ink mb-1">Dinero por acreditar</h3>
+          <p className="mb-2 text-xs text-muted">Todo lo cobrado que todavía no te depositaron, sin importar el período.</p>
           <ul className="space-y-1">
             {porAcreditarList.map(({ cuenta, monto }) => (
               <li key={cuenta} className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{cuenta}</span>
+                <span className="text-muted-foreground">
+                  {TIPO_CUENTA_DESTINO_LABEL[cuenta as TipoCuentaDestino] ?? cuenta}
+                </span>
                 <span className="tabular-nums font-medium">{formatMoney(monto)}</span>
               </li>
             ))}

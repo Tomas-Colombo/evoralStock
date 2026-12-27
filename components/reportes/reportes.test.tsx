@@ -46,15 +46,58 @@ describe('Componentes de Reportes (Bloques 1-5)', () => {
   })
 
   it('renderiza BloqueGanancia', () => {
-    render(<BloqueGanancia resultados={mockResultados} tieneGastos={true} />)
+    render(<BloqueGanancia resultados={mockResultados} desde="2026-10-01" hasta="2026-10-31" tieneGastos={true} />)
     expect(screen.getByText('Cómo se arma tu ganancia')).toBeDefined()
     expect(screen.getByText('Vendiste (neto)')).toBeDefined()
     expect(screen.getByText('Menos costo de mercadería')).toBeDefined()
   })
 
+  it('BloqueGanancia muestra cada resta entre lo vendido y la ganancia final', () => {
+    render(
+      <BloqueGanancia
+        resultados={crearFinanzasResultados({ costo_cobro: 30, comision_liquidada: 20, ganancia_final: 350 })}
+        desde="2026-10-01"
+        hasta="2026-10-31"
+        tieneGastos={true}
+      />,
+    )
+    const monto = (concepto: string) =>
+      screen.getByText(concepto).closest('tr')!.lastElementChild!.textContent
+    expect(monto('Menos costos de cobro')).toBe('-$ 30,00')
+    expect(monto('Menos comisiones')).toBe('-$ 20,00')
+    expect(monto('Ganancia antes de gastos')).toBe('$ 550,00')
+    expect(monto('Ganancia final')).toBe('$ 350,00')
+    expect(screen.queryByText('Menos incobrables')).toBeNull()
+  })
+
+  it('BloqueCobrar separa lo que deben las revendedoras', () => {
+    render(
+      <BloqueCobrar
+        porCobrar={crearCuentasPorCobrar({ a_cobrar: 1500, revendedoras: 500, clientes_con_deuda: 2 })}
+        puedeVerVentas={true}
+      />,
+    )
+    expect(screen.getByText(/en cuotas de/).textContent?.replace(/\u00A0/g, ' ')).toBe(
+      '$ 1.000 en cuotas de 2 clientes y $ 500 de revendedores.',
+    )
+  })
+
+  it('GraficoTendencia dibuja la pérdida por debajo del cero', () => {
+    const { container } = render(
+      <GraficoTendencia
+        serie={[crearFinanzasSerieMensual({ ventas_netas: 100, cobrado_neto: 80, ganancia_final: -50 })]}
+        tieneGastos={true}
+      />,
+    )
+    const [ventas, , ganancia] = [...container.querySelectorAll('svg rect')]
+    const cero = Number(ventas.getAttribute('y')) + Number(ventas.getAttribute('height'))
+    expect(Number(ganancia.getAttribute('y'))).toBeCloseTo(cero)
+    expect(Number(ganancia.getAttribute('height'))).toBeGreaterThan(0)
+  })
+
   it('renderiza BloqueMovimientoPlata', () => {
     const { rerender } = render(<BloqueMovimientoPlata flujo={mockFlujo} tieneGastos={true} tieneConsignacion={false} />)
-    expect(screen.getByText('Movimiento de plata')).toBeDefined()
+    expect(screen.getByText('Movimientos de dinero')).toBeDefined()
     expect(screen.getByText('MercadoPago')).toBeDefined()
     expect(screen.queryByText('Pagos a proveedores')).toBeNull()
 
@@ -83,7 +126,7 @@ describe('Componentes de Reportes (Bloques 1-5)', () => {
   it('renderiza BloqueCobrar', () => {
     render(<BloqueCobrar porCobrar={mockPorCobrar} puedeVerVentas={true} />)
     expect(screen.getByText('Lo que te deben')).toBeDefined()
-    expect(screen.getByText('Ya vencido')).toBeDefined()
+    expect(screen.getByText('Cuotas vencidas')).toBeDefined()
     expect(screen.getByRole('link')).toBeDefined()
   })
 
@@ -138,7 +181,7 @@ describe('Componentes de Reportes (Bloques 6-9)', () => {
     render(<BloqueProveedores posicion={mockPosicion} />)
     expect(screen.getByText('Lo que debés')).toBeDefined()
     expect(screen.getByText('A proveedores')).toBeDefined()
-    expect(screen.getByText('Ver rendiciones pendientes →')).toBeDefined()
+    expect(screen.getByText('Ver rendiciones →')).toBeDefined()
   })
 
   it('renderiza BloqueGastos', () => {
@@ -314,7 +357,7 @@ describe('BloqueRevendedoras (Reportes)', () => {
     )
     expect(screen.getByText('A proveedores')).toBeDefined()
     expect(screen.getByText('Cuenta corriente')).toBeDefined()
-    expect(screen.getByText('Ver rendiciones pendientes →')).toBeDefined()
+    expect(screen.getByText('Ver rendiciones →')).toBeDefined()
     expect(screen.getByText('Ver cuenta corriente →')).toBeDefined()
   })
 
@@ -330,7 +373,7 @@ describe('BloqueRevendedoras (Reportes)', () => {
       />,
     )
     expect(screen.getByText('A proveedores')).toBeDefined()
-    expect(screen.getByText('Ver rendiciones pendientes →')).toBeDefined()
+    expect(screen.getByText('Ver rendiciones →')).toBeDefined()
     expect(
       screen.getByText('No se pudo cargar el saldo de cuenta corriente.'),
     ).toBeDefined()

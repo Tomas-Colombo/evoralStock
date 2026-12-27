@@ -19,6 +19,7 @@ export function BloqueCobrar({ porCobrar, puedeVerVentas }: BloqueCobrarProps) {
   }
 
   const tieneVencido = porCobrar.vencido > 0
+  const revendedoras = porCobrar.revendedoras ?? 0
 
   return (
     <Card as="section" padding="none" aria-labelledby="h2-cobrar" className="overflow-hidden h-full flex flex-col">
@@ -31,18 +32,21 @@ export function BloqueCobrar({ porCobrar, puedeVerVentas }: BloqueCobrarProps) {
           <p className="text-sm font-medium text-muted uppercase tracking-wider mb-1">Total a cobrar</p>
           <p className="font-display text-4xl tabular-nums text-ink leading-none">{formatMoney(porCobrar.a_cobrar)}</p>
           <p className="text-sm text-muted mt-2">
-            Repartido entre <span className="font-medium text-ink">{porCobrar.clientes_con_deuda}</span> clientes con cuotas pendientes.
+            {formatMoney(porCobrar.a_cobrar - revendedoras)} en cuotas de{' '}
+            <span className="font-medium text-ink">{porCobrar.clientes_con_deuda}</span>{' '}
+            {porCobrar.clientes_con_deuda === 1 ? 'cliente' : 'clientes'}
+            {revendedoras > 0 && ` y ${formatMoney(revendedoras)} de revendedores`}.
           </p>
         </div>
         
         <div className="grid grid-cols-2 gap-4">
           <div className="bg-panel-2 p-3 rounded-lg border border-border">
-            <p className="text-xs text-muted mb-1">Vence este mes</p>
+            <p className="text-xs text-muted mb-1">Cuotas que vencen este mes</p>
             <p className="font-medium tabular-nums text-ink">{formatMoney(porCobrar.vence_este_mes)}</p>
           </div>
           
           <div className={`p-3 rounded-lg border ${tieneVencido ? 'bg-alerta-bg border-alerta-ink/20' : 'bg-panel-2 border-border'}`}>
-            <p className={`text-xs mb-1 ${tieneVencido ? 'text-alerta-ink font-medium' : 'text-muted'}`}>Ya vencido</p>
+            <p className={`text-xs mb-1 ${tieneVencido ? 'text-alerta-ink font-medium' : 'text-muted'}`}>Cuotas vencidas</p>
             <p className={`font-medium tabular-nums ${tieneVencido ? 'text-alerta-ink' : 'text-ink'}`}>
               {formatMoney(porCobrar.vencido)}
             </p>

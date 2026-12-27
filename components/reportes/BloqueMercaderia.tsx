@@ -15,6 +15,7 @@ interface BloqueMercaderiaProps {
 
 export function BloqueMercaderia({ posicion, tieneConsignacion }: BloqueMercaderiaProps) {
   const tieneSinPrecio = posicion.productos_sin_precio > 0
+  const sinCosto = posicion.items_sin_costo ?? 0
   const capital = posicion.capital_propio
   const consignacion = tieneConsignacion ? posicion.mercaderia_terceros : 0
   const totalCosto = capital != null && consignacion != null ? capital + consignacion : null
@@ -30,8 +31,15 @@ export function BloqueMercaderia({ posicion, tieneConsignacion }: BloqueMercader
           <p className="text-sm font-medium text-muted uppercase tracking-wider mb-1">Costo total inventario</p>
           <p className="font-display text-4xl tabular-nums text-ink leading-none">{formatMoney(totalCosto)}</p>
           <p className="text-sm text-muted mt-2">
-            Lo que te costó (o debes por) la mercadería que tenés disponible.
+            Lo que te costó (o debés por) la mercadería que tenés disponible.
           </p>
+          {sinCosto > 0 && (
+            <p className="mt-1 text-xs text-alerta-ink">
+              {sinCosto === 1
+                ? 'No incluye 1 prenda sin costo cargado.'
+                : `No incluye ${sinCosto} prendas sin costo cargado.`}
+            </p>
+          )}
         </div>
         
         <div className={`grid ${tieneConsignacion ? 'grid-cols-2' : 'grid-cols-1'} gap-4 mb-4`}>
@@ -61,7 +69,7 @@ export function BloqueMercaderia({ posicion, tieneConsignacion }: BloqueMercader
                 {posicion.productos_sin_precio} {posicion.productos_sin_precio === 1 ? 'producto' : 'productos'} sin precio
               </span>
               <Link 
-                href="/inventario?filtro=sin-precio" 
+                href="/inventario?stock=sin_precio" 
                 className="text-xs font-bold underline text-alerta-ink hover:text-alerta-ink/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink rounded"
               >
                 Revisar →

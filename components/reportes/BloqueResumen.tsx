@@ -1,4 +1,5 @@
 import type { BandKpi } from '@/components/shell/PageBand'
+import { gananciaAntesDeGastos } from '@/lib/reportes/dominio/ganancia'
 import { VariacionBadge } from './VariacionBadge'
 import type { FinanzasResultadosRow, FinanzasFlujoRow, FinanzasPosicion } from '@/lib/types/reportes'
 
@@ -44,10 +45,10 @@ export function resumenKpis({
 }: ResumenKpisInput): BandKpi[] {
   const varVentas = resultadosPrev ? variacionPct(resultados.ventas_netas, resultadosPrev.ventas_netas) : null
 
-  // ganancia_final si hay módulo de gastos, ganancia_sobre_ventas si no
-  const gananciaActual = tieneGastos ? resultados.ganancia_final : resultados.ganancia_sobre_ventas
+  // Sin permiso de gastos se muestra la misma fila final que en BloqueGanancia.
+  const gananciaActual = tieneGastos ? resultados.ganancia_final : gananciaAntesDeGastos(resultados)
   const gananciaPrev = resultadosPrev
-    ? tieneGastos ? resultadosPrev.ganancia_final : resultadosPrev.ganancia_sobre_ventas
+    ? tieneGastos ? resultadosPrev.ganancia_final : gananciaAntesDeGastos(resultadosPrev)
     : null
   const varGanancia = gananciaPrev !== null ? variacionPct(gananciaActual, gananciaPrev) : null
 
@@ -64,6 +65,6 @@ export function resumenKpis({
       sub: <VariacionBadge variacion={varGanancia} />,
     },
     { label: 'Entró a caja', value: formatMoney(flujo.neto_cobros), sub: <VariacionBadge variacion={varCobros} /> },
-    { label: 'Te deben', value: formatMoney(porCobrar), sub: <VariacionBadge variacion={null} /> },
+    { label: 'Te deben', value: formatMoney(porCobrar), sub: 'Saldo al día de hoy' },
   ]
 }

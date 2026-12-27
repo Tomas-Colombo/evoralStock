@@ -47,15 +47,15 @@ export function BloqueProveedores({
               <>
                 <p className="font-display text-4xl tabular-nums text-ink leading-none">{formatMoney(deuda)}</p>
                 <p className="text-sm text-muted mt-2">
-                  Total acumulado en rendiciones pendientes de pago.
+                  Consignación: lo vendido que falta rendir más las rendiciones sin pagar.
                 </p>
                 {deuda != null && deuda > 0 && (
                   <div className="mt-3">
                     <Link
-                      href="/rendiciones?estado=pendiente"
+                      href="/rendiciones"
                       className="inline-flex items-center text-sm font-medium underline text-ink hover:text-ink/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink rounded"
                     >
-                      Ver rendiciones pendientes →
+                      Ver rendiciones →
                     </Link>
                   </div>
                 )}

@@ -21,7 +21,7 @@ import {
   getResumenCanal,
 } from '@/lib/dal/reportes/revendedoras'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
-import { periodoAnterior } from '@/lib/fechas'
+import { formatearFecha, periodoAnterior } from '@/lib/fechas'
 import { searchParamsReportesSchema } from '@/lib/validation/reportes'
 
 import { resumenKpis } from '@/components/reportes/BloqueResumen'
@@ -30,6 +30,7 @@ import { BloqueMovimientoPlata } from '@/components/reportes/BloqueMovimientoPla
 import { GraficoTendencia } from '@/components/reportes/GraficoTendencia'
 import { BloqueCobrar } from '@/components/reportes/BloqueCobrar'
 import { BloqueError } from '@/components/reportes/BloqueError'
+import { FilaBloques } from '@/components/reportes/FilaBloques'
 import { BloqueMercaderia } from '@/components/reportes/BloqueMercaderia'
 import { BloqueProveedores } from '@/components/reportes/BloqueProveedores'
 import { BloqueGastos } from '@/components/reportes/BloqueGastos'
@@ -109,6 +110,15 @@ export default async function ReportesPage(props: {
     <>
       <Topbar
         title="Tablero financiero"
+        subtitle={
+          puedeVerVentas
+            ? `Las flechas comparan con el período anterior de igual duración: ${formatearFecha(prev.desde)} al ${formatearFecha(prev.hasta)}.${
+                desde <= contexto.hoy && contexto.hoy < hasta
+                  ? ' El período elegido todavía no terminó, así que puede dar menos.'
+                  : ''
+              }`
+            : undefined
+        }
         session={session}
         filters={
           <FiltroPeriodo
@@ -134,9 +144,14 @@ export default async function ReportesPage(props: {
       <main className="flex-1 p-4 sm:p-6 space-y-6">
         {puedeVerVentas && !(resultadosReq.ok && flujoReq.ok) && <BloqueError />}
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <FilaBloques ancho="mitad">
           {resultadosReq.ok ? (
-            <BloqueGanancia resultados={resultadosReq.data!} tieneGastos={tieneGastos} />
+            <BloqueGanancia
+              resultados={resultadosReq.data!}
+              desde={desde}
+              hasta={hasta}
+              tieneGastos={tieneGastos}
+            />
           ) : (
             <BloqueError />
           )}
@@ -151,7 +166,7 @@ export default async function ReportesPage(props: {
           ) : (
             <BloqueError />
           )}
-        </div>
+        </FilaBloques>
 
         {serieReq.ok ? (
           <GraficoTendencia serie={serieReq.data!} tieneGastos={tieneGastos} />
@@ -159,44 +174,34 @@ export default async function ReportesPage(props: {
           <BloqueError />
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <FilaBloques ancho="tercio">
           {posicionReq.ok ? (
-            <div className="md:col-span-1 xl:col-span-1">
-              <BloqueCobrar porCobrar={posicionReq.data?.por_cobrar ?? null} puedeVerVentas={puedeVerVentas} />
-            </div>
+            <BloqueCobrar porCobrar={posicionReq.data?.por_cobrar ?? null} puedeVerVentas={puedeVerVentas} />
           ) : (
-            <div className="md:col-span-1 xl:col-span-1">
-              <BloqueError />
-            </div>
+            <BloqueError />
           )}
 
           {puedeVerInventario && (
             posicionReq.ok ? (
-              <div className="md:col-span-1 xl:col-span-1">
-                <BloqueMercaderia posicion={posicionReq.data!} tieneConsignacion={cap.consignacionProveedor} />
-              </div>
+              <BloqueMercaderia posicion={posicionReq.data!} tieneConsignacion={cap.consignacionProveedor} />
             ) : (
-              <div className="md:col-span-1 xl:col-span-1">
-                <BloqueError />
-              </div>
+              <BloqueError />
             )
           )}
 
           {puedeVerProveedores && (
-            <div className="md:col-span-1 xl:col-span-1">
-              <BloqueProveedores
-                posicion={posicionReq.ok ? posicionReq.data! : null}
-                errorConsignacion={!posicionReq.ok}
-                tieneConsignacion={tieneConsignacionProv}
-                tieneCuentaCorriente={tieneCuentaCorrienteProv}
-                resumenCuentaCorriente={resumenCtaCteReq.ok ? resumenCtaCteReq.data : null}
-                errorCuentaCorriente={tieneCuentaCorrienteProv && !resumenCtaCteReq.ok}
-              />
-            </div>
+            <BloqueProveedores
+              posicion={posicionReq.ok ? posicionReq.data! : null}
+              errorConsignacion={!posicionReq.ok}
+              tieneConsignacion={tieneConsignacionProv}
+              tieneCuentaCorriente={tieneCuentaCorrienteProv}
+              resumenCuentaCorriente={resumenCtaCteReq.ok ? resumenCtaCteReq.data : null}
+              errorCuentaCorriente={tieneCuentaCorrienteProv && !resumenCtaCteReq.ok}
+            />
           )}
-        </div>
+        </FilaBloques>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <FilaBloques ancho="mitad">
           {tieneGastos && (
             gastosReq.ok ? (
               <BloqueGastos presupuestos={gastosReq.data!} mesHasta={hasta} />
@@ -212,7 +217,7 @@ export default async function ReportesPage(props: {
               <BloqueError />
             )
           )}
-        </div>
+        </FilaBloques>
 
         {puedeVerRevendedoras && (
           resumenCanalReq.ok && perfilRevendedorasReq.ok && objetivosReq.ok ? (

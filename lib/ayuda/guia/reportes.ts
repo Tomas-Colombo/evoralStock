@@ -10,14 +10,15 @@ export const GUIA_REPORTES: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá a Reportes desde el menú principal de navegación.',
       'Ajustá el período de consulta seleccionando las fechas desde y hasta en el filtro superior.',
-      'Revisá los indicadores principales de ventas, ganancia bruta, flujo de fondos y saldo a cobrar.',
-      'Consultá el desglose de ingresos, costo de mercadería y gastos operativos en el bloque de Ganancia.',
+      'Revisá los indicadores principales: cuánto vendiste, cuánto te quedó de ganancia, cuánto entró a caja y cuánto te deben.',
+      'En "Cómo se arma tu ganancia" vas a ver qué se resta: costo de mercadería, costos de cobro, comisiones, incobrables, pérdidas de stock y gastos.',
+      'En "Movimientos de dinero" vas a ver lo que cobraste y lo que pagaste en el período.',
       'Analizá el gráfico de tendencia mensual con la evolución de facturación y resultados.',
     ],
     detalles: [
       {
         tema: 'Comparativa de períodos',
-        texto: 'Los indicadores del tablero comparan las cifras contra el período inmediatamente anterior de igual duración.',
+        texto: 'Los indicadores del tablero comparan las cifras contra el período inmediatamente anterior de igual duración. Las fechas comparadas aparecen debajo del título. Si el período elegido todavía no terminó, es normal que dé menos.',
       },
       {
         tema: 'Visibilidad de gastos',
@@ -46,8 +47,8 @@ export const GUIA_REPORTES: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá al tablero de Reportes con el módulo de rendiciones o cuenta corriente activo.',
       'Ubicá el bloque "Lo que debés" en la sección de posición financiera.',
-      'Consultá por separado la deuda por consignación (rendiciones pendientes) y los saldos de cuenta corriente por moneda.',
-      'Podés hacer clic en "Ver rendiciones pendientes →" o "Ver cuenta corriente →" para abrir el detalle.',
+      'Consultá por separado la deuda por consignación (lo vendido que falta rendir más las rendiciones sin pagar) y los saldos de cuenta corriente por moneda.',
+      'Podés hacer clic en "Ver rendiciones →" o "Ver cuenta corriente →" para abrir el detalle.',
     ],
     detalles: [
       {
