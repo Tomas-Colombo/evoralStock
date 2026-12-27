@@ -29,6 +29,7 @@ const BADGE_ESTADO: Record<
 }
 
 export function CargosProveedorTable({
+  volverHref,
   grupos,
   totalFacturas,
   paginaFacturas,
@@ -38,6 +39,8 @@ export function CargosProveedorTable({
   pendingEliminar,
   onEliminarSaldoInicial,
 }: {
+  /** URL de esta cuenta, para que el detalle del ingreso vuelva acá. */
+  volverHref: string
   grupos: GrupoFacturaProveedor[]
   totalFacturas: number
   paginaFacturas: number
@@ -47,6 +50,7 @@ export function CargosProveedorTable({
   pendingEliminar: boolean
   onEliminarSaldoInicial: (idCargo: string) => void
 }) {
+  const from = encodeURIComponent(volverHref)
   return (
     <Card className="space-y-4">
       <h2 className="text-sm font-semibold text-text">Facturas y cargos</h2>
@@ -103,7 +107,7 @@ export function CargosProveedorTable({
                       <Td className="text-right">
                         {puedeVerIngresos && (
                           <Link
-                            href={`/inventario/ingresos/${ing.id_ingreso}`}
+                            href={`/inventario/ingresos/${ing.id_ingreso}?from=${from}`}
                             className="text-xs font-medium text-ink hover:underline"
                           >
                             Cargar costo
@@ -193,7 +197,7 @@ export function CargosProveedorTable({
                           unica.id_ingreso &&
                           puedeVerIngresos && (
                             <Link
-                              href={`/inventario/ingresos/${unica.id_ingreso}`}
+                              href={`/inventario/ingresos/${unica.id_ingreso}?from=${from}`}
                               className="text-xs font-medium text-ink hover:underline"
                             >
                               Ver ingreso
@@ -234,7 +238,7 @@ export function CargosProveedorTable({
                             <Td className="text-right">
                               {p.id_ingreso && puedeVerIngresos && (
                                 <Link
-                                  href={`/inventario/ingresos/${p.id_ingreso}`}
+                                  href={`/inventario/ingresos/${p.id_ingreso}?from=${from}`}
                                   className="text-xs text-ink hover:underline"
                                 >
                                   Ver ingreso

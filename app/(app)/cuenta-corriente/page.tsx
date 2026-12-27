@@ -56,6 +56,13 @@ export default async function CuentaCorrientePage({
   if (filtro !== 'todos') exportParams.set('filtro', filtro)
   const exportHref = `/api/cuenta-corriente/export${exportParams.toString() ? `?${exportParams.toString()}` : ''}`
 
+  // El listado con sus filtros viaja en `?from=` para volver a esta misma vista.
+  const vistaParams = new URLSearchParams(exportParams)
+  if (pagina > 1) vistaParams.set('pagina', String(pagina))
+  const from = encodeURIComponent(
+    `/cuenta-corriente${vistaParams.toString() ? `?${vistaParams.toString()}` : ''}`,
+  )
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -159,7 +166,7 @@ export default async function CuentaCorrientePage({
                     <Td>
                       <div className="flex items-center gap-2">
                         <Link
-                          href={`/cuenta-corriente/${p.id_proveedor}`}
+                          href={`/cuenta-corriente/${p.id_proveedor}?from=${from}`}
                           className="font-medium text-text hover:underline"
                         >
                           {p.nombre}
@@ -205,7 +212,7 @@ export default async function CuentaCorrientePage({
                     </Td>
                     <Td className="text-right">
                       <Link
-                        href={`/cuenta-corriente/${p.id_proveedor}`}
+                        href={`/cuenta-corriente/${p.id_proveedor}?from=${from}`}
                         className="text-xs font-medium text-ink hover:underline"
                       >
                         Ver cuenta

@@ -7,9 +7,12 @@ import { formatearMontoMoneda } from '@/lib/utils/moneda'
 
 export function SaldoCuentaCorrienteCard({
   idProveedor,
+  volverHref,
   resumen,
 }: {
   idProveedor: string
+  /** URL de esta ficha: la cuenta la recibe en `?from=` para volver acá. */
+  volverHref: string
   resumen: ResumenCuentaCorrienteMoneda[]
 }) {
   const kpis =
@@ -22,7 +25,7 @@ export function SaldoCuentaCorrienteCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-lg">Cuenta corriente</h2>
         <Link
-          href={`/cuenta-corriente/${idProveedor}`}
+          href={`/cuenta-corriente/${idProveedor}?from=${encodeURIComponent(volverHref)}`}
           className="text-xs font-medium text-ink underline hover:text-ink/80"
         >
           Ver cuenta corriente →

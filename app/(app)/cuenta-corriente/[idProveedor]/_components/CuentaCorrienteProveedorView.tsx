@@ -48,6 +48,9 @@ export function CuentaCorrienteProveedorView({
   puedeEditar,
   puedeVerProveedor,
   puedeVerIngresos,
+  backHref,
+  fichaHref,
+  volverHref,
 }: {
   proveedor: { id_proveedor: string; nombre: string; activo: boolean }
   resumen: ResumenCuentaCorrienteMoneda[]
@@ -69,6 +72,10 @@ export function CuentaCorrienteProveedorView({
   puedeEditar: boolean
   puedeVerProveedor: boolean
   puedeVerIngresos: boolean
+  backHref: string
+  fichaHref: string
+  /** URL de esta cuenta, para que el detalle del ingreso vuelva acá. */
+  volverHref: string
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -104,10 +111,10 @@ export function CuentaCorrienteProveedorView({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link
-            href="/cuenta-corriente"
+            href={backHref}
             className="text-xs text-muted hover:text-ink hover:underline"
           >
-            ← Volver a Cuenta corriente
+            ← Volver
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h1 className="font-display text-2xl font-bold text-text">
@@ -128,7 +135,7 @@ export function CuentaCorrienteProveedorView({
             </span>
             {puedeVerProveedor && (
               <Link
-                href={`/proveedores/${proveedor.id_proveedor}`}
+                href={fichaHref}
                 className="text-ink hover:underline"
               >
                 Ver ficha del proveedor
@@ -190,6 +197,7 @@ export function CuentaCorrienteProveedorView({
       </div>
 
       <CargosProveedorTable
+        volverHref={volverHref}
         grupos={gruposFacturas}
         totalFacturas={totalFacturas}
         paginaFacturas={paginaFacturas}

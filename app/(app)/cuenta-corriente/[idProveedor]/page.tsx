@@ -13,6 +13,7 @@ import { leerCotizacionVigente } from '@/lib/dal/precios/cotizacion'
 import { verifySession } from '@/lib/dal/session'
 import { listCuentasDestino } from '@/lib/dal/ventas/cuenta-destino'
 import { hoyISO } from '@/lib/utils/hoy'
+import { safeBackHref } from '@/lib/utils/safeBackHref'
 import { CuentaCorrienteProveedorView } from './_components/CuentaCorrienteProveedorView'
 
 const PAGE_SIZE_FACTURAS = 25
@@ -30,7 +31,7 @@ export default async function CuentaCorrienteProveedorPage({
   searchParams,
 }: {
   params: Promise<{ idProveedor: string }>
-  searchParams: Promise<{ paginaFacturas?: string; paginaPagos?: string }>
+  searchParams: Promise<{ paginaFacturas?: string; paginaPagos?: string; from?: string }>
 }) {
   const { idProveedor } = await params
   if (!UUID_RE.test(idProveedor)) notFound()
@@ -38,6 +39,19 @@ export default async function CuentaCorrienteProveedorPage({
   const sp = await searchParams
   const paginaFacturas = parsePagina(sp.paginaFacturas)
   const paginaPagos = parsePagina(sp.paginaPagos)
+
+  // Se vuelve por donde se vino: la ficha del proveedor o el listado filtrado.
+  const backHref = safeBackHref(sp.from, '/cuenta-corriente')
+  const vistaParams = new URLSearchParams()
+  if (paginaFacturas > 1) vistaParams.set('paginaFacturas', String(paginaFacturas))
+  if (paginaPagos > 1) vistaParams.set('paginaPagos', String(paginaPagos))
+  if (sp.from) vistaParams.set('from', sp.from)
+  const vistaQuery = vistaParams.toString()
+  const volverAqui = `/cuenta-corriente/${idProveedor}${vistaQuery ? `?${vistaQuery}` : ''}`
+  // Si se vino de la ficha, el link es volver: encadenar otro `from` haría crecer la URL.
+  const fichaHref = backHref.startsWith(`/proveedores/${idProveedor}`)
+    ? backHref
+    : `/proveedores/${idProveedor}?from=${encodeURIComponent(volverAqui)}`
 
   const session = await verifySession()
   const puedePagar = hasModuleAccess(session, 'cuenta_corriente', 'pagar')
@@ -123,6 +137,9 @@ export default async function CuentaCorrienteProveedorPage({
       puedeEditar={puedeEditar}
       puedeVerProveedor={puedeVerProveedor}
       puedeVerIngresos={puedeVerIngresos}
+      backHref={backHref}
+      fichaHref={fichaHref}
+      volverHref={volverAqui}
     />
   )
 }

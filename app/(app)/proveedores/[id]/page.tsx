@@ -17,6 +17,7 @@ import { listConsignaciones } from '@/lib/dal/consignaciones/consignacion'
 import { listRendiciones } from '@/lib/dal/rendiciones/rendicion'
 import { getResumenProveedorCuentaCorriente } from '@/lib/dal/cuenta-corriente/resumen'
 import { SaldoCuentaCorrienteCard } from './_components/SaldoCuentaCorrienteCard'
+import { safeBackHref } from '@/lib/utils/safeBackHref'
 import { waMeLink } from '@/lib/utils/waMeLink'
 import { ESTADO_CONSIGNACION_LABEL } from '@/lib/types/consignaciones'
 import { ESTADO_RENDICION_LABEL } from '@/lib/types/rendiciones'
@@ -37,6 +38,7 @@ export default async function ProveedorPerfilPage(props: {
     ing_page?: string
     cons_page?: string
     rend_page?: string
+    from?: string
   }>
 }) {
   const session = await verifySession()
@@ -108,18 +110,20 @@ export default async function ProveedorPerfilPage(props: {
   // reciben un `?from=` con la URL actual, así el botón "volver" del Topbar
   // devuelve acá y no al listado de la otra sección. Cada tabla propaga SU
   // paginación (el resto ya está en la primera página, no hace falta fijarla).
-  function volverAqui(pageKey: 'ing_page' | 'cons_page' | 'rend_page', page: number): string {
+  function volverAqui(pageKey?: 'ing_page' | 'cons_page' | 'rend_page', page = 1): string {
     const qs = new URLSearchParams()
     if (sp.desde) qs.set('desde', sp.desde)
     if (sp.hasta) qs.set('hasta', sp.hasta)
-    if (page > 1) qs.set(pageKey, String(page))
+    if (pageKey && page > 1) qs.set(pageKey, String(page))
+    // Sin esto, al volver acá se perdería a dónde vuelve esta misma ficha.
+    if (sp.from) qs.set('from', sp.from)
     const query = qs.toString()
     return `/proveedores/${id}${query ? `?${query}` : ''}`
   }
 
   return (
     <>
-      <Topbar title={proveedor.nombre} session={session} backHref="/proveedores" />
+      <Topbar title={proveedor.nombre} session={session} backHref={safeBackHref(sp.from, '/proveedores')} />
       <main className="flex-1 p-4 sm:p-6 space-y-6">
         {/* ─── Cabecera ─────────────────────────────────── */}
         <Card as="section" padding="none">
@@ -235,7 +239,11 @@ export default async function ProveedorPerfilPage(props: {
         )}
 
         {puedeVerCuentaCorriente && (
-          <SaldoCuentaCorrienteCard idProveedor={id} resumen={resumenCuentaCorriente} />
+          <SaldoCuentaCorrienteCard
+            idProveedor={id}
+            volverHref={volverAqui()}
+            resumen={resumenCuentaCorriente}
+          />
         )}
 
         {/* ─── Filtro de período compartido ────────────── */}
