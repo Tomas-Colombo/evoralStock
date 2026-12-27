@@ -11,6 +11,8 @@ export interface BusquedaUrlProps {
   valor: string
   placeholder?: string
   paramPagina?: string
+  /** `false` si la tabla no está arriba de todo: buscar no debe saltar al inicio. */
+  scroll?: boolean
 }
 
 const DEBOUNCE_MS = 300
@@ -25,8 +27,9 @@ export function BusquedaUrl({
   valor,
   placeholder,
   paramPagina,
+  scroll,
 }: BusquedaUrlProps) {
-  const { aplicar } = useFiltrosUrl({ paramPagina })
+  const { aplicar } = useFiltrosUrl({ paramPagina, scroll })
   const [texto, setTexto] = useState(valor)
   const [prevValor, setPrevValor] = useState(valor)
   const [enviados, setEnviados] = useState<string[]>([])

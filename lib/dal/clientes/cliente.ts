@@ -2,6 +2,7 @@ import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import type { ClienteInsert, ClienteRow, OrdenClientes } from '@/lib/types/ventas'
 import type { EstadoActivoFiltro } from '@/lib/utils/estadoActivo'
+import { filtroOrContiene } from '@/lib/utils/patron-like'
 
 /**
  * Columnas de ordenamiento, en orden de aplicación.
@@ -28,18 +29,8 @@ function ordenClientes(
   ]
 }
 
-/** Filtro de texto sobre nombre, apellido, nombre completo, email y teléfono. */
-function patronBusqueda(search: string): string {
-  const pat = `%${search.trim()}%`
-  return [
-    `nombre.ilike.${pat}`,
-    `apellido.ilike.${pat}`,
-    // Permite tipear "juan perez" de corrido, que es como se busca a alguien.
-    `nombre_completo.ilike.${pat}`,
-    `email.ilike.${pat}`,
-    `telefono.ilike.${pat}`,
-  ].join(',')
-}
+/** `nombre_completo` permite tipear "juan perez" de corrido, que es como se busca a alguien. */
+const COLUMNAS_BUSQUEDA = ['nombre', 'apellido', 'nombre_completo', 'email', 'telefono']
 
 export async function listClientes(opts?: {
   soloActivos?: boolean
@@ -53,7 +44,7 @@ export async function listClientes(opts?: {
   }
   if (opts?.soloActivos) q = q.eq('activo', true)
   if (opts?.search && opts.search.trim().length > 0) {
-    q = q.or(patronBusqueda(opts.search))
+    q = q.or(filtroOrContiene(COLUMNAS_BUSQUEDA, opts.search))
   }
   const { data, error } = await q
   if (error) throw new Error(`listClientes: ${error.message}`)
@@ -85,7 +76,7 @@ export async function listClientesPaginado(opts: {
   if (estado === 'activos') q = q.eq('activo', true)
   else if (estado === 'baja') q = q.eq('activo', false)
   if (opts.search && opts.search.trim().length > 0) {
-    q = q.or(patronBusqueda(opts.search))
+    q = q.or(filtroOrContiene(COLUMNAS_BUSQUEDA, opts.search))
   }
 
   const { data, count, error } = await q

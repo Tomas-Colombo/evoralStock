@@ -4,8 +4,11 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
 export interface OpcionesFiltrosUrl {
-  /** Nombre del query param de paginación que se limpia al cambiar filtros. */
-  paramPagina?: string
+  /**
+   * Query param de paginación que se limpia al cambiar filtros. Varios si el
+   * filtro es compartido por más de una tabla paginada.
+   */
+  paramPagina?: string | readonly string[]
   /** Si se preserva el scroll al navegar (default `true`). */
   scroll?: boolean
 }
@@ -26,8 +29,8 @@ export function useFiltrosUrl({ paramPagina = 'pagina', scroll = true }: Opcione
 
     // Al cambiar un filtro se vuelve a la primera página, salvo que este mismo
     // cambio esté actualizando la página.
-    if (!Object.prototype.hasOwnProperty.call(cambios, paramPagina)) {
-      params.delete(paramPagina)
+    for (const param of typeof paramPagina === 'string' ? [paramPagina] : paramPagina) {
+      if (!Object.prototype.hasOwnProperty.call(cambios, param)) params.delete(param)
     }
 
     for (const [clave, valor] of Object.entries(cambios)) {

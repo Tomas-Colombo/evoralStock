@@ -9,6 +9,8 @@ export interface PaginacionUrlProps {
   total: number
   /** Nombre del query param de página (default `'pagina'`). */
   param?: string
+  /** `false` si hay otra tabla arriba: pasar de página no debe saltar al inicio. */
+  scroll?: boolean
 }
 
 /**
@@ -20,8 +22,9 @@ export function PaginacionUrl({
   pageSize,
   total,
   param = 'pagina',
+  scroll,
 }: PaginacionUrlProps) {
-  const { aplicar, pendiente } = useFiltrosUrl({ paramPagina: param })
+  const { aplicar, pendiente } = useFiltrosUrl({ paramPagina: param, scroll })
 
   return (
     <Pagination

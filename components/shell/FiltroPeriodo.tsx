@@ -63,7 +63,7 @@ export function FiltroPeriodo({
   /** Prefijo de los ids de los controles (únicos por page). */
   idPrefix: string
   extras?: FiltroExtra[]
-  paramPagina?: string
+  paramPagina?: string | readonly string[]
 }) {
   const { aplicar: aplicarUrl, pendiente } = useFiltrosUrl({ paramPagina })
   const [d, setD] = useValorSincronizado(desde)

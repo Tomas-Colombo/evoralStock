@@ -230,7 +230,9 @@ describe('DAL Plataforma (lib/dal/plataforma)', () => {
 
       expect(eqMock).toHaveBeenCalledWith('estado_tenant', 'activo')
       expect(gtMock).toHaveBeenCalledWith('saldo', 0)
-      expect(orMock).toHaveBeenCalledWith('nombre_comercial.ilike.%100\\%\\_algodón%,subdominio.ilike.%100\\%\\_algodón%')
+      expect(orMock).toHaveBeenCalledWith(
+        'nombre_comercial.ilike."%100\\\\%\\\\_algodón%",subdominio.ilike."%100\\\\%\\\\_algodón%"',
+      )
       expect(orderMock).toHaveBeenCalledWith('saldo', { ascending: false })
 
       // Filtro suspendido + al-dia + alta_desc

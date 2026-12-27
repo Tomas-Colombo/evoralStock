@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { escaparPatronLike } from './patron-like'
+import { escaparPatronLike, filtroOrContiene } from './patron-like'
 
 describe('escaparPatronLike', () => {
   it('escapa porcentajes para que %%% no matchee todo', () => {
@@ -24,5 +24,18 @@ describe('escaparPatronLike', () => {
 
   it('no toca el texto sin comodines', () => {
     expect(escaparPatronLike('Remera lisa, negra (M)')).toBe('Remera lisa, negra (M)')
+  })
+})
+
+describe('filtroOrContiene', () => {
+  it('busca en todas las columnas, con comas y paréntesis como texto', () => {
+    expect(filtroOrContiene(['nombre', 'cuit'], ' Pérez, Juan (h) ')).toBe(
+      'nombre.ilike."%Pérez, Juan (h)%",cuit.ilike."%Pérez, Juan (h)%"',
+    )
+  })
+
+  it('escapa comillas y duplica las barras del escape de LIKE', () => {
+    expect(filtroOrContiene(['n'], 'a"b')).toBe('n.ilike."%a\\"b%"')
+    expect(filtroOrContiene(['n'], '50%')).toBe('n.ilike."%50\\\\%%"')
   })
 })

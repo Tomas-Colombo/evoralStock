@@ -19,7 +19,7 @@ export interface SelectUrlProps {
   /** Si se pasa, envuelve el select en un `Field` con este label. */
   label?: string
   ariaLabel?: string
-  paramPagina?: string
+  paramPagina?: string | readonly string[]
   scroll?: boolean
   className?: string
 }

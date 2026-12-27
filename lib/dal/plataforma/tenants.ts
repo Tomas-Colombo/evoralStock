@@ -6,7 +6,7 @@ import { createServiceClient } from '@/lib/dal/supabase'
 import { requireSuperAdmin } from '@/lib/dal/plataforma/guard'
 import { generarPassword } from '@/lib/tenant/password'
 import { CATALOGO_PERMISOS } from '@/lib/types/administracion'
-import { escaparPatronLike } from '@/lib/utils/patron-like'
+import { filtroOrContiene } from '@/lib/utils/patron-like'
 import {
   PAGE_SIZE_PLATAFORMA,
   type TenantPlataformaResumen,
@@ -66,8 +66,7 @@ export async function listarTenantsPaginado(
 
   // Filtro de texto (q) en nombre_comercial y subdominio
   if (opts.q && opts.q.trim().length > 0) {
-    const escapado = escaparPatronLike(opts.q.trim())
-    query = query.or(`nombre_comercial.ilike.%${escapado}%,subdominio.ilike.%${escapado}%`)
+    query = query.or(filtroOrContiene(['nombre_comercial', 'subdominio'], opts.q))
   }
 
   // Filtro de estado

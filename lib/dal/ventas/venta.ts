@@ -5,7 +5,7 @@ import {
   buscarVentasPorProductoSchema,
   buscarVentasPuntualSchema,
 } from '@/lib/validation/ventas'
-import { escaparPatronLike } from '@/lib/utils/patron-like'
+import { filtroOrContiene } from '@/lib/utils/patron-like'
 import type { FormaPago } from '@/lib/types/precios'
 import type {
   CanalVenta,
@@ -157,20 +157,17 @@ export async function buscarVentasPuntual(input: {
   const { q, canal, limite } = buscarVentasPuntualSchema.parse(input)
   const supabase = await createServerClient()
 
-  const qOrSafe = q.replace(/[,()]/g, ' ').trim()
-  const pat = `%${escaparPatronLike(qOrSafe)}%`
-
   const [compRes, cliRes] = await Promise.all([
     supabase
       .from('comprobante')
       .select('id_venta')
       .eq('numero', q)
       .limit(limite),
-    qOrSafe.length >= 3
+    q.trim().length >= 3
       ? supabase
           .from('cliente')
           .select('id_cliente')
-          .or(`nombre.ilike.${pat},apellido.ilike.${pat},nombre_completo.ilike.${pat}`)
+          .or(filtroOrContiene(['nombre', 'apellido', 'nombre_completo'], q))
           .limit(50)
       : Promise.resolve({ data: [] as Array<{ id_cliente: string }>, error: null }),
   ])

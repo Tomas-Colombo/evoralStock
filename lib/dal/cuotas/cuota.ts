@@ -2,6 +2,7 @@ import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
 import { hoyISO } from '@/lib/utils/hoy'
+import { filtroOrContiene } from '@/lib/utils/patron-like'
 import type {
   CuotaFinanciadaRow,
   CuotaListada,
@@ -102,11 +103,9 @@ export function aplicarFiltro<T extends FiltrableCuotas<T>>(q: T, f: FiltroCuota
   if (f.hastaInclusivo) b = b.lte('fecha_vencimiento', f.hastaInclusivo)
 
   if (f.search && f.search.trim().length > 0) {
-    const pat = `%${f.search.trim()}%`
-    b = b.or(
-      `nombre.ilike.${pat},apellido.ilike.${pat},nombre_completo.ilike.${pat}`,
-      { referencedTable: 'cliente' },
-    )
+    b = b.or(filtroOrContiene(['nombre', 'apellido', 'nombre_completo'], f.search), {
+      referencedTable: 'cliente',
+    })
   }
   return b
 }
