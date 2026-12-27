@@ -121,7 +121,7 @@ describe('InventarioHome', () => {
     )
   })
 
-  it('sin permiso de ingreso pasa actions como undefined', async () => {
+  it('sin permiso de ingreso oculta "Nuevo ingreso" y deja los otros accesos', async () => {
     vi.mocked(guardModule.hasModuleAccess).mockReturnValue(false)
 
     const jsx = await InventarioHome({ searchParams: Promise.resolve({}) })
@@ -129,7 +129,11 @@ describe('InventarioHome', () => {
 
     expect(screen.queryByText('Escanear QR')).not.toBeInTheDocument()
     expect(screen.queryByText('Nuevo ingreso')).not.toBeInTheDocument()
-    expect(topbarPropsSpy.mock.calls[0][0].actions).toBeUndefined()
+    expect(screen.getByText('Nuevo producto')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Categorías' })).toHaveAttribute(
+      'href',
+      '/inventario/categorias',
+    )
   })
 
   it('por defecto pide estado "activos" y con valor inválido vuelve a "activos"', async () => {

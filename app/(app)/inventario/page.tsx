@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { BandAction } from '@/components/shell/BandAction'
 import { Topbar } from '@/components/shell/Topbar'
-import { Button } from '@/components/ui/Button'
 import { verifySession } from '@/lib/dal/session'
 import {
   getInventarioResumen,
@@ -104,11 +103,16 @@ export default async function InventarioHome(props: {
           { label: 'Bajo mínimo', value: resumen.productosBajoMinimo.toString(), tone: resumen.productosBajoMinimo > 0 ? 'warn' : 'default' },
           ...(verProveedores ? [{ label: 'Proveedores', value: proveedoresActivos.toString() }] : []),
         ]}
-        filters={
-          <div className="flex items-center gap-2">
-            <Link href="/inventario/categorias">
-              <Button size="sm" variant="secondary">Categorías</Button>
-            </Link>
+        actions={
+          <>
+            {puedeCrearIngreso && (
+              <BandAction
+                href="/inventario/ingresos/nuevo"
+                tone="primary"
+                title="Nuevo ingreso"
+                description="Cargar mercadería de proveedor y actualizar stock."
+              />
+            )}
             <NuevoProductoModalButton
               categorias={categorias}
               productos={catalogoActivos}
@@ -120,17 +124,8 @@ export default async function InventarioHome(props: {
               condicionesProveedor={condicionesProveedor}
               fechaHoyIso={hoyISO()}
             />
-          </div>
-        }
-        actions={
-          puedeCrearIngreso ? (
-            <BandAction
-              href="/inventario/ingresos/nuevo"
-              tone="primary"
-              title="Nuevo ingreso"
-              description="Cargar mercadería de proveedor y actualizar stock."
-            />
-          ) : undefined
+            <BandAction href="/inventario/categorias" title="Categorías" />
+          </>
         }
       />
       <main className="flex-1 space-y-6 p-4 sm:p-6">

@@ -1,9 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/Button'
+import { BandAction } from '@/components/shell/BandAction'
 import { Modal } from '@/components/ui/Modal'
 import { NuevoProductoForm } from '../productos/nuevo/_components/NuevoProductoForm'
 import type { ProveedorCondicionPagoRow } from '@/lib/types/cuenta-corriente'
@@ -55,13 +54,7 @@ export function NuevoProductoModalButton({
 
   // Sin categorías no se puede crear producto; redirigimos a categorías al igual que /inventario/productos/nuevo.
   if (categorias.length === 0) {
-    return (
-      <Link href="/inventario/categorias?e=needs-categoria">
-        <Button size="sm" variant="secondary">
-          Nuevo producto
-        </Button>
-      </Link>
-    )
+    return <BandAction href="/inventario/categorias?e=needs-categoria" title="Nuevo producto" />
   }
 
   const cotizacionEfectiva = cotizacionProp !== undefined ? cotizacionProp : cotizacionLoaded
@@ -84,9 +77,7 @@ export function NuevoProductoModalButton({
 
   return (
     <>
-      <Button size="sm" variant="secondary" onClick={handleOpen}>
-        Nuevo producto
-      </Button>
+      <BandAction onClick={handleOpen} title="Nuevo producto" />
 
       <Modal open={open} onClose={() => setOpen(false)} title="Nuevo producto" size="lg">
         <NuevoProductoForm

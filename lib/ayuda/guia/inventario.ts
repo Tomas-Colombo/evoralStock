@@ -198,7 +198,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     alias: ['rubros de productos', 'tipos de producto'],
     pasos: [
       'Ingresá a Inventario desde el menú principal.',
-      'En la barra superior de acciones y filtros, hacé clic en "Categorías".',
+      'En los accesos de arriba a la derecha, hacé clic en "Categorías".',
       'Revisá la tabla de categorías existentes con su lista de talles asociados y su estado (Activa o Inactiva).',
     ],
   },
