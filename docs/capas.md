@@ -29,3 +29,9 @@ Si una Server Action solo autoriza, valida con Zod y hace **una sola llamada** a
 Un módulo `<m>` bajo `lib/` agrupa todo lo que le pertenece por dominio, sin importar la carpeta: `lib/<m>/**`, `lib/<m>.ts`, `lib/dal/<m>/**`, `lib/dal/<m>.ts`, `lib/types/<m>.ts` y `lib/validation/<m>.ts` (`permisos` forma parte de `administracion`).
 
 No se permiten dependencias circulares (ni siquiera de `import type`, re-exports o `import()` dinámicos) entre archivos de `app/`, `components/` y `lib/`, ni entre módulos de `lib/`. Lo controla [`tests/arquitectura-ciclos.test.ts`](../tests/arquitectura-ciclos.test.ts) sin excepciones.
+
+## Puertas entre módulos
+
+Un módulo de `lib/` no puede importar archivos internos de otro módulo: desde afuera (otro módulo o un neutral) solo se entra por `lib/<m>/publico.ts`, `lib/<m>/servidor.ts`, o los contratos `lib/types/<m>.ts` y `lib/validation/<m>.ts` (lo controla [`tests/arquitectura-puertas.test.ts`](../tests/arquitectura-puertas.test.ts) sin excepciones). Cada puerta usa solo re-exports con nombre, sin lógica propia ni `export *`, y expone únicamente lo que otro módulo o neutral consume; el propio módulo usa sus archivos directos.
+
+Se separa en dos archivos porque `publico.ts` es puro y apto para el navegador (sin `lib/dal`, `server-only`, `next`, `@supabase` ni `aplicacion/`), mientras que `servidor.ts` empieza con `import 'server-only'` y re-exporta funciones del DAL para uso exclusivo del servidor. `app/` y `components/` quedan afuera porque son las capas consumidoras de la aplicación y necesitan importar directo tanto el DAL como el dominio para renderizar pantallas y ejecutar Server Actions.
