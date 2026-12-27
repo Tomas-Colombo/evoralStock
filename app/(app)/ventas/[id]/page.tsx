@@ -9,14 +9,17 @@ import { listCuotasPorVenta } from '@/lib/dal/cuotas/cuota'
 import { getAnchoTicket } from '@/lib/dal/configuracion/ticket'
 import { listCuentasDestino } from '@/lib/dal/ventas/cuenta-destino'
 import { nombreCliente } from '@/lib/types/ventas'
+import { safeBackHref } from '@/lib/utils/safeBackHref'
 import { formatearNumeroVenta } from '@/lib/ventas/dominio/formato-numero'
 import { VentaDetalleView } from './_components/VentaDetalleView'
 
 export default async function VentaDetallePage(props: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ from?: string }>
 }) {
   const session = await verifySession()
   const { id } = await props.params
+  const { from } = await props.searchParams
   const venta = await getVentaConDetalle(id)
   if (!venta) notFound()
 
@@ -37,7 +40,7 @@ export default async function VentaDetallePage(props: {
       <Topbar
         title={`Venta ${formatearNumeroVenta(venta.numero)} · ${new Date(venta.fecha).toLocaleString('es-AR')}`}
         session={session}
-        backHref="/ventas"
+        backHref={safeBackHref(from, '/ventas')}
         actions={
           <Badge variant={venta.estado_venta === 'anulada' ? 'danger' : 'success'}>
             {venta.estado_venta === 'anulada' ? 'Anulada' : 'Registrada'}

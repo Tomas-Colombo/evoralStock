@@ -200,6 +200,40 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
     ],
   },
   {
+    id: 'ventas-devoluciones-listado',
+    titulo: 'Cómo ver los productos que devolvieron o cambiaron los clientes',
+    ruta: '/ventas/devoluciones',
+    permisos: ['ventas.ver'],
+    alias: [
+      'productos devueltos',
+      'listado de devoluciones',
+      'listado de cambios',
+      'prendas falladas',
+      'que productos vuelven',
+    ],
+    pasos: [
+      'En Ventas, hacé clic en "Devoluciones y cambios".',
+      'Si tu rol tiene permiso para ver historial, elegí el período. Sin ese permiso, ves solo lo de hoy.',
+      'En "Tipo", elegí "Devoluciones" o "Cambios" para ver solo uno de los dos.',
+      'Para saber cuántas veces volvió un producto, escribí su nombre o código en el buscador: los totales de arriba se ajustan a la búsqueda.',
+      'Hacé clic en el número de venta para abrir la operación original.',
+    ],
+    detalles: [
+      {
+        tema: 'Fecha',
+        texto: 'Es el día en que volvió la prenda, no el día en que se vendió.',
+      },
+      {
+        tema: 'Devuelto y Cobrado',
+        texto: '"Devuelto" es la plata que se le reintegró al cliente en una devolución. "Cobrado" es la diferencia que pagó en un cambio.',
+      },
+      {
+        tema: 'Prendas falladas',
+        texto: 'La marca "Fallada, para revisar" se mantiene hasta que repongas la prenda o la des de baja desde su ficha.',
+      },
+    ],
+  },
+  {
     id: 'ventas-reservas-listado',
     titulo: 'Cómo consultar el listado de reservas',
     ruta: '/ventas/reservas',

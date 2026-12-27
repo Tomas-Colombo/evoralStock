@@ -96,7 +96,7 @@ export function DevolverItemDialog({
         </label>
         <div className="rounded border border-border p-3 space-y-3 bg-card-2 mt-2">
           <h4 className="font-medium text-sm">Opciones de reintegro (opcional)</h4>
-          <p className="text-xs text-muted mb-2">Si corresponde devolver plata, seleccioná por dónde sale.</p>
+          <p className="text-xs text-muted mb-2">Si corresponde devolver dinero, seleccioná por dónde sale.</p>
           <Field htmlFor="reint-medio-dev" label="Medio de pago">
             <Select
               id="reint-medio-dev"

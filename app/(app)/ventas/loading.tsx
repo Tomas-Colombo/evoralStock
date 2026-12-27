@@ -1,5 +1,6 @@
 import { PageBand } from '@/components/shell/PageBand'
 import { SkeletonTable } from '@/components/shell/PageSkeleton'
+import { TarjetasVentas } from './_components/TarjetasVentas'
 
 export default function LoadingVentas() {
   return (
@@ -19,6 +20,7 @@ export default function LoadingVentas() {
         actions={<span aria-hidden />}
       />
       <main className="flex-1 p-4 sm:p-6 space-y-6" aria-busy="true">
+        <TarjetasVentas />
         <SkeletonTable title="Ventas del período" rows={10} />
       </main>
     </>

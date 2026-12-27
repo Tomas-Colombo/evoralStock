@@ -1,6 +1,6 @@
 import { BandAction } from '@/components/shell/BandAction'
 import { Topbar } from '@/components/shell/Topbar'
-import { hasModuleAccess } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeVerHistorialVentas } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listReglasPrecio } from '@/lib/dal/precios/regla'
 import { getPreciosResumen } from '@/lib/dal/precios/resolucion'
@@ -52,12 +52,17 @@ export default async function PreciosHome(props: {
         subtitle="Cascada de precios: producto › categoría › proveedor › global"
         session={session}
         actions={
-          <BandAction
-            href="/precios/control"
-            tone="primary"
-            title="Control de precios"
-            description="Ver productos desactualizados y aplicar recálculo (individual o masivo)."
-          />
+          <>
+            <BandAction
+              href="/precios/control"
+              tone="primary"
+              title="Control de precios"
+              description="Ver productos desactualizados y aplicar recálculo (individual o masivo)."
+            />
+            {puedeVerHistorialVentas(session) && (
+              <BandAction href="/precios/descuentos" title="Descuentos otorgados" />
+            )}
+          </>
         }
         kpis={[
           { label: 'Reglas activas', value: reglas.length.toString() },

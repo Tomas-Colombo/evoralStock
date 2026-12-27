@@ -141,7 +141,7 @@ export const ACCION_AYUDA: Record<string, string> = {
   editar_cotizacion:
     'Permite modificar la cotización del dólar y alternar entre modo automático o manual.',
   ver_historial:
-    'Permite ver ventas y totales de días anteriores. Sin este permiso solo se ven las ventas de hoy y se puede buscar una venta puntual.',
+    'Permite ver ventas, devoluciones y totales de días anteriores. Con acceso a Precios y cuentas, también los descuentos otorgados. Sin este permiso solo se ve lo de hoy y se puede buscar una venta puntual.',
   liquidar: 'Permite generar liquidaciones de comisiones para revendedores.',
   consultar: 'Permite consultar al asistente de ayuda.',
   'cuenta_corriente.ver': 'Permite ver saldos, vencimientos y pagos de cuenta corriente.',

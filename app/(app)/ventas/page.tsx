@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { BandAction } from '@/components/shell/BandAction'
 import { PageBand } from '@/components/shell/PageBand'
 import { Button } from '@/components/ui/Button'
+import { anchoMontos, MontoColumna } from '@/components/ui/MontoColumna'
 import { verifySession } from '@/lib/dal/session'
 import { hasModuleAccess, puedeVerHistorialVentas } from '@/lib/dal/guard'
 import {
@@ -26,6 +27,7 @@ import { hoyISO } from '@/lib/utils/hoy'
 import { Card } from '@/components/ui/Card'
 import { BuscadorVentas } from './_components/BuscadorVentas'
 import { TablaVentas } from './_components/TablaVentas'
+import { TarjetasVentas } from './_components/TarjetasVentas'
 
 const PAGE_SIZE = 50
 
@@ -134,6 +136,9 @@ export default async function VentasHome(props: {
     busquedaRaw ||
     (productoRaw ? productosBuscador.find((p) => p.id_producto === productoRaw)?.nombre ?? '' : '')
 
+  const anchoVencido = anchoMontos(
+    alertasCuotas.slice(0, 6).map((a) => ({ valor: Math.round(a.monto_vencido) })),
+  )
   const totalVencido = alertasCuotas.reduce((a, x) => a + x.monto_vencido, 0)
 
   // `?pagina=` fuera de rango (link viejo, o el período se achicó): mando a la
@@ -233,41 +238,39 @@ export default async function VentasHome(props: {
           },
         ]}
         actions={
-          <>
-            <BandAction
-              href="/ventas/nueva"
-              tone="primary"
-              title="Nueva venta"
-              description="Escaneo QR + búsqueda manual. Precio según forma de pago."
-            />
-            <BandAction
-              href="/ventas/reservas"
-              title="Reservas"
-              description="Cancelar o convertir en venta"
-              badge={proximasVencer > 0 ? `${proximasVencer} vencen` : undefined}
-            />
-          </>
+          <BandAction
+            href="/ventas/devoluciones"
+            tone="primary"
+            title="Devoluciones y cambios"
+            description="Qué prendas volvieron, por qué y cuánto se devolvió."
+          />
         }
       />
       <main className="flex-1 p-4 sm:p-6 space-y-6">
         {esBusqueda ? (
-          <Card as="section" padding="none">
-            <div className="border-b border-border px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-lg">Búsqueda puntual</h3>
-              <span className="text-xs text-muted">Máximo 20 resultados · cualquier fecha</span>
-            </div>
-            {resultadoBusqueda.error ? (
-              <div className="p-6 text-center text-sm text-muted">{resultadoBusqueda.error}</div>
-            ) : resultadoBusqueda.ventas.length === 0 ? (
-              <div className="p-6 text-center text-sm text-muted">
-                No se encontraron ventas para esa búsqueda.
+          <>
+            <Card as="section" padding="none">
+              <div className="border-b border-border px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-lg">Búsqueda puntual</h3>
+                <span className="text-xs text-muted">Máximo 20 resultados · cualquier fecha</span>
               </div>
-            ) : (
-              <TablaVentas ventas={resultadoBusqueda.ventas} mostrarCanal={tieneModuloRevendedoras} />
-            )}
-          </Card>
+              {resultadoBusqueda.error ? (
+                <div className="p-6 text-center text-sm text-muted">{resultadoBusqueda.error}</div>
+              ) : resultadoBusqueda.ventas.length === 0 ? (
+                <div className="p-6 text-center text-sm text-muted">
+                  No se encontraron ventas para esa búsqueda.
+                </div>
+              ) : (
+                <TablaVentas ventas={resultadoBusqueda.ventas} mostrarCanal={tieneModuloRevendedoras} />
+              )}
+            </Card>
+            {/* Buscando, lo primero es el resultado. */}
+            <TarjetasVentas reservasPorVencer={proximasVencer} />
+          </>
         ) : (
           <>
+            <TarjetasVentas reservasPorVencer={proximasVencer} />
+
             {!puedeVerHistorial && (
               <div className="rounded-lg border border-border bg-card px-4 py-2.5 text-xs text-muted">
                 Solo ves las ventas de hoy. Podés buscar una venta puntual por número, cliente o producto para hacer un cambio.
@@ -325,9 +328,11 @@ export default async function VentasHome(props: {
                             )}
                           </div>
                         </div>
-                        <span className="shrink-0 font-mono font-semibold text-alerta-ink">
-                          $ {a.monto_vencido.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
-                        </span>
+                        <MontoColumna
+                          valor={Math.round(a.monto_vencido)}
+                          ancho={anchoVencido}
+                          className="shrink-0 font-semibold text-alerta-ink"
+                        />
                       </div>
                     )
                   })}

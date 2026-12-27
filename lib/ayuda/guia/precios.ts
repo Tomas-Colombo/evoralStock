@@ -441,4 +441,38 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
       'El recargo finalizará su vigencia en la fecha actual y dejará de sumarse en las ventas.',
     ],
   },
+  {
+    id: 'precios-descuentos-otorgados',
+    titulo: 'Cómo ver cuánto se otorgó en descuentos',
+    ruta: '/precios/descuentos',
+    permisos: ['precios.ver', 'ventas.ver', 'ventas.ver_historial'],
+    alias: [
+      'descuentos aplicados',
+      'cuanto descontamos',
+      'precio de lista contra vendido',
+      'descuentos por vendedor',
+      'bonificaciones',
+    ],
+    pasos: [
+      'En Precios y Cuentas, hacé clic en "Descuentos otorgados". El botón aparece solo si tu rol puede ver el historial de ventas.',
+      'Elegí el período. Se cuenta por el día de la venta.',
+      'Compará "A precio de lista" con "Vendido": la diferencia es lo que se descontó.',
+      'En "Por descuento", mirá cuál se otorga más. Hacé clic en su nombre para ver solo esas prendas en el detalle.',
+      'Buscá por producto o código y, si tu rol puede ver los usuarios de Administración, filtrá por vendedor: los totales se ajustan a esos filtros.',
+    ],
+    detalles: [
+      {
+        tema: 'Qué se cuenta',
+        texto: 'Las prendas vendidas, con el precio de lista del día de la venta. No se cuentan las ventas anuladas ni las prendas devueltas.',
+      },
+      {
+        tema: 'Recargo por cuotas',
+        texto: 'Va aparte y no se suma en "Vendido", para que no tape lo que se descontó.',
+      },
+      {
+        tema: 'Descuentos de palabra',
+        texto: 'Solo aparecen los descuentos cargados en Precios y elegidos al vender. Si el precio se arregló por fuera del sistema, no figura acá.',
+      },
+    ],
+  },
 ]
