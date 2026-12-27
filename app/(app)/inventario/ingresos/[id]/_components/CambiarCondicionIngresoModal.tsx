@@ -79,8 +79,8 @@ function CambiarCondicionIngresoForm({
 
       <div className="rounded-md border border-alerta-ink bg-alerta-bg p-3 text-xs text-alerta-ink">
         {tienePartes
-          ? 'Este cambio aplica a todas las partes de la factura y modifica el movimiento de plata del mes de la compra.'
-          : 'Este cambio aplica a todas las partes de la factura (si tuviera) y modifica el movimiento de plata del mes de la compra.'}
+          ? 'Este cambio aplica a todas las partes de la factura y modifica los movimientos de dinero del mes de la compra.'
+          : 'Este cambio aplica a todas las partes de la factura (si tuviera) y modifica los movimientos de dinero del mes de la compra.'}
       </div>
 
       <SelectorCondicionPago

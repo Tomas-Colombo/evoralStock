@@ -1,4 +1,5 @@
 import type {
+  CondicionHabitual,
   CondicionPago,
   ProveedorCondicionPagoRow,
 } from '@/lib/types/cuenta-corriente'
@@ -92,4 +93,29 @@ export function textoCondicionAplicada(
   }
   const [, mes, dia] = fechaVencimiento.split('-')
   return `Entra en cuenta corriente: vence el ${dia}/${mes}.`
+}
+
+/** Lo que un ingreso ya propone para un proveedor sin condición habitual. */
+export const CONDICION_POR_DEFECTO: CondicionHabitual = {
+  condicion: 'contado',
+  plazoDias: null,
+  moneda: 'ARS',
+}
+
+/** `null` si es lo mismo que no tener ninguna: no hace falta guardarla. */
+export function condicionAGuardar(c: CondicionHabitual): CondicionHabitual | null {
+  return c.condicion === CONDICION_POR_DEFECTO.condicion &&
+    c.moneda === CONDICION_POR_DEFECTO.moneda
+    ? null
+    : c
+}
+
+/** Texto de la condición habitual: habla de los ingresos futuros, no de una fecha. */
+export function textoCondicionHabitual(
+  condicion: CondicionPago,
+  plazoDias: number | null,
+): string {
+  if (condicion === 'contado') return 'Los ingresos nuevos van a venir como ya pagados.'
+  if (plazoDias == null) return 'Los ingresos nuevos van a venir a cuenta, sin vencimiento.'
+  return `Los ingresos nuevos van a venir a cuenta, con vencimiento a ${plazoDias} ${plazoDias === 1 ? 'día' : 'días'}.`
 }

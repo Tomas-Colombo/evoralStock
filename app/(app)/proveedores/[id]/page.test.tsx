@@ -10,6 +10,7 @@ import * as rendicionDal from '@/lib/dal/rendiciones/rendicion'
 
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(),
+  redirect: vi.fn(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/proveedores/prov-1',
   useSearchParams: () => new URLSearchParams(),
@@ -48,15 +49,15 @@ vi.mock('@/lib/dal/inventario/proveedor', () => ({
 }))
 
 vi.mock('@/lib/dal/inventario/ingreso', () => ({
-  listIngresosDeProveedor: vi.fn(),
+  listIngresosConResumen: vi.fn(),
 }))
 
 vi.mock('@/lib/dal/consignaciones/consignacion', () => ({
-  listConsignaciones: vi.fn(),
+  listConsignacionesDeProveedorPaginado: vi.fn(),
 }))
 
 vi.mock('@/lib/dal/rendiciones/rendicion', () => ({
-  listRendiciones: vi.fn(),
+  listRendicionesDeProveedorPaginado: vi.fn(),
 }))
 
 const proveedorMock = {
@@ -97,9 +98,9 @@ describe('ProveedorPerfilPage — Permisos y consultas', () => {
     } as unknown as sessionModule.Session)
     vi.mocked(proveedorDal.getProveedor).mockResolvedValue(proveedorMock as never)
     vi.mocked(proveedorDal.getPerfilProveedorPorId).mockResolvedValue(perfilMock as never)
-    vi.mocked(ingresoDal.listIngresosDeProveedor).mockResolvedValue([])
-    vi.mocked(consignacionDal.listConsignaciones).mockResolvedValue([])
-    vi.mocked(rendicionDal.listRendiciones).mockResolvedValue([])
+    vi.mocked(ingresoDal.listIngresosConResumen).mockResolvedValue({ rows: [], total: 0 })
+    vi.mocked(consignacionDal.listConsignacionesDeProveedorPaginado).mockResolvedValue({ rows: [], total: 0 })
+    vi.mocked(rendicionDal.listRendicionesDeProveedorPaginado).mockResolvedValue({ rows: [], total: 0 })
   })
 
   it('solo con inventario.ver_proveedores muestra contacto y notas, oculta tablas/KPIs/filtro y no los consulta', async () => {
@@ -120,9 +121,9 @@ describe('ProveedorPerfilPage — Permisos y consultas', () => {
     expect(screen.queryByText('Consignaciones activas')).toBeNull()
 
     expect(proveedorDal.getPerfilProveedorPorId).not.toHaveBeenCalled()
-    expect(ingresoDal.listIngresosDeProveedor).not.toHaveBeenCalled()
-    expect(consignacionDal.listConsignaciones).not.toHaveBeenCalled()
-    expect(rendicionDal.listRendiciones).not.toHaveBeenCalled()
+    expect(ingresoDal.listIngresosConResumen).not.toHaveBeenCalled()
+    expect(consignacionDal.listConsignacionesDeProveedorPaginado).not.toHaveBeenCalled()
+    expect(rendicionDal.listRendicionesDeProveedorPaginado).not.toHaveBeenCalled()
   })
 
   it('con inventario.ver_ingresos muestra filtro y tabla de ingresos y no consulta consignaciones/rendiciones/perfil', async () => {
@@ -141,10 +142,12 @@ describe('ProveedorPerfilPage — Permisos y consultas', () => {
     expect(screen.queryByText('Consignaciones')).toBeNull()
     expect(screen.queryByText('Rendiciones')).toBeNull()
 
-    expect(ingresoDal.listIngresosDeProveedor).toHaveBeenCalledWith('prov-1')
+    expect(ingresoDal.listIngresosConResumen).toHaveBeenCalledWith(
+      expect.objectContaining({ idProveedor: 'prov-1', page: 1, pageSize: 10 }),
+    )
     expect(proveedorDal.getPerfilProveedorPorId).not.toHaveBeenCalled()
-    expect(consignacionDal.listConsignaciones).not.toHaveBeenCalled()
-    expect(rendicionDal.listRendiciones).not.toHaveBeenCalled()
+    expect(consignacionDal.listConsignacionesDeProveedorPaginado).not.toHaveBeenCalled()
+    expect(rendicionDal.listRendicionesDeProveedorPaginado).not.toHaveBeenCalled()
   })
 
   it('con consignaciones.ver muestra filtro, tabla de consignaciones y KPI Consignaciones activas, sin consultar ingresos ni rendiciones', async () => {
@@ -169,9 +172,12 @@ describe('ProveedorPerfilPage — Permisos y consultas', () => {
       puedeVerCostos: false,
       puedeVerRendiciones: false,
     })
-    expect(consignacionDal.listConsignaciones).toHaveBeenCalledWith({ idProveedor: 'prov-1' })
-    expect(ingresoDal.listIngresosDeProveedor).not.toHaveBeenCalled()
-    expect(rendicionDal.listRendiciones).not.toHaveBeenCalled()
+    expect(consignacionDal.listConsignacionesDeProveedorPaginado).toHaveBeenCalledWith(
+      'prov-1',
+      expect.objectContaining({ page: 1, pageSize: 10 }),
+    )
+    expect(ingresoDal.listIngresosConResumen).not.toHaveBeenCalled()
+    expect(rendicionDal.listRendicionesDeProveedorPaginado).not.toHaveBeenCalled()
   })
 
   it('con rendiciones.ver muestra filtro, tabla de rendiciones y KPIs de deuda, ocultando Consignaciones activas y sin consultar ingresos ni consignaciones', async () => {
@@ -196,8 +202,39 @@ describe('ProveedorPerfilPage — Permisos y consultas', () => {
       puedeVerCostos: false,
       puedeVerRendiciones: true,
     })
-    expect(rendicionDal.listRendiciones).toHaveBeenCalledWith({ idProveedor: 'prov-1' })
-    expect(ingresoDal.listIngresosDeProveedor).not.toHaveBeenCalled()
-    expect(consignacionDal.listConsignaciones).not.toHaveBeenCalled()
+    expect(rendicionDal.listRendicionesDeProveedorPaginado).toHaveBeenCalledWith(
+      'prov-1',
+      expect.objectContaining({ page: 1, pageSize: 10 }),
+    )
+    expect(ingresoDal.listIngresosConResumen).not.toHaveBeenCalled()
+    expect(consignacionDal.listConsignacionesDeProveedorPaginado).not.toHaveBeenCalled()
+  })
+
+  it('manda a la base el período en hora del comercio y la página de cada tabla', async () => {
+    vi.mocked(guardModule.hasModuleAccess).mockReturnValue(true)
+    const { redirect } = await import('next/navigation')
+
+    await ProveedorPerfilPage({
+      params: Promise.resolve({ id: 'prov-1' }),
+      searchParams: Promise.resolve({
+        desde: '2026-03-01',
+        hasta: '2026-03-31',
+        rend_page: '3',
+      }),
+    })
+
+    const rango = {
+      desde: '2026-03-01T00:00:00-03:00',
+      hastaExclusivo: '2026-04-01T00:00:00-03:00',
+    }
+    expect(ingresoDal.listIngresosConResumen).toHaveBeenCalledWith(
+      expect.objectContaining({ ...rango, page: 1 }),
+    )
+    expect(rendicionDal.listRendicionesDeProveedorPaginado).toHaveBeenCalledWith(
+      'prov-1',
+      expect.objectContaining({ ...rango, page: 3 }),
+    )
+    // La página 3 no tiene filas: vuelve a la primera sin perder el período.
+    expect(redirect).toHaveBeenCalledWith('/proveedores/prov-1?desde=2026-03-01&hasta=2026-03-31')
   })
 })

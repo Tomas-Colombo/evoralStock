@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { calcularFechaVencimiento, textoCondicionAplicada } from './condicion-pago'
+import {
+  calcularFechaVencimiento,
+  condicionAGuardar,
+  textoCondicionAplicada,
+  textoCondicionHabitual,
+} from './condicion-pago'
 
 describe('condicion-pago (dominio)', () => {
   it('calcula vencimiento en fecha calendario local sin corrimiento UTC', () => {
@@ -22,5 +27,25 @@ describe('condicion-pago (dominio)', () => {
       'Entra en cuenta corriente, sin vencimiento.',
     )
     expect(textoCondicionAplicada('contado', null)).toBe('Entra de contado.')
+  })
+
+  it('guarda la condición habitual solo si cambia lo que ya se propone', () => {
+    expect(condicionAGuardar({ condicion: 'contado', plazoDias: null, moneda: 'ARS' })).toBeNull()
+    const enDolares = { condicion: 'contado', plazoDias: null, moneda: 'USD' } as const
+    expect(condicionAGuardar(enDolares)).toEqual(enDolares)
+    const aCuenta = { condicion: 'cuenta_corriente', plazoDias: null, moneda: 'ARS' } as const
+    expect(condicionAGuardar(aCuenta)).toEqual(aCuenta)
+  })
+
+  it('describe la condición habitual por el plazo, sin una fecha', () => {
+    expect(textoCondicionHabitual('contado', null)).toBe(
+      'Los ingresos nuevos van a venir como ya pagados.',
+    )
+    expect(textoCondicionHabitual('cuenta_corriente', null)).toBe(
+      'Los ingresos nuevos van a venir a cuenta, sin vencimiento.',
+    )
+    expect(textoCondicionHabitual('cuenta_corriente', 30)).toBe(
+      'Los ingresos nuevos van a venir a cuenta, con vencimiento a 30 días.',
+    )
   })
 })

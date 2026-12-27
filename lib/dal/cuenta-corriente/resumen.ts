@@ -1,6 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import type {
+  AlertaProveedorVencido,
   FiltroCuentaCorriente,
   ProveedorCuentaCorrienteAgrupado,
   ProveedorCuentaCorrienteResumen,
@@ -24,6 +25,29 @@ export async function getResumenCuentaCorriente(): Promise<
     vencido: Number(row.vencido),
     sin_valorizar: Number(row.sin_valorizar),
   }))
+}
+
+/** Deuda vencida por proveedor y moneda, la más vieja primero (tope 50). */
+export async function listAlertasProveedoresVencidos(): Promise<{
+  alertas: AlertaProveedorVencido[]
+  total: number
+}> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase.rpc('rf_alertas_cta_cte_vencidas')
+  if (error) throw new Error(`rf_alertas_cta_cte_vencidas: ${error.message}`)
+
+  const rows = (data ?? []) as Array<Record<string, unknown>>
+  return {
+    alertas: rows.map((r) => ({
+      id_proveedor: String(r.id_proveedor),
+      nombre: String(r.nombre),
+      moneda: r.moneda as Moneda,
+      vencimientos: Number(r.vencimientos),
+      monto_vencido: Number(r.monto_vencido),
+      dias_vencido: Number(r.dias_vencido),
+    })),
+    total: rows.length > 0 ? Number(rows[0].total_count) : 0,
+  }
 }
 
 export async function listProveedoresCuentaCorriente(): Promise<

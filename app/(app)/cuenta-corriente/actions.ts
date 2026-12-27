@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { AuthorizationError } from '@/lib/dal/errors'
 import {
   eliminarSaldoInicialProveedor,
+  listCargosPendientesProveedor,
   registrarSaldoInicialProveedor,
 } from '@/lib/dal/cuenta-corriente/cargo'
 import {
@@ -13,8 +14,10 @@ import {
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { getClientIp } from '@/lib/utils/ip'
+import type { CargoImputadoProveedor } from '@/lib/types/cuenta-corriente'
 import {
   anularPagoProveedorSchema,
+  buscarCargosPendientesSchema,
   eliminarSaldoInicialSchema,
   registrarPagoProveedorSchema,
   registrarSaldoInicialSchema,
@@ -72,6 +75,20 @@ export async function registrarPagoProveedorAction(
   revalidatePath(`/proveedores/${parsed.data.idProveedor}`)
   revalidatePath('/reportes')
   return { ok: true, data: { idPago: res.idPago } }
+}
+
+/** Facturas con saldo para el desplegable de "Registrar pago". Solo lee. */
+export async function buscarCargosPendientesAction(
+  raw: unknown,
+): Promise<ActionResult<{ cargos: CargoImputadoProveedor[]; hayMas: boolean }>> {
+  const g = await guarded('pagar')
+  if (!g.ok) return g
+
+  const parsed = buscarCargosPendientesSchema.safeParse(raw)
+  if (!parsed.success) {
+    return { ok: false, reason: extraerReasonZod(parsed.error) }
+  }
+  return { ok: true, data: await listCargosPendientesProveedor(parsed.data) }
 }
 
 export async function anularPagoProveedorAction(

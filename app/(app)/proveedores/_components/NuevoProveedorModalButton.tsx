@@ -14,8 +14,10 @@ import type { TipoProveedor } from '@/lib/types/inventario'
  */
 export function NuevoProveedorModalButton({
   tiposPermitidos,
+  puedeConfigurarCondicion,
 }: {
   tiposPermitidos: readonly TipoProveedor[]
+  puedeConfigurarCondicion: boolean
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -30,6 +32,7 @@ export function NuevoProveedorModalButton({
         open={open}
         onClose={() => setOpen(false)}
         tiposPermitidos={tiposPermitidos}
+        puedeConfigurarCondicion={puedeConfigurarCondicion}
         onCreated={() => {
           setOpen(false)
           router.refresh()

@@ -1,7 +1,11 @@
 import 'server-only'
 import { errorDeRpc } from '@/lib/dal/errors'
 import { createServerClient } from '@/lib/dal/supabase'
-import type { PagoProveedorRow } from '@/lib/types/cuenta-corriente'
+import type { EstadoPagoFiltro } from '@/lib/cuenta-corriente/dominio/filtros-cuenta'
+import type {
+  PagoProveedorConDestino,
+  PagoProveedorRow,
+} from '@/lib/types/cuenta-corriente'
 import type { Moneda } from '@/lib/types/moneda'
 
 type PagoRaw = {
@@ -61,22 +65,70 @@ function mapearPago(row: PagoRaw): PagoProveedorRow {
   }
 }
 
+type UnoOLista<T> = T | T[] | null
+
+type PagoConCargoRaw = PagoRaw & {
+  cargo: UnoOLista<{
+    origen: 'ingreso' | 'saldo_inicial'
+    ingreso: UnoOLista<{ numero_remito: string | null; numero_parte: number | null }>
+  }>
+}
+
+function unico<T>(embed: UnoOLista<T>): T | null {
+  return (Array.isArray(embed) ? embed[0] : embed) ?? null
+}
+
+function mapearPagoConDestino(row: PagoConCargoRaw): PagoProveedorConDestino {
+  const cargo = unico(row.cargo)
+  const ingreso = cargo ? unico(cargo.ingreso) : null
+  return {
+    ...mapearPago(row),
+    destino: cargo && {
+      origen: cargo.origen,
+      numero_remito: ingreso?.numero_remito ?? null,
+      numero_parte: ingreso?.numero_parte ?? null,
+    },
+  }
+}
+
 export async function listPagosProveedorPaginado(
   idProveedor: string,
-  opts: { pagina?: number; limite?: number } = {},
-): Promise<{ items: PagoProveedorRow[]; total: number }> {
+  opts: {
+    pagina?: number
+    limite?: number
+    desde?: string
+    hasta?: string
+    /** Moneda de la deuda que baja el pago, no la que se entregó. */
+    moneda?: Moneda
+    medio?: string
+    estado?: EstadoPagoFiltro
+  } = {},
+): Promise<{ items: PagoProveedorConDestino[]; total: number }> {
   const limite = Math.min(Math.max(opts.limite ?? 25, 1), 100)
   const pagina = Math.max(opts.pagina ?? 1, 1)
   const desde = (pagina - 1) * limite
   const hasta = desde + limite - 1
 
   const supabase = await createServerClient()
-  const { data, error, count } = await supabase
+  let q = supabase
     .from('pago_proveedor')
-    .select(PAGO_SELECT, { count: 'exact' })
+    .select(
+      `${PAGO_SELECT},
+      cargo:cargo_proveedor(origen, ingreso:ingreso_mercaderia(numero_remito, numero_parte))`,
+      { count: 'exact' },
+    )
     .eq('id_proveedor', idProveedor)
+  if (opts.desde) q = q.gte('fecha', opts.desde)
+  if (opts.hasta) q = q.lte('fecha', opts.hasta)
+  if (opts.moneda) q = q.eq('moneda_deuda', opts.moneda)
+  if (opts.medio) q = q.eq('medio_pago', opts.medio)
+  if (opts.estado === 'vigentes') q = q.is('anulacion', null)
+  if (opts.estado === 'anulados') q = q.not('anulacion', 'is', null)
+
+  const { data, error, count } = await q
     .order('fecha', { ascending: false })
     .order('created_at', { ascending: false })
+    .order('id_pago', { ascending: false })
     .range(desde, hasta)
 
   if (error?.code === 'PGRST103') {
@@ -87,7 +139,7 @@ export async function listPagosProveedorPaginado(
   }
 
   return {
-    items: ((data ?? []) as PagoRaw[]).map(mapearPago),
+    items: ((data ?? []) as unknown as PagoConCargoRaw[]).map(mapearPagoConDestino),
     total: count ?? 0,
   }
 }

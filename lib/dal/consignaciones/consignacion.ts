@@ -8,6 +8,12 @@ import type {
   EstadoConsignacion,
 } from '@/lib/types/consignaciones'
 
+const SELECT_CONSIGNACION_RESUMEN = `
+  *,
+  proveedor:proveedor(id_proveedor, nombre, telefono),
+  detalles:consignacion_detalle(estado)
+`
+
 export async function listConsignaciones(opts?: {
   estado?: EstadoConsignacion
   idProveedor?: string
@@ -19,11 +25,7 @@ export async function listConsignaciones(opts?: {
   const supabase = await createServerClient()
   let q = supabase
     .from('consignacion')
-    .select(`
-      *,
-      proveedor:proveedor(id_proveedor, nombre, telefono),
-      detalles:consignacion_detalle(estado)
-    `)
+    .select(SELECT_CONSIGNACION_RESUMEN)
     .order('fecha', { ascending: false })
   if (opts?.estado) q = q.eq('estado', opts.estado)
   if (opts?.idProveedor) q = q.eq('id_proveedor', opts.idProveedor)
@@ -31,7 +33,32 @@ export async function listConsignaciones(opts?: {
   if (opts?.hastaExclusivo) q = q.lt('fecha', opts.hastaExclusivo)
   const { data, error } = await q
   if (error) throw new Error(`listConsignaciones: ${error.message}`)
+  return mapearConsignacionesConResumen(data)
+}
 
+/** Página de consignaciones de un proveedor. */
+export async function listConsignacionesDeProveedorPaginado(
+  idProveedor: string,
+  opts: { page: number; pageSize: number; desde?: string; hastaExclusivo?: string },
+): Promise<{ rows: ConsignacionConResumen[]; total: number }> {
+  const supabase = await createServerClient()
+  let q = supabase
+    .from('consignacion')
+    .select(SELECT_CONSIGNACION_RESUMEN, { count: 'exact' })
+    .eq('id_proveedor', idProveedor)
+  if (opts.desde) q = q.gte('fecha', opts.desde)
+  if (opts.hastaExclusivo) q = q.lt('fecha', opts.hastaExclusivo)
+  const from = (opts.page - 1) * opts.pageSize
+  const { data, error, count } = await q
+    .order('fecha', { ascending: false })
+    .order('id_consignacion', { ascending: false })
+    .range(from, from + opts.pageSize - 1)
+  if (error?.code === 'PGRST103') return { rows: [], total: 0 }
+  if (error) throw new Error(`listConsignacionesDeProveedorPaginado: ${error.message}`)
+  return { rows: mapearConsignacionesConResumen(data), total: count ?? 0 }
+}
+
+function mapearConsignacionesConResumen(data: unknown): ConsignacionConResumen[] {
   return ((data ?? []) as unknown as Array<
     ConsignacionRow & {
       proveedor: ConsignacionConResumen['proveedor']

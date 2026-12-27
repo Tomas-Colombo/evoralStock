@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
+import { useEffect, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
@@ -20,7 +20,10 @@ import {
 import { MONEDAS, MONEDA_LABEL, type Moneda } from '@/lib/types/moneda'
 import type { CuentaDestinoRow } from '@/lib/types/ventas'
 import { formatearMontoMoneda } from '@/lib/utils/moneda'
-import { registrarPagoProveedorAction } from '../../actions'
+import {
+  buscarCargosPendientesAction,
+  registrarPagoProveedorAction,
+} from '../../actions'
 
 interface Props {
   open: boolean
@@ -29,7 +32,6 @@ interface Props {
   fechaHoyIso: string
   cotizacionVigente: number | null
   cuentasDestino: CuentaDestinoRow[]
-  cargos: CargoImputadoProveedor[]
   resumen: ResumenCuentaCorrienteMoneda[]
 }
 
@@ -52,7 +54,6 @@ function RegistrarPagoForm({
   fechaHoyIso,
   cotizacionVigente,
   cuentasDestino,
-  cargos,
   resumen,
 }: Omit<Props, 'open'>) {
   const router = useRouter()
@@ -72,7 +73,44 @@ function RegistrarPagoForm({
   const [medioPago, setMedioPago] = useState<string>('efectivo')
   const [idCuentaDestino, setIdCuentaDestino] = useState('')
   const [referencia, setReferencia] = useState('')
-  const [idCargo, setIdCargo] = useState('')
+  // Se guarda el cargo entero: al buscar otro remito, el elegido puede salir de la lista.
+  const [cargoElegido, setCargoElegido] = useState<CargoImputadoProveedor | null>(null)
+  const [busquedaRemito, setBusquedaRemito] = useState('')
+  const [encontrados, setEncontrados] = useState<{
+    clave: string
+    cargos: CargoImputadoProveedor[]
+    hayMas: boolean
+  } | null>(null)
+
+  const remito = busquedaRemito.trim()
+  const claveBusqueda = `${monedaDeuda}::${remito}`
+  const cargandoCargos = encontrados?.clave !== claveBusqueda
+
+  useEffect(() => {
+    let vigente = true
+    const timer = setTimeout(
+      async () => {
+        const res = await buscarCargosPendientesAction({
+          idProveedor,
+          moneda: monedaDeuda,
+          remito,
+        }).catch(() => ({ ok: false as const, reason: 'error-desconocido' }))
+        // Una respuesta vieja no debe pisar la de una búsqueda más nueva.
+        if (!vigente) return
+        if (!res.ok) setError(mensajeDeError(res.reason))
+        setEncontrados({
+          clave: claveBusqueda,
+          cargos: (res.ok && res.data?.cargos) || [],
+          hayMas: Boolean(res.ok && res.data?.hayMas),
+        })
+      },
+      remito ? 300 : 0,
+    )
+    return () => {
+      vigente = false
+      clearTimeout(timer)
+    }
+  }, [idProveedor, monedaDeuda, remito, claveBusqueda])
 
   const requiereCotizacion = !(monedaDeuda === 'ARS' && monedaEntrega === 'ARS')
   const montoEntrega = Number(montoStr) || 0
@@ -89,21 +127,22 @@ function RegistrarPagoForm({
     [monedaDeuda, monedaEntrega, montoEntrega, cotizacion],
   )
 
-  const cargosDisponibles = useMemo(
-    () => cargos.filter((c) => c.moneda === monedaDeuda && c.resta > 0),
-    [cargos, monedaDeuda],
-  )
+  const cargosEncontrados = cargandoCargos ? [] : encontrados.cargos
+  const cargosDisponibles =
+    cargoElegido && !cargosEncontrados.some((c) => c.id_cargo === cargoElegido.id_cargo)
+      ? [cargoElegido, ...cargosEncontrados]
+      : cargosEncontrados
+  const mostrarBusqueda = Boolean(remito) || Boolean(encontrados?.hayMas)
 
   const saldoActualMoneda =
     resumen.find((r) => r.moneda === monedaDeuda)?.saldo ?? 0
-  const cargoSeleccionado = cargosDisponibles.find((c) => c.id_cargo === idCargo)
   const superaSaldoMoneda =
     preview.montoAplicado > 0 &&
     (saldoActualMoneda <= 0 || preview.montoAplicado > saldoActualMoneda)
   const superaSoloFactura =
     !superaSaldoMoneda &&
     preview.montoAplicado > 0 &&
-    Boolean(cargoSeleccionado && preview.montoAplicado > cargoSeleccionado.resta)
+    Boolean(cargoElegido && preview.montoAplicado > cargoElegido.resta)
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -119,7 +158,7 @@ function RegistrarPagoForm({
         medioPago,
         idCuentaDestino: idCuentaDestino || null,
         referencia: referencia.trim() || null,
-        idCargo: idCargo || null,
+        idCargo: cargoElegido?.id_cargo ?? null,
         idOperacion,
       })
       if (!res.ok) {
@@ -155,7 +194,8 @@ function RegistrarPagoForm({
             value={monedaDeuda}
             onChange={(e) => {
               setMonedaDeuda(e.target.value as Moneda)
-              setIdCargo('')
+              setCargoElegido(null)
+              setBusquedaRemito('')
             }}
             disabled={pending}
           >
@@ -254,6 +294,22 @@ function RegistrarPagoForm({
         </Field>
       </div>
 
+      {mostrarBusqueda && (
+        <Field
+          label="Buscar factura por remito"
+          htmlFor="pago-buscar-remito"
+          hint="Se muestran las 50 más viejas. Buscá el remito si la tuya no está."
+        >
+          <Input
+            id="pago-buscar-remito"
+            maxLength={60}
+            value={busquedaRemito}
+            onChange={(e) => setBusquedaRemito(e.target.value)}
+            disabled={pending}
+          />
+        </Field>
+      )}
+
       <Field
         label="Aplicar a (opcional)"
         htmlFor="pago-destino"
@@ -261,11 +317,16 @@ function RegistrarPagoForm({
       >
         <Select
           id="pago-destino"
-          value={idCargo}
-          onChange={(e) => setIdCargo(e.target.value)}
+          value={cargoElegido?.id_cargo ?? ''}
+          onChange={(e) =>
+            setCargoElegido(
+              cargosDisponibles.find((c) => c.id_cargo === e.target.value) ?? null,
+            )
+          }
           disabled={pending}
         >
           <option value="">A cuenta del saldo (más viejo primero)</option>
+          {cargandoCargos && <option disabled>Buscando facturas…</option>}
           {cargosDisponibles.map((c) => {
             const etiqueta =
               c.origen === 'saldo_inicial'

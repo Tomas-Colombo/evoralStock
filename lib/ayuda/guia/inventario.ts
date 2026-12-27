@@ -12,7 +12,18 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'Revisá los indicadores de stock disponible, productos activos, productos bajo mínimo y cantidad de proveedores.',
       'Revisá los paneles de Reposición urgente y Rotación vencida en caso de requerir reponer mercadería o devolver unidades.',
       'Utilizá el buscador para filtrar por nombre o código SKU, o seleccioná una categoría y el estado (Activos, De baja o Todos) en los filtros.',
+      'En el filtro de stock, elegí "Sin stock" para ver lo que se agotó, o "En stock hace 30, 90, 150 días o 1 año" para encontrar mercadería que no rota. En la misma lista, "Sin precio de venta" muestra los productos que todavía no tienen precio.',
       'Hacé clic en cualquier producto de la tabla para abrir su ficha y ver el detalle.',
+    ],
+    detalles: [
+      {
+        tema: 'Cómo se cuenta la antigüedad',
+        texto: 'Se cuentan los días desde que ingresó cada unidad que sigue disponible. Si repusiste un producto, aparece igual mientras le queden unidades viejas, y la tabla indica cuántas son. Primero se listan los que hace más tiempo no se venden.',
+      },
+      {
+        tema: 'Productos sin stock',
+        texto: 'El filtro "Sin stock" muestra los productos sin unidades disponibles, aunque no tengan un stock mínimo configurado. Las unidades reservadas o en poder de revendedores no cuentan como disponibles.',
+      },
     ],
   },
   {
@@ -568,6 +579,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá a Proveedores desde el menú de navegación.',
       'Revisá la lista de proveedores con nombre, tipo, teléfono, días de rotación y estado.',
+      'Buscá por nombre, CUIT o teléfono, o filtrá por tipo y estado. Al entrar se muestran solo los activos; para ver los demás, elegí "De baja" o "Todos".',
       'Si el proveedor tiene teléfono cargado, podés hacer clic en el enlace para iniciar un chat de WhatsApp.',
       'Hacé clic en "Ver" en la fila correspondiente para acceder al perfil y movimientos del proveedor.',
     ],
@@ -583,7 +595,14 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'Ingresá el Nombre del proveedor (mínimo 2 caracteres).',
       'Seleccioná el Tipo: Mayorista, Particular o, si la tienda trabaja con consignación, Consignatario.',
       'Completá opcionalmente Teléfono, Email, CUIT y Notas. Si es Consignatario, también podés indicar los Días de rotación esperados.',
+      'Si la tienda usa Cuenta corriente y tu rol puede editarla, elegí opcionalmente la Condición habitual: moneda, contado o cuenta corriente, y plazo. En un Consignatario no aparece, porque la mercadería se paga al vender.',
       'Hacé clic en "Crear proveedor" para guardar el registro.',
+    ],
+    detalles: [
+      {
+        tema: 'Condición habitual',
+        texto: 'Es solo para cargar más rápido: viene elegida al ingresar mercadería de ese proveedor y en cada ingreso podés cambiarla. Después se edita desde su cuenta corriente.',
+      },
     ],
   },
   {
@@ -736,7 +755,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     pasos: [
       'Abrí el detalle de una compra confirmada con proveedor.',
       'Hacé clic en "Cambiar condición" y elegí Contado o Cuenta corriente con su plazo opcional.',
-      'Confirmá el cambio: se aplica a todas las partes de la factura y actualiza el movimiento de plata del mes de la compra.',
+      'Confirmá el cambio: se aplica a todas las partes de la factura y actualiza los movimientos de dinero del mes de la compra.',
     ],
   },
 ]

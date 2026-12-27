@@ -1,22 +1,28 @@
 'use client'
 
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
+import { SelectUrl } from '@/components/filtros/SelectUrl'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { DataTable, TBody, Td, Th, THead, Tr, TableFrame } from '@/components/ui/TableParts'
+import { anchoMontos, MontoColumna } from '@/components/ui/MontoColumna'
+import { DataTable, TBody, Td, Th, THead, Tr } from '@/components/ui/TableParts'
+import {
+  ESTADOS_PAGO,
+  type FiltrosCuentaProveedor,
+} from '@/lib/cuenta-corriente/dominio/filtros-cuenta'
 import { formatearFecha } from '@/lib/fechas'
 import {
+  MEDIOS_PAGO_PROVEEDOR,
   MEDIO_PAGO_PROVEEDOR_LABEL,
   type PagoProveedorRow,
 } from '@/lib/types/cuenta-corriente'
-import { formatearMontoMoneda } from '@/lib/utils/moneda'
 
 export function PagosProveedorTable({
   pagos,
   destinosPagos,
   totalPagos,
-  paginaPagos,
+  filtros,
   pageSizePagos,
   puedePagar,
   onAnular,
@@ -24,34 +30,72 @@ export function PagosProveedorTable({
   pagos: PagoProveedorRow[]
   destinosPagos: Record<string, string>
   totalPagos: number
-  paginaPagos: number
+  filtros: FiltrosCuentaProveedor
   pageSizePagos: number
   puedePagar: boolean
   onAnular: (pago: PagoProveedorRow) => void
 }) {
+  const anchoEntrega = anchoMontos(
+    pagos.map((p) => ({ valor: p.monto_entrega, moneda: p.moneda_entrega })),
+  )
+  const anchoAplicado = anchoMontos(
+    pagos.map((p) => ({ valor: p.monto_aplicado, moneda: p.moneda_deuda })),
+  )
+  const anchoArs = anchoMontos(pagos.map((p) => ({ valor: p.monto_ars })))
+  const hayFiltro = Boolean(
+    filtros.desde || filtros.hasta || filtros.moneda || filtros.medio,
+  ) || filtros.estadoPago !== 'todos'
   return (
-    <Card className="space-y-4">
-      <h2 className="text-sm font-semibold text-text">Pagos</h2>
+    <Card as="section" padding="none">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <h2 className="font-display text-lg">Pagos</h2>
+      </div>
+      <div className="flex flex-wrap items-end gap-3 border-b border-border px-4 py-3">
+        <div className="w-full sm:w-48">
+          <SelectUrl
+            id="filtro-medio-pago"
+            param="medio"
+            label="Medio de pago"
+            valor={filtros.medio}
+            valorPorDefecto=""
+            paramPagina="paginaPagos"
+            scroll={false}
+            opciones={[{ value: '', label: 'Todos' }, ...MEDIOS_PAGO_PROVEEDOR]}
+          />
+        </div>
+        <div className="w-full sm:w-40">
+          <SelectUrl
+            id="filtro-estado-pago"
+            param="estadoPago"
+            label="Estado"
+            valor={filtros.estadoPago}
+            valorPorDefecto="todos"
+            paramPagina="paginaPagos"
+            scroll={false}
+            opciones={[...ESTADOS_PAGO]}
+          />
+        </div>
+      </div>
       {pagos.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted">
-          {paginaPagos > 1
-            ? 'No hay pagos en esta página.'
+        <p className="p-6 text-center text-sm text-muted">
+          {hayFiltro
+            ? 'No hay pagos que coincidan con el filtro.'
             : 'Todavía no hay pagos registrados para este proveedor.'}
         </p>
       ) : (
-        <TableFrame>
+        <div className="overflow-x-auto">
           <DataTable>
             <THead>
-              <Tr>
-                <Th>Fecha</Th>
-                <Th>Entrega</Th>
-                <Th align="right">Aplicado</Th>
-                <Th align="right">Equiv. ARS</Th>
-                <Th>Medio</Th>
-                <Th>Destino</Th>
-                <Th>Estado</Th>
-                <Th align="right">Acciones</Th>
-              </Tr>
+              <Th>Fecha</Th>
+              <Th align="right">Entrega</Th>
+              <Th align="right">Aplicado</Th>
+              <Th align="right">Equiv. ARS</Th>
+              <Th>Medio</Th>
+              <Th>Destino</Th>
+              <Th>Estado</Th>
+              <Th align="right">
+                <span className="sr-only">Acciones</span>
+              </Th>
             </THead>
             <TBody>
               {pagos.map((p) => (
@@ -59,20 +103,28 @@ export function PagosProveedorTable({
                   key={p.id_pago}
                   className={p.anulado ? 'opacity-60' : undefined}
                 >
-                  <Td className="tabular-nums">{formatearFecha(p.fecha)}</Td>
-                  <Td className="tabular-nums">
-                    {formatearMontoMoneda(p.monto_entrega, p.moneda_entrega)}
+                  <Td className="whitespace-nowrap">{formatearFecha(p.fecha)}</Td>
+                  <Td align="right" className="whitespace-nowrap">
+                    <MontoColumna
+                      valor={p.monto_entrega}
+                      moneda={p.moneda_entrega}
+                      ancho={anchoEntrega}
+                    />
                     {p.cotizacion != null && (
                       <span className="block text-[11px] text-muted">
                         Cotiz. {p.cotizacion}
                       </span>
                     )}
                   </Td>
-                  <Td className="text-right font-medium tabular-nums">
-                    {formatearMontoMoneda(p.monto_aplicado, p.moneda_deuda)}
+                  <Td align="right" className="whitespace-nowrap font-mono font-semibold">
+                    <MontoColumna
+                      valor={p.monto_aplicado}
+                      moneda={p.moneda_deuda}
+                      ancho={anchoAplicado}
+                    />
                   </Td>
-                  <Td className="text-right tabular-nums">
-                    {formatearMontoMoneda(p.monto_ars, 'ARS')}
+                  <Td align="right" className="whitespace-nowrap font-mono">
+                    <MontoColumna valor={p.monto_ars} ancho={anchoArs} />
                   </Td>
                   <Td>
                     <div>
@@ -101,7 +153,7 @@ export function PagosProveedorTable({
                       <Badge variant="success">Vigente</Badge>
                     )}
                   </Td>
-                  <Td className="text-right">
+                  <Td align="right">
                     {puedePagar && !p.anulado && (
                       <Button
                         size="sm"
@@ -116,15 +168,20 @@ export function PagosProveedorTable({
               ))}
             </TBody>
           </DataTable>
-        </TableFrame>
+        </div>
       )}
 
-      <PaginacionUrl
-        page={paginaPagos}
-        pageSize={pageSizePagos}
-        total={totalPagos}
-        param="paginaPagos"
-      />
+      {totalPagos > pageSizePagos && (
+        <div className="border-t border-border px-3">
+          <PaginacionUrl
+            page={filtros.paginaPagos}
+            pageSize={pageSizePagos}
+            total={totalPagos}
+            param="paginaPagos"
+            scroll={false}
+          />
+        </div>
+      )}
     </Card>
   )
 }

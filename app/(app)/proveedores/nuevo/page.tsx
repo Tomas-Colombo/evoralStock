@@ -1,4 +1,5 @@
 import { Topbar } from '@/components/shell/Topbar'
+import { hasModuleAccess } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { capacidades, tiposProveedorPermitidos } from '@/lib/modulos/capacidades'
 import { NuevoProveedorForm } from '@/components/inventario/NuevoProveedorForm'
@@ -13,7 +14,10 @@ export default async function NuevoProveedorPage() {
       <Topbar title="Nuevo proveedor" session={session} backHref="/proveedores" />
       <main className="flex-1 p-4 sm:p-6">
         <Card padding="none" className="max-w-2xl p-6">
-          <NuevoProveedorForm tiposPermitidos={tipos} />
+          <NuevoProveedorForm
+            tiposPermitidos={tipos}
+            puedeConfigurarCondicion={hasModuleAccess(session, 'cuenta_corriente', 'editar')}
+          />
         </Card>
       </main>
     </>

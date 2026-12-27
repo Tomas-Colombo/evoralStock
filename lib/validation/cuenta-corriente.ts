@@ -17,6 +17,18 @@ export const plazoOpcionalSchema = z
   .max(365, 'plazo-invalido')
   .nullable()
 
+/** Condición habitual dentro del alta de un proveedor, que todavía no tiene id. */
+export const condicionHabitualSchema = z
+  .strictObject({
+    condicion: condicionSchema,
+    plazoDias: plazoOpcionalSchema,
+    moneda: monedaSchema,
+  })
+  .refine((d) => d.condicion === 'cuenta_corriente' || d.plazoDias === null, {
+    message: 'plazo-invalido',
+    path: ['plazoDias'],
+  })
+
 export const setCondicionProveedorSchema = z
   .strictObject({
     idProveedor: z.string().uuid('proveedor-invalido'),
@@ -79,6 +91,12 @@ export const registrarPagoProveedorSchema = z
       path: ['cotizacion'],
     },
   )
+
+export const buscarCargosPendientesSchema = z.strictObject({
+  idProveedor: z.string().uuid('proveedor-invalido'),
+  moneda: monedaSchema,
+  remito: z.string().trim().max(60, 'payload-invalido'),
+})
 
 export const anularPagoProveedorSchema = z.strictObject({
   idPago: z.string().uuid('pago-not-found'),

@@ -6,8 +6,14 @@ import { Button } from '@/components/ui/Button'
 import { FormError } from '@/components/ui/FormError'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
+import {
+  CONDICION_POR_DEFECTO,
+  condicionAGuardar,
+} from '@/lib/cuenta-corriente/dominio/condicion-pago'
+import type { CondicionHabitual } from '@/lib/types/cuenta-corriente'
 import type { ProveedorRow, TipoProveedor } from '@/lib/types/inventario'
 import { createProveedorAction } from '@/lib/proveedores/actions'
+import { CondicionHabitualFields } from './CondicionHabitualFields'
 import {
   ProveedorFields,
   validarProveedor,
@@ -26,10 +32,13 @@ export function NuevoProveedorForm({
   onSuccess,
   onCancel,
   tiposPermitidos,
+  puedeConfigurarCondicion,
 }: {
-  onSuccess?: (proveedor: ProveedorRow) => void
+  onSuccess?: (proveedor: ProveedorRow, condicion: CondicionHabitual | null) => void
   onCancel?: () => void
   tiposPermitidos: readonly TipoProveedor[]
+  /** Cuenta corriente habilitada y permiso `cuenta_corriente.editar`. */
+  puedeConfigurarCondicion: boolean
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -44,6 +53,9 @@ export function NuevoProveedorForm({
     dias: '',
     notas: '',
   }))
+  const [condicion, setCondicion] = useState<CondicionHabitual>(CONDICION_POR_DEFECTO)
+  // Lo que entra en consignación se paga al vender: no tiene condición de compra.
+  const muestraCondicion = puedeConfigurarCondicion && values.tipo !== 'consignatario'
   const [errors, setErrors] = useState<ProveedorErrores>({ nombre: null })
   const { errorGeneral, limpiarErrores, aplicarFallo, fijarErrorGeneral } =
     useErroresDeFormulario()
@@ -57,6 +69,7 @@ export function NuevoProveedorForm({
       return
     }
     setErrors({ nombre: null })
+    const condicionHabitual = muestraCondicion ? condicionAGuardar(condicion) : null
     start(async () => {
       const res = await createProveedorAction({
         nombre: values.nombre,
@@ -66,6 +79,7 @@ export function NuevoProveedorForm({
         cuit: values.cuit || null,
         dias_rotacion: values.dias ? Number(values.dias) : null,
         notas: values.notas || null,
+        condicionHabitual,
       })
       if (!res.ok) return aplicarFallo(res)
       if (!res.data) return fijarErrorGeneral('error-desconocido')
@@ -75,20 +89,23 @@ export function NuevoProveedorForm({
         router.refresh()
         return
       }
-      onSuccess({
-        id_proveedor: res.data.id,
-        id_tenant: '',
-        nombre: values.nombre.trim(),
-        tipo: values.tipo,
-        telefono: values.telefono || null,
-        email: values.email || null,
-        cuit: values.cuit || null,
-        dias_rotacion: values.dias ? Number(values.dias) : null,
-        notas: values.notas || null,
-        activo: true,
-        created_at: '',
-        updated_at: '',
-      })
+      onSuccess(
+        {
+          id_proveedor: res.data.id,
+          id_tenant: '',
+          nombre: values.nombre.trim(),
+          tipo: values.tipo,
+          telefono: values.telefono || null,
+          email: values.email || null,
+          cuit: values.cuit || null,
+          dias_rotacion: values.dias ? Number(values.dias) : null,
+          notas: values.notas || null,
+          activo: true,
+          created_at: '',
+          updated_at: '',
+        },
+        condicionHabitual,
+      )
     })
   }
 
@@ -101,6 +118,25 @@ export function NuevoProveedorForm({
         onChange={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
         tiposPermitidos={tiposPermitidos}
       />
+
+      {muestraCondicion && (
+        <fieldset className="space-y-3 border-t border-line pt-4">
+          <legend className="sr-only">Condición habitual</legend>
+          <div>
+            <p className="text-sm font-semibold">Condición habitual (opcional)</p>
+            <p className="mt-1 text-xs text-muted">
+              Es solo para cargar más rápido: viene elegida cuando ingresás mercadería de este
+              proveedor. No condiciona nada, en cada ingreso podés cambiarla.
+            </p>
+          </div>
+          <CondicionHabitualFields
+            idPrefix="p-cond"
+            valor={condicion}
+            disabled={pending}
+            onChange={setCondicion}
+          />
+        </fieldset>
+      )}
 
       <FormError message={errorGeneral} />
 

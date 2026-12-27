@@ -19,6 +19,13 @@ export const MEDIOS_PAGO_PROVEEDOR = [
 export const MEDIO_PAGO_PROVEEDOR_LABEL: Record<string, string> =
   Object.fromEntries(MEDIOS_PAGO_PROVEEDOR.map((m) => [m.value, m.label]))
 
+/** Lo que se propone al cargar mercadería de un proveedor. No obliga a nada. */
+export interface CondicionHabitual {
+  condicion: CondicionPago
+  plazoDias: number | null
+  moneda: Moneda
+}
+
 export interface ProveedorCondicionPagoRow {
   id_proveedor: string
   id_tenant: string
@@ -26,6 +33,17 @@ export interface ProveedorCondicionPagoRow {
   plazo_dias: number | null
   moneda: Moneda
   updated_at: string
+}
+
+/** Lo vencido con un proveedor en una moneda. */
+export interface AlertaProveedorVencido {
+  id_proveedor: string
+  nombre: string
+  moneda: Moneda
+  vencimientos: number
+  monto_vencido: number
+  /** Desde el vencimiento más viejo. */
+  dias_vencido: number
 }
 
 export type OrigenCargoProveedor = 'ingreso' | 'saldo_inicial'
@@ -63,6 +81,15 @@ export interface PagoProveedorRow {
   created_at: string
   anulado: boolean
   motivo_anulacion: string | null
+}
+
+/** Pago con la factura a la que se dirigió (`null` = a cuenta del saldo). */
+export interface PagoProveedorConDestino extends PagoProveedorRow {
+  destino: {
+    origen: OrigenCargoProveedor
+    numero_remito: string | null
+    numero_parte: number | null
+  } | null
 }
 
 export interface ResumenCuentaCorrienteMoneda {

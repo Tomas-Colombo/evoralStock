@@ -51,7 +51,7 @@ export const SELECT_RESUMEN_INGRESO = `
 `
 
 /**
- * Función compartida para `listIngresosConResumen` y `listIngresosDeProveedor`:
+ * Resumen de cada ingreso para `listIngresosConResumen`:
  * suma el costo vigente de cada línea (última corrección si existe, sino el original).
  */
 export function mapearIngresosConResumen(data: unknown[] | null | undefined): IngresoConResumen[] {
@@ -132,27 +132,6 @@ export async function listIngresosConResumen(opts?: {
   if (error) throw new Error(`listIngresosConResumen: ${error.message}`)
 
   return { rows: mapearIngresosConResumen(data), total: count ?? 0 }
-}
-
-/**
- * Ingresos de UN proveedor, con resumen de cantidad/costo. No pagina — la
- * usa el perfil del proveedor y ahí conviene ver el histórico completo
- * (la lista general sí pagina). Excluye cancelados por consistencia con
- * `listIngresosConResumen`.
- */
-export async function listIngresosDeProveedor(
-  idProveedor: string,
-): Promise<IngresoConResumen[]> {
-  const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('ingreso_mercaderia')
-    .select(SELECT_RESUMEN_INGRESO)
-    .eq('id_proveedor', idProveedor)
-    .is('cancelado_at', null)
-    .order('fecha', { ascending: false })
-  if (error) throw new Error(`listIngresosDeProveedor: ${error.message}`)
-
-  return mapearIngresosConResumen(data)
 }
 
 export async function getIngreso(id: string): Promise<

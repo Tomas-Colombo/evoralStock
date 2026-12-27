@@ -1,6 +1,7 @@
 'use client'
 
 import { Modal } from '@/components/ui/Modal'
+import type { CondicionHabitual } from '@/lib/types/cuenta-corriente'
 import type { ProveedorRow, TipoProveedor } from '@/lib/types/inventario'
 import { NuevoProveedorForm } from './NuevoProveedorForm'
 
@@ -14,11 +15,13 @@ export function NuevoProveedorModal({
   onClose,
   onCreated,
   tiposPermitidos,
+  puedeConfigurarCondicion,
 }: {
   open: boolean
   onClose: () => void
-  onCreated: (proveedor: ProveedorRow) => void
+  onCreated: (proveedor: ProveedorRow, condicion: CondicionHabitual | null) => void
   tiposPermitidos: readonly TipoProveedor[]
+  puedeConfigurarCondicion: boolean
 }) {
   return (
     <Modal open={open} onClose={onClose} title="Nuevo proveedor" size="lg">
@@ -26,6 +29,7 @@ export function NuevoProveedorModal({
         onSuccess={onCreated}
         onCancel={onClose}
         tiposPermitidos={tiposPermitidos}
+        puedeConfigurarCondicion={puedeConfigurarCondicion}
       />
     </Modal>
   )

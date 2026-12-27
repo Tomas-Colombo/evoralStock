@@ -4,9 +4,6 @@ import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Field } from '@/components/ui/Field'
-import { Input } from '@/components/ui/Input'
-import { NumberInput } from '@/components/ui/NumberInput'
 import { useToast } from '@/components/ui/Toast'
 import {
   clampUnidades,
@@ -17,6 +14,7 @@ import { AdvertenciasPdf } from '@/components/inventario/AdvertenciasPdf'
 import { resolverCambioProveedor } from '@/lib/cuenta-corriente/dominio/condicion-pago'
 import type {
   CondicionPago,
+  CondicionHabitual,
   ProveedorCondicionPagoRow,
 } from '@/lib/types/cuenta-corriente'
 import type {
@@ -47,13 +45,13 @@ import { NuevaCategoriaModal } from './NuevaCategoriaModal'
 import { ResumenIngreso } from './ResumenIngreso'
 import {
   CabeceraNuevoIngreso,
-  type AgregarAFacturaState,
 } from './CabeceraNuevoIngreso'
 import {
   LineaNuevoIngreso,
   type FilaNuevoIngreso,
 } from './LineaNuevoIngreso'
 import { useRemitoPorPartes } from './useRemitoPorPartes'
+import { useCondicionesProveedor } from './useCondicionesProveedor'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Card } from '@/components/ui/Card'
 
@@ -127,10 +125,8 @@ export function NuevoIngresoView({
   const [pending, start] = useTransition()
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const condicionesPorProveedor = useMemo(
-    () => new Map(condicionesProveedor.map((c) => [c.id_proveedor, c])),
-    [condicionesProveedor],
-  )
+  const { porProveedor: condicionesPorProveedor, agregar: agregarCondicion } =
+    useCondicionesProveedor(condicionesProveedor)
   const provInicial = agregarAInicial ? (agregarAInicial.idProveedor ?? '') : (prefill?.idProveedor ?? '')
   const condInicial = cuentaCorrienteHabilitada && provInicial
     ? condicionesPorProveedor.get(provInicial)
@@ -247,11 +243,13 @@ export function NuevoIngresoView({
   const totalCosto = totalCostoFilas(filas)
   const totalEstimadoArs = moneda === 'USD' ? totalEstimadoArsFilas(filas, cotizacion?.valor) : null
 
-  function aplicarProveedor(nextProvId: string) {
+  function aplicarProveedor(
+    nextProvId: string,
+    hab = nextProvId ? condicionesPorProveedor.get(nextProvId) : undefined,
+  ) {
     setIdProveedor(nextProvId)
     setConsignacionSinProvError(false)
     if (!remitoPartes.agregarA) {
-      const hab = nextProvId ? condicionesPorProveedor.get(nextProvId) : undefined
       const next = resolverCambioProveedor({
         cuentaCorrienteHabilitada,
         condicionHabitual: hab,
@@ -268,9 +266,9 @@ export function NuevoIngresoView({
     remitoPartes.invalidarConsulta()
   }
 
-  function onProveedorCreado(nuevo: ProveedorRow) {
+  function onProveedorCreado(nuevo: ProveedorRow, habitual: CondicionHabitual | null) {
     setProveedores((prev) => [...prev, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)))
-    aplicarProveedor(nuevo.id_proveedor)
+    aplicarProveedor(nuevo.id_proveedor, agregarCondicion(nuevo.id_proveedor, habitual))
     setModalOpen(false)
   }
 
@@ -682,6 +680,7 @@ export function NuevoIngresoView({
         onClose={() => setModalOpen(false)}
         onCreated={onProveedorCreado}
         tiposPermitidos={tiposProveedor}
+        puedeConfigurarCondicion={puedeEditarCuentaCorriente}
       />
 
       <NuevaCategoriaModal

@@ -15,18 +15,25 @@ import type { CondicionPago } from '@/lib/types/cuenta-corriente'
  * Los demás operadores ven únicamente el texto descriptivo de la condición aplicada.
  */
 export function SelectorCondicionPago({
+  idPrefix = 'selector',
   condicion,
   plazoDias,
-  fechaIngresoIso,
+  fechaIngresoIso = '',
+  texto: textoPropio,
   puedeEditar,
   fijo = false,
   fechaVencimientoFija,
   disabled = false,
   onChange,
 }: {
+  /** Distinto si hay dos en pantalla: el alta de proveedor se abre sobre el ingreso. */
+  idPrefix?: string
   condicion: CondicionPago
   plazoDias: number | null
-  fechaIngresoIso: string
+  /** Para calcular el vencimiento que se muestra. */
+  fechaIngresoIso?: string
+  /** Reemplaza la descripción del ingreso cuando todavía no hay uno. */
+  texto?: string
   puedeEditar: boolean
   fijo?: boolean
   fechaVencimientoFija?: string | null
@@ -36,7 +43,7 @@ export function SelectorCondicionPago({
   const fechaVencimiento = fijo
     ? (fechaVencimientoFija ?? null)
     : calcularFechaVencimiento(condicion, fechaIngresoIso, plazoDias)
-  const texto = textoCondicionAplicada(condicion, fechaVencimiento)
+  const texto = textoPropio ?? textoCondicionAplicada(condicion, fechaVencimiento)
 
   if (!puedeEditar || fijo) {
     return (
@@ -48,9 +55,9 @@ export function SelectorCondicionPago({
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Condición de pago" htmlFor="selector-condicion-pago">
+      <Field label="Condición de pago" htmlFor={`${idPrefix}-condicion-pago`}>
         <Select
-          id="selector-condicion-pago"
+          id={`${idPrefix}-condicion-pago`}
           value={condicion}
           disabled={disabled}
           onChange={(e) => {
@@ -73,11 +80,11 @@ export function SelectorCondicionPago({
       {condicion === 'cuenta_corriente' && (
         <Field
           label="Plazo en días (opcional)"
-          htmlFor="selector-plazo-dias"
-          hint="Pasado el plazo, la deuda se marca como vencida en Cuenta corriente. Sin plazo, nunca vence."
+          htmlFor={`${idPrefix}-plazo-dias`}
+          hint="Pasado el plazo, aparece un aviso en Cuenta corriente. Sin plazo, nunca vence."
         >
           <NumberInput
-            id="selector-plazo-dias"
+            id={`${idPrefix}-plazo-dias`}
             min={1}
             max={365}
             step={1}

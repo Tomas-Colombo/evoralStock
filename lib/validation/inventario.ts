@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { TipoIngreso, TipoProveedor } from '@/lib/types/inventario'
 import { normalizarTelefono } from '@/lib/utils/telefono'
-import { condicionSchema, monedaSchema, plazoOpcionalSchema } from './cuenta-corriente'
+import { condicionHabitualSchema, condicionSchema, monedaSchema, plazoOpcionalSchema } from './cuenta-corriente'
 
 const payloadParams = {
   error: (issue: z.core.$ZodRawIssue) =>
@@ -195,6 +195,13 @@ export function proveedorSchema(tipos: readonly [TipoProveedor, ...TipoProveedor
     },
     payloadParams,
   )
+}
+
+/** Alta: los datos del proveedor más su condición habitual, si se configuró. */
+export function proveedorAltaSchema(tipos: readonly [TipoProveedor, ...TipoProveedor[]]) {
+  return proveedorSchema(tipos).extend({
+    condicionHabitual: condicionHabitualSchema.nullable().optional(),
+  })
 }
 
 /**

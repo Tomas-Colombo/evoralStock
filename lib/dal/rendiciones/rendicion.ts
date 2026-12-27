@@ -29,6 +29,28 @@ export async function listRendiciones(opts?: {
   return (data ?? []) as unknown as RendicionConResumen[]
 }
 
+/** Página de rendiciones de un proveedor, por fecha de generación. */
+export async function listRendicionesDeProveedorPaginado(
+  idProveedor: string,
+  opts: { page: number; pageSize: number; desde?: string; hastaExclusivo?: string },
+): Promise<{ rows: RendicionConResumen[]; total: number }> {
+  const supabase = await createServerClient()
+  let q = supabase
+    .from('rendicion_proveedor')
+    .select('*, proveedor:proveedor(id_proveedor, nombre, telefono)', { count: 'exact' })
+    .eq('id_proveedor', idProveedor)
+  if (opts.desde) q = q.gte('fecha_generacion', opts.desde)
+  if (opts.hastaExclusivo) q = q.lt('fecha_generacion', opts.hastaExclusivo)
+  const from = (opts.page - 1) * opts.pageSize
+  const { data, error, count } = await q
+    .order('fecha_generacion', { ascending: false })
+    .order('id_rendicion', { ascending: false })
+    .range(from, from + opts.pageSize - 1)
+  if (error?.code === 'PGRST103') return { rows: [], total: 0 }
+  if (error) throw new Error(`listRendicionesDeProveedorPaginado: ${error.message}`)
+  return { rows: (data ?? []) as unknown as RendicionConResumen[], total: count ?? 0 }
+}
+
 export async function getRendicionConDetalle(id: string): Promise<RendicionConDetalle | null> {
   const supabase = await createServerClient()
   const { data, error } = await supabase

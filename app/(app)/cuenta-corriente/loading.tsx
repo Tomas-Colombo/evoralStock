@@ -1,18 +1,16 @@
-import { Skeleton } from '@/components/ui/Skeleton'
+import { SkeletonTable, SkeletonTopbar } from '@/components/shell/PageSkeleton'
 
-export default function CuentaCorrienteLoading() {
+export default function LoadingCuentaCorriente() {
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-9 w-36" />
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Skeleton className="h-28" />
-        <Skeleton className="h-28" />
-      </div>
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-72 w-full" />
-    </div>
+    <>
+      <SkeletonTopbar
+        title="Cuenta corriente"
+        subtitle="Saldos, vencimientos y pagos con proveedores por moneda."
+        kpis={[{ label: 'Saldo' }, { label: 'Vencido' }]}
+      />
+      <main className="flex-1 p-4 sm:p-6 space-y-6" aria-busy="true">
+        <SkeletonTable title="Proveedores" rows={8} />
+      </main>
+    </>
   )
 }

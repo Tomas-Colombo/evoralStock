@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
 import { Badge } from '@/components/ui/Badge'
 import { Kpi } from '@/components/ui/Kpi'
@@ -12,11 +12,12 @@ import {
   getPerfilProveedorPorId,
   getProveedor,
 } from '@/lib/dal/inventario/proveedor'
-import { listIngresosDeProveedor } from '@/lib/dal/inventario/ingreso'
-import { listConsignaciones } from '@/lib/dal/consignaciones/consignacion'
-import { listRendiciones } from '@/lib/dal/rendiciones/rendicion'
+import { listIngresosConResumen } from '@/lib/dal/inventario/ingreso'
+import { listConsignacionesDeProveedorPaginado } from '@/lib/dal/consignaciones/consignacion'
+import { listRendicionesDeProveedorPaginado } from '@/lib/dal/rendiciones/rendicion'
 import { getResumenProveedorCuentaCorriente } from '@/lib/dal/cuenta-corriente/resumen'
 import { SaldoCuentaCorrienteCard } from './_components/SaldoCuentaCorrienteCard'
+import { esFechaValida, inicioDelDia, inicioDelDiaSiguiente } from '@/lib/fechas'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
 import { waMeLink } from '@/lib/utils/waMeLink'
 import { ESTADO_CONSIGNACION_LABEL } from '@/lib/types/consignaciones'
@@ -29,6 +30,9 @@ import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui
 import { Card } from '@/components/ui/Card'
 
 const PAGE_SIZE = 10
+const PARAMS_PAGINA = ['ing_page', 'cons_page', 'rend_page'] as const
+type ParamPagina = (typeof PARAMS_PAGINA)[number]
+const SIN_FILAS = { rows: [], total: 0 }
 
 export default async function ProveedorPerfilPage(props: {
   params: Promise<{ id: string }>
@@ -63,63 +67,64 @@ export default async function ProveedorPerfilPage(props: {
   const proveedor = await getProveedor(id)
   if (!proveedor) notFound()
 
-  const [perfil, ingresosAll, consignacionesAll, rendicionesAll, resumenCuentaCorriente] = await Promise.all([
+  // Filtro de fechas compartido por las tres tablas (vacío = sin filtro).
+  const desde = esFechaValida(sp.desde) ? sp.desde : ''
+  const hastaCruda = esFechaValida(sp.hasta) ? sp.hasta : ''
+  const hasta = desde && hastaCruda && hastaCruda < desde ? desde : hastaCruda
+  const paginas = Object.fromEntries(
+    PARAMS_PAGINA.map((p) => [p, Math.max(1, Number.parseInt(sp[p] ?? '1', 10) || 1)]),
+  ) as Record<ParamPagina, number>
+  const rango = {
+    pageSize: PAGE_SIZE,
+    desde: desde ? inicioDelDia(desde) : undefined,
+    hastaExclusivo: hasta ? inicioDelDiaSiguiente(hasta) : undefined,
+  }
+
+  const [perfil, ingresosPagina, consignacionesPagina, rendicionesPagina, resumenCuentaCorriente] = await Promise.all([
     puedeVerAlgunKpi
       ? getPerfilProveedorPorId(id, { puedeVerCostos, puedeVerRendiciones })
       : null,
     puedeVerIngresos
-      ? listIngresosDeProveedor(id).then((r) => proyectarIngresosConResumen(r, puedeVerCostos))
-      : Promise.resolve([]),
-    puedeVerConsignaciones ? listConsignaciones({ idProveedor: id }) : Promise.resolve([]),
+      ? listIngresosConResumen({ ...rango, idProveedor: id, page: paginas.ing_page })
+      : SIN_FILAS,
+    puedeVerConsignaciones
+      ? listConsignacionesDeProveedorPaginado(id, { ...rango, page: paginas.cons_page })
+      : SIN_FILAS,
     puedeVerTablaRendiciones
-      ? listRendiciones({ idProveedor: id })
-      : Promise.resolve([]),
+      ? listRendicionesDeProveedorPaginado(id, { ...rango, page: paginas.rend_page })
+      : SIN_FILAS,
     puedeVerCuentaCorriente ? getResumenProveedorCuentaCorriente(id) : Promise.resolve([]),
   ])
 
-  // Filtro de fechas compartido (vacío = sin filtro). El input <input type="date">
-  // manda 'YYYY-MM-DD'; sumamos 23:59:59 al hasta para que sea inclusive.
-  const desdeMs = sp.desde ? new Date(sp.desde).getTime() : null
-  const hastaMs = sp.hasta
-    ? new Date(new Date(sp.hasta).setHours(23, 59, 59, 999)).getTime()
-    : null
-
-  function enRango(iso: string): boolean {
-    if (!desdeMs && !hastaMs) return true
-    const t = new Date(iso).getTime()
-    if (desdeMs && t < desdeMs) return false
-    if (hastaMs && t > hastaMs) return false
-    return true
-  }
-
-  const ingresosFiltrados = ingresosAll.filter((i) => enRango(i.fecha))
-  const consignacionesFiltradas = consignacionesAll.filter((c) => enRango(c.fecha))
-  const rendicionesFiltradas = rendicionesAll.filter((r) => enRango(r.fecha_generacion))
-
-  const ingPage = Math.max(1, Number.parseInt(sp.ing_page ?? '1', 10) || 1)
-  const consPage = Math.max(1, Number.parseInt(sp.cons_page ?? '1', 10) || 1)
-  const rendPage = Math.max(1, Number.parseInt(sp.rend_page ?? '1', 10) || 1)
-
-  const ingresos = ingresosFiltrados.slice((ingPage - 1) * PAGE_SIZE, ingPage * PAGE_SIZE)
-  const consignaciones = consignacionesFiltradas.slice((consPage - 1) * PAGE_SIZE, consPage * PAGE_SIZE)
-  const rendiciones = rendicionesFiltradas.slice((rendPage - 1) * PAGE_SIZE, rendPage * PAGE_SIZE)
+  const ingresos = proyectarIngresosConResumen(ingresosPagina.rows, puedeVerCostos)
+  const consignaciones = consignacionesPagina.rows
+  const rendiciones = rendicionesPagina.rows
 
   const wa = waMeLink(proveedor.telefono)
 
   // Se vuelve por donde se vino: los detalles a los que salta este perfil
   // reciben un `?from=` con la URL actual, así el botón "volver" del Topbar
-  // devuelve acá y no al listado de la otra sección. Cada tabla propaga SU
-  // paginación (el resto ya está en la primera página, no hace falta fijarla).
-  function volverAqui(pageKey?: 'ing_page' | 'cons_page' | 'rend_page', page = 1): string {
+  // devuelve acá, con el mismo período y las mismas páginas.
+  function hrefFicha(pags: Record<ParamPagina, number>): string {
     const qs = new URLSearchParams()
-    if (sp.desde) qs.set('desde', sp.desde)
-    if (sp.hasta) qs.set('hasta', sp.hasta)
-    if (pageKey && page > 1) qs.set(pageKey, String(page))
+    if (desde) qs.set('desde', desde)
+    if (hasta) qs.set('hasta', hasta)
+    for (const p of PARAMS_PAGINA) if (pags[p] > 1) qs.set(p, String(pags[p]))
     // Sin esto, al volver acá se perdería a dónde vuelve esta misma ficha.
     if (sp.from) qs.set('from', sp.from)
     const query = qs.toString()
     return `/proveedores/${id}${query ? `?${query}` : ''}`
   }
+
+  // Página que ya no existe: esa tabla vuelve a la primera, sin perder el resto.
+  const validas = {
+    ing_page: ingresos.length > 0 ? paginas.ing_page : 1,
+    cons_page: consignaciones.length > 0 ? paginas.cons_page : 1,
+    rend_page: rendiciones.length > 0 ? paginas.rend_page : 1,
+  }
+  if (PARAMS_PAGINA.some((p) => validas[p] !== paginas[p])) redirect(hrefFicha(validas))
+
+  const volverHref = hrefFicha(paginas)
 
   return (
     <>
@@ -241,7 +246,7 @@ export default async function ProveedorPerfilPage(props: {
         {puedeVerCuentaCorriente && (
           <SaldoCuentaCorrienteCard
             idProveedor={id}
-            volverHref={volverAqui()}
+            volverHref={volverHref}
             resumen={resumenCuentaCorriente}
           />
         )}
@@ -252,8 +257,9 @@ export default async function ProveedorPerfilPage(props: {
             <FiltroPeriodo
               ariaLabel="Filtrar perfil por período"
               idPrefix="perfil-proveedor"
-              desde={sp.desde ?? ''}
-              hasta={sp.hasta ?? ''}
+              desde={desde}
+              hasta={hasta}
+              paramPagina={PARAMS_PAGINA}
             />
           </div>
         )}
@@ -265,7 +271,7 @@ export default async function ProveedorPerfilPage(props: {
             <div className="border-b border-border px-4 py-3 flex items-baseline justify-between">
               <h3 className="font-display text-lg">Ingresos de mercadería</h3>
               <span className="text-xs text-muted font-mono">
-                {ingresosFiltrados.length} en el período
+                {ingresosPagina.total} en el período
               </span>
             </div>
             {ingresos.length === 0 ? (
@@ -303,7 +309,7 @@ export default async function ProveedorPerfilPage(props: {
                         {puedeVerCostos && <Td align="right" className="font-mono">{i.total_costo != null ? fmtMoney(i.total_costo) : '—'}</Td>}
                         <Td align="right">
                           <Link
-                            href={`/inventario/ingresos/${i.id_ingreso}?from=${encodeURIComponent(volverAqui('ing_page', ingPage))}`}
+                            href={`/inventario/ingresos/${i.id_ingreso}?from=${encodeURIComponent(volverHref)}`}
                             className="-mx-2 rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                           >
                             Ver
@@ -318,9 +324,10 @@ export default async function ProveedorPerfilPage(props: {
           </TableFrame>
           <PaginacionUrl
             param="ing_page"
-            page={ingPage}
+            page={paginas.ing_page}
             pageSize={PAGE_SIZE}
-            total={ingresosFiltrados.length}
+            scroll={false}
+            total={ingresosPagina.total}
           />
         </section>
         )}
@@ -332,7 +339,7 @@ export default async function ProveedorPerfilPage(props: {
             <div className="border-b border-border px-4 py-3 flex items-baseline justify-between">
               <h3 className="font-display text-lg">Consignaciones</h3>
               <span className="text-xs text-muted font-mono">
-                {consignacionesFiltradas.length} en el período
+                {consignacionesPagina.total} en el período
               </span>
             </div>
             {consignaciones.length === 0 ? (
@@ -366,7 +373,7 @@ export default async function ProveedorPerfilPage(props: {
                         <Td align="right" className="font-mono">{c.devueltos}</Td>
                         <Td align="right">
                           <Link
-                            href={`/consignaciones/${c.id_consignacion}?from=${encodeURIComponent(volverAqui('cons_page', consPage))}`}
+                            href={`/consignaciones/${c.id_consignacion}?from=${encodeURIComponent(volverHref)}`}
                             className="-mx-2 rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                           >
                             Ver
@@ -381,9 +388,10 @@ export default async function ProveedorPerfilPage(props: {
           </TableFrame>
           <PaginacionUrl
             param="cons_page"
-            page={consPage}
+            page={paginas.cons_page}
             pageSize={PAGE_SIZE}
-            total={consignacionesFiltradas.length}
+            scroll={false}
+            total={consignacionesPagina.total}
           />
         </section>
 
@@ -396,7 +404,7 @@ export default async function ProveedorPerfilPage(props: {
             <div className="border-b border-border px-4 py-3 flex items-baseline justify-between">
               <h3 className="font-display text-lg">Rendiciones</h3>
               <span className="text-xs text-muted font-mono">
-                {rendicionesFiltradas.length} en el período
+                {rendicionesPagina.total} en el período
               </span>
             </div>
             {rendiciones.length === 0 ? (
@@ -434,7 +442,7 @@ export default async function ProveedorPerfilPage(props: {
                         <Td align="right" className="font-mono">{fmtMoney(r.monto_total)}</Td>
                         <Td align="right">
                           <Link
-                            href={`/rendiciones/${r.id_rendicion}?from=${encodeURIComponent(volverAqui('rend_page', rendPage))}`}
+                            href={`/rendiciones/${r.id_rendicion}?from=${encodeURIComponent(volverHref)}`}
                             className="-mx-2 rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                           >
                             Ver
@@ -449,9 +457,10 @@ export default async function ProveedorPerfilPage(props: {
           </TableFrame>
           <PaginacionUrl
             param="rend_page"
-            page={rendPage}
+            page={paginas.rend_page}
             pageSize={PAGE_SIZE}
-            total={rendicionesFiltradas.length}
+            scroll={false}
+            total={rendicionesPagina.total}
           />
         </section>
         )}

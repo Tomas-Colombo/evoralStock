@@ -1,6 +1,10 @@
 import 'server-only'
+import { errorDeRpc } from '@/lib/dal/errors'
 import { createServerClient } from '@/lib/dal/supabase'
-import type { ProveedorInsert, ProveedorRow } from '@/lib/types/inventario'
+import type { CondicionHabitual } from '@/lib/types/cuenta-corriente'
+import type { ProveedorInsert, ProveedorRow, TipoProveedor } from '@/lib/types/inventario'
+import type { EstadoActivoFiltro } from '@/lib/utils/estadoActivo'
+import { filtroOrContiene } from '@/lib/utils/patron-like'
 
 export async function listProveedores(): Promise<ProveedorRow[]> {
   const supabase = await createServerClient()
@@ -8,6 +12,34 @@ export async function listProveedores(): Promise<ProveedorRow[]> {
     .from('proveedor').select('*').order('nombre', { ascending: true })
   if (error) throw new Error(`listProveedores: ${error.message}`)
   return (data ?? []) as ProveedorRow[]
+}
+
+/** Página del listado de Proveedores, filtrada en la base. */
+export async function listProveedoresPaginado(opts: {
+  page: number
+  pageSize: number
+  estado?: EstadoActivoFiltro
+  tipo?: TipoProveedor
+  /** Busca por nombre, CUIT o teléfono. */
+  search?: string
+}): Promise<{ rows: ProveedorRow[]; total: number }> {
+  const supabase = await createServerClient()
+  let q = supabase.from('proveedor').select('*', { count: 'exact' })
+  if (opts.estado === 'activos') q = q.eq('activo', true)
+  if (opts.estado === 'baja') q = q.eq('activo', false)
+  if (opts.tipo) q = q.eq('tipo', opts.tipo)
+  const texto = opts.search?.trim()
+  if (texto) q = q.or(filtroOrContiene(['nombre', 'cuit', 'telefono'], texto))
+
+  const from = (opts.page - 1) * opts.pageSize
+  const { data, error, count } = await q
+    .order('nombre', { ascending: true })
+    // Desempate: dos proveedores con el mismo nombre no deben repetirse entre páginas.
+    .order('id_proveedor', { ascending: true })
+    .range(from, from + opts.pageSize - 1)
+  if (error?.code === 'PGRST103') return { rows: [], total: 0 }
+  if (error) throw new Error(`listProveedoresPaginado: ${error.message}`)
+  return { rows: (data ?? []) as ProveedorRow[], total: count ?? 0 }
 }
 
 export async function listProveedoresActivos(): Promise<ProveedorRow[]> {
@@ -37,12 +69,34 @@ export async function getProveedor(id: string): Promise<ProveedorRow | null> {
   return (data ?? null) as ProveedorRow | null
 }
 
-export async function createProveedor(input: ProveedorInsert): Promise<ProveedorRow> {
+/** Alta con su condición habitual en una sola transacción (00201). */
+export async function crearProveedor(input: {
+  nombre: string
+  tipo: TipoProveedor
+  telefono: string | null
+  email: string | null
+  cuit: string | null
+  dias_rotacion: number | null
+  notas: string | null
+  condicionHabitual: CondicionHabitual | null
+  ip?: string | null
+}): Promise<{ ok: true; idProveedor: string } | { ok: false; reason: string }> {
   const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('proveedor').insert(input).select('*').single()
-  if (error) throw new Error(`createProveedor: ${error.message}`)
-  return data as ProveedorRow
+  const { data, error } = await supabase.rpc('sp_crear_proveedor', {
+    p_nombre: input.nombre,
+    p_tipo: input.tipo,
+    p_telefono: input.telefono,
+    p_email: input.email,
+    p_cuit: input.cuit,
+    p_dias_rotacion: input.dias_rotacion,
+    p_notas: input.notas,
+    p_condicion: input.condicionHabitual?.condicion ?? null,
+    p_plazo_dias: input.condicionHabitual?.plazoDias ?? null,
+    p_moneda: input.condicionHabitual?.moneda ?? 'ARS',
+    p_ip: input.ip ?? null,
+  })
+  if (error) return { ok: false, reason: errorDeRpc('sp_crear_proveedor', error) }
+  return { ok: true, idProveedor: data as string }
 }
 
 export async function updateProveedor(

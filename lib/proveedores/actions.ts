@@ -5,9 +5,11 @@ import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
 import { verifySession, type Session } from '@/lib/dal/session'
 import { capacidades, tiposProveedorPermitidos } from '@/lib/modulos/capacidades'
-import { proveedorSchema, extraerReasonZod } from '@/lib/validation/inventario'
-import { createProveedor } from '@/lib/dal/inventario/proveedor'
+import { proveedorAltaSchema, extraerReasonZod } from '@/lib/validation/inventario'
+import { crearProveedor } from '@/lib/dal/inventario/proveedor'
+import type { CondicionHabitual } from '@/lib/types/cuenta-corriente'
 import type { TipoProveedor } from '@/lib/types/inventario'
+import { getClientIp } from '@/lib/utils/ip'
 
 type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; reason: string }
 
@@ -33,34 +35,51 @@ export async function createProveedorAction(input: {
   cuit?: string | null
   dias_rotacion?: number | null
   notas?: string | null
+  condicionHabitual?: CondicionHabitual | null
 }): Promise<ActionResult<{ id: string }>> {
   const g = await guarded('crear')
   if ('error' in g) return { ok: false, reason: g.error }
 
   const cap = capacidades(g.session.modulosHabilitados)
   const tipos = tiposProveedorPermitidos(cap)
-  const schema = proveedorSchema(tipos)
+  const schema = proveedorAltaSchema(tipos)
   const parsed = schema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, reason: extraerReasonZod(parsed.error) }
   }
 
-  try {
-    const row = await createProveedor({
-      id_tenant: g.tenantId,
-      nombre: parsed.data.nombre.trim(),
-      tipo: parsed.data.tipo,
-      telefono: parsed.data.telefono?.trim() || null,
-      email: parsed.data.email?.trim() || null,
-      cuit: parsed.data.cuit?.trim() || null,
-      dias_rotacion: parsed.data.dias_rotacion ?? null,
-      notas: parsed.data.notas?.trim() || null,
-    })
-    revalidatePath('/proveedores')
-    return { ok: true, data: { id: row.id_proveedor } }
-  } catch (e) {
-    const msg = (e as Error).message
-    if (msg.includes('module-disabled')) return { ok: false, reason: 'module-disabled' }
-    return { ok: false, reason: msg }
+  // Dar de alta un proveedor no alcanza para fijar cómo se le paga.
+  const condicionHabitual = parsed.data.condicionHabitual ?? null
+  if (condicionHabitual) {
+    try {
+      await requireModuleRole(g.session, 'cuenta_corriente', 'editar')
+    } catch (error) {
+      if (error instanceof AuthorizationError) return { ok: false, reason: error.reason }
+      throw error
+    }
   }
+
+  const res = await crearProveedor({
+    nombre: parsed.data.nombre.trim(),
+    tipo: parsed.data.tipo,
+    telefono: parsed.data.telefono?.trim() || null,
+    email: parsed.data.email?.trim() || null,
+    cuit: parsed.data.cuit?.trim() || null,
+    dias_rotacion: parsed.data.dias_rotacion ?? null,
+    notas: parsed.data.notas?.trim() || null,
+    condicionHabitual,
+    ip: await getClientIp(),
+  })
+  if (!res.ok) {
+    if (res.reason.includes('module-disabled')) return { ok: false, reason: 'module-disabled' }
+    return res
+  }
+
+  revalidatePath('/proveedores')
+  if (condicionHabitual) {
+    revalidatePath('/cuenta-corriente', 'layout')
+    revalidatePath('/inventario/ingresos/nuevo')
+    revalidatePath('/inventario/productos/nuevo')
+  }
+  return { ok: true, data: { id: res.idProveedor } }
 }

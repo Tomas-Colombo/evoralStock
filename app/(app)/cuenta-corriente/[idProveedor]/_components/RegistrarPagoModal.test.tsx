@@ -3,6 +3,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RegistrarPagoModal } from './RegistrarPagoModal'
 
 const mockRegistrarPago = vi.fn()
+const mockBuscarCargos = vi.fn()
+
+const CARGO = {
+  id_cargo: 'c-1',
+  id_proveedor: '00000000-0000-4000-8000-000000000001',
+  origen: 'ingreso',
+  id_ingreso: 'i-1',
+  numero_remito: 'R-1',
+  numero_parte: null,
+  fecha: '2026-03-10',
+  fecha_vencimiento: null,
+  moneda: 'ARS',
+  total: 2000,
+  dirigido: 0,
+  a_cuenta: 0,
+  pagado: 0,
+  resta: 2000,
+  vencido: false,
+}
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -11,12 +30,14 @@ vi.mock('@/components/ui/Toast', () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
 }))
 vi.mock('../../actions', () => ({
+  buscarCargosPendientesAction: (...args: unknown[]) => mockBuscarCargos(...args),
   registrarPagoProveedorAction: (...args: unknown[]) => mockRegistrarPago(...args),
 }))
 
 describe('RegistrarPagoModal', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockBuscarCargos.mockResolvedValue({ ok: true, data: { cargos: [], hayMas: false } })
   })
 
   it('doble clic en registrar pago: envía una sola operación con el mismo idOperacion', async () => {
@@ -36,7 +57,6 @@ describe('RegistrarPagoModal', () => {
         fechaHoyIso="2026-03-25"
         cotizacionVigente={1500}
         cuentasDestino={[]}
-        cargos={[]}
         resumen={[{ moneda: 'ARS', saldo: 5000, vencido: 0, sin_valorizar: 0 }]}
       />,
     )
@@ -66,7 +86,6 @@ describe('RegistrarPagoModal', () => {
         fechaHoyIso="2026-03-25"
         cotizacionVigente={1500}
         cuentasDestino={[]}
-        cargos={[]}
         resumen={[{ moneda: 'ARS', saldo: 5000, vencido: 0, sin_valorizar: 0 }]}
       />,
     )
@@ -95,7 +114,6 @@ describe('RegistrarPagoModal', () => {
         fechaHoyIso="2026-03-25"
         cotizacionVigente={1500}
         cuentasDestino={[]}
-        cargos={[]}
         resumen={[{ moneda: 'ARS', saldo: 5000, vencido: 0, sin_valorizar: 0 }]}
       />,
     )
@@ -110,7 +128,8 @@ describe('RegistrarPagoModal', () => {
     ).toBeInTheDocument()
   })
 
-  it('avisa cuando supera solo la factura elegida sin superar el saldo total', () => {
+  it('avisa cuando supera solo la factura elegida sin superar el saldo total', async () => {
+    mockBuscarCargos.mockResolvedValue({ ok: true, data: { cargos: [CARGO], hayMas: false } })
     render(
       <RegistrarPagoModal
         open={true}
@@ -119,29 +138,11 @@ describe('RegistrarPagoModal', () => {
         fechaHoyIso="2026-03-25"
         cotizacionVigente={1500}
         cuentasDestino={[]}
-        cargos={[
-          {
-            id_cargo: 'c-1',
-            id_proveedor: '00000000-0000-4000-8000-000000000001',
-            origen: 'ingreso',
-            id_ingreso: 'i-1',
-            numero_remito: 'R-1',
-            numero_parte: null,
-            fecha: '2026-03-10',
-            fecha_vencimiento: null,
-            moneda: 'ARS',
-            total: 2000,
-            dirigido: 0,
-            a_cuenta: 0,
-            pagado: 0,
-            resta: 2000,
-            vencido: false,
-          },
-        ]}
         resumen={[{ moneda: 'ARS', saldo: 5000, vencido: 0, sin_valorizar: 0 }]}
       />,
     )
 
+    await screen.findByRole('option', { name: /R-1/ })
     fireEvent.change(screen.getByLabelText(/aplicar a/i), {
       target: { value: 'c-1' },
     })
@@ -164,7 +165,6 @@ describe('RegistrarPagoModal', () => {
         fechaHoyIso="2026-03-25"
         cotizacionVigente={1500}
         cuentasDestino={[]}
-        cargos={[]}
         resumen={[{ moneda: 'ARS', saldo: 5000, vencido: 0, sin_valorizar: 0 }]}
       />,
     )
@@ -178,5 +178,41 @@ describe('RegistrarPagoModal', () => {
     expect(
       screen.queryByText(/el pago supera lo que resta de esta factura/i),
     ).toBeNull()
+  })
+
+  it('si quedaron facturas afuera deja buscar por remito y no pierde la elegida', async () => {
+    mockBuscarCargos.mockResolvedValue({ ok: true, data: { cargos: [CARGO], hayMas: true } })
+    mockRegistrarPago.mockResolvedValue({ ok: true, data: { idPago: 'p-1' } })
+
+    render(
+      <RegistrarPagoModal
+        open={true}
+        onClose={vi.fn()}
+        idProveedor="00000000-0000-4000-8000-000000000001"
+        fechaHoyIso="2026-03-25"
+        cotizacionVigente={1500}
+        cuentasDestino={[]}
+        resumen={[{ moneda: 'ARS', saldo: 5000, vencido: 0, sin_valorizar: 0 }]}
+      />,
+    )
+
+    await screen.findByRole('option', { name: /R-1/ })
+    fireEvent.change(screen.getByLabelText(/aplicar a/i), { target: { value: 'c-1' } })
+
+    mockBuscarCargos.mockResolvedValue({ ok: true, data: { cargos: [], hayMas: false } })
+    fireEvent.change(screen.getByLabelText('Buscar factura por remito'), {
+      target: { value: 'R-99' },
+    })
+    await waitFor(() =>
+      expect(mockBuscarCargos).toHaveBeenLastCalledWith(
+        expect.objectContaining({ moneda: 'ARS', remito: 'R-99' }),
+      ),
+    )
+
+    fireEvent.change(screen.getByLabelText('Monto entregado'), { target: { value: '1000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar pago' }))
+    await waitFor(() =>
+      expect(mockRegistrarPago).toHaveBeenCalledWith(expect.objectContaining({ idCargo: 'c-1' })),
+    )
   })
 })

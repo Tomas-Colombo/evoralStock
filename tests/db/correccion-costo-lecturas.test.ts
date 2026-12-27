@@ -18,7 +18,6 @@ const {
 
 const {
   listIngresosConResumen,
-  listIngresosDeProveedor,
   getIngreso,
 } = await import('@/lib/dal/inventario/ingreso')
 
@@ -435,7 +434,7 @@ describe.skipIf(!hasTestDb)('Slice 2b — Lecturas DAL de corrección de costo c
     expect(avisos?.actualizaCostoProducto).toBe(true)
   })
 
-  it('listIngresosConResumen y listIngresosDeProveedor usan el último costo tras dos correcciones, igual que el detalle', async () => {
+  it('listIngresosConResumen, con y sin filtro de proveedor, usa el último costo tras dos correcciones, igual que el detalle', async () => {
     const t = await setupBase('lec-totales-2corr')
     const { data: idProd } = await t.authAdmin.rpc('sp_create_producto', {
       p_id_categoria: t.idCategoria,
@@ -467,13 +466,13 @@ describe.skipIf(!hasTestDb)('Slice 2b — Lecturas DAL de corrección de costo c
     currentClient = t.authAdmin
     const [lista, delProveedor, detalle, ultimas] = await Promise.all([
       listIngresosConResumen(),
-      listIngresosDeProveedor(t.idProvCompra),
+      listIngresosConResumen({ idProveedor: t.idProvCompra }),
       getIngreso(idIngreso),
       getUltimasCorreccionesIngreso(detalles),
     ])
 
     const rowLista = lista.rows.find((r) => r.id_ingreso === idIngreso)
-    const rowProv = delProveedor.find((r) => r.id_ingreso === idIngreso)
+    const rowProv = delProveedor.rows.find((r) => r.id_ingreso === idIngreso)
     const totalDetalle = (detalle?.detalle ?? []).reduce(
       (acc, d) => acc + d.cantidad * (ultimas.get(d.id_detalle)?.costoNuevo ?? d.costo_unitario ?? 0),
       0,
