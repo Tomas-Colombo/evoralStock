@@ -257,6 +257,10 @@ export interface ProductoConDetalle extends ProductoRow {
   moneda_vigente: string | null
   stock_disponible: number
   stock_total: number
+  /** Días de la unidad disponible más vieja; null si no hay disponibles. */
+  dias_en_stock?: number | null
+  /** Unidades que cumplen el filtro de antigüedad; null si no se filtró. */
+  stock_antiguo?: number | null
 }
 
 /** Producto con detalle omitiendo claves sensibles de costo y margen. */

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
 import { EscanearCodigoButton } from '@/components/inventario/EscanearCodigoButton'
 import { Table, type Column } from '@/components/ui/Table'
+import { OPCIONES_FILTRO_STOCK, type FiltroStock } from '@/lib/inventario/dominio/filtro-stock'
 import { rankearProductos } from '@/lib/inventario/dominio/producto-match'
 import type { EstadoActivoFiltro } from '@/lib/utils/estadoActivo'
 import type { ProductoBuscadorItem } from '@/lib/dal/inventario/producto'
@@ -25,6 +26,7 @@ export function ProductosTableClient({
   initialSearch,
   initialCategoria,
   initialEstado = 'activos',
+  initialStock = '',
   page,
   pageSize,
   total,
@@ -40,6 +42,7 @@ export function ProductosTableClient({
   initialSearch: string
   initialCategoria: string
   initialEstado?: EstadoActivoFiltro
+  initialStock?: FiltroStock
   page: number
   pageSize: number
   total: number
@@ -58,6 +61,7 @@ export function ProductosTableClient({
   const [cat, setCat] = useValorSincronizado(initialCategoria)
   const [tenencia, setTenencia] = useValorSincronizado(initialTenencia ?? '')
   const [estado, setEstado] = useValorSincronizado<EstadoActivoFiltro>(initialEstado)
+  const [stock, setStock] = useValorSincronizado<FiltroStock>(initialStock)
   const [pending, startTransition] = useTransition()
   const [editing, setEditing] = useState<ProductoSinCosto | null>(null)
   const cargando = pending || pendienteUrl
@@ -88,12 +92,14 @@ export function ProductosTableClient({
     nextCat = cat,
     nextTenencia = tenencia,
     nextEstado = estado,
+    nextStock = stock,
   ) {
     aplicarUrl({
       q: nextQ.trim() || null,
       cat: nextCat || null,
       tenencia: tenenciaStock && nextTenencia ? nextTenencia : null,
       estado: nextEstado === 'activos' ? null : nextEstado,
+      stock: nextStock || null,
     })
   }
 
@@ -149,6 +155,12 @@ export function ProductosTableClient({
               <Badge variant="warning">
                 <span className="whitespace-nowrap">Bajo</span>
               </Badge>
+            )}
+            {r.stock_antiguo != null && r.dias_en_stock != null && (
+              <span className="w-full whitespace-nowrap text-xs text-muted">
+                {r.stock_antiguo} de {r.stock_disponible} · hasta{' '}
+                {r.dias_en_stock.toLocaleString('es-AR')} días
+              </span>
             )}
           </div>
         )
@@ -226,14 +238,20 @@ export function ProductosTableClient({
       : null
   const estadoActivo =
     initialEstado === 'baja' ? 'De baja' : initialEstado === 'todos' ? 'Todos' : null
-  const hayFiltros = Boolean(initialSearch || categoriaActiva || tenenciaActiva || estadoActivo)
+  const stockActivo = initialStock
+    ? OPCIONES_FILTRO_STOCK.find((o) => o.value === initialStock)?.label
+    : null
+  const hayFiltros = Boolean(
+    initialSearch || categoriaActiva || tenenciaActiva || estadoActivo || stockActivo,
+  )
 
   function limpiarFiltros() {
     setQ('')
     setCat('')
     setTenencia('')
     setEstado('activos')
-    applyFilters('', '', '', 'activos')
+    setStock('')
+    applyFilters('', '', '', 'activos', '')
   }
 
   // Elegir una sugerencia filtra la tabla a ese producto.
@@ -314,6 +332,22 @@ export function ProductosTableClient({
               <option value="baja">De baja</option>
               <option value="todos">Todos</option>
             </Select>
+            <Select
+              aria-label="Stock y precio"
+              value={stock}
+              onChange={(e) => {
+                const next = e.target.value as FiltroStock
+                setStock(next)
+                applyFilters(q, cat, tenencia, estado, next)
+              }}
+              className="w-auto"
+            >
+              {OPCIONES_FILTRO_STOCK.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
             <Button variant="neutral" onClick={() => applyFilters()} className="shrink-0">
               Aplicar
             </Button>
@@ -328,6 +362,7 @@ export function ProductosTableClient({
           {categoriaActiva && <FiltroChip>{categoriaActiva}</FiltroChip>}
           {tenenciaActiva && <FiltroChip>{tenenciaActiva}</FiltroChip>}
           {estadoActivo && <FiltroChip>{estadoActivo}</FiltroChip>}
+          {stockActivo && <FiltroChip>{stockActivo}</FiltroChip>}
           <Button
             variant="bare"
             type="button"

@@ -22,6 +22,12 @@ export interface ListProductosOpts {
   idCategoria?: string
   soloActivos?: boolean
   estado?: EstadoActivoFiltro
+  /** Solo productos sin unidades disponibles. */
+  sinStock?: boolean
+  /** Solo productos sin precio de venta. */
+  sinPrecio?: boolean
+  /** Solo productos con alguna unidad disponible desde hace N días o más. */
+  diasMinimos?: number | null
   /** 1-based page. Pagination only kicks in when both page & pageSize are set. */
   page?: number
   pageSize?: number
@@ -71,6 +77,9 @@ async function queryProductos(
     p_limit: paginate ? opts!.pageSize! : null,
     p_offset: paginate ? (opts!.page! - 1) * opts!.pageSize! : 0,
     p_solo_baja: soloBaja,
+    p_sin_stock: opts?.sinStock ?? false,
+    p_dias_minimos: opts?.diasMinimos ?? null,
+    p_sin_precio: opts?.sinPrecio ?? false,
   })
   if (error) throw new Error(`listProductosConDetalle: ${error.message}`)
 
@@ -137,6 +146,9 @@ export async function listProductosSinCostoPaginado(opts: {
   idCategoria?: string
   soloActivos?: boolean
   estado?: EstadoActivoFiltro
+  sinStock?: boolean
+  sinPrecio?: boolean
+  diasMinimos?: number | null
   page: number
   pageSize: number
 }): Promise<{ rows: ProductoSinCosto[]; total: number }> {

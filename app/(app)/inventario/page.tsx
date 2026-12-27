@@ -19,6 +19,7 @@ import {
   listAlertaRotacionVencida,
 } from '@/lib/dal/reportes/reportes'
 import { hasModuleAccess, puedeCorregirCostos, puedeVerProveedores } from '@/lib/dal/guard'
+import { criterioStock, parsearFiltroStock } from '@/lib/inventario/dominio/filtro-stock'
 import { capacidades } from '@/lib/modulos/capacidades'
 import { obtenerStockPorTenencia } from '@/lib/dal/revendedoras/consignacion'
 import type { ProveedorCondicionPagoRow } from '@/lib/types/cuenta-corriente'
@@ -33,12 +34,13 @@ import { ProductosTableClient } from './_components/ProductosTableClient'
  * cifras rápidas y accesos directos a los demás sub-módulos.
  */
 export default async function InventarioHome(props: {
-  searchParams: Promise<{ q?: string; cat?: string; page?: string; tenencia?: string; estado?: string }>
+  searchParams: Promise<{ q?: string; cat?: string; page?: string; tenencia?: string; estado?: string; stock?: string }>
 }) {
   const session = await verifySession()
   const searchParams = await props.searchParams
   const page = Math.max(1, Number.parseInt(searchParams.page ?? '1', 10) || 1)
   const estado = parsearEstadoActivo(searchParams.estado)
+  const filtroStock = parsearFiltroStock(searchParams.stock)
   const tieneModuloRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
   const puedeCargarCostos = hasModuleAccess(session, 'inventario', 'cargar_costos')
   const verProveedores = puedeVerProveedores(session)
@@ -66,6 +68,7 @@ export default async function InventarioHome(props: {
       search: searchParams.q,
       idCategoria: searchParams.cat,
       estado,
+      ...criterioStock(filtroStock),
       page,
       pageSize: PRODUCTOS_PAGE_SIZE,
     }),
@@ -189,6 +192,7 @@ export default async function InventarioHome(props: {
             initialSearch={searchParams.q ?? ''}
             initialCategoria={searchParams.cat ?? ''}
             initialEstado={estado}
+            initialStock={filtroStock}
             page={page}
             pageSize={PRODUCTOS_PAGE_SIZE}
             total={total}

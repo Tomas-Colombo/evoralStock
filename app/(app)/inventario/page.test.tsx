@@ -146,6 +146,21 @@ describe('InventarioHome', () => {
     )
   })
 
+  it('traduce el filtro de stock para la base e ignora valores desconocidos', async () => {
+    vi.mocked(guardModule.hasModuleAccess).mockReturnValue(false)
+    for (const [stock, esperado] of [
+      ['sin', { sinStock: true, diasMinimos: null }],
+      ['sin_precio', { sinStock: false, sinPrecio: true, diasMinimos: null }],
+      ['90', { sinStock: false, diasMinimos: 90 }],
+      ['7', { sinStock: false, diasMinimos: null }],
+    ] as const) {
+      await InventarioHome({ searchParams: Promise.resolve({ stock }) })
+      expect(productoDal.listProductosSinCostoPaginado).toHaveBeenLastCalledWith(
+        expect.objectContaining(esperado),
+      )
+    }
+  })
+
   it('pasa estado "baja" o "todos" al DAL y mantiene solo activos para NuevoProductoModalButton', async () => {
     vi.mocked(guardModule.hasModuleAccess).mockReturnValue(false)
     const activos = [{ id_producto: 'a1', nombre: 'Activo', sku: 'A-1' }]

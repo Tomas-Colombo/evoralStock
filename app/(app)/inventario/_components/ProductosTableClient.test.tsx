@@ -75,6 +75,30 @@ describe('ProductosTableClient', () => {
     expect(pushMock).toHaveBeenCalledWith('/inventario/buscar/QR%2FABC%20123')
   })
 
+  it('filtra por antigüedad de stock y muestra cuántas unidades son', () => {
+    const props = {
+      catalogo: [],
+      categorias: [],
+      initialSearch: '',
+      initialCategoria: '',
+      page: 1,
+      pageSize: 20,
+      total: 1,
+    }
+    const { rerender } = render(<ProductosTableClient {...props} rows={[productoRow()]} />)
+    fireEvent.change(screen.getByLabelText('Stock y precio'), { target: { value: '90' } })
+    expect(replaceMock.mock.calls.concat(pushMock.mock.calls)[0][0]).toContain('stock=90')
+
+    rerender(
+      <ProductosTableClient
+        {...props}
+        initialStock="90"
+        rows={[productoRow({ dias_en_stock: 120, stock_antiguo: 2 })]}
+      />,
+    )
+    expect(screen.getByText(/2 de 5 · hasta 120 días/)).toBeInTheDocument()
+  })
+
   it('conserva el estado elegido al buscar y Limpiar filtros vuelve a Activos', () => {
     searchParamsActual = new URLSearchParams('estado=baja')
     window.history.replaceState(null, '', '/inventario?estado=baja')
