@@ -23,3 +23,9 @@ Si una Server Action solo autoriza, valida con Zod y hace **una sola llamada** a
 ## Excepción: `lib/ayuda`
 
 `lib/ayuda` no tiene carpeta `aplicacion/` porque por invariante de aislamiento (`REQ-AYUDA-V2-14`, verificado en `lib/ayuda/imports.test.ts`) ningún archivo bajo `lib/ayuda/**` (salvo `config.ts` y tests) puede importar `lib/dal`. La decisión BM25 vive en [`lib/ayuda/dominio/recuperacion.ts`](../lib/ayuda/dominio/recuperacion.ts) y la coordinación con sesión y cuota vive en [`app/api/ayuda/chat/compuertas.ts`](../app/api/ayuda/chat/compuertas.ts).
+
+## Módulos y prohibición de ciclos
+
+Un módulo `<m>` bajo `lib/` agrupa todo lo que le pertenece por dominio, sin importar la carpeta: `lib/<m>/**`, `lib/<m>.ts`, `lib/dal/<m>/**`, `lib/dal/<m>.ts`, `lib/types/<m>.ts` y `lib/validation/<m>.ts` (`permisos` forma parte de `administracion`).
+
+No se permiten dependencias circulares (ni siquiera de `import type`, re-exports o `import()` dinámicos) entre archivos de `app/`, `components/` y `lib/`, ni entre módulos de `lib/`. Lo controla [`tests/arquitectura-ciclos.test.ts`](../tests/arquitectura-ciclos.test.ts) sin excepciones.
