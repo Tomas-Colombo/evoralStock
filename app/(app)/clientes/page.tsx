@@ -1,7 +1,7 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { listClientesPaginado } from '@/lib/dal/clientes/cliente'
-import { ORDEN_CLIENTES_LABEL, type OrdenClientes } from '@/lib/types/ventas'
+import { ORDEN_CLIENTES_LABEL, type OrdenClientes } from '@/lib/types/clientes'
 import { parsearEstadoActivo } from '@/lib/utils/estadoActivo'
 import { ClientesTable } from './_components/ClientesTable'
 import { NuevoClienteModalButton } from './_components/NuevoClienteModalButton'

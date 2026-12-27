@@ -5,7 +5,7 @@ import { hoyISO } from '@/lib/utils/hoy'
 import {
   FILTRO_ESTADO_CUOTAS_LABEL,
   type FiltroEstadoCuotas,
-} from '@/lib/types/ventas'
+} from '@/lib/types/cuotas'
 import { CuotasView } from './_components/CuotasView'
 
 const PAGE_SIZE = 25

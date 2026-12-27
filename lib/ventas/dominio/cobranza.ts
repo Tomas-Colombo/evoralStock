@@ -5,7 +5,7 @@ import type {
   CuentaDestinoRow,
   DesgloseCosto,
   MedioPago,
-} from '@/lib/types/ventas'
+} from '@/lib/types/cobros'
 
 /** Un pago mientras se edita. `recibido` es texto porque puede quedar vacío. */
 export interface PagoBorrador {

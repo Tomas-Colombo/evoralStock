@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ClientesTable } from './ClientesTable'
-import type { ClienteRow } from '@/lib/types/ventas'
+import type { ClienteRow } from '@/lib/types/clientes'
 
 const pushMock = vi.fn()
 const refreshMock = vi.fn()

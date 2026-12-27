@@ -4,16 +4,12 @@
 
 import type { DesgloseVenta, FormaPago } from './precios'
 import type { TipoIngreso } from './inventario'
-import type { FinanciacionInput } from './ventas-cuotas'
+import type { ClienteRow } from './clientes'
+import type { CuentaDestinoRow, DesgloseCostoGuardado, MedioPago } from './cobros'
+import type { FinanciacionInput } from './cuotas'
 
 export type EstadoVenta = 'registrada' | 'anulada'
 export type CanalVenta = 'local' | 'revendedora' | 'online'
-/**
- * Por dónde ENTRÓ la plata. Distinto de `FormaPago`, que es cómo se PRECIÓ la
- * venta (esa define el recargo por regla; ésta no toca el precio).
- */
-export type MedioPago = 'efectivo' | 'transferencia' | 'tarjeta_debito' | 'tarjeta_credito' | 'cuenta_revendedora'
-export type TipoCuentaDestino = 'efectivo' | 'banco' | 'billetera_virtual'
 export type EstadoReserva = 'activa' | 'cancelada' | 'vencida' | 'convertida_venta'
 export type TipoComprobante = 'factura_a' | 'factura_b' | 'factura_c' | 'remito' | 'ticket'
 
@@ -40,73 +36,12 @@ export const ESTADO_RESERVA_VARIANT: Record<EstadoReserva, 'success' | 'info' | 
   vencida: 'warning',
   convertida_venta: 'info',
 }
-export const MEDIO_PAGO_LABEL: Record<MedioPago, string> = {
-  efectivo: 'Efectivo',
-  transferencia: 'Transferencia',
-  tarjeta_debito: 'Tarjeta de débito',
-  tarjeta_credito: 'Tarjeta de crédito',
-  cuenta_revendedora: 'Cuenta revendedor',
-}
-export const TIPO_CUENTA_DESTINO_LABEL: Record<TipoCuentaDestino, string> = {
-  efectivo: 'Efectivo',
-  banco: 'Cuenta bancaria',
-  billetera_virtual: 'Billetera virtual',
-}
 export const TIPO_COMPROBANTE_LABEL: Record<TipoComprobante, string> = {
   factura_a: 'Factura A',
   factura_b: 'Factura B',
   factura_c: 'Factura C',
   remito: 'Remito',
   ticket: 'Ticket',
-}
-
-// ─── Cliente ─────────────────────────────────────────────────────────
-
-export interface ClienteRow {
-  id_cliente: string
-  id_tenant: string
-  nombre: string
-  /** Opcional (00058). NULL en los clientes anteriores a esa migración. */
-  apellido: string | null
-  /** Generada por la DB: `nombre apellido`. Para MOSTRAR, no para ordenar. */
-  nombre_completo: string
-  telefono: string | null
-  email: string | null
-  notas: string | null
-  activo: boolean
-  created_at: string
-  updated_at: string
-}
-
-export interface ClienteInsert {
-  id_tenant: string
-  nombre: string
-  apellido?: string | null
-  telefono?: string | null
-  email?: string | null
-  notas?: string | null
-  activo?: boolean
-}
-
-/**
- * Cómo se ordena una cartera de clientes. El alfabético por apellido usa
- * `apellido` + `nombre`, NO `nombre_completo`: son criterios distintos y el
- * segundo no se puede derivar del primero.
- */
-export type OrdenClientes = 'apellido_asc' | 'apellido_desc' | 'nombre_asc'
-
-export const ORDEN_CLIENTES_LABEL: Record<OrdenClientes, string> = {
-  apellido_asc: 'Apellido (A-Z)',
-  apellido_desc: 'Apellido (Z-A)',
-  nombre_asc: 'Nombre (A-Z)',
-}
-
-/** El nombre que se muestra. `nombre_completo` cuando está, con fallback. */
-export function nombreCliente(
-  c: { nombre: string; nombre_completo?: string | null } | null | undefined,
-): string {
-  if (!c) return 'Mostrador'
-  return c.nombre_completo?.trim() || c.nombre
 }
 
 // ─── Venta ───────────────────────────────────────────────────────────
@@ -170,27 +105,7 @@ export interface VentaConDetalle extends VentaRow {
   pagos: Array<PagoVentaRow & { cuenta: Pick<CuentaDestinoRow, 'id_cuenta_destino' | 'nombre' | 'tipo'> | null }>
 }
 
-// ─── Cobranza (00047) ────────────────────────────────────────────────
-
-export interface CuentaDestinoRow {
-  id_cuenta_destino: string
-  id_tenant: string
-  nombre: string
-  tipo: TipoCuentaDestino
-  titular: string | null
-  identificador: string | null
-  activo: boolean
-  es_predeterminada: boolean
-  /** Retenciones (00057). Dependen de la situación fiscal del comercio, no
-   *  del plan de cuotas: por eso viven acá y no en el tarifario. */
-  ret_iva_pct: number
-  ret_ganancias_pct: number
-  ret_iibb_pct: number
-  /** Impuesto a los débitos y créditos. Sólo si la plata toca un banco. */
-  imp_deb_cred_pct: number
-  created_at: string
-  updated_at: string
-}
+// ─── Pagos de venta ──────────────────────────────────────────────────
 
 export interface PagoVentaRow {
   id_pago_venta: string
@@ -224,96 +139,6 @@ export interface PagoInput {
   cuotas?: number | null
   monto_recibido?: number | null
   referencia?: string | null
-}
-
-// ─── Costo de cobro (00057) ──────────────────────────────────────────
-
-/** Tarifario de un procesador para (cuenta, medio, plan de cuotas). */
-export interface ArancelCobroRow {
-  id_arancel_cobro: string
-  id_tenant: string
-  id_cuenta_destino: string
-  medio: MedioPago
-  /** `null` = comodín: aplica a cualquier plan de ese medio. */
-  cuotas: number | null
-  arancel_pct: number
-  /** IVA SOBRE EL ARANCEL, no sobre la venta. */
-  iva_arancel_pct: number
-  dias_acreditacion: number
-  vigente_desde: string
-  /** `null` = vigente. Los aranceles no se borran: se cierra la vigencia. */
-  vigente_hasta: string | null
-  notas: string | null
-  created_at: string
-  updated_at: string
-}
-
-export interface ArancelCobroInsert {
-  id_cuenta_destino: string
-  medio: MedioPago
-  cuotas?: number | null
-  arancel_pct: number
-  iva_arancel_pct?: number
-  dias_acreditacion?: number
-  vigente_desde?: string
-  notas?: string | null
-}
-
-export type ConceptoRetencion = 'iva' | 'ganancias' | 'iibb' | 'imp_deb_cred'
-
-export const CONCEPTO_RETENCION_LABEL: Record<ConceptoRetencion, string> = {
-  iva: 'Retención IVA',
-  ganancias: 'Retención Ganancias',
-  iibb: 'Retención IIBB',
-  imp_deb_cred: 'Impuesto débitos y créditos',
-}
-
-export interface RetencionAplicada {
-  concepto: ConceptoRetencion
-  pct: number
-  monto: number
-}
-
-/**
- * Desglose del costo de un cobro, tal como lo devuelve
- * `sp_calcular_costo_cobro` y como queda persistido en `pago_venta`.
- *
- * `sin_tarifario: true` no es un error: significa que ese medio todavía no
- * tiene arancel cargado y el pago se registró con costo 0. La venta nunca se
- * bloquea por esto.
- */
-export type DesgloseCosto =
-  | {
-      sin_tarifario: true
-      costo_total: number
-      neto: number
-      dias_acreditacion: number
-    }
-  | {
-      sin_tarifario: false
-      id_arancel_cobro: string
-      arancel_pct: number
-      arancel_monto: number
-      iva_arancel_pct: number
-      iva_arancel_monto: number
-      retenciones: RetencionAplicada[]
-      costo_total: number
-      neto: number
-      dias_acreditacion: number
-    }
-
-/**
- * Lo que puede venir en la columna: un desglose real, o `{}` para los pagos
- * anteriores a 00057. Se mantiene aparte de `DesgloseCosto` para que el
- * narrowing por `sin_tarifario` siga funcionando en el resto del código.
- */
-export type DesgloseCostoGuardado = DesgloseCosto | Record<string, never>
-
-/** `{}` de un pago viejo → `null`. Cualquier otra cosa es un desglose real. */
-export function desgloseCosto(d: DesgloseCostoGuardado): DesgloseCosto | null {
-  return d && typeof (d as DesgloseCosto).sin_tarifario === 'boolean'
-    ? (d as DesgloseCosto)
-    : null
 }
 
 export interface ComprobanteRow {
@@ -440,37 +265,3 @@ export interface LineaCarrito {
  * con tarjeta en 6 (financia el banco).
  */
 export type TipoFinanciacion = 'ninguna' | 'externa' | 'propia'
-
-export type EstadoCuota = 'pendiente' | 'parcial' | 'pagada' | 'incobrable' | 'anulada'
-
-export const ESTADO_CUOTA_LABEL: Record<EstadoCuota, string> = {
-  pendiente: 'Pendiente',
-  parcial: 'Parcial',
-  pagada: 'Pagada',
-  incobrable: 'Incobrable',
-  anulada: 'Anulada',
-}
-
-/** Los estados que todavía representan plata a cobrar. */
-export const ESTADOS_CON_DEUDA: EstadoCuota[] = ['pendiente', 'parcial']
-
-export interface CuotaFinanciadaRow {
-  id_cuota_financiada: string
-  id_tenant: string
-  id_venta: string
-  /** NOT NULL: una deuda sin cliente es una deuda perdida. */
-  id_cliente: string
-  numero: number
-  monto: number
-  monto_pagado: number
-  fecha_vencimiento: string
-  estado: EstadoCuota
-  fecha_cobro: string | null
-  fecha_incobrable: string | null
-  id_usuario_incobrable: string | null
-  motivo_incobrable: string | null
-  created_at: string
-  updated_at: string
-}
-
-export * from './ventas-cuotas'

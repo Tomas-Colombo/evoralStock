@@ -39,12 +39,8 @@ import {
   type RecargoCuotasRow,
 } from '@/lib/types/precios'
 import type { ProductoSinCosto } from '@/lib/types/inventario'
-import type {
-  ArancelCobroRow,
-  CuentaDestinoRow,
-  LineaCarrito,
-  ReservaDeProducto,
-} from '@/lib/types/ventas'
+import type { ArancelCobroRow, CuentaDestinoRow } from '@/lib/types/cobros'
+import type { LineaCarrito, ReservaDeProducto } from '@/lib/types/ventas'
 import { CobranzaPanel } from './CobranzaPanel'
 import {
   normalizarPagos,

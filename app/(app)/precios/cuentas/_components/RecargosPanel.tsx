@@ -11,7 +11,7 @@ import {
   type ArancelCobroRow,
   type CuentaDestinoRow,
   type MedioPago,
-} from '@/lib/types/ventas'
+} from '@/lib/types/cobros'
 import type { PlanCuotasRow, RecargoCuotasRow } from '@/lib/types/precios'
 import { hoyISO } from '@/lib/utils/hoy'
 import { cerrarVigenciaRecargoAction } from '../../_actions/planes-cuotas'

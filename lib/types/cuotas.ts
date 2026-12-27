@@ -1,9 +1,40 @@
 /**
- * Tipos de cuotas financiadas e incobrables, separados de `lib/types/ventas.ts`
- * para mantener cada archivo dentro del límite de líneas.
+ * Tipos de cuotas financiadas e incobrables (00059).
  */
 
-import type { ClienteRow, CuotaFinanciadaRow } from './ventas'
+import type { ClienteRow } from './clientes'
+
+export type EstadoCuota = 'pendiente' | 'parcial' | 'pagada' | 'incobrable' | 'anulada'
+
+export const ESTADO_CUOTA_LABEL: Record<EstadoCuota, string> = {
+  pendiente: 'Pendiente',
+  parcial: 'Parcial',
+  pagada: 'Pagada',
+  incobrable: 'Incobrable',
+  anulada: 'Anulada',
+}
+
+/** Los estados que todavía representan plata a cobrar. */
+export const ESTADOS_CON_DEUDA: EstadoCuota[] = ['pendiente', 'parcial']
+
+export interface CuotaFinanciadaRow {
+  id_cuota_financiada: string
+  id_tenant: string
+  id_venta: string
+  /** NOT NULL: una deuda sin cliente es una deuda perdida. */
+  id_cliente: string
+  numero: number
+  monto: number
+  monto_pagado: number
+  fecha_vencimiento: string
+  estado: EstadoCuota
+  fecha_cobro: string | null
+  fecha_incobrable: string | null
+  id_usuario_incobrable: string | null
+  motivo_incobrable: string | null
+  created_at: string
+  updated_at: string
+}
 
 /** Una cuota como la ve el panel de control: con su cliente y su venta. */
 export type CuotaListada = CuotaFinanciadaRow & {

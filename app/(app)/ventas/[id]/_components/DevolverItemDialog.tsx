@@ -12,7 +12,7 @@ import {
   MEDIO_PAGO_LABEL,
   type CuentaDestinoRow,
   type MedioPago,
-} from '@/lib/types/ventas'
+} from '@/lib/types/cobros'
 import { devolverItemVentaAction } from '../../actions'
 
 export function DevolverItemDialog({

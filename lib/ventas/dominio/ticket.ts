@@ -1,10 +1,10 @@
 import { ZONA_HORARIA } from '@/lib/utils/hoy'
 import { formatearNumeroVenta } from './formato-numero'
+import { nombreCliente } from '@/lib/types/clientes'
+import { MEDIO_PAGO_LABEL } from '@/lib/types/cobros'
+import type { CuotaFinanciadaRow } from '@/lib/types/cuotas'
 import {
-  MEDIO_PAGO_LABEL,
-  nombreCliente,
   TIPO_COMPROBANTE_LABEL,
-  type CuotaFinanciadaRow,
   type VentaConDetalle,
 } from '@/lib/types/ventas'
 

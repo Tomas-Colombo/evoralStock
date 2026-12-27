@@ -2,7 +2,7 @@
 
 import { Field } from '@/components/ui/Field'
 import { NumberInput } from '@/components/ui/NumberInput'
-import type { CuentaDestinoRow } from '@/lib/types/ventas'
+import type { CuentaDestinoRow } from '@/lib/types/cobros'
 import { parsearDecimal } from '@/lib/utils/numero'
 
 export type CampoRetencion = keyof Pick<

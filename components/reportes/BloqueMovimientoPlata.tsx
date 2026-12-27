@@ -3,7 +3,7 @@ import type { FinanzasFlujoRow } from '@/lib/types/reportes'
 import { flujoAntesDeGastos } from '@/lib/reportes/dominio/flujo'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
-import { TIPO_CUENTA_DESTINO_LABEL, type TipoCuentaDestino } from '@/lib/types/ventas'
+import { TIPO_CUENTA_DESTINO_LABEL, type TipoCuentaDestino } from '@/lib/types/cobros'
 
 function formatMoney(value: number | null | undefined) {
   if (value == null) return 'Sin permiso'

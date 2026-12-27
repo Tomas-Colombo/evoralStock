@@ -9,11 +9,11 @@ import { SelectUrl } from '@/components/filtros/SelectUrl'
 import { anchoMontos, MontoColumna } from '@/components/ui/MontoColumna'
 import { Table, type Column } from '@/components/ui/Table'
 import { waMeLink } from '@/lib/utils/waMeLink'
+import { nombreCliente } from '@/lib/types/clientes'
 import {
   FILTRO_ESTADO_CUOTAS_LABEL,
-  nombreCliente,
   type FiltroEstadoCuotas,
-} from '@/lib/types/ventas'
+} from '@/lib/types/cuotas'
 import type { DeudorRow } from '@/lib/dal/cuotas/cuota'
 import { TableFrame } from '@/components/ui/TableParts'
 import {

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { StatusDot } from '@/components/ui/StatusMark'
 import { DataTable, TBody, Td, Th, THead, Tr } from '@/components/ui/TableParts'
 import type { VentaListada } from '@/lib/dal/ventas/venta'
-import { nombreCliente } from '@/lib/types/ventas'
+import { nombreCliente } from '@/lib/types/clientes'
 
 /**
  * Tabla compartida del módulo Ventas: usada tanto por el listado del período

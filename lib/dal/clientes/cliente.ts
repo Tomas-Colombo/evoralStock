@@ -1,6 +1,6 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
-import type { ClienteInsert, ClienteRow, OrdenClientes } from '@/lib/types/ventas'
+import type { ClienteInsert, ClienteRow, OrdenClientes } from '@/lib/types/clientes'
 import type { EstadoActivoFiltro } from '@/lib/utils/estadoActivo'
 import { filtroOrContiene } from '@/lib/utils/patron-like'
 

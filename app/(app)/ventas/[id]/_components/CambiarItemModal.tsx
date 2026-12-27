@@ -16,8 +16,8 @@ import {
   MEDIO_PAGO_LABEL,
   type CuentaDestinoRow,
   type MedioPago,
-  type VentaConDetalle,
-} from '@/lib/types/ventas'
+} from '@/lib/types/cobros'
+import type { VentaConDetalle } from '@/lib/types/ventas'
 import { cambiarItemVentaAction } from '../../actions'
 
 export function CambiarItemModal({

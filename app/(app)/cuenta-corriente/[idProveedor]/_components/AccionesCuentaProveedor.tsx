@@ -6,7 +6,7 @@ import type {
   ProveedorCondicionPagoRow,
   ResumenCuentaCorrienteMoneda,
 } from '@/lib/types/cuenta-corriente'
-import type { CuentaDestinoRow } from '@/lib/types/ventas'
+import type { CuentaDestinoRow } from '@/lib/types/cobros'
 import { CondicionProveedorModal } from './CondicionProveedorModal'
 import { RegistrarPagoModal } from './RegistrarPagoModal'
 import { SaldoInicialModal } from './SaldoInicialModal'

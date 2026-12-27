@@ -13,10 +13,8 @@ import {
   spCobrarCuota,
   spMarcarCuotaIncobrable,
 } from '@/lib/dal/cuotas/cuota'
-import type {
-  MedioPago,
-  ResultadoIncobrable,
-} from '@/lib/types/ventas'
+import type { MedioPago } from '@/lib/types/cobros'
+import type { ResultadoIncobrable } from '@/lib/types/cuotas'
 
 type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; reason: string }
 type Guarded =

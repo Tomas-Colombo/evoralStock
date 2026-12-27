@@ -1,4 +1,4 @@
-import type { MedioPago } from '@/lib/types/ventas'
+import type { MedioPago } from '@/lib/types/cobros'
 import type { MedioPagoRecargo } from '@/lib/types/precios'
 
 /**

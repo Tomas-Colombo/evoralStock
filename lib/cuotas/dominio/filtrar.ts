@@ -1,4 +1,4 @@
-import type { EstadoCuota, FiltroEstadoCuotas } from '@/lib/types/ventas'
+import type { EstadoCuota, FiltroEstadoCuotas } from '@/lib/types/cuotas'
 
 export interface CuotaFiltrable {
   estado: EstadoCuota

@@ -12,12 +12,16 @@ import { useToast } from '@/components/ui/Toast'
 import {
   CONCEPTO_RETENCION_LABEL,
   desgloseCosto,
-  ESTADO_CUOTA_LABEL,
   MEDIO_PAGO_LABEL,
-  TIPO_COMPROBANTE_LABEL,
   type CuentaDestinoRow,
+} from '@/lib/types/cobros'
+import {
+  ESTADO_CUOTA_LABEL,
   type CuotaFinanciadaRow,
   type EstadoCuota,
+} from '@/lib/types/cuotas'
+import {
+  TIPO_COMPROBANTE_LABEL,
   type PagoVentaRow,
   type VentaConDetalle,
 } from '@/lib/types/ventas'

@@ -7,10 +7,10 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ReservaMark } from '@/components/ui/StatusMark'
 import { useToast } from '@/components/ui/Toast'
+import { nombreCliente } from '@/lib/types/clientes'
 import {
   ESTADO_RESERVA_LABEL,
   ESTADO_RESERVA_VARIANT,
-  nombreCliente,
   type ReservaRow,
 } from '@/lib/types/ventas'
 import { vencerReservasAction } from '../../actions'

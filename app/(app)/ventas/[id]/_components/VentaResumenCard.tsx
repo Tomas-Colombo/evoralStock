@@ -4,11 +4,9 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { formaPagoLabel } from '@/lib/types/precios'
-import {
-  nombreCliente,
-  type CuotaFinanciadaRow,
-  type VentaConDetalle,
-} from '@/lib/types/ventas'
+import { nombreCliente } from '@/lib/types/clientes'
+import type { CuotaFinanciadaRow } from '@/lib/types/cuotas'
+import type { VentaConDetalle } from '@/lib/types/ventas'
 import { ImprimirTicketButton, type TiendaTicket } from '../../_components/ImprimirTicketButton'
 
 export function VentaResumenCard({

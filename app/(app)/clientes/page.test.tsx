@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import ClientesPage from './page'
 import * as sessionModule from '@/lib/dal/session'
 import * as clienteDal from '@/lib/dal/clientes/cliente'
-import type { ClienteRow } from '@/lib/types/ventas'
+import type { ClienteRow } from '@/lib/types/clientes'
 
 const { clientesTableSpy } = vi.hoisted(() => ({
   clientesTableSpy: vi.fn(),

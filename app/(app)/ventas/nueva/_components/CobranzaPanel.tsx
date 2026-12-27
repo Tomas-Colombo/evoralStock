@@ -10,7 +10,7 @@ import {
   type CuentaDestinoRow,
   type DesgloseCosto,
   type MedioPago,
-} from '@/lib/types/ventas'
+} from '@/lib/types/cobros'
 import type { PlanCuotasRow, RecargoCuotasRow } from '@/lib/types/precios'
 import { acreditacionMasTardia, sumarCosto } from '@/lib/cobros/calcular-costo'
 import {

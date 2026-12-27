@@ -1,6 +1,6 @@
 import type { DeudorRow, ResumenCuotas } from '@/lib/dal/cuotas/cuota'
 import { finDeMes, inicioDeMes, sumarDias } from '@/lib/dal/cuotas/cuota'
-import type { CuotaListada, EstadoCuota } from '@/lib/types/ventas'
+import type { CuotaListada, EstadoCuota } from '@/lib/types/cuotas'
 
 export type FilaCuotaOraculo = {
   id_cliente: string

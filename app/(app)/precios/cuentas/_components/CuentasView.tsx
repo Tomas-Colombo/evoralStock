@@ -18,7 +18,7 @@ import {
   type CuentaDestinoRow,
   type MedioPago,
   type TipoCuentaDestino,
-} from '@/lib/types/ventas'
+} from '@/lib/types/cobros'
 import type { PlanCuotasRow, RecargoCuotasRow } from '@/lib/types/precios'
 import {
   actualizarCuentaDestinoAction,

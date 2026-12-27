@@ -1,7 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import { hoyISO } from '@/lib/utils/hoy'
-import type { ArancelCobroInsert, ArancelCobroRow, MedioPago } from '@/lib/types/ventas'
+import type { ArancelCobroInsert, ArancelCobroRow, MedioPago } from '@/lib/types/cobros'
 
 /**
  * Tarifario de cobro (00057): cuánto retiene el procesador por cada
@@ -93,5 +93,3 @@ export async function cerrarVigenciaArancel(id: string, hasta: string): Promise<
     .eq('id_arancel_cobro', id)
   if (error) throw new Error(`cerrarVigenciaArancel: ${error.message}`)
 }
-
-export type { MedioPago }

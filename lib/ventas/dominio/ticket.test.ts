@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { CuotaFinanciadaRow, VentaConDetalle } from '@/lib/types/ventas'
+import type { CuotaFinanciadaRow } from '@/lib/types/cuotas'
+import type { VentaConDetalle } from '@/lib/types/ventas'
 import { armarTicket, montoTicket } from './ticket'
 import { resolverAnchoTicket } from './ancho-ticket'
 

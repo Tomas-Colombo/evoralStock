@@ -3,7 +3,7 @@ import { calcularCostoCobro } from '@/lib/cobros/calcular-costo'
 import { convertirUsdEnArs } from '@/lib/cotizacion/convertir'
 import { generarPlanCuotas } from '@/lib/cuotas/dominio/generar-plan'
 import { estimarComision } from '@/lib/revendedoras/dominio/resolver-comision'
-import type { ArancelCobroRow } from '@/lib/types/ventas'
+import type { ArancelCobroRow } from '@/lib/types/cobros'
 import { hoyISO } from '@/lib/utils/hoy'
 import { venderFinanciado, ventaFixture } from './_fixtures-ventas'
 import {

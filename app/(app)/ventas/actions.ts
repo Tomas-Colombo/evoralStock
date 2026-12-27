@@ -26,10 +26,8 @@ import {
   registrarVentaSchema,
 } from '@/lib/validation/ventas'
 import type { FormaPago } from '@/lib/types/precios'
-import type {
-  MedioPago,
-  TipoComprobante,
-} from '@/lib/types/ventas'
+import type { MedioPago } from '@/lib/types/cobros'
+import type { TipoComprobante } from '@/lib/types/ventas'
 
 type ActionResult<T = unknown> = { ok: true; data?: T } | { ok: false; reason: string; campo?: string }
 type Guarded =

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ArancelCobroRow, CuentaDestinoRow } from '@/lib/types/ventas'
+import type { ArancelCobroRow, CuentaDestinoRow } from '@/lib/types/cobros'
 import {
   cobranzaCuadra,
   normalizarPagos,

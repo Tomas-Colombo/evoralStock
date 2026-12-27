@@ -15,7 +15,7 @@ import {
   type ArancelCobroRow,
   type CuentaDestinoRow,
   type MedioPago,
-} from '@/lib/types/ventas'
+} from '@/lib/types/cobros'
 import type { PlanCuotasRow, RecargoCuotasRow } from '@/lib/types/precios'
 import { resolverArancel } from '@/lib/cobros/calcular-costo'
 import {

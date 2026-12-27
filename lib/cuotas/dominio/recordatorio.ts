@@ -1,4 +1,4 @@
-import { nombreCliente } from '@/lib/types/ventas'
+import { nombreCliente } from '@/lib/types/clientes'
 
 export interface DeudorRecordatorio {
   cliente: {

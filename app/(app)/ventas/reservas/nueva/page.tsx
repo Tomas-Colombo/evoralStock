@@ -1,7 +1,7 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
 import { listClientes } from '@/lib/dal/clientes/cliente'
-import { nombreCliente } from '@/lib/types/ventas'
+import { nombreCliente } from '@/lib/types/clientes'
 import { listProductosSinCosto } from '@/lib/dal/inventario/producto'
 import { NuevaReservaView } from './_components/NuevaReservaView'
 

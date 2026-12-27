@@ -1,7 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
-import { nombreCliente } from '@/lib/types/ventas'
+import { nombreCliente } from '@/lib/types/clientes'
 import type {
   EstadoRendicion,
   PreviewLineaRendicion,

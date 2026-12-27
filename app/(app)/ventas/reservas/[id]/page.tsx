@@ -5,10 +5,10 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { verifySession } from '@/lib/dal/session'
 import { getReservaConDetalle } from '@/lib/dal/reservas/reserva'
+import { nombreCliente } from '@/lib/types/clientes'
 import {
   ESTADO_RESERVA_LABEL,
   ESTADO_RESERVA_VARIANT,
-  nombreCliente,
 } from '@/lib/types/ventas'
 import { ReservaDetalleActions } from './_components/ReservaDetalleActions'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'

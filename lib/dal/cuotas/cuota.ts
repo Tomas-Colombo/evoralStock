@@ -3,21 +3,16 @@ import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
 import { hoyISO } from '@/lib/utils/hoy'
 import { filtroOrContiene } from '@/lib/utils/patron-like'
+import type { MedioPago } from '@/lib/types/cobros'
 import type {
   CuotaFinanciadaRow,
   CuotaListada,
   EstadoCuota,
   FiltroEstadoCuotas,
-  MedioPago,
   OrdenCuotas,
   PerdidaIncobrable,
   ResultadoIncobrable,
-} from '@/lib/types/ventas'
-
-// Los enums de filtro y sus labels viven en `lib/types/ventas` y no acá: el
-// panel es un componente CLIENTE y este módulo es `server-only`. Importarlos
-// desde el DAL arrastraría el cliente de Supabase al bundle del navegador.
-export type { FiltroEstadoCuotas, OrdenCuotas } from '@/lib/types/ventas'
+} from '@/lib/types/cuotas'
 
 /**
  * Cuotas financiadas por el comercio (00059).

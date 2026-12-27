@@ -1,7 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
-import type { CuentaDestinoRow, MedioPago, TipoCuentaDestino } from '@/lib/types/ventas'
+import type { CuentaDestinoRow, MedioPago, TipoCuentaDestino } from '@/lib/types/cobros'
 
 /**
  * Cuentas donde entra la plata de las ventas (00047): la caja del local, una

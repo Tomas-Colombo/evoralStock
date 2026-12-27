@@ -9,7 +9,7 @@ import type {
   LineaLiquidacionDetalle,
   LiquidacionConDetalle,
 } from '@/lib/dal/revendedoras/liquidacion'
-import type { CuentaDestinoRow } from '@/lib/types/ventas'
+import type { CuentaDestinoRow } from '@/lib/types/cobros'
 import { formatearMoneda } from '@/lib/utils/moneda'
 import { PagoLiquidacionModal } from './PagoLiquidacionModal'
 import { Card } from '@/components/ui/Card'

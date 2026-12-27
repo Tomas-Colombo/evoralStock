@@ -6,9 +6,9 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Table, type Column } from '@/components/ui/Table'
 import { formaPagoLabel } from '@/lib/types/precios'
+import type { ClienteRow } from '@/lib/types/clientes'
 import {
   ESTADO_RESERVA_LABEL,
-  type ClienteRow,
   type EstadoReserva,
   type ReservaRow,
   type VentaRow,

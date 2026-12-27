@@ -18,7 +18,7 @@ import {
   type ResumenCuentaCorrienteMoneda,
 } from '@/lib/types/cuenta-corriente'
 import { MONEDAS, MONEDA_LABEL, type Moneda } from '@/lib/types/moneda'
-import type { CuentaDestinoRow } from '@/lib/types/ventas'
+import type { CuentaDestinoRow } from '@/lib/types/cobros'
 import { formatearMontoMoneda } from '@/lib/utils/moneda'
 import {
   buscarCargosPendientesAction,

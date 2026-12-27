@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ArancelCobroRow, MedioPago } from '@/lib/types/ventas'
+import type { ArancelCobroRow, MedioPago } from '@/lib/types/cobros'
 import {
   acreditacionMasTardia,
   calcularCostoCobro,

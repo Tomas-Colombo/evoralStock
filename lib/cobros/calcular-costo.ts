@@ -5,7 +5,7 @@ import type {
   DesgloseCosto,
   MedioPago,
   RetencionAplicada,
-} from '@/lib/types/ventas'
+} from '@/lib/types/cobros'
 
 /**
  * Costo de cobro de UN pago: cuánto se lleva el procesador y cuánto queda.

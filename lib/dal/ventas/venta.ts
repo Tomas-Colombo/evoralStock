@@ -7,10 +7,10 @@ import {
 } from '@/lib/validation/ventas'
 import { filtroOrContiene } from '@/lib/utils/patron-like'
 import type { FormaPago } from '@/lib/types/precios'
+import type { MedioPago } from '@/lib/types/cobros'
 import type {
   CanalVenta,
   EstadoVenta,
-  MedioPago,
   RegistrarVentaInput,
   VentaConDetalle,
   VentaRow,

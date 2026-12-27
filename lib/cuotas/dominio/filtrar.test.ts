@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { coincide, type CuotaFiltrable } from './filtrar'
-import type { EstadoCuota } from '@/lib/types/ventas'
+import type { EstadoCuota } from '@/lib/types/cuotas'
 
 const HOY = '2026-12-21'
 

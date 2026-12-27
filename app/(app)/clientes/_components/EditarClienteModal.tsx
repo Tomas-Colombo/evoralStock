@@ -7,7 +7,7 @@ import { FormError } from '@/components/ui/FormError'
 import { Modal } from '@/components/ui/Modal'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
-import type { ClienteRow } from '@/lib/types/ventas'
+import type { ClienteRow } from '@/lib/types/clientes'
 import { updateClienteAction } from '../actions'
 import {
   ClienteFields,

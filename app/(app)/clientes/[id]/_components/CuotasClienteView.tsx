@@ -18,16 +18,8 @@ import { useToast } from '@/components/ui/Toast'
 import { cuotasArrastradas, saldoCuota, saldoTotal } from '@/lib/cuotas/dominio/generar-plan'
 import { agruparPorCompra, agruparPorMes } from '@/lib/cuotas/dominio/agrupar'
 import { coincide, esDeuda } from '@/lib/cuotas/dominio/filtrar'
-import {
-  ESTADO_CUOTA_LABEL,
-  FILTRO_ESTADO_CUOTAS_LABEL,
-  MEDIO_PAGO_LABEL,
-  type CuentaDestinoRow,
-  type CuotaListada,
-  type EstadoCuota,
-  type FiltroEstadoCuotas,
-  type MedioPago,
-} from '@/lib/types/ventas'
+import { MEDIO_PAGO_LABEL, type CuentaDestinoRow, type MedioPago } from '@/lib/types/cobros'
+import { ESTADO_CUOTA_LABEL, FILTRO_ESTADO_CUOTAS_LABEL, type CuotaListada, type EstadoCuota, type FiltroEstadoCuotas } from '@/lib/types/cuotas'
 import { cobrarCuotaAction, marcarCuotaIncobrableAction } from '../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Card } from '@/components/ui/Card'

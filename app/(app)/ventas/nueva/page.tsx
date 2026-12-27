@@ -11,7 +11,7 @@ import { listCuentasDestino } from '@/lib/dal/ventas/cuenta-destino'
 import { listArancelesCobro } from '@/lib/dal/ventas/arancel'
 import { listPlanesCuotas } from '@/lib/dal/precios/cuotas'
 import { listRecargosCuotas } from '@/lib/dal/precios/recargo'
-import { nombreCliente } from '@/lib/types/ventas'
+import { nombreCliente } from '@/lib/types/clientes'
 import { NuevaVentaView, type PrecargaReserva } from './_components/NuevaVentaView'
 
 export default async function NuevaVentaPage(props: {

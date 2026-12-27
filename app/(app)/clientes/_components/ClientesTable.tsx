@@ -17,7 +17,7 @@ import {
   ORDEN_CLIENTES_LABEL,
   type ClienteRow,
   type OrdenClientes,
-} from '@/lib/types/ventas'
+} from '@/lib/types/clientes'
 import { toggleClienteActivoAction } from '../actions'
 import { EditarClienteModal } from './EditarClienteModal'
 import { TableFrame } from '@/components/ui/TableParts'
