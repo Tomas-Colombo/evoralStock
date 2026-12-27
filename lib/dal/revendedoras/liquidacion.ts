@@ -15,7 +15,7 @@ import type {
 } from '@/lib/types/revendedoras'
 import { estimarComision } from '@/lib/revendedoras/dominio/resolver-comision'
 import { instanteDeDia } from '@/lib/utils/hoy'
-import { extractErrorSlug, type ReglaSlug } from './slug-error'
+import { extractErrorSlug, type ReglaSlug } from '../slug-error'
 
 const REGLAS_SLUG: readonly ReglaSlug[] = [
   { slug: 'no-permission', codigo: '42501' },

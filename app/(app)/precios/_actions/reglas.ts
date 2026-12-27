@@ -26,7 +26,7 @@ import type {
 } from '@/lib/types/precios'
 import { reglaIdSchema } from '@/lib/validation/precios'
 import { resolverProductoCodigoSchema } from '@/lib/validation/inventario'
-import { extractErrorSlug } from '@/lib/dal/revendedoras/slug-error'
+import { extractErrorSlug } from '@/lib/dal/slug-error'
 import type { ActionResult, Guarded } from './helpers'
 
 async function guarded(accion: string, modulo: string = 'precios'): Promise<Guarded> {

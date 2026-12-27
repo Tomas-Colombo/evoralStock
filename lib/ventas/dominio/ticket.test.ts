@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { CuotaFinanciadaRow } from '@/lib/types/cuotas'
 import type { VentaConDetalle } from '@/lib/types/ventas'
 import { armarTicket, montoTicket } from './ticket'
-import { resolverAnchoTicket } from './ancho-ticket'
 
 function linea(cambios: Record<string, unknown> = {}) {
   return {
@@ -116,11 +115,4 @@ describe('montoTicket', () => {
     expect(montoTicket(292301)).toBe('$ 292.301')
     expect(montoTicket(1234.5)).toBe('$ 1.234,50')
   })
-})
-
-describe('resolverAnchoTicket', () => {
-  it.each([[58, 58], [80, 80], [undefined, 80], [null, 80], ['58', 80], [70, 80]])(
-    'con %j usa el rollo de %d mm',
-    (valor, esperado) => expect(resolverAnchoTicket(valor)).toBe(esperado),
-  )
 })

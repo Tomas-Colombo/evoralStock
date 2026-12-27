@@ -4,8 +4,10 @@
  *
  * Había cinco copias de esta función en `lib/dal/revendedoras/`, cada una con
  * sus casos especiales y con diferencias sutiles entre sí. Ahora el algoritmo
- * vive acá y cada archivo del DAL declara solo sus reglas, como datos: así el
- * test de slugs (`lib/errores/slugs-typescript.test.ts`) puede leerlas.
+ * vive acá en `lib/dal/slug-error.ts` (neutral, compartido por revendedoras,
+ * ayuda, inventario y precios) y cada archivo del DAL declara solo sus reglas,
+ * como datos: así el test de slugs (`lib/errores/slugs-typescript.test.ts`)
+ * puede leerlas.
  */
 
 export interface ReglaSlug {

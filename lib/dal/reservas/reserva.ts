@@ -6,7 +6,7 @@ import type {
   ReservaConDetalle,
   ReservaDeProducto,
   ReservaRow,
-} from '@/lib/types/ventas'
+} from '@/lib/types/reservas'
 
 export async function listReservas(opts?: {
   estado?: EstadoReserva

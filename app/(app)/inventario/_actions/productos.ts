@@ -14,7 +14,7 @@ import { extraerReasonZod } from '@/lib/validation/razon'
 import { spSetProductoActivo, updateProducto } from '@/lib/dal/inventario/producto'
 import { resolverCodigo } from '@/lib/dal/inventario/codigo'
 import { idProductoDeCodigoResuelto } from '@/lib/inventario/dominio/codigo'
-import { extractErrorSlug } from '@/lib/dal/revendedoras/slug-error'
+import { extractErrorSlug } from '@/lib/dal/slug-error'
 import {
   type CotizacionVigente,
   leerCotizacionVigente,

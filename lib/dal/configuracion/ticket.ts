@@ -1,7 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import { errorDeRpc } from '@/lib/dal/errors'
-import { resolverAnchoTicket, type AnchoTicketMm } from '@/lib/ventas/dominio/ancho-ticket'
+import { resolverAnchoTicket, type AnchoTicketMm } from '@/lib/configuracion/dominio/ancho-ticket'
 
 /** Ancho del rollo del ticket de venta. Lo lee quien vende, no sólo quien configura. */
 export async function getAnchoTicket(): Promise<AnchoTicketMm> {

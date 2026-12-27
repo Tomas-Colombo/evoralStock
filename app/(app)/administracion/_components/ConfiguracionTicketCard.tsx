@@ -12,7 +12,7 @@ import {
   ANCHOS_TICKET_MM,
   resolverAnchoTicket,
   type AnchoTicketMm,
-} from '@/lib/ventas/dominio/ancho-ticket'
+} from '@/lib/configuracion/dominio/ancho-ticket'
 import { setAnchoTicketAction } from '../actions'
 
 export function ConfiguracionTicketCard({

@@ -1,7 +1,7 @@
 import 'server-only'
 import { createServerClient } from '@/lib/dal/supabase'
 import { hoyISO } from '@/lib/utils/hoy'
-import type { ArancelCobroInsert, ArancelCobroRow, MedioPago } from '@/lib/types/cobros'
+import type { ArancelCobroInsert, ArancelCobroRow } from '@/lib/types/cobros'
 
 /**
  * Tarifario de cobro (00057): cuánto retiene el procesador por cada

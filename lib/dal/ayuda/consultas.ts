@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { createServerClient } from '@/lib/dal/supabase'
-import { extractErrorSlug, type ReglaSlug } from '@/lib/dal/revendedoras/slug-error'
+import { extractErrorSlug, type ReglaSlug } from '@/lib/dal/slug-error'
 
 export const REGLAS_SLUG: readonly ReglaSlug[] = [
   { slug: 'no-tenant' },

@@ -11,8 +11,8 @@ import {
   ESTADO_RESERVA_LABEL,
   type EstadoReserva,
   type ReservaRow,
-  type VentaRow,
-} from '@/lib/types/ventas'
+} from '@/lib/types/reservas'
+import type { VentaRow } from '@/lib/types/ventas'
 import { EditarClienteModal } from '../../_components/EditarClienteModal'
 import { Card } from '@/components/ui/Card'
 import { TableFrame } from '@/components/ui/TableParts'

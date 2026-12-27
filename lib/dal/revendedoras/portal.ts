@@ -18,7 +18,7 @@ import type {
   RvpMisVentasRow,
   RvpMisLiquidacionesRow,
 } from '@/lib/types/revendedoras'
-import { extractErrorSlug, type ReglaSlug } from './slug-error'
+import { extractErrorSlug, type ReglaSlug } from '../slug-error'
 
 const REGLAS_SLUG: readonly ReglaSlug[] = [
   { slug: 'no-permission', codigo: '42501' },

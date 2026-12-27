@@ -9,7 +9,7 @@ import { nombreCliente } from '@/lib/types/clientes'
 import {
   ESTADO_RESERVA_LABEL,
   ESTADO_RESERVA_VARIANT,
-} from '@/lib/types/ventas'
+} from '@/lib/types/reservas'
 import { ReservaDetalleActions } from './_components/ReservaDetalleActions'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'

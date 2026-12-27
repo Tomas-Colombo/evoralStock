@@ -8,7 +8,7 @@ import { logoParaImprimir } from '@/components/impresion/logoParaImprimir'
 import { armarTicket, type DatosTicket } from '@/lib/ventas/dominio/ticket'
 import type { CuotaFinanciadaRow } from '@/lib/types/cuotas'
 import type { VentaConDetalle } from '@/lib/types/ventas'
-import type { AnchoTicketMm } from '@/lib/ventas/dominio/ancho-ticket'
+import type { AnchoTicketMm } from '@/lib/configuracion/dominio/ancho-ticket'
 import { TicketVenta } from './TicketVenta'
 
 const MM_POR_PX = 25.4 / 96

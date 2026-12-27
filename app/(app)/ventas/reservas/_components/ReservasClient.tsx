@@ -12,7 +12,7 @@ import {
   ESTADO_RESERVA_LABEL,
   ESTADO_RESERVA_VARIANT,
   type ReservaRow,
-} from '@/lib/types/ventas'
+} from '@/lib/types/reservas'
 import { vencerReservasAction } from '../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'

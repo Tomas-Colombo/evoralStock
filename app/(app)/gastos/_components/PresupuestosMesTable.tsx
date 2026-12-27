@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { Pagination } from '@/components/ui/Pagination'
-import type { CategoriaGastoStatus } from '@/lib/types/rendiciones'
+import type { CategoriaGastoStatus } from '@/lib/types/gastos'
 import { DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 
 const ALERTA_VARIANT: Record<CategoriaGastoStatus['alerta'], 'success' | 'warning' | 'danger' | 'neutral'> = {

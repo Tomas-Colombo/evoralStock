@@ -10,7 +10,7 @@ import type {
   EditarConsignacionRevendedoraPayload,
   DevolverItemsRevendedoraPayload,
 } from '../../validation/revendedoras'
-import { extractErrorSlug, type ReglaSlug } from './slug-error'
+import { extractErrorSlug, type ReglaSlug } from '../slug-error'
 
 const REGLAS_SLUG: readonly ReglaSlug[] = [
   {

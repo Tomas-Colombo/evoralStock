@@ -10,7 +10,7 @@ import type {
   GuardarComisionPropiaInput,
   TerminarReglaInput,
 } from '@/lib/validation/comisiones'
-import { extractErrorSlug, type ReglaSlug } from './slug-error'
+import { extractErrorSlug, type ReglaSlug } from '../slug-error'
 import { nombreComisionFija } from '@/lib/revendedoras/dominio/comision'
 
 const REGLAS_SLUG: readonly ReglaSlug[] = [

@@ -1,4 +1,4 @@
-import type { AnchoTicketMm } from '@/lib/ventas/dominio/ancho-ticket'
+import type { AnchoTicketMm } from '@/lib/configuracion/dominio/ancho-ticket'
 import { montoTicket, type DatosTicket } from '@/lib/ventas/dominio/ticket'
 
 /**

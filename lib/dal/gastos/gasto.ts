@@ -7,7 +7,7 @@ import type {
   CategoriaGastoRow,
   CategoriaGastoStatus,
   GastoConCategoria,
-} from '@/lib/types/rendiciones'
+} from '@/lib/types/gastos'
 
 export async function listCategoriasGasto(opts?: {
   soloActivas?: boolean

@@ -40,7 +40,8 @@ import {
 } from '@/lib/types/precios'
 import type { ProductoSinCosto } from '@/lib/types/inventario'
 import type { ArancelCobroRow, CuentaDestinoRow } from '@/lib/types/cobros'
-import type { LineaCarrito, ReservaDeProducto } from '@/lib/types/ventas'
+import type { LineaCarrito } from '@/lib/types/ventas'
+import type { ReservaDeProducto } from '@/lib/types/reservas'
 import { CobranzaPanel } from './CobranzaPanel'
 import {
   normalizarPagos,
