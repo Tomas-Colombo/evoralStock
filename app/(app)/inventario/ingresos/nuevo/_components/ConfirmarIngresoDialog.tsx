@@ -5,7 +5,6 @@ import { ActualizarPrecioCheck } from '@/components/precios/ActualizarPrecioChec
 import { ListaCambiosPrecio } from '@/components/precios/ListaCambiosPrecio'
 import { useVistaPreviaDebounce } from '@/components/precios/useVistaPreviaDebounce'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { convertirUsdEnArs } from '@/lib/cotizacion/publico'
 import { previsualizarPreciosAction } from '@/lib/precios/actions'
 import type { Moneda } from '@/lib/types/moneda'
 
@@ -23,7 +22,6 @@ export function ConfirmarIngresoDialog({
   idProveedor,
   agregarAIngresoId,
   moneda,
-  cotizacion,
   filas,
   pending,
   refreshSignal,
@@ -37,7 +35,6 @@ export function ConfirmarIngresoDialog({
   idProveedor: string | null
   agregarAIngresoId: string | null
   moneda: Moneda
-  cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
   filas: FilaConfirmarIngreso[]
   pending: boolean
   refreshSignal: number
@@ -53,43 +50,29 @@ export function ConfirmarIngresoDialog({
     for (const f of filas) {
       if (f.esNuevo || !f.idProducto || vistos.has(f.idProducto)) continue
       vistos.add(f.idProducto)
-      let costoArs: number | null = null
-      if (puedeCargarCostos && f.costoUnitario != null && f.costoUnitario > 0) {
-        if (moneda === 'USD' && cotizacion?.valor && cotizacion.valor > 0) {
-          costoArs = convertirUsdEnArs(f.costoUnitario, cotizacion.valor)
-        } else if (moneda === 'ARS') {
-          costoArs = f.costoUnitario
-        }
-      }
+      const costo =
+        puedeCargarCostos && f.costoUnitario != null && f.costoUnitario > 0 ? f.costoUnitario : null
       res.ids.push(f.idProducto)
-      res.costos.push(costoArs)
+      res.costos.push(costo)
     }
     return res
-  }, [filas, puedeCargarCostos, moneda, cotizacion])
+  }, [filas, puedeCargarCostos])
 
   const previewKey =
     open && puedeActualizarPrecio && existentes.ids.length > 0
-      ? `${refreshSignal}|${agregarAIngresoId ?? idProveedor ?? ''}|${existentes.ids.join(',')}|${existentes.costos.join(',')}`
+      ? `${refreshSignal}|${moneda}|${agregarAIngresoId ?? idProveedor ?? ''}|${existentes.ids.join(',')}|${existentes.costos.join(',')}`
       : null
 
   const preview = useVistaPreviaDebounce(
     previewKey,
     () =>
-      previsualizarPreciosAction(
-        agregarAIngresoId
-          ? {
-              idIngreso: agregarAIngresoId,
-              simularProveedor: true,
-              ids: existentes.ids,
-              costos: existentes.costos,
-            }
-          : {
-              ids: existentes.ids,
-              costos: existentes.costos,
-              simularProveedor: true,
-              idProveedor: idProveedor || null,
-            },
-      ),
+      previsualizarPreciosAction({
+        ...(agregarAIngresoId
+          ? { idIngreso: agregarAIngresoId, simularProveedor: true }
+          : { simularProveedor: true, idProveedor: idProveedor || null }),
+        ids: existentes.ids,
+        ...(moneda === 'USD' ? { costosUsd: existentes.costos } : { costos: existentes.costos }),
+      }),
     0,
   )
 

@@ -2,15 +2,12 @@
 
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/Button'
-import { ConfirmarIngresoDialog } from './ConfirmarIngresoDialog'
 import { useToast } from '@/components/ui/Toast'
 import {
   clampUnidades,
   type LineaTalle,
 } from '@/components/inventario/StockTalleLoader'
 import { mensajeTallePendiente } from '@/components/inventario/LineaTallesField'
-import { AdvertenciasPdf } from '@/components/inventario/AdvertenciasPdf'
 import { resolverCambioProveedor } from '@/lib/cuenta-corriente/dominio/condicion-pago'
 import type {
   CondicionPago,
@@ -33,27 +30,22 @@ import {
   crearIngresoCompletoAction,
   parseRemitoPdfAction,
 } from '../../../_actions/ingresos'
-import { resolverProductoDeCodigoAction } from '../../../_actions/productos'
-import { NuevoProveedorModal } from '@/components/inventario/NuevoProveedorModal'
 import {
   aplicarCantidadFila,
   totalCostoFilas,
   totalEstimadoArsFilas,
   unitarioDeFila,
 } from '@/lib/inventario/dominio/filas-ingreso'
-import { NuevaCategoriaModal } from './NuevaCategoriaModal'
+import { ModalesNuevoIngreso } from './ModalesNuevoIngreso'
+import { ProductosNuevoIngresoCard } from './ProductosNuevoIngresoCard'
 import { ResumenIngreso } from './ResumenIngreso'
 import {
   CabeceraNuevoIngreso,
 } from './CabeceraNuevoIngreso'
-import {
-  LineaNuevoIngreso,
-  type FilaNuevoIngreso,
-} from './LineaNuevoIngreso'
+import { type FilaNuevoIngreso } from './LineaNuevoIngreso'
 import { useRemitoPorPartes } from './useRemitoPorPartes'
 import { useCondicionesProveedor } from './useCondicionesProveedor'
 import { mensajeDeError } from '@/lib/errores/mensajes'
-import { Card } from '@/components/ui/Card'
 
 type Fila = FilaNuevoIngreso
 
@@ -601,68 +593,28 @@ export function NuevoIngresoView({
         onCancelarAbrirBorrador={remitoPartes.cancelarAbrirBorrador}
       />
 
-      {/* ─── Productos ────────────────────────────────────────────── */}
-      <Card className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold">Productos</h2>
-            <p className="text-xs text-muted">
-              Cargá las líneas desde el remito en PDF o a mano. Podés combinar ambas.
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <label>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="application/pdf"
-                onChange={handleFile}
-                disabled={pending}
-                className="hidden"
-              />
-              <span className="inline-flex cursor-pointer items-center rounded-md border border-border bg-card-2 px-4 py-2 text-sm hover:bg-card">
-                {pending ? 'Leyendo…' : 'Importar PDF'}
-              </span>
-            </label>
-            <Button variant="secondary" size="sm" onClick={agregarFila} disabled={pending}>
-              + Agregar producto
-            </Button>
-          </div>
-        </div>
-
-        {filas.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border bg-card-2 px-4 py-8 text-center text-sm text-muted">
-            Todavía no cargaste productos. Importá un PDF o agregá uno a mano.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {filas.map((f) => (
-              <LineaNuevoIngreso
-                key={f.clave}
-                fila={f}
-                categorias={categorias}
-                productos={productos}
-                productosBuscador={productosBuscador}
-                talles={tallesDisponibles(f)}
-                match={matchDe(f)}
-                moneda={moneda}
-                cotizacionValor={cotizacion?.valor}
-                puedeCargarCostos={puedeCargarCostos}
-                pending={pending}
-                onActualizar={actualizar}
-                onCambiarNombre={cambiarNombre}
-                onCambiarCantidad={cambiarCantidad}
-                onVincularProducto={vincularProducto}
-                onQuitar={quitar}
-                onAbrirNuevaCategoria={setNuevaCatParaFila}
-                resolverCodigo={resolverProductoDeCodigoAction}
-              />
-            ))}
-          </div>
-        )}
-
-        <AdvertenciasPdf advertencias={advertencias} titulo="Renglones del PDF que no pude interpretar" />
-      </Card>
+      <ProductosNuevoIngresoCard
+        fileRef={fileRef}
+        onFileChange={handleFile}
+        onAgregarFila={agregarFila}
+        pending={pending}
+        filas={filas}
+        categorias={categorias}
+        productos={productos}
+        productosBuscador={productosBuscador}
+        tallesDisponibles={tallesDisponibles}
+        matchDe={matchDe}
+        moneda={moneda}
+        cotizacionValor={cotizacion?.valor}
+        puedeCargarCostos={puedeCargarCostos}
+        onActualizar={actualizar}
+        onCambiarNombre={cambiarNombre}
+        onCambiarCantidad={cambiarCantidad}
+        onVincularProducto={vincularProducto}
+        onQuitar={quitar}
+        onAbrirNuevaCategoria={setNuevaCatParaFila}
+        advertencias={advertencias}
+      />
 
       {mensajePendiente && (
         <p role="alert" className="text-xs font-medium text-alerta-ink">
@@ -682,27 +634,42 @@ export function NuevoIngresoView({
         onGuardar={onGuardar}
       />
 
-      <NuevoProveedorModal
-        open={modalOpen} onClose={() => setModalOpen(false)} onCreated={onProveedorCreado}
-        tiposPermitidos={tiposProveedor} puedeConfigurarCondicion={puedeEditarCuentaCorriente}
-      />
-
-      <NuevaCategoriaModal
-        open={nuevaCatParaFila !== null}
-        onClose={() => setNuevaCatParaFila(null)}
-        onCreated={(cat) => {
+      <ModalesNuevoIngreso
+        proveedorOpen={modalOpen}
+        onCloseProveedor={() => setModalOpen(false)}
+        onProveedorCreado={onProveedorCreado}
+        tiposProveedor={tiposProveedor}
+        puedeEditarCuentaCorriente={puedeEditarCuentaCorriente}
+        nuevaCatOpen={nuevaCatParaFila !== null}
+        onCloseNuevaCat={() => setNuevaCatParaFila(null)}
+        onCategoriaCreada={(cat) => {
           setCategorias((prev) => [...prev, cat].sort((a, b) => a.nombre.localeCompare(b.nombre)))
-          if (nuevaCatParaFila !== null) actualizar(nuevaCatParaFila, { idCategoria: cat.id_categoria, talles: [], tallesAbierto: false, borradorTalle: null })
+          if (nuevaCatParaFila !== null) {
+            actualizar(nuevaCatParaFila, {
+              idCategoria: cat.id_categoria,
+              talles: [],
+              tallesAbierto: false,
+              borradorTalle: null,
+            })
+          }
           setNuevaCatParaFila(null)
         }}
-      />
-
-      <ConfirmarIngresoDialog
-        open={confirmOpen} totalUnidades={totalUnidades} puedeActualizarPrecio={puedeActualizarPrecio}
-        puedeCargarCostos={puedeCargarCostos} idProveedor={idProveedor || null}
-        agregarAIngresoId={remitoPartes.agregarA?.idIngreso ?? null} moneda={moneda} cotizacion={cotizacion}
-        filas={filas.map((f) => ({ esNuevo: f.esNuevo, idProducto: f.idProducto, costoUnitario: unitarioDe(f) ? Number(unitarioDe(f)) : null }))}
-        pending={pending} refreshSignal={previewRefresh} onConfirm={guardar} onCancel={() => setConfirmOpen(false)}
+        confirmOpen={confirmOpen}
+        totalUnidades={totalUnidades}
+        puedeActualizarPrecio={puedeActualizarPrecio}
+        puedeCargarCostos={puedeCargarCostos}
+        idProveedor={idProveedor || null}
+        agregarAIngresoId={remitoPartes.agregarA?.idIngreso ?? null}
+        moneda={moneda}
+        filasConfirmar={filas.map((f) => ({
+          esNuevo: f.esNuevo,
+          idProducto: f.idProducto,
+          costoUnitario: unitarioDe(f) ? Number(unitarioDe(f)) : null,
+        }))}
+        pending={pending}
+        previewRefresh={previewRefresh}
+        onConfirmar={guardar}
+        onCancelConfirmar={() => setConfirmOpen(false)}
       />
     </div>
   )

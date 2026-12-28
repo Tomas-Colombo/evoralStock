@@ -91,7 +91,7 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 4 (REQ-PRE-04, G1c, G
     return p.id_producto as string
   }
 
-  it('G1 c y G3 y G7 a, c, d y N10: sp_set_costo_producto con vista previa, huella y permisos', async () => {
+  it('G1 c, G3, N9 (G7 a, c, d) y N10: sp_set_costo_producto con vista previa, huella y permisos', async () => {
     const f = await createTenantWithUser('pru-s4-g3')
     tenantsToClean.push(f.tenantId)
     const admin = await signInAs(f)
@@ -633,5 +633,94 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 4 (REQ-PRE-04, G1c, G
     expect(corrErr).toBeNull()
     const { data: pPostCorr } = await sr.from('producto').select('precio_venta').eq('id_producto', pComp).single()
     expect(Number(pPostCorr?.precio_venta)).toBe(6000)
+
+    // Completar y corregir en USD + reactivar producto en USD con vista previa y huella
+    const hoy = new Date().toISOString().slice(0, 10)
+    await sr.from('cotizacion_dolar').insert({
+      id_tenant: f.tenantId,
+      fecha: hoy,
+      fecha_valor: hoy,
+      valor: 1000,
+      origen: 'bcra',
+      desactualizada: false,
+    })
+    const pUsd = ids200[4]
+    await sr.from('producto').update({ precio_venta: 15000 }).eq('id_producto', pUsd)
+    const ingUsd = await admin.rpc('sp_crear_ingreso_completo', {
+      p_tipo_ingreso: 'compra',
+      p_moneda: 'USD',
+      p_lineas: [{ idProducto: pUsd, nombre: 'pUsd', partes: [{ talle: null, cantidad: 1 }], costoUnitario: null }],
+    })
+    expect(ingUsd.error).toBeNull()
+    const idIngUsd = (ingUsd.data as { id_ingreso: string }).id_ingreso
+    const detUsd = unwrapFixture(
+      'detUsd',
+      await sr.from('ingreso_mercaderia_detalle').select('id_detalle').eq('id_ingreso', idIngUsd).single(),
+    )
+
+    const { data: prevCompUsd } = await admin.rpc('rf_previsualizar_precios', {
+      p_ids: [pUsd],
+      p_costos_usd: [10],
+      p_cotizacion: 1000,
+    })
+    expect(Number(prevCompUsd?.[0]?.precio_nuevo)).toBe(20000)
+    const { error: compUsdErr } = await admin.rpc('sp_completar_costo_ingreso', {
+      p_id_ingreso: idIngUsd,
+      p_moneda: 'USD',
+      p_cotizacion_aplicada: 1000,
+      p_cotizacion_fecha_valor: hoy,
+      p_lineas: [{ id_detalle: detUsd.id_detalle, costo_unitario: 10 }],
+      p_actualizar_precio: true,
+      p_huella_precios: prevCompUsd?.[0]?.huella,
+    })
+    expect(compUsdErr).toBeNull()
+    const { data: pPostCompUsd } = await sr.from('producto').select('precio_venta').eq('id_producto', pUsd).single()
+    expect(Number(pPostCompUsd?.precio_venta)).toBe(20000)
+
+    const { data: prevCorrUsd } = await admin.rpc('rf_previsualizar_precios', {
+      p_id_ingreso: idIngUsd,
+      p_ids: [pUsd],
+      p_costos: [12],
+    })
+    expect(Number(prevCorrUsd?.[0]?.precio_nuevo)).toBe(24000)
+    const { error: corrUsdErr } = await admin.rpc('sp_corregir_costo_ingreso_producto', {
+      p_id_ingreso: idIngUsd,
+      p_id_producto: pUsd,
+      p_costo: 12,
+      p_actualizar_precio: true,
+      p_huella_precios: prevCorrUsd?.[0]?.huella,
+    })
+    expect(corrUsdErr).toBeNull()
+    const { data: pPostCorrUsd } = await sr.from('producto').select('precio_venta').eq('id_producto', pUsd).single()
+    expect(Number(pPostCorrUsd?.precio_venta)).toBe(24000)
+
+    // Reactivar en USD: dar de baja (1 unidad), subir dólar a 1200, previsualizar y reactivar con huella
+    await admin.rpc('sp_set_producto_activo', {
+      p_id_producto: pUsd,
+      p_activo: false,
+      p_motivo_stock: 'error_carga',
+      p_unidades_esperadas: 1,
+    })
+    await sr
+      .from('cotizacion_dolar')
+      .update({ valor: 1200 })
+      .eq('id_tenant', f.tenantId)
+      .eq('fecha', hoy)
+      .eq('origen', 'bcra')
+
+    const { data: prevReact } = await admin.rpc('rf_previsualizar_precios', {
+      p_ids: [pUsd],
+      p_revaluar_usd: true,
+    })
+    expect(Number(prevReact?.[0]?.precio_nuevo)).toBe(28800)
+    const { error: reactErr } = await admin.rpc('sp_set_producto_activo', {
+      p_id_producto: pUsd,
+      p_activo: true,
+      p_actualizar_precio: true,
+      p_huella_precios: prevReact?.[0]?.huella,
+    })
+    expect(reactErr).toBeNull()
+    const { data: pPostReact } = await sr.from('producto').select('precio_venta').eq('id_producto', pUsd).single()
+    expect(Number(pPostReact?.precio_venta)).toBe(28800)
   })
 })

@@ -189,8 +189,8 @@ export function BajaProductoButton({
                 Dar de baja y registrar como pérdida
               </div>
               <p className="mt-0.5 text-xs text-muted">
-                Se rompió, se perdió o faltó. Queda registrado como pérdida en tu estado de
-                resultados.
+                Las unidades existían y se perdieron o se rompieron. Su costo se resta de la ganancia
+                de este mes.
               </p>
             </button>
           </div>

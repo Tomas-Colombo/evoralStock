@@ -2,6 +2,7 @@
 
 import { AuthorizationError } from '@/lib/dal/errors'
 import { requireModuleRole } from '@/lib/dal/guard'
+import { getCotizacionVigente } from '@/lib/dal/precios/cotizacion'
 import {
   calcularPrecioConMargen,
   HUELLA_PRECIOS_VACIA,
@@ -10,6 +11,7 @@ import {
 } from '@/lib/dal/precios/proyeccion'
 import { verifySession } from '@/lib/dal/session'
 import { extractErrorSlug } from '@/lib/dal/slug-error'
+import { convertirUsdEnArs } from '@/lib/cotizacion/publico'
 import { calcularPrecioMargenSchema, previsualizarPreciosSchema } from '@/lib/validation/precios'
 
 export async function previsualizarPrecioMargenAction(
@@ -86,11 +88,31 @@ export async function previsualizarPreciosAction(
   }
 
   try {
+    let costosFinales = costosUnicos
+    let costosUsdFinales = costosUsdUnicos
+    let cotizacionFinal = resto.cotizacion
+
+    if (costosUsdUnicos && costosUsdUnicos.some((c) => c != null)) {
+      if (cotizacionFinal == null) {
+        const cot = await getCotizacionVigente()
+        if (!cot || !cot.valor || cot.valor <= 0 || !cot.fechaValor) {
+          return { ok: false, reason: 'sin-cotizacion-dolar' }
+        }
+        cotizacionFinal = cot.valor
+      }
+      costosFinales = costosUsdUnicos.map((c) =>
+        c != null ? convertirUsdEnArs(c, cotizacionFinal!) : null,
+      )
+      costosUsdFinales = undefined
+      cotizacionFinal = undefined
+    }
+
     const filas = await previsualizarPrecios({
       ...resto,
+      cotizacion: cotizacionFinal,
       ids: idsUnicos,
-      costos: costosUnicos,
-      costosUsd: costosUsdUnicos,
+      costos: costosFinales,
+      costosUsd: costosUsdFinales,
     })
     const cambios = filas.filter((f) => f.cambia && !f.es_primer_precio)
     const primerosPrecios = filas.filter((f) => f.es_primer_precio)

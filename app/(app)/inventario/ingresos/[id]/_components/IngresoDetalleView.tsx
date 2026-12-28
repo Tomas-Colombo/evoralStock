@@ -110,7 +110,7 @@ export function IngresoDetalleView({
 
   const previewPendiente = useVistaPreviaDebounce(
     pendienteConfirm && puedeActualizarPrecio
-      ? `pend:${pendienteConfirm.idDetalle}:${pendienteConfirm.costo}:${cotizacion?.valor ?? ''}`
+      ? `pend:${pendienteConfirm.idDetalle}:${pendienteConfirm.costo}:${ingreso.moneda ?? 'ARS'}`
       : null,
     () =>
       previsualizarPreciosAction(
@@ -118,7 +118,6 @@ export function IngresoDetalleView({
           ? {
               ids: [pendienteConfirm!.idProducto],
               costosUsd: [pendienteConfirm!.costo],
-              cotizacion: cotizacion?.valor ?? null,
             }
           : {
               ids: [pendienteConfirm!.idProducto],
