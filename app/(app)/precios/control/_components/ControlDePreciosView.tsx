@@ -100,7 +100,7 @@ export function ControlDePreciosView({
     return rows.filter((r) => {
       if (filter === 'desactualizados' && !r.precio_venta_desactualizado) return false
       if (filter === 'sin-precio' && r.precio_venta != null) return false
-      if (filter === 'sin-regla' && r.regla_margen_nombre != null) return false
+      if (filter === 'sin-regla' && r.id_regla_margen_resuelta != null) return false
       if (filter === 'regla-no-aplicada') {
         if (!reglaNoAplicada(r)) return false
         if (reglaPendienteEfectiva && r.id_regla_margen_resuelta !== reglaPendienteEfectiva) return false
@@ -156,21 +156,18 @@ export function ControlDePreciosView({
   function recalcularSeleccion() {
     const ids = Array.from(selected)
     if (ids.length === 0) return toast.error('Seleccioná al menos uno')
+    const sinRegla = puedeVerMargenes ? rows.filter((r) => selected.has(r.id_producto) && r.id_regla_margen_resuelta == null).length : 0
     start(async () => {
       const res = await recalcularBatchAction(ids)
       if (!res.ok) return toast.error('No se pudo recalcular', mensajeDeError(res.reason))
       const map = res.data!.resultados
       const okCount = Object.values(map).filter((v) => v != null).length
-      toast.success(`Actualizados ${okCount} / ${ids.length}`)
+      const avisoSinRegla = sinRegla > 0 ? `${sinRegla} ${sinRegla === 1 ? 'quedó' : 'quedaron'} igual por no tener regla.` : undefined
+      toast.success(`Actualizados ${okCount} / ${ids.length}`, avisoSinRegla)
       setRows((rs) =>
         rs.map((r) =>
           map[r.id_producto] !== undefined
-            ? {
-                ...r,
-                precio_venta: map[r.id_producto],
-                precio_venta_desactualizado: false,
-                precio_venta_resuelto_at: new Date().toISOString(),
-              }
+            ? { ...r, precio_venta: map[r.id_producto], precio_venta_desactualizado: false, precio_venta_resuelto_at: new Date().toISOString() }
             : r,
         ),
       )
@@ -183,14 +180,9 @@ export function ControlDePreciosView({
     setConfirmRevaluarOpen(false)
     start(async () => {
       const res = await revaluarCostosUsdAction({})
-      if (!res.ok) {
-        return toast.error('No se pudo revaluar', mensajeDeError(res.reason))
-      }
+      if (!res.ok) return toast.error('No se pudo revaluar', mensajeDeError(res.reason))
       setResultadoRevaluacion(res.data!)
-      toast.success(
-        'Revaluación completada',
-        `${res.data!.revaluados} productos revaluados`,
-      )
+      toast.success('Revaluación completada', `${res.data!.revaluados} productos revaluados`)
       router.refresh()
     })
   }
@@ -415,8 +407,10 @@ export function ControlDePreciosView({
                           </Td>
                           {puedeVerMargenes && (
                             <Td className="px-3 py-3 text-xs">
-                              {r.regla_margen_nombre ?? (
-                                <span className="text-muted italic">Sin regla → costo</span>
+                              {r.id_regla_margen_resuelta == null ? (
+                                <span className="text-muted italic">Sin regla</span>
+                              ) : (
+                                r.regla_margen_nombre ?? <span className="text-muted">—</span>
                               )}
                             </Td>
                           )}

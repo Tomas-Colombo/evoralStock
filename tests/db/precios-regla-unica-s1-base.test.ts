@@ -100,7 +100,7 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1: caracterización d
     expect(Number(porId.get(idSinPrecio)?.precio_proyectado)).toBe(30000)
     expect(porId.get(idSinCosto)?.precio_proyectado).toBeNull()
     expect(Number(porId.get(idMonto)?.precio_proyectado)).toBe(15000)
-    expect(Number(porId.get(idSinRegla)?.precio_proyectado)).toBe(10000)
+    expect(porId.get(idSinRegla)?.precio_proyectado).toBeNull()
     expect(porId.get(idSinRegla)?.id_regla_margen_resuelta).toBeNull()
 
     const { data: impPct, error: impPctErr } = await admin.rpc('sp_impacto_regla_margen', { p_id_regla: idReglaPct })
@@ -156,15 +156,15 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1: caracterización d
 
     expect(Number((await admin.rpc('sp_recalcular_precio_venta', { p_id_producto: idPct })).data)).toBe(30000)
     expect(Number((await admin.rpc('sp_recalcular_precio_venta', { p_id_producto: idSinPrecio })).data)).toBe(30000)
-    expect((await admin.rpc('sp_recalcular_precio_venta', { p_id_producto: idSinCosto })).data).toBeNull()
+    expect(Number((await admin.rpc('sp_recalcular_precio_venta', { p_id_producto: idSinCosto })).data)).toBe(20000)
 
     const { data: sinCostoTrasRecalc } = await sr
       .from('producto')
       .select('precio_venta, precio_venta_desactualizado')
       .eq('id_producto', idSinCosto)
       .single()
-    expect(sinCostoTrasRecalc?.precio_venta).toBeNull()
-    expect(sinCostoTrasRecalc?.precio_venta_desactualizado).toBe(true)
+    expect(Number(sinCostoTrasRecalc?.precio_venta)).toBe(20000)
+    expect(sinCostoTrasRecalc?.precio_venta_desactualizado).toBe(false)
 
     const { count: audSinCostoCount } = await sr
       .from('auditoria')
@@ -175,7 +175,7 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1: caracterización d
     expect(audSinCostoCount).toBe(0)
 
     expect(Number((await admin.rpc('sp_recalcular_precio_venta', { p_id_producto: idMonto })).data)).toBe(15000)
-    expect(Number((await admin.rpc('sp_recalcular_precio_venta', { p_id_producto: idSinRegla })).data)).toBe(10000)
+    expect(Number((await admin.rpc('sp_recalcular_precio_venta', { p_id_producto: idSinRegla })).data)).toBe(20000)
 
     await sr.from('producto').update({ precio_venta: 25000 }).eq('id_producto', idPct)
     await sr.from('producto').update({ precio_venta: null }).eq('id_producto', idSinPrecio)
@@ -195,8 +195,8 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1: caracterización d
     )
     expect(batchMap.get(idPct)).toBe(30000)
     expect(batchMap.get(idSinPrecio)).toBe(30000)
-    expect(batchMap.get(idSinCosto)).toBeNull()
+    expect(batchMap.get(idSinCosto)).toBe(20000)
     expect(batchMap.get(idMonto)).toBe(15000)
-    expect(batchMap.get(idSinRegla)).toBe(10000)
+    expect(batchMap.get(idSinRegla)).toBe(20000)
   })
 })

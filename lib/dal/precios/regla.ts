@@ -4,6 +4,7 @@ import { createServerClient } from '@/lib/dal/supabase'
 import type {
   AlcanceRegla,
   FormaPago,
+  ImpactoBajaRegla,
   ImpactoReglaCategoria,
   ReglaPrecioInsert,
   ReglaPrecioRow,
@@ -131,6 +132,26 @@ export async function spBajaReglaPrecio(idRegla: string): Promise<void> {
     p_id_regla: idRegla,
   })
   if (error) throw new Error(errorDeRpc('sp_baja_regla_precio', error))
+}
+
+export async function spImpactoBajaRegla(idRegla: string): Promise<ImpactoBajaRegla> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase.rpc('sp_impacto_baja_regla', {
+    p_id_regla: idRegla,
+  })
+  if (error) throw new Error(errorDeRpc('sp_impacto_baja_regla', error))
+  const row = (data as Array<{
+    quedan_sin_regla: number | string
+    pasan_a_otra: number | string
+    suben: number | string | null
+    bajan: number | string | null
+  }> | null)?.[0]
+  return {
+    quedan_sin_regla: Number(row?.quedan_sin_regla ?? 0),
+    pasan_a_otra: Number(row?.pasan_a_otra ?? 0),
+    suben: row?.suben == null ? null : Number(row.suben),
+    bajan: row?.bajan == null ? null : Number(row.bajan),
+  }
 }
 
 export async function spExtenderVigenciaRegla(

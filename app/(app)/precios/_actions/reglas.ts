@@ -9,6 +9,7 @@ import {
   spBajaReglaPrecio,
   spCreateReglaPrecio,
   spExtenderVigenciaRegla,
+  spImpactoBajaRegla,
   spImpactoReglaMargen,
 } from '@/lib/dal/precios/regla'
 import {
@@ -20,6 +21,7 @@ import { idProductoDeCodigoResuelto } from '@/lib/inventario/dominio/codigo'
 import type {
   AlcanceRegla,
   FormaPago,
+  ImpactoBajaRegla,
   ImpactoReglaCategoria,
   TipoRegla,
   TipoValorRegla,
@@ -116,6 +118,26 @@ export async function impactoReglaAction(
 
   try {
     const impacto = await spImpactoReglaMargen(parsed.data.idRegla)
+    return { ok: true, data: { impacto } }
+  } catch (e) {
+    return { ok: false, reason: extractErrorSlug(e) }
+  }
+}
+
+export async function impactoBajaReglaAction(
+  input: unknown,
+): Promise<ActionResult<{ impacto: ImpactoBajaRegla }>> {
+  const g = await guarded('ver_margenes')
+  if (!g.ok) return { ok: false, reason: g.error }
+
+  const raw = typeof input === 'string' ? { idRegla: input } : input
+  const parsed = reglaIdSchema.safeParse(raw)
+  if (!parsed.success) {
+    return { ok: false, reason: 'payload-invalido' }
+  }
+
+  try {
+    const impacto = await spImpactoBajaRegla(parsed.data.idRegla)
     return { ok: true, data: { impacto } }
   } catch (e) {
     return { ok: false, reason: extractErrorSlug(e) }

@@ -878,7 +878,7 @@ describe.skipIf(!hasTestDb)('producto-baja-no-vendible — DB (REQ-PBAJA-01…04
       const f = await ventaFixture('pbaja03-n6', 0)
       tenantsToClean.push(f.tenantId)
       const p = await crearProductoConStock(f, f.authenticated, { cantidad: 0, costo: 10_000 })
-      // Sin regla de margen, proyectado = costo (10_000)
+      // Sin regla de margen: estado sin-regla limpia la marca al reactivar
       await sr
         .from('producto')
         .update({ precio_venta: 10_000, precio_venta_desactualizado: true, activo: false })

@@ -242,6 +242,13 @@ export interface ImpactoReglaCategoria {
   sin_costo: number | null
 }
 
+export interface ImpactoBajaRegla {
+  quedan_sin_regla: number
+  pasan_a_otra: number
+  suben: number | null
+  bajan: number | null
+}
+
 /**
  * Estado del producto respecto a su precio (Control de precios).
  */

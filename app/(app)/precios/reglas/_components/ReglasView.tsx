@@ -10,11 +10,12 @@ import {
   ALCANCE_LABEL,
   TIPO_REGLA_LABEL,
   formaPagoLabel,
+  type ImpactoBajaRegla,
   type PlanCuotasRow,
   type ReglaPrecioRow,
   type TipoRegla,
 } from '@/lib/types/precios'
-import { bajaReglaAction } from '../../_actions/reglas'
+import { bajaReglaAction, impactoBajaReglaAction } from '../../_actions/reglas'
 import { PlanesCuotasModal } from '../../_components/PlanesCuotasModal'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
@@ -38,22 +39,42 @@ function ordenarPorCreacion(grupo: ReglaPrecioRow[]): ReglaPrecioRow[] {
 export function ReglasView({
   initial,
   planesCuotas,
+  puedeVerMargenes = false,
 }: {
   initial: ReglaPrecioRow[]
   planesCuotas: PlanCuotasRow[]
+  puedeVerMargenes?: boolean
 }) {
   const router = useRouter()
   const toast = useToast()
   const [rows, setRows] = useState(initial)
   const [confirm, setConfirm] = useState<ReglaPrecioRow | null>(null)
+  const [impactoBaja, setImpactoBaja] = useState<{
+    idRegla: string
+    datos: ImpactoBajaRegla | null
+  } | null>(null)
   const [pending, start] = useTransition()
   const [planes, setPlanes] = useState(planesCuotas)
   const [cuotasOpen, setCuotasOpen] = useState(false)
+
+  function abrirConfirmacionBaja(r: ReglaPrecioRow) {
+    setConfirm(r)
+    setImpactoBaja(null)
+    if (r.tipo_regla !== 'margen' || !puedeVerMargenes) return
+    void impactoBajaReglaAction(r.id_regla)
+      .then((res) => {
+        if (res.ok && res.data) {
+          setImpactoBaja({ idRegla: r.id_regla, datos: res.data.impacto })
+        }
+      })
+      .catch(() => {})
+  }
 
   function ejecutarBaja() {
     if (!confirm) return
     const r = confirm
     setConfirm(null)
+    setImpactoBaja(null)
     start(async () => {
       const res = await bajaReglaAction(r.id_regla)
       if (!res.ok) return toast.error('No se pudo dar de baja', mensajeDeError(res.reason))
@@ -165,7 +186,7 @@ export function ReglasView({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => setConfirm(r)}
+                          onClick={() => abrirConfirmacionBaja(r)}
                           disabled={pending}
                         >
                           Dar de baja
@@ -183,16 +204,18 @@ export function ReglasView({
       <ConfirmDialog
         open={!!confirm}
         title="Dar de baja regla"
-        description={
-          confirm
-            ? `"${confirm.nombre}" dejará de aplicarse. Los precios ya guardados no cambian. Si es una regla de margen, los productos afectados van a marcarse como desactualizados.`
-            : ''
-        }
+        description={descripcionBaja(
+          confirm,
+          impactoBaja?.idRegla === confirm?.id_regla ? impactoBaja?.datos ?? null : null,
+        )}
         variant="danger"
         confirmLabel="Sí, dar de baja"
         cancelLabel="Cancelar"
         onConfirm={ejecutarBaja}
-        onCancel={() => setConfirm(null)}
+        onCancel={() => {
+          setConfirm(null)
+          setImpactoBaja(null)
+        }}
       />
 
       <PlanesCuotasModal
@@ -203,6 +226,24 @@ export function ReglasView({
       />
     </div>
   )
+}
+
+function descripcionBaja(regla: ReglaPrecioRow | null, impacto: ImpactoBajaRegla | null): string {
+  if (!regla) return ''
+  const textoBase = `"${regla.nombre}" dejará de aplicarse. Los precios ya guardados no cambian. Si es una regla de margen, los productos afectados van a marcarse como desactualizados.`
+  if (regla.tipo_regla !== 'margen' || !impacto) return textoBase
+  const total = impacto.quedan_sin_regla + impacto.pasan_a_otra
+  if (total === 0) {
+    return `"${regla.nombre}" dejará de aplicarse. No hay productos activos que hoy usen esta regla.`
+  }
+  const partes = [
+    `${impacto.quedan_sin_regla} quedan sin regla`,
+    `${impacto.pasan_a_otra} pasan a otra regla`,
+  ]
+  if (impacto.suben != null && impacto.bajan != null) {
+    partes.push(`${impacto.suben} suben`, `${impacto.bajan} bajan`)
+  }
+  return `"${regla.nombre}" dejará de aplicarse. Los precios ya guardados no cambian. Impacto actual: ${partes.join(', ')}.`
 }
 
 function groupBy<T, K>(arr: T[], key: (item: T) => K): Map<K, T[]> {

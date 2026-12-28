@@ -164,6 +164,15 @@ describe.skipIf(!hasTestDb)('producto-baja-no-vendible — Reglas de margen (REQ
     const pA = await setupProductoConProveedor(f, admin, cat.id_categoria, provA.id_proveedor, 1000, 1500)
     const pB = await setupProductoConProveedor(f, admin, cat.id_categoria, provB.id_proveedor, 1000, 2000)
 
+    const { error: errGlobal } = await admin.rpc('sp_create_regla_precio', {
+      p_nombre: 'Global 100%',
+      p_tipo_regla: 'margen',
+      p_alcance: 'global',
+      p_tipo_valor: 'porcentaje',
+      p_valor: 1.0,
+    })
+    expect(errGlobal).toBeNull()
+
     const { data: idReglaA } = await admin.rpc('sp_create_regla_precio', {
       p_nombre: 'Regla A 50%',
       p_tipo_regla: 'margen',
@@ -429,6 +438,17 @@ describe.skipIf(!hasTestDb)('producto-baja-no-vendible — Reglas de margen (REQ
         .select('id_producto')
         .single(),
     )
+    // Regla propia para A (precio proyectado 1200 * 1.5 = 1800 != 1000)
+    const { error: errReglaA } = await admin.rpc('sp_create_regla_precio', {
+      p_nombre: 'Regla A',
+      p_tipo_regla: 'margen',
+      p_alcance: 'categoria',
+      p_tipo_valor: 'porcentaje',
+      p_valor: 0.5,
+      p_id_categoria: catA.id_categoria,
+    })
+    expect(errReglaA).toBeNull()
+
     // Costo distinto al precio_venta (1200 != 1000)
     await admin.rpc('sp_set_costo_producto', { p_id_producto: prodA.id_producto, p_costo: 1200 })
 
