@@ -404,6 +404,7 @@ export function NuevaReglaForm({
       {producto && (
         <VistaPreviaRegla
           tipoRegla={tipoRegla}
+          tipoValor={tipoValor}
           costo={costo}
           precioActual={precioActual}
           precioResultante={precioResultante}

@@ -315,5 +315,28 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 2 (REQ-PRE-02, G1, N1
       .eq('id_producto', idAlDia)
       .single()
     expect(prodN4?.precio_venta_desactualizado).toBe(true)
+
+    // Producto sin costo y marcado conserva la marca al refrescar y al recalcular
+    const idSinCosto = await crearProducto(f.tenantId, cat.id_categoria, 'sin-costo-marcado', null, 18000)
+    await sr.from('producto').update({ precio_venta_desactualizado: true }).eq('id_producto', idSinCosto)
+
+    expect(
+      (await admin.rpc('sp_marcar_precio_desactualizado_by_producto', { p_id_producto: idSinCosto })).error,
+    ).toBeNull()
+    const { data: scMarca } = await sr
+      .from('producto')
+      .select('precio_venta_desactualizado')
+      .eq('id_producto', idSinCosto)
+      .single()
+    expect(scMarca?.precio_venta_desactualizado).toBe(true)
+
+    await admin.rpc('sp_recalcular_precio_venta', { p_id_producto: idSinCosto })
+    const { data: scRecalc } = await sr
+      .from('producto')
+      .select('precio_venta, precio_venta_desactualizado')
+      .eq('id_producto', idSinCosto)
+      .single()
+    expect(Number(scRecalc?.precio_venta)).toBe(18000)
+    expect(scRecalc?.precio_venta_desactualizado).toBe(true)
   })
 })

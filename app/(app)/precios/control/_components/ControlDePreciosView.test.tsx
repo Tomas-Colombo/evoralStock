@@ -468,8 +468,61 @@ describe('ControlDePreciosView — Sin regla (REQ-PRE-02)', () => {
     fireEvent.click(screen.getByRole('button', { name: /recalcular 2/i }))
 
     await waitFor(() => {
-      expect(mockSuccess).toHaveBeenCalledWith('Actualizados 2 / 2', '1 quedó igual por no tener regla.')
+      expect(mockSuccess).toHaveBeenCalledWith('Actualizados 1 / 2', '1 quedó igual por no tener regla.')
     })
     void mockBatch
+  })
+
+  it('al recalcular en lote productos sin costo no los cuenta como actualizados, explica el motivo y conserva la marca', async () => {
+    const { recalcularBatchAction } = await import('@/app/(app)/precios/_actions/reglas')
+    vi.mocked(recalcularBatchAction).mockResolvedValue({
+      ok: true,
+      data: { resultados: { 'p-con': 30000, 'p-sincosto': 20000 } },
+    })
+
+    const productos: ProductoConPrecioStatus[] = [
+      {
+        id_producto: 'p-con',
+        nombre: 'Con Regla',
+        sku: 'CON-1',
+        categoria_nombre: 'Cat',
+        costo_vigente: 10000,
+        precio_venta: 20000,
+        precio_venta_resuelto_at: null,
+        precio_venta_desactualizado: true,
+        regla_margen_nombre: 'Regla Vigente',
+        id_regla_margen_resuelta: 'r-1',
+        precio_proyectado: 30000,
+        diferencia_pct: 50,
+      },
+      {
+        id_producto: 'p-sincosto',
+        nombre: 'Sin Costo',
+        sku: 'SC-1',
+        categoria_nombre: 'Cat',
+        costo_vigente: null,
+        precio_venta: 20000,
+        precio_venta_resuelto_at: null,
+        precio_venta_desactualizado: true,
+        regla_margen_nombre: 'Regla Vigente',
+        id_regla_margen_resuelta: 'r-1',
+        precio_proyectado: null,
+        diferencia_pct: null,
+      },
+    ]
+
+    render(<ControlDePreciosView initial={productos} puedeVerCostos={true} puedeVerMargenes={true} />)
+    fireEvent.click(screen.getByLabelText('Seleccionar Con Regla'))
+    fireEvent.click(screen.getByLabelText('Seleccionar Sin Costo'))
+    fireEvent.click(screen.getByRole('button', { name: /recalcular 2/i }))
+
+    await waitFor(() => {
+      expect(mockSuccess).toHaveBeenCalledWith('Actualizados 1 / 2', '1 quedó igual por no tener costo.')
+    })
+
+    // Sin Costo conserva la marca desactualizada (sigue apareciendo en filtro desactualizados)
+    fireEvent.change(screen.getByLabelText('Estado de precio'), { target: { value: 'desactualizados' } })
+    expect(screen.getByText('SC-1')).toBeInTheDocument()
+    expect(screen.queryByText('CON-1')).not.toBeInTheDocument()
   })
 })

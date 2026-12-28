@@ -19,7 +19,7 @@ persona en la base oficial **antes** del push. Los fixes chicos no corren el gat
 
 - [x] `proposal.md §3` (DR-PRE-01…09) aprobado por la persona.
 - [x] `specs/golden.md` (G0…G6) aprobado por la persona.
-- [ ] Antes del slice 4: G4 bis y G7 mirados por la persona.
+- [x] Antes del slice 4: G4 bis y G7 aprobados por la persona en chat (2026-12-28).
 
 ## Slice 1 — Una sola fuente (sin cambiar precios)
 

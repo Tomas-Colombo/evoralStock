@@ -133,6 +133,8 @@ export function ControlDePreciosView({
   }
 
   function recalcularUno(id: string) {
+    const fila = rows.find((r) => r.id_producto === id)
+    const sinCosto = puedeVerCostos && fila?.costo_vigente == null
     start(async () => {
       const res = await recalcularPrecioAction(id)
       if (!res.ok) return toast.error('No se pudo recalcular', mensajeDeError(res.reason))
@@ -143,8 +145,8 @@ export function ControlDePreciosView({
             ? {
                 ...r,
                 precio_venta: res.data?.precio ?? null,
-                precio_venta_desactualizado: false,
-                precio_venta_resuelto_at: new Date().toISOString(),
+                precio_venta_desactualizado: sinCosto ? r.precio_venta_desactualizado : false,
+                precio_venta_resuelto_at: sinCosto ? r.precio_venta_resuelto_at : new Date().toISOString(),
               }
             : r,
         ),
@@ -156,18 +158,46 @@ export function ControlDePreciosView({
   function recalcularSeleccion() {
     const ids = Array.from(selected)
     if (ids.length === 0) return toast.error('Seleccioná al menos uno')
-    const sinRegla = puedeVerMargenes ? rows.filter((r) => selected.has(r.id_producto) && r.id_regla_margen_resuelta == null).length : 0
+    const seleccionados = rows.filter((r) => selected.has(r.id_producto))
+    const sinCostoIds = new Set(
+      puedeVerCostos ? seleccionados.filter((r) => r.costo_vigente == null).map((r) => r.id_producto) : [],
+    )
+    const sinRegla = puedeVerMargenes
+      ? seleccionados.filter((r) => !sinCostoIds.has(r.id_producto) && r.id_regla_margen_resuelta == null).length
+      : 0
+    const sinCosto = sinCostoIds.size
     start(async () => {
       const res = await recalcularBatchAction(ids)
       if (!res.ok) return toast.error('No se pudo recalcular', mensajeDeError(res.reason))
       const map = res.data!.resultados
-      const okCount = Object.values(map).filter((v) => v != null).length
-      const avisoSinRegla = sinRegla > 0 ? `${sinRegla} ${sinRegla === 1 ? 'quedó' : 'quedaron'} igual por no tener regla.` : undefined
-      toast.success(`Actualizados ${okCount} / ${ids.length}`, avisoSinRegla)
+      const okCount = seleccionados.filter(
+        (r) =>
+          !sinCostoIds.has(r.id_producto) &&
+          (!puedeVerMargenes || r.id_regla_margen_resuelta != null) &&
+          map[r.id_producto] != null,
+      ).length
+      const motivos: string[] = []
+      if (sinRegla > 0) {
+        motivos.push(`${sinRegla} ${sinRegla === 1 ? 'quedó' : 'quedaron'} igual por no tener regla`)
+      }
+      if (sinCosto > 0) {
+        motivos.push(`${sinCosto} ${sinCosto === 1 ? 'quedó' : 'quedaron'} igual por no tener costo`)
+      }
+      const aviso = motivos.length > 0 ? `${motivos.join(', ')}.` : undefined
+      toast.success(`Actualizados ${okCount} / ${ids.length}`, aviso)
       setRows((rs) =>
         rs.map((r) =>
           map[r.id_producto] !== undefined
-            ? { ...r, precio_venta: map[r.id_producto], precio_venta_desactualizado: false, precio_venta_resuelto_at: new Date().toISOString() }
+            ? {
+                ...r,
+                precio_venta: map[r.id_producto],
+                precio_venta_desactualizado: sinCostoIds.has(r.id_producto)
+                  ? r.precio_venta_desactualizado
+                  : false,
+                precio_venta_resuelto_at: sinCostoIds.has(r.id_producto)
+                  ? r.precio_venta_resuelto_at
+                  : new Date().toISOString(),
+              }
             : r,
         ),
       )

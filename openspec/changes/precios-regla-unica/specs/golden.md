@@ -1,7 +1,7 @@
 # Golden — precios-regla-unica
 
 **Estado**: calculado a mano, aprobado por la persona en chat (2026-12-28).
-G4 bis y G7 se sumaron el mismo día tras la revisión externa: falta que la persona mire sus cifras, antes del slice 4.
+G4 bis y G7 se sumaron el mismo día tras la revisión externa; aprobados por la persona en chat (2026-12-28).
 
 Cifras en ARS salvo indicación. "Regla 200%" = costo × 3.
 

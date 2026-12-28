@@ -1,15 +1,17 @@
 'use client'
 
-import type { TipoRegla } from '@/lib/types/precios'
+import type { TipoRegla, TipoValorRegla } from '@/lib/types/precios'
 import { formatearMoneda, formatearPorcentaje } from '@/lib/utils/moneda'
 
 export function VistaPreviaRegla({
   tipoRegla,
+  tipoValor,
   costo,
   precioActual,
   precioResultante,
 }: {
   tipoRegla: TipoRegla
+  tipoValor?: TipoValorRegla
   costo: number | null
   precioActual: number | null
   precioResultante: number | null
@@ -45,7 +47,7 @@ export function VistaPreviaRegla({
           </div>
         )}
       </dl>
-      {tipoRegla === 'margen' && costo == null && (
+      {tipoRegla === 'margen' && costo == null && tipoValor !== 'precio_fijo' && (
         <p className="text-xs text-muted">
           Este producto no tiene costo vigente a la vista: no se puede calcular cuánto va a quedar.
         </p>

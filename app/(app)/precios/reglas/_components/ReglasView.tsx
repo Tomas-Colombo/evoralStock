@@ -88,7 +88,11 @@ export function ReglasView({
     if (r.tipo_valor === 'porcentaje') {
       return `${(r.valor * 100).toFixed(2)}%`
     }
-    const monto = `$ ${Number(r.valor).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`
+    const n = Number(r.valor)
+    const monto = `$ ${n.toLocaleString('es-AR', {
+      minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+      maximumFractionDigits: 2,
+    })}`
     if (r.tipo_valor === 'precio_fijo') {
       return `Precio fijo ${monto}`
     }
@@ -241,11 +245,14 @@ function descripcionBaja(regla: ReglaPrecioRow | null, impacto: ImpactoBajaRegla
     return `"${regla.nombre}" dejará de aplicarse. No hay productos activos que hoy usen esta regla.`
   }
   const partes = [
-    `${impacto.quedan_sin_regla} quedan sin regla`,
-    `${impacto.pasan_a_otra} pasan a otra regla`,
+    `${impacto.quedan_sin_regla} ${impacto.quedan_sin_regla === 1 ? 'queda' : 'quedan'} sin regla`,
+    `${impacto.pasan_a_otra} ${impacto.pasan_a_otra === 1 ? 'pasa' : 'pasan'} a otra regla`,
   ]
   if (impacto.suben != null && impacto.bajan != null) {
-    partes.push(`${impacto.suben} suben`, `${impacto.bajan} bajan`)
+    partes.push(
+      `${impacto.suben} ${impacto.suben === 1 ? 'sube' : 'suben'}`,
+      `${impacto.bajan} ${impacto.bajan === 1 ? 'baja' : 'bajan'}`,
+    )
   }
   return `"${regla.nombre}" dejará de aplicarse. Los precios ya guardados no cambian. Impacto actual: ${partes.join(', ')}.`
 }

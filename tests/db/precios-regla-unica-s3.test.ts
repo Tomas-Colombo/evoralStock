@@ -235,7 +235,25 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 3 (REQ-PRE-03, G0, G2
     })
     expect(eDesc?.message).toContain('regla-precio-fijo-invalida')
 
-    // N2: valor <= 0 -> regla-precio-fijo-invalida
+    const prov = unwrapFixture(
+      'prov',
+      await sr
+        .from('proveedor')
+        .insert({ id_tenant: f.tenantId, nombre: withScopedTenant('Prov Fijo') })
+        .select('id_proveedor')
+        .single(),
+    )
+    const { error: eProv } = await admin.rpc('sp_create_regla_precio', {
+      p_nombre: 'Fijo Prov',
+      p_tipo_regla: 'margen',
+      p_tipo_valor: 'precio_fijo',
+      p_valor: 1000,
+      p_alcance: 'proveedor',
+      p_id_proveedor: prov.id_proveedor,
+    })
+    expect(eProv?.message).toContain('regla-precio-fijo-invalida')
+
+    // N2: valor <= 0 (cero o negativo) -> regla-precio-fijo-invalida
     const { error: eCero } = await admin.rpc('sp_create_regla_precio', {
       p_nombre: 'Fijo Cero',
       p_tipo_regla: 'margen',
@@ -245,6 +263,16 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 3 (REQ-PRE-03, G0, G2
       p_id_producto: prod.id_producto,
     })
     expect(eCero?.message).toContain('regla-precio-fijo-invalida')
+
+    const { error: eNeg } = await admin.rpc('sp_create_regla_precio', {
+      p_nombre: 'Fijo Neg',
+      p_tipo_regla: 'margen',
+      p_tipo_valor: 'precio_fijo',
+      p_valor: -500,
+      p_alcance: 'producto',
+      p_id_producto: prod.id_producto,
+    })
+    expect(eNeg?.message).toContain('regla-precio-fijo-invalida')
 
     // Check directo en regla_precio
     const { error: eCheckRegla } = await sr.from('regla_precio').insert({
