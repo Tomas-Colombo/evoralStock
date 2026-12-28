@@ -79,21 +79,21 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
   },
   {
     id: 'precios-control-revaluar-usd',
-    titulo: 'Cómo revaluar costos en dólares al tipo de cambio vigente',
+    titulo: 'Cómo actualizar costos y precios en dólares al tipo de cambio vigente',
     ruta: '/precios/control',
     permisos: ['precios.ver', 'precios.editar_cotizacion'],
     alias: ['productos en dolares', 'actualizar por dolar', 'costos en dolares'],
     pasos: [
       'Ingresá a Precios y seleccioná "Control de precios".',
-      'En la barra superior de acciones, hacé clic en "Revaluar costos USD al dólar vigente".',
-      'En el cuadro de confirmación, revisá cuántos productos con costo en USD se verán afectados.',
-      'Hacé clic en "Revaluar costos" para ejecutar la actualización masiva.',
-      'Revisá el resumen con la cantidad de productos revaluados, sin cambios u omitidos.',
+      'En la barra superior de acciones, hacé clic en "Actualizar por el dólar".',
+      'Revisá el resumen con los costos que cambian, los precios que suben o bajan, los de precio fijo, los sin regla, los que quedarían debajo del costo y los omitidos.',
+      'Si tenés permisos de precio y hay cambios, dejá tildada la casilla "Actualizar precio de venta" para aplicarlos en el mismo paso (o destildala para dejarlos pendientes).',
+      'Hacé clic en "Confirmar actualización" y revisá el resultado.',
     ],
     detalles: [
       {
         tema: 'Productos alcanzados',
-        texto: 'La revaluación toma solo los productos activos con costo vigente en USD, calcula su nuevo costo en pesos al tipo de cambio oficial actual y marca sus precios de venta como desactualizados para recalcularlos. Los productos dados de baja se saltean y se actualizan al reactivarlos.',
+        texto: 'La actualización toma solo los productos activos con costo vigente en USD, calcula su nuevo costo en pesos al tipo de cambio oficial actual y, si confirmás con la casilla tildada, aplica el nuevo precio de venta en un solo paso. Los productos dados de baja se saltean y se actualizan al reactivarlos.',
       },
       {
         tema: 'Productos omitidos',

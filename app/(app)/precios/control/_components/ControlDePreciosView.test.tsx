@@ -15,10 +15,12 @@ vi.mock('@/components/ui/Toast', () => ({
   useToast: () => ({ success: mockSuccess, error: mockError }),
 }))
 
+const mockPrevisualizarRevaluacionUsdAction = vi.fn()
 const mockRevaluarCostosUsdAction = vi.fn()
 const mockAplicarReglaAction = vi.fn()
 
 vi.mock('../../cotizacion/actions', () => ({
+  previsualizarRevaluacionUsdAction: () => mockPrevisualizarRevaluacionUsdAction(),
   revaluarCostosUsdAction: (input: unknown) => mockRevaluarCostosUsdAction(input),
 }))
 
@@ -47,6 +49,20 @@ describe('ControlDePreciosView — Revaluación USD', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    mockPrevisualizarRevaluacionUsdAction.mockResolvedValue({
+      ok: true,
+      data: {
+        costos_cambian: 5,
+        precios_suben: 3,
+        precios_bajan: 1,
+        con_precio_fijo: 1,
+        sin_regla: 0,
+        debajo_del_costo: 0,
+        omitidos: 2,
+        cotizacion: 1200,
+        huella: 'huella-usd-1',
+      },
+    })
     mockRevaluarCostosUsdAction.mockResolvedValue({
       ok: true,
       data: { revaluados: 3, sin_cambios: 1, omitidos_sin_original: 2 },
@@ -56,23 +72,48 @@ describe('ControlDePreciosView — Revaluación USD', () => {
   it('oculta el botón de revaluación si canRevaluar es false', () => {
     render(<ControlDePreciosView initial={rows} canRevaluar={false} cantidadUsd={5} puedeVerCostos={true} />)
     expect(
-      screen.queryByRole('button', { name: /revaluar costos usd/i }),
+      screen.queryByRole('button', { name: /actualizar por el dólar/i }),
     ).not.toBeInTheDocument()
   })
 
-  it('muestra el botón si canRevaluar es true y abre el diálogo con la cantidad afectada', async () => {
+  it('muestra el botón si canRevaluar es true y abre el diálogo con las 7 cifras y la casilla tildada', async () => {
     render(<ControlDePreciosView initial={rows} canRevaluar={true} cantidadUsd={5} puedeVerCostos={true} />)
 
-    const btn = screen.getByRole('button', { name: /revaluar costos usd/i })
+    const btn = screen.getByRole('button', { name: /actualizar por el dólar/i })
     expect(btn).toBeInTheDocument()
 
     fireEvent.click(btn)
 
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText(/afecta a 5 producto\(s\) con costo en usd/i)).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText('Costos que cambian')).toBeInTheDocument()
+    })
+    expect(screen.getByText('Precios que suben')).toBeInTheDocument()
+    expect(screen.getByText('Precios que bajan')).toBeInTheDocument()
+    expect(screen.getByText('Con precio fijo')).toBeInTheDocument()
+    expect(screen.getByText('Sin regla')).toBeInTheDocument()
+    expect(screen.getByText('Quedarían debajo del costo')).toBeInTheDocument()
+    expect(screen.getByText('Omitidos sin USD original')).toBeInTheDocument()
+
+    const check = screen.getByRole('checkbox', { name: /actualizar precio de venta/i })
+    expect(check).toBeChecked()
   })
 
-  it('muestra las filas omitidas aparte en el diálogo de confirmación cuando existen', async () => {
+  it('sin permisos de precio muestra cifras nulas y aclara que quedan pendientes', async () => {
+    mockPrevisualizarRevaluacionUsdAction.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        costos_cambian: 5,
+        precios_suben: null,
+        precios_bajan: null,
+        con_precio_fijo: null,
+        sin_regla: null,
+        debajo_del_costo: null,
+        omitidos: 2,
+        cotizacion: 1200,
+        huella: null,
+      },
+    })
     render(
       <ControlDePreciosView
         initial={rows}
@@ -82,37 +123,37 @@ describe('ControlDePreciosView — Revaluación USD', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /revaluar costos usd/i }))
-
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText(/afecta a 5 producto\(s\) con costo en usd/i)).toBeInTheDocument()
-    expect(
-      screen.getByText(/2 omitido\(s\) por no tener costo original en usd registrado/i),
-    ).toBeInTheDocument()
-  })
-
-  it('ejecuta la revaluación al confirmar y muestra el desglose del resultado con explicación de omitidos', async () => {
-    render(<ControlDePreciosView initial={rows} canRevaluar={true} cantidadUsd={5} puedeVerCostos={true} />)
-
-    fireEvent.click(screen.getByRole('button', { name: /revaluar costos usd/i }))
-
-    const btnConfirmar = screen.getByRole('button', { name: 'Revaluar costos' })
-    fireEvent.click(btnConfirmar)
+    fireEvent.click(screen.getByRole('button', { name: /actualizar por el dólar/i }))
 
     await waitFor(() => {
-      expect(mockRevaluarCostosUsdAction).toHaveBeenCalled()
+      expect(screen.getByText(/quedarán pendientes en control/i)).toBeInTheDocument()
+    })
+    expect(screen.queryByRole('checkbox', { name: /actualizar precio de venta/i })).not.toBeInTheDocument()
+  })
+
+  it('ejecuta la revaluación al confirmar y si devuelve precios-cambiaron recarga resumen sin reintentar solo', async () => {
+    mockRevaluarCostosUsdAction.mockResolvedValueOnce({ ok: false, reason: 'precios-cambiaron' })
+    render(<ControlDePreciosView initial={rows} canRevaluar={true} cantidadUsd={5} puedeVerCostos={true} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /actualizar por el dólar/i }))
+    await waitFor(() => {
+      expect(screen.getByText('Costos que cambian')).toBeInTheDocument()
     })
 
-    // Desglose del resultado
-    expect(screen.getByText('Resultado de la revaluación de costos USD')).toBeInTheDocument()
-    expect(screen.getByText('3')).toBeInTheDocument() // revaluados
-    expect(screen.getByText('1')).toBeInTheDocument() // sin cambios
-    expect(screen.getByText('2')).toBeInTheDocument() // omitidos
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar actualización' }))
 
-    // Explicación de los omitidos
-    expect(
-      screen.getByText(/los productos omitidos corresponden a costos cargados en usd antes de este cambio/i),
-    ).toBeInTheDocument()
+    await waitFor(() => {
+      expect(mockRevaluarCostosUsdAction).toHaveBeenCalledTimes(1)
+      expect(mockPrevisualizarRevaluacionUsdAction).toHaveBeenCalledTimes(2)
+    })
+    expect(screen.getByText(/los precios o la cotización cambiaron/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar actualización' }))
+    await waitFor(() => {
+      expect(mockRevaluarCostosUsdAction).toHaveBeenCalledTimes(2)
+    })
+
+    expect(screen.getByText('Resultado de la revaluación de costos USD')).toBeInTheDocument()
   })
 
   it('oculta la columna de costo si puedeVerCostos es false', () => {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { revaluarCostosUsdAction } from './actions'
+import { previsualizarRevaluacionUsdAction, revaluarCostosUsdAction } from './actions'
 import * as dalCotizacion from '@/lib/dal/precios/cotizacion'
 import * as guard from '@/lib/dal/guard'
 import * as sessionModule from '@/lib/dal/session'
@@ -25,6 +25,7 @@ vi.mock('@/lib/utils/ip', () => ({
 
 vi.mock('@/lib/dal/precios/cotizacion', () => ({
   getCotizacionVigente: vi.fn(),
+  rfPrevisualizarRevaluacionUsd: vi.fn(),
   spRevaluarCostosUsd: vi.fn(),
   spSetCotizacionManual: vi.fn(),
   spSetModoCotizacion: vi.fn(),
@@ -124,5 +125,65 @@ describe('revaluarCostosUsdAction (3 compuertas)', () => {
     const res = await revaluarCostosUsdAction()
 
     expect(res).toEqual({ ok: false, reason: 'sin-cotizacion-dolar' })
+  })
+
+  it('pasa actualizarPrecio, huellaPrecios y cotizacionEsperada al DAL', async () => {
+    vi.mocked(guard.requireModuleRole).mockResolvedValueOnce(undefined)
+    vi.mocked(dalCotizacion.getCotizacionVigente).mockResolvedValueOnce({
+      modo: 'automatica',
+      valor: 1500,
+      fecha: '2026-11-05',
+      fechaValor: '2026-11-05',
+      origen: 'bcra',
+      desactualizada: false,
+    })
+    vi.mocked(dalCotizacion.spRevaluarCostosUsd).mockResolvedValueOnce({
+      revaluados: 2,
+      omitidos_sin_original: 0,
+      sin_cambios: 0,
+    })
+
+    const res = await revaluarCostosUsdAction({
+      actualizarPrecio: true,
+      huellaPrecios: 'h-1',
+      cotizacionEsperada: 1500,
+    })
+
+    expect(res.ok).toBe(true)
+    expect(dalCotizacion.spRevaluarCostosUsd).toHaveBeenCalledWith({
+      ip: '127.0.0.1',
+      actualizarPrecio: true,
+      huellaPrecios: 'h-1',
+      cotizacionEsperada: 1500,
+    })
+  })
+
+  it('previsualizarRevaluacionUsdAction valida editar_cotizacion + ver_costos y devuelve resumen', async () => {
+    vi.mocked(guard.requireModuleRole).mockResolvedValue(undefined)
+    vi.mocked(dalCotizacion.getCotizacionVigente).mockResolvedValueOnce({
+      modo: 'automatica',
+      valor: 1500,
+      fecha: '2026-11-05',
+      fechaValor: '2026-11-05',
+      origen: 'bcra',
+      desactualizada: false,
+    })
+    vi.mocked(dalCotizacion.rfPrevisualizarRevaluacionUsd).mockResolvedValueOnce({
+      costos_cambian: 3,
+      precios_suben: 2,
+      precios_bajan: 0,
+      con_precio_fijo: 1,
+      sin_regla: 0,
+      debajo_del_costo: 0,
+      omitidos: 1,
+      cotizacion: 1500,
+      huella: 'h-prev',
+    })
+
+    const res = await previsualizarRevaluacionUsdAction()
+    expect(guard.requireModuleRole).toHaveBeenCalledWith(fakeSession, 'precios', 'editar_cotizacion')
+    expect(guard.requireModuleRole).toHaveBeenCalledWith(fakeSession, 'inventario', 'ver_costos')
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.data?.huella).toBe('h-prev')
   })
 })

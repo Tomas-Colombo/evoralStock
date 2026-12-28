@@ -221,18 +221,62 @@ export async function spSetModoCotizacion(
   if (error) throw new Error(extraerSlugRpc(error))
 }
 
+export type ResumenRevaluacionUsd = {
+  costos_cambian: number
+  precios_suben: number | null
+  precios_bajan: number | null
+  con_precio_fijo: number | null
+  sin_regla: number | null
+  debajo_del_costo: number | null
+  omitidos: number
+  cotizacion: number
+  huella: string | null
+}
+
+/**
+ * Previsualiza el impacto de revaluar los costos vigentes en USD al dólar actual.
+ */
+export async function rfPrevisualizarRevaluacionUsd(
+  client?: SupabaseClient,
+): Promise<ResumenRevaluacionUsd> {
+  const supabase = client ?? (await createServerClient())
+  const { data, error } = await supabase.rpc('rf_previsualizar_revaluacion_usd')
+  if (error) throw new Error(extraerSlugRpc(error))
+  const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined
+  if (!row) throw new Error('sin-cotizacion-dolar')
+  return {
+    costos_cambian: Number(row.costos_cambian ?? 0),
+    precios_suben: row.precios_suben == null ? null : Number(row.precios_suben),
+    precios_bajan: row.precios_bajan == null ? null : Number(row.precios_bajan),
+    con_precio_fijo: row.con_precio_fijo == null ? null : Number(row.con_precio_fijo),
+    sin_regla: row.sin_regla == null ? null : Number(row.sin_regla),
+    debajo_del_costo: row.debajo_del_costo == null ? null : Number(row.debajo_del_costo),
+    omitidos: Number(row.omitidos ?? 0),
+    cotizacion: Number(row.cotizacion ?? 0),
+    huella: typeof row.huella === 'string' ? row.huella : null,
+  }
+}
+
 /**
  * Revalúa masivamente los costos vigentes en USD al tipo de cambio actual.
  * Devuelve la cantidad de costos revaluados, cuántos se omitieron por no tener costo_original_usd,
  * y cuántos se omitieron por no tener cambios en la cotización aplicada.
  */
 export async function spRevaluarCostosUsd(
-  params?: { ip?: string | null },
+  params?: {
+    ip?: string | null
+    actualizarPrecio?: boolean
+    huellaPrecios?: string | null
+    cotizacionEsperada?: number | null
+  },
   client?: SupabaseClient,
 ): Promise<{ revaluados: number; omitidos_sin_original: number; sin_cambios: number }> {
   const supabase = client ?? (await createServerClient())
   const { data, error } = await supabase.rpc('sp_revaluar_costos_usd_vigentes', {
     p_ip: params?.ip ?? null,
+    p_actualizar_precio: params?.actualizarPrecio ?? false,
+    p_huella_precios: params?.huellaPrecios ?? null,
+    p_cotizacion_esperada: params?.cotizacionEsperada ?? null,
   })
   if (error) throw new Error(extraerSlugRpc(error))
   const res = (data ?? {}) as { revaluados?: number; omitidos_sin_original?: number; sin_cambios?: number }

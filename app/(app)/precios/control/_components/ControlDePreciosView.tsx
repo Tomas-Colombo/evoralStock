@@ -9,7 +9,6 @@ import { FilterBar } from '@/components/ui/FilterBar'
 import { useToast } from '@/components/ui/Toast'
 import type { ProductoConPrecioStatus } from '@/lib/types/precios'
 import { aplicarReglaAction, recalcularBatchAction, recalcularPrecioAction } from '../../_actions/reglas'
-import { revaluarCostosUsdAction } from '../../cotizacion/actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, TBody, Tr, Td } from '@/components/ui/TableParts'
 import { ControlTableHead } from './ControlTableHead'
@@ -207,17 +206,6 @@ export function ControlDePreciosView({
     })
   }
 
-  function ejecutarRevaluacion() {
-    setConfirmRevaluarOpen(false)
-    start(async () => {
-      const res = await revaluarCostosUsdAction({})
-      if (!res.ok) return toast.error('No se pudo revaluar', mensajeDeError(res.reason))
-      setResultadoRevaluacion(res.data!)
-      toast.success('Revaluación completada', `${res.data!.revaluados} productos revaluados`)
-      router.refresh()
-    })
-  }
-
   function handleAplicarATodos() {
     if (!regla || pending) return
     start(async () => {
@@ -236,14 +224,6 @@ export function ControlDePreciosView({
     n == null ? '—' : `$ ${n.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`
 
   const sinPermisoCostosUsd = canRevaluar && (!puedeVerCostos || cantidadUsd == null)
-  const revaluables = typeof cantidadUsd === 'number' ? cantidadUsd : (cantidadUsd?.revaluables ?? 0)
-  const omitidas = typeof cantidadUsd === 'object' && cantidadUsd !== null ? (cantidadUsd.omitidas ?? 0) : 0
-  const confirmDesc = sinPermisoCostosUsd
-    ? 'No tenés permiso para ver costos, así que no podés consultar ni revaluar los costos en USD.'
-    : omitidas > 0
-      ? `Esta acción revalúa los costos en dólares al tipo de cambio oficial vigente y marca los precios de venta como desactualizados. Afecta a ${revaluables} producto(s) con costo en USD (${omitidas} omitido(s) por no tener costo original en USD registrado).`
-      : `Esta acción revalúa los costos en dólares al tipo de cambio oficial vigente y marca los precios de venta como desactualizados. Afecta a ${revaluables} producto(s) con costo en USD.`
-
   const mostrarAplicarATodos = Boolean(regla && puedeAplicar && rows.length > 0)
 
   return (
@@ -354,8 +334,8 @@ export function ControlDePreciosView({
               title={sinPermisoCostosUsd ? 'Requiere permiso para ver costos' : undefined}
             >
               {sinPermisoCostosUsd
-                ? 'Revaluar USD (sin permiso de costos)'
-                : 'Revaluar costos USD al dólar vigente'}
+                ? 'Actualizar por el dólar (sin permiso de costos)'
+                : 'Actualizar por el dólar'}
             </Button>
           )}
           {mostrarAplicarATodos && (
@@ -504,9 +484,12 @@ export function ControlDePreciosView({
 
       <RevaluarUsdDialog
         open={confirmRevaluarOpen}
-        description={confirmDesc}
-        onConfirm={ejecutarRevaluacion}
-        onCancel={() => setConfirmRevaluarOpen(false)}
+        onClose={() => setConfirmRevaluarOpen(false)}
+        onSuccess={(data) => {
+          setResultadoRevaluacion(data)
+          toast.success('Revaluación completada', `${data.revaluados} productos revaluados`)
+          router.refresh()
+        }}
       />
     </div>
   )
