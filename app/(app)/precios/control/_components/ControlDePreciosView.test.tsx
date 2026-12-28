@@ -156,6 +156,35 @@ describe('ControlDePreciosView — Revaluación USD', () => {
     expect(screen.getByText('Resultado de la revaluación de costos USD')).toBeInTheDocument()
   })
 
+  it('si la vista previa falla (cotizacion-desactualizada o error inesperado) deshabilita Confirmar y Reintentar vuelve a pedir el resumen', async () => {
+    mockPrevisualizarRevaluacionUsdAction.mockResolvedValueOnce({ ok: false, reason: 'cotizacion-desactualizada' })
+    const { rerender } = render(
+      <ControlDePreciosView initial={rows} canRevaluar={true} cantidadUsd={5} puedeVerCostos={true} />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /actualizar por el dólar/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+    })
+    expect(screen.getByRole('button', { name: 'Confirmar actualización' })).toBeDisabled()
+
+    mockPrevisualizarRevaluacionUsdAction.mockRejectedValueOnce(new Error('network'))
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+    })
+    expect(screen.getByRole('button', { name: 'Confirmar actualización' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => {
+      expect(screen.getByText('Costos que cambian')).toBeInTheDocument()
+    })
+    expect(screen.getByRole('button', { name: 'Confirmar actualización' })).toBeEnabled()
+    rerender(<ControlDePreciosView initial={rows} canRevaluar={true} cantidadUsd={5} puedeVerCostos={true} />)
+  })
+
   it('oculta la columna de costo si puedeVerCostos es false', () => {
     render(<ControlDePreciosView initial={rows} puedeVerCostos={false} />)
     expect(screen.queryByRole('columnheader', { name: 'Costo' })).not.toBeInTheDocument()

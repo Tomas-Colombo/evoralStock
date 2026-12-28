@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import { ActualizarPrecioCheck } from '@/components/precios/ActualizarPrecioCheck'
@@ -105,13 +106,13 @@ function RevaluarUsdDialogContent({
   const enviarActualizar = Boolean(tienePermisosPrecio && cambiosPrecios > 0 && actualizarPrecio)
 
   async function handleConfirm() {
-    if (loading || submitting) return
+    if (loading || submitting || previewError || !resumen) return
     setSubmitting(true)
     try {
       const res = await revaluarCostosUsdAction({
         actualizarPrecio: enviarActualizar,
-        huellaPrecios: resumen?.huella ?? null,
-        cotizacionEsperada: resumen?.cotizacion ?? null,
+        huellaPrecios: resumen.huella,
+        cotizacionEsperada: resumen.cotizacion,
       })
       if (!res.ok) {
         if (res.reason === 'precios-cambiaron') {
@@ -135,7 +136,7 @@ function RevaluarUsdDialogContent({
       title="Actualizar costos y precios por el dólar"
       confirmLabel={submitting ? 'Actualizando…' : 'Confirmar actualización'}
       cancelLabel="Cancelar"
-      confirmDisabled={loading || submitting}
+      confirmDisabled={loading || submitting || Boolean(previewError) || !resumen}
       onConfirm={() => void handleConfirm()}
       onCancel={onClose}
     >
@@ -149,9 +150,12 @@ function RevaluarUsdDialogContent({
         {loading && <p className="text-xs text-muted">Calculando resumen de revaluación…</p>}
 
         {!loading && previewError && (
-          <p className="rounded-md border border-alerta-bd bg-alerta-bg px-3 py-2 text-xs text-alerta-ink">
-            No se pudo calcular la vista previa ({mensajeDeError(previewError)}). Podés confirmar igual y los precios quedan pendientes.
-          </p>
+          <div className="space-y-2 rounded-md border border-alerta-bd bg-alerta-bg px-3 py-2 text-xs text-alerta-ink">
+            <p>{mensajeDeError(previewError)}</p>
+            <Button size="sm" variant="secondary" onClick={() => void recargarResumen()}>
+              Reintentar
+            </Button>
+          </div>
         )}
 
         {!loading && resumen && (

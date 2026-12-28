@@ -595,6 +595,115 @@ end;
 $$;
 
 -- DOWN:
+-- create or replace function public.sp_set_producto_activo(
+--   p_id_producto        uuid,
+--   p_activo             boolean,
+--   p_motivo_stock       text default null,
+--   p_unidades_esperadas integer default null,
+--   p_ip                 inet default null,
+--   p_actualizar_precio  boolean default false,
+--   p_huella_precios     text default null
+-- ) returns jsonb
+-- language plpgsql
+-- security invoker
+-- set search_path = public, interno, pg_temp
+-- as $$
+-- declare
+--   v_tenant          uuid := auth_tenant_id();
+--   v_actor           uuid := auth.uid();
+--   v_activo_actual   boolean;
+--   v_items_disp      uuid[];
+--   v_id_item         uuid;
+--   v_cant_disp       integer := 0;
+--   v_tiene_compr     boolean := false;
+--   v_costo           record;
+--   v_cotizacion      jsonb;
+--   v_valor_cotiz     numeric;
+--   v_fecha_valor     date;
+--   v_desactualizada  boolean;
+--   v_costo_revaluado boolean := false;
+-- begin
+--   if not (select auth_tiene_permiso('inventario', 'editar')) then
+--     raise exception 'no-permission' using errcode = '42501';
+--   end if;
+--   if v_tenant is null then
+--     raise exception 'no-tenant' using errcode = '42501';
+--   end if;
+--   if p_activo = false then
+--     select array_agg(ip.id_item order by ip.id_item)
+--       into v_items_disp
+--       from (
+--         select id_item
+--           from item_producto
+--          where id_tenant = v_tenant
+--            and id_producto = p_id_producto
+--            and estado_item = 'disponible'
+--          order by id_item
+--          for update
+--       ) ip;
+--     select activo into v_activo_actual from producto where id_producto = p_id_producto and id_tenant = v_tenant for update;
+--     if v_activo_actual is null then raise exception 'producto-not-found' using errcode = '42704'; end if;
+--     if v_activo_actual = false then
+--       return jsonb_build_object('activo', false, 'unidades_dadas_de_baja', 0, 'costo_revaluado', false);
+--     end if;
+--     select count(*) into v_cant_disp from item_producto where id_tenant = v_tenant and id_producto = p_id_producto and estado_item = 'disponible';
+--     select (
+--       exists (select 1 from item_producto ip where ip.id_tenant = v_tenant and ip.id_producto = p_id_producto and ip.estado_item in ('reservado', 'en_revendedora', 'devuelto_cliente'))
+--       or exists (select 1 from detalle_reserva dr join item_producto ip on ip.id_item = dr.id_item where ip.id_tenant = v_tenant and ip.id_producto = p_id_producto and dr.estado = 'activa')
+--       or exists (select 1 from consignacion_detalle cd join item_producto ip on ip.id_item = cd.id_item where ip.id_tenant = v_tenant and ip.id_producto = p_id_producto and cd.estado = 'pendiente')
+--       or exists (select 1 from consignacion_revendedora_detalle crd join item_producto ip on ip.id_item = crd.id_item where ip.id_tenant = v_tenant and ip.id_producto = p_id_producto and crd.estado_detalle in ('pendiente', 'en_poder'))
+--     ) into v_tiene_compr;
+--     if v_tiene_compr then raise exception 'producto-con-unidades-comprometidas' using errcode = '22023'; end if;
+--     if v_cant_disp > 500 then raise exception 'baja-excede-maximo' using errcode = '22023'; end if;
+--     if (v_cant_disp > 0 and p_unidades_esperadas is distinct from v_cant_disp)
+--        or (v_cant_disp = 0 and p_unidades_esperadas is not null and p_unidades_esperadas <> 0) then
+--       raise exception 'stock-cambio' using errcode = '22023';
+--     end if;
+--     if v_cant_disp > 0 and (p_motivo_stock is null or p_motivo_stock not in ('perdida', 'error_carga')) then
+--       raise exception 'motivo-baja-invalido' using errcode = '22023';
+--     end if;
+--     update producto set activo = false where id_producto = p_id_producto and id_tenant = v_tenant;
+--     if v_cant_disp > 0 and v_items_disp is not null then
+--       foreach v_id_item in array v_items_disp loop
+--         perform interno.fn_transicion_item_producto_nucleo(v_tenant, v_actor, v_id_item, 'baja'::estado_item, 'baja', p_id_producto, 'producto', p_ip);
+--       end loop;
+--       update item_producto set motivo_baja = p_motivo_stock where id_tenant = v_tenant and id_item = any(v_items_disp);
+--     end if;
+--     insert into auditoria(id_tenant, id_usuario, entidad, entidad_id, accion, cambios, ip)
+--     values (v_tenant, v_actor, 'producto', p_id_producto::text, 'baja', case when v_cant_disp > 0 then jsonb_build_object('motivo_stock', p_motivo_stock, 'unidades', v_cant_disp) else jsonb_build_object('unidades', 0) end, p_ip);
+--     return jsonb_build_object('activo', false, 'unidades_dadas_de_baja', v_cant_disp, 'costo_revaluado', false);
+--   else
+--     select activo into v_activo_actual from producto where id_producto = p_id_producto and id_tenant = v_tenant for update;
+--     if v_activo_actual is null then raise exception 'producto-not-found' using errcode = '42704'; end if;
+--     if v_activo_actual = true then
+--       return jsonb_build_object('activo', true, 'unidades_dadas_de_baja', 0, 'costo_revaluado', false);
+--     end if;
+--     update producto set activo = true where id_producto = p_id_producto and id_tenant = v_tenant;
+--     if (select auth_tiene_permiso('precios', 'editar_cotizacion')) and (select auth_tiene_permiso('inventario', 'ver_costos')) then
+--       select costo, moneda, costo_original_usd, cotizacion_aplicada into v_costo from costo_producto where id_tenant = v_tenant and id_producto = p_id_producto and vigente_hasta is null;
+--       if v_costo.moneda = 'USD' and v_costo.costo_original_usd is not null then
+--         v_cotizacion := sp_get_cotizacion_vigente();
+--         v_valor_cotiz := nullif(v_cotizacion->>'valor', '')::numeric;
+--         v_fecha_valor := nullif(v_cotizacion->>'fecha_valor', '')::date;
+--         v_desactualizada := coalesce((v_cotizacion->>'desactualizada')::boolean, true);
+--         if v_valor_cotiz is not null and v_valor_cotiz > 0 and v_fecha_valor is not null and not v_desactualizada and v_costo.cotizacion_aplicada is distinct from v_valor_cotiz then
+--           perform sp_aplicar_ultimo_costo(p_id_producto, round(v_costo.costo_original_usd * v_valor_cotiz, 2), 'USD', v_costo.costo_original_usd, v_valor_cotiz, v_fecha_valor, 'reactivacion', p_ip, true);
+--           v_costo_revaluado := true;
+--         end if;
+--       end if;
+--     end if;
+--     if v_costo_revaluado then
+--       perform interno.fn_cerrar_precios(v_tenant, array[p_id_producto], p_actualizar_precio, p_huella_precios, p_ip);
+--     else
+--       perform interno.fn_refrescar_marca_precio(v_tenant, array[p_id_producto]);
+--     end if;
+--     insert into auditoria(id_tenant, id_usuario, entidad, entidad_id, accion, cambios, ip)
+--     values (v_tenant, v_actor, 'producto', p_id_producto::text, 'reactivar', jsonb_build_object('costo_revaluado', v_costo_revaluado), p_ip);
+--     return jsonb_build_object('activo', true, 'unidades_dadas_de_baja', 0, 'costo_revaluado', v_costo_revaluado);
+--   end if;
+-- end;
+-- $$;
+--
 -- drop function if exists public.rf_previsualizar_revaluacion_usd();
 -- drop function if exists public.sp_revaluar_costos_usd_vigentes(inet, boolean, text, numeric);
 -- drop function if exists interno.fn_costos_usd_a_revaluar(uuid, numeric, uuid);

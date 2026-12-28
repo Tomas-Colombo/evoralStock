@@ -3,6 +3,7 @@ import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
 import {
   createTenantWithUser,
   hasTestDb,
+  runPsql,
   signInAs,
   unwrapFixture,
   withScopedTenant,
@@ -327,7 +328,7 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 5 (núcleo costos y d
     expect(cambioErr?.message).toContain('no-permission')
   })
 
-  it('G5, N4, N6 y N7 (G7b): las 7 cifras del resumen, casilla tildada y destildada, y cotizacion_esperada', async () => {
+  it('N6 y N7: rechazo por cotizacion_esperada y huella en revaluación USD, y casilla destildada', async () => {
     const f = await createTenantWithUser('pru-s5-g5')
     tenantsToClean.push(f.tenantId)
     const admin = await signInAs(f)
@@ -574,5 +575,194 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 5 (núcleo costos y d
     expect(rIng.error?.code).not.toBe('40P01')
     expect(rReval.error).toBeNull()
     expect(rIng.error).toBeNull()
+  })
+
+  it('G5 y N4 (golden.md): U1..U6 y P1 con resumen 5/2/0/2/1/1/1, costos/precios finales y segunda ejecución sin cambios', async () => {
+    const f = await createTenantWithUser('pru-s5-golden-g5')
+    tenantsToClean.push(f.tenantId)
+    const admin = await signInAs(f)
+
+    const cat200 = unwrapFixture('cat200', await sr.from('categoria').insert({ id_tenant: f.tenantId, nombre: 'Cat200' }).select('id_categoria').single())
+    const catSin = unwrapFixture('catSin', await sr.from('categoria').insert({ id_tenant: f.tenantId, nombre: 'CatSin' }).select('id_categoria').single())
+    const catMonto = unwrapFixture('catMonto', await sr.from('categoria').insert({ id_tenant: f.tenantId, nombre: 'CatMonto' }).select('id_categoria').single())
+
+    const insertProd = async (idCat: string, nombre: string, precio: number) =>
+      unwrapFixture(
+        nombre,
+        await sr
+          .from('producto')
+          .insert({ id_tenant: f.tenantId, id_categoria: idCat, nombre: withScopedTenant(nombre), precio_venta: precio, activo: true })
+          .select('id_producto')
+          .single(),
+      )
+
+    const u1 = await insertProd(cat200.id_categoria, 'U1', 30000)
+    const u2 = await insertProd(catSin.id_categoria, 'U2', 50000)
+    const u3 = await insertProd(catSin.id_categoria, 'U3', 12000)
+    const u4 = await insertProd(catSin.id_categoria, 'U4', 11000)
+    const u5 = await insertProd(cat200.id_categoria, 'U5', 27000)
+    const u6 = await insertProd(catMonto.id_categoria, 'U6', 15000)
+    const p1 = await insertProd(cat200.id_categoria, 'P1', 21000)
+
+    const reglas = await Promise.all([
+      admin.rpc('sp_create_regla_precio', { p_nombre: '200%', p_tipo_regla: 'margen', p_tipo_valor: 'porcentaje', p_valor: 2, p_alcance: 'categoria', p_id_categoria: cat200.id_categoria }),
+      admin.rpc('sp_create_regla_precio', { p_nombre: 'Fijo 50k', p_tipo_regla: 'margen', p_tipo_valor: 'precio_fijo', p_valor: 50000, p_alcance: 'producto', p_id_producto: u2.id_producto }),
+      admin.rpc('sp_create_regla_precio', { p_nombre: 'Fijo 11k', p_tipo_regla: 'margen', p_tipo_valor: 'precio_fijo', p_valor: 11000, p_alcance: 'producto', p_id_producto: u4.id_producto }),
+      admin.rpc('sp_create_regla_precio', { p_nombre: 'Monto 5k', p_tipo_regla: 'margen', p_tipo_valor: 'monto_fijo', p_valor: 5000, p_alcance: 'categoria', p_id_categoria: catMonto.id_categoria }),
+    ])
+    for (const r of reglas) expect(r.error).toBeNull()
+
+    const hoy = new Date().toISOString().slice(0, 10)
+    await sr.from('cotizacion_dolar').insert({
+      id_tenant: f.tenantId,
+      fecha: hoy,
+      fecha_valor: hoy,
+      valor: 1200,
+      origen: 'bcra',
+      desactualizada: false,
+    })
+
+    unwrapFixture(
+      'costos g5 golden',
+      await sr
+        .from('costo_producto')
+        .insert([
+          { id_tenant: f.tenantId, id_producto: u1.id_producto, costo: 10000, moneda: 'USD', costo_original_usd: 10, cotizacion_aplicada: 1000, cotizacion_fecha_valor: hoy },
+          { id_tenant: f.tenantId, id_producto: u2.id_producto, costo: 20000, moneda: 'USD', costo_original_usd: 20, cotizacion_aplicada: 1000, cotizacion_fecha_valor: hoy },
+          { id_tenant: f.tenantId, id_producto: u3.id_producto, costo: 5000, moneda: 'USD', costo_original_usd: 5, cotizacion_aplicada: 1000, cotizacion_fecha_valor: hoy },
+          { id_tenant: f.tenantId, id_producto: u4.id_producto, costo: 10000, moneda: 'USD', costo_original_usd: 10, cotizacion_aplicada: 1000, cotizacion_fecha_valor: hoy },
+          { id_tenant: f.tenantId, id_producto: u6.id_producto, costo: 10000, moneda: 'USD', costo_original_usd: 10, cotizacion_aplicada: 1000, cotizacion_fecha_valor: hoy },
+          { id_tenant: f.tenantId, id_producto: p1.id_producto, costo: 7000, moneda: 'ARS' },
+        ])
+        .select('id_costo'),
+    )
+
+    try {
+      runPsql(
+        [
+          'alter table costo_producto drop constraint if exists costo_producto_moneda_metadatos_check;',
+          `insert into costo_producto (id_tenant, id_producto, costo, moneda, costo_original_usd) values ('${f.tenantId}', '${u5.id_producto}', 9000, 'USD', null);`,
+          "alter table costo_producto add constraint costo_producto_moneda_metadatos_check check ((moneda = 'USD' and costo_original_usd is not null and cotizacion_aplicada is not null and cotizacion_fecha_valor is not null and costo = round(costo_original_usd * cotizacion_aplicada, 2)) or (moneda = 'ARS' and costo_original_usd is null and cotizacion_aplicada is null and cotizacion_fecha_valor is null)) not valid;",
+        ].join(' '),
+      )
+    } catch (err) {
+      runPsql(
+        "alter table costo_producto drop constraint if exists costo_producto_moneda_metadatos_check; alter table costo_producto add constraint costo_producto_moneda_metadatos_check check ((moneda = 'USD' and costo_original_usd is not null and cotizacion_aplicada is not null and cotizacion_fecha_valor is not null and costo = round(costo_original_usd * cotizacion_aplicada, 2)) or (moneda = 'ARS' and costo_original_usd is null and cotizacion_aplicada is null and cotizacion_fecha_valor is null)) not valid;",
+      )
+      throw err
+    }
+
+    const { data: prevRows, error: prevErr } = await admin.rpc('rf_previsualizar_revaluacion_usd')
+    expect(prevErr).toBeNull()
+    const prev = (prevRows as Array<Record<string, unknown>>)?.[0]
+    expect(prev?.costos_cambian).toBe(5)
+    expect(prev?.precios_suben).toBe(2)
+    expect(prev?.precios_bajan).toBe(0)
+    expect(prev?.con_precio_fijo).toBe(2)
+    expect(prev?.sin_regla).toBe(1)
+    expect(prev?.debajo_del_costo).toBe(1)
+    expect(prev?.omitidos).toBe(1)
+
+    const { data: revalOk, error: revalErr } = await admin.rpc('sp_revaluar_costos_usd_vigentes', {
+      p_actualizar_precio: true,
+      p_huella_precios: String(prev?.huella),
+      p_cotizacion_esperada: 1200,
+    })
+    expect(revalErr).toBeNull()
+    expect(revalOk).toEqual({ revaluados: 5, omitidos_sin_original: 1, sin_cambios: 0 })
+
+    const ids7 = [u1.id_producto, u2.id_producto, u3.id_producto, u4.id_producto, u5.id_producto, u6.id_producto, p1.id_producto]
+    const { data: prodsPost } = await sr.from('producto').select('id_producto, precio_venta').in('id_producto', ids7)
+    const { data: costosPost } = await sr.from('costo_producto').select('id_producto, costo').in('id_producto', ids7).is('vigente_hasta', null)
+    const precioDe = (id: string) => Number(prodsPost?.find((x) => x.id_producto === id)?.precio_venta)
+    const costoDe = (id: string) => Number(costosPost?.find((x) => x.id_producto === id)?.costo)
+
+    expect(costoDe(u1.id_producto)).toBe(12000)
+    expect(precioDe(u1.id_producto)).toBe(36000)
+    expect(costoDe(u2.id_producto)).toBe(24000)
+    expect(precioDe(u2.id_producto)).toBe(50000)
+    expect(costoDe(u3.id_producto)).toBe(6000)
+    expect(precioDe(u3.id_producto)).toBe(12000)
+    expect(costoDe(u4.id_producto)).toBe(12000)
+    expect(precioDe(u4.id_producto)).toBe(11000)
+    expect(costoDe(u5.id_producto)).toBe(9000)
+    expect(precioDe(u5.id_producto)).toBe(27000)
+    expect(costoDe(u6.id_producto)).toBe(12000)
+    expect(precioDe(u6.id_producto)).toBe(17000)
+    expect(costoDe(p1.id_producto)).toBe(7000)
+    expect(precioDe(p1.id_producto)).toBe(21000)
+
+    // N4: segunda ejecución con la misma cotización -> 0 costos, 0 precios y ninguna auditoría nueva
+    const { count: audAntes } = await sr
+      .from('auditoria')
+      .select('id_auditoria', { count: 'exact', head: true })
+      .eq('id_tenant', f.tenantId)
+    const { data: reval2, error: reval2Err } = await admin.rpc('sp_revaluar_costos_usd_vigentes', {
+      p_actualizar_precio: true,
+      p_huella_precios: String((await admin.rpc('rf_previsualizar_revaluacion_usd')).data?.[0]?.huella),
+      p_cotizacion_esperada: 1200,
+    })
+    expect(reval2Err).toBeNull()
+    expect(reval2).toEqual({ revaluados: 0, omitidos_sin_original: 1, sin_cambios: 5 })
+    const { count: audDespues } = await sr
+      .from('auditoria')
+      .select('id_auditoria', { count: 'exact', head: true })
+      .eq('id_tenant', f.tenantId)
+    expect(audDespues).toBe(audAntes)
+  })
+
+  it('G7 b (golden.md): U1 30.000 -> 36.000, dólar pasa a 1.300, tildada y destildada rechazan con precios-cambiaron y nuevo resumen da 39.000', async () => {
+    const f = await createTenantWithUser('pru-s5-g7b')
+    tenantsToClean.push(f.tenantId)
+    const admin = await signInAs(f)
+
+    const cat = unwrapFixture('cat', await sr.from('categoria').insert({ id_tenant: f.tenantId, nombre: 'Cat200' }).select('id_categoria').single())
+    const u1 = unwrapFixture(
+      'U1',
+      await sr.from('producto').insert({ id_tenant: f.tenantId, id_categoria: cat.id_categoria, nombre: withScopedTenant('U1'), precio_venta: 30000, activo: true }).select('id_producto').single(),
+    )
+    const r = await admin.rpc('sp_create_regla_precio', { p_nombre: '200%', p_tipo_regla: 'margen', p_tipo_valor: 'porcentaje', p_valor: 2, p_alcance: 'categoria', p_id_categoria: cat.id_categoria })
+    expect(r.error).toBeNull()
+
+    const hoy = new Date().toISOString().slice(0, 10)
+    await sr.from('cotizacion_dolar').insert({ id_tenant: f.tenantId, fecha: hoy, fecha_valor: hoy, valor: 1200, origen: 'bcra', desactualizada: false })
+    unwrapFixture(
+      'costo U1',
+      await sr
+        .from('costo_producto')
+        .insert({ id_tenant: f.tenantId, id_producto: u1.id_producto, costo: 10000, moneda: 'USD', costo_original_usd: 10, cotizacion_aplicada: 1000, cotizacion_fecha_valor: hoy })
+        .select('id_costo'),
+    )
+
+    const { data: prev1200 } = await admin.rpc('rf_previsualizar_precios', { p_ids: [u1.id_producto], p_revaluar_usd: true })
+    expect(Number(prev1200?.[0]?.precio_anterior)).toBe(30000)
+    expect(Number(prev1200?.[0]?.precio_nuevo)).toBe(36000)
+    const { data: res1200 } = await admin.rpc('rf_previsualizar_revaluacion_usd')
+    const huella1200 = String(res1200?.[0]?.huella)
+
+    await sr.from('cotizacion_dolar').update({ valor: 1300 }).eq('id_tenant', f.tenantId).eq('fecha', hoy).eq('origen', 'bcra')
+
+    const { error: errTildada } = await admin.rpc('sp_revaluar_costos_usd_vigentes', {
+      p_actualizar_precio: true,
+      p_huella_precios: huella1200,
+      p_cotizacion_esperada: 1200,
+    })
+    expect(errTildada?.message).toContain('precios-cambiaron')
+
+    const { error: errDestildada } = await admin.rpc('sp_revaluar_costos_usd_vigentes', {
+      p_actualizar_precio: false,
+      p_huella_precios: null,
+      p_cotizacion_esperada: 1200,
+    })
+    expect(errDestildada?.message).toContain('precios-cambiaron')
+
+    const { data: u1Post } = await sr.from('producto').select('precio_venta').eq('id_producto', u1.id_producto).single()
+    const { data: cPost } = await sr.from('costo_producto').select('costo').eq('id_producto', u1.id_producto).is('vigente_hasta', null).single()
+    expect(Number(cPost?.costo)).toBe(10000)
+    expect(Number(u1Post?.precio_venta)).toBe(30000)
+
+    const { data: prev1300 } = await admin.rpc('rf_previsualizar_precios', { p_ids: [u1.id_producto], p_revaluar_usd: true })
+    expect(Number(prev1300?.[0]?.costo_nuevo)).toBe(13000)
+    expect(Number(prev1300?.[0]?.precio_nuevo)).toBe(39000)
   })
 })
