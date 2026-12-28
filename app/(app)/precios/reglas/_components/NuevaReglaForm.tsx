@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
-import { NumberInput } from '@/components/ui/NumberInput'
 import { FormError } from '@/components/ui/FormError'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
@@ -29,6 +28,7 @@ import { ProductoBuscadorField } from '@/components/inventario/ProductoBuscadorF
 import { resolverProductoDeCodigoAction } from '@/app/(app)/precios/_actions/reglas'
 import { ReglasEnConflicto } from './ReglasEnConflicto'
 import { VistaPreviaRegla } from './VistaPreviaRegla'
+import { CampoValorRegla } from './CampoValorRegla'
 
 /** `costo`/`precio` solo vienen en productos: alimentan la vista previa de la regla. */
 export interface Ref {
@@ -92,23 +92,24 @@ export function NuevaReglaForm({
     alcance === 'producto' ? productos.find((p) => p.id === idProducto) ?? null : null
   const costo = producto?.costo ?? null
   const precioActual = producto?.precio ?? null
-  // La clienta suele saber a cuánto quiere vender, no cuánto ganar. Solo
-  // por producto: con varios productos no hay un costo/precio único de base.
-  const baseDePrecioFinal = tipoRegla === 'margen' ? costo : precioActual
-  const precioFinalDisponible = producto != null && baseDePrecioFinal != null
-  // Si cambia el alcance, el producto o el tipo y ya no hay base, vuelve a
-  // porcentaje sin un efecto que resetee el estado.
+  // En margen por producto se ofrece 'precio_fijo' (aun sin costo a la vista).
+  // En descuento por producto sigue 'precio_final' (requiere precioActual).
+  const precioFijoDisponible = tipoRegla === 'margen' && producto != null
+  const precioFinalDisponible = tipoRegla === 'descuento' && producto != null && precioActual != null
+  const modoPrecioFijo = tipoValorForm === 'precio_fijo' && precioFijoDisponible
   const modoPrecioFinal = tipoValorForm === 'precio_final' && precioFinalDisponible
-  const tipoValor: TipoValorRegla = modoPrecioFinal
-    ? 'monto_fijo'
-    : tipoValorForm === 'precio_final'
-      ? 'porcentaje'
-      : tipoValorForm
+  const tipoValor: TipoValorRegla = modoPrecioFijo
+    ? 'precio_fijo'
+    : modoPrecioFinal
+      ? 'monto_fijo'
+      : tipoValorForm === 'precio_final' || tipoValorForm === 'precio_fijo'
+        ? 'porcentaje'
+        : tipoValorForm
 
-  // Valor tal como se guarda: fracción en porcentaje (0.15 = 15%), pesos en monto fijo.
+  // Valor tal como se guarda: fracción en porcentaje (0.15 = 15%), pesos en monto/precio fijo.
   const valorNum = modoPrecioFinal
     ? valorDesdePrecioFinal({
-        tipoRegla,
+        tipoRegla: 'descuento',
         costo,
         precio: precioActual,
         precioFinal: Number(precioFinal || 0),
@@ -213,11 +214,7 @@ export function NuevaReglaForm({
     if (nombre.trim().length < 2) return setError('Ponele un nombre descriptivo (min 2 chars)')
 
     if (modoPrecioFinal && valorNum <= 0) {
-      return setError(
-        tipoRegla === 'margen'
-          ? 'El precio final tiene que ser mayor al costo'
-          : 'El precio final tiene que ser menor al precio actual',
-      )
+      return setError('El precio final tiene que ser menor al precio actual')
     }
     if (!isFinite(valorNum) || valorNum <= 0) {
       return setError('El valor tiene que ser mayor a 0')
@@ -385,66 +382,24 @@ export function NuevaReglaForm({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field htmlFor="r-tv" label="Tipo de valor" required>
-          <Select
-            id="r-tv"
-            form={formId}
-            value={modoPrecioFinal ? 'precio_final' : tipoValor}
-            onChange={(e) => setTipoValorForm(e.target.value as TipoValorRegla | 'precio_final')}
-          >
-            <option value="porcentaje">Porcentaje</option>
-            <option value="monto_fijo">Monto fijo</option>
-            {precioFinalDisponible && <option value="precio_final">Precio final</option>}
-          </Select>
-        </Field>
-
-        {modoPrecioFinal ? (
-          <Field htmlFor="r-pf" label="Precio final (ARS)" required>
-            <NumberInput
-              id="r-pf"
-              form={formId}
-              thousands
-              value={precioFinal}
-              onChange={(e) => setPrecioFinal(e.target.value)}
-            />
-          </Field>
-        ) : tipoValor === 'porcentaje' ? (
-          <Field
-            htmlFor="r-vpct"
-            label={tipoRegla === 'margen' ? 'Porcentaje de ganancia sobre el costo' : 'Porcentaje de descuento'}
-            required
-            hint={hintPorcentaje}
-          >
-            <div className="flex items-center gap-2">
-              <NumberInput
-                id="r-vpct"
-                form={formId}
-                min={0}
-                max={500}
-                step="0.01"
-                value={valorPct}
-                onChange={(e) => setValorPct(e.target.value)}
-              />
-              <span className="text-muted">%</span>
-            </div>
-          </Field>
-        ) : (
-          <Field
-            htmlFor="r-vm"
-            label={tipoRegla === 'margen' ? 'Ganancia en pesos sobre el costo (ARS)' : 'Monto a descontar (ARS)'}
-            required
-          >
-            <NumberInput
-              id="r-vm"
-              form={formId}
-              thousands
-              value={valorMonto}
-              onChange={(e) => setValorMonto(e.target.value)}
-            />
-          </Field>
-        )}
-      </div>
+      <CampoValorRegla
+        formId={formId}
+        tipoRegla={tipoRegla}
+        tipoValor={tipoValor}
+        modoPrecioFinal={modoPrecioFinal}
+        precioFijoDisponible={precioFijoDisponible}
+        precioFinalDisponible={precioFinalDisponible}
+        valorPct={valorPct}
+        valorMonto={valorMonto}
+        precioFinal={precioFinal}
+        valorNum={valorNum}
+        costo={costo}
+        hintPorcentaje={hintPorcentaje}
+        onTipoValorChange={setTipoValorForm}
+        onValorPctChange={setValorPct}
+        onValorMontoChange={setValorMonto}
+        onPrecioFinalChange={setPrecioFinal}
+      />
 
       {producto && (
         <VistaPreviaRegla

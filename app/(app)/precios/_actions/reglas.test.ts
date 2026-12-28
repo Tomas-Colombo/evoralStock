@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   aplicarReglaAction,
+  createReglaAction,
   impactoReglaAction,
   resolverProductoDeCodigoAction,
 } from './reglas'
@@ -232,6 +233,52 @@ describe('Server Actions de Reglas de Margen (impacto y aplicar)', () => {
 
       const res = await resolverProductoDeCodigoAction({ codigo: 'NO-EXISTE' })
       expect(res).toEqual({ ok: false, reason: 'item-not-found' })
+    })
+  })
+
+  describe('createReglaAction (REQ-PRE-03)', () => {
+    it('acepta precio_fijo en margen por producto y rechaza otros alcances, tipos o valores <= 0', async () => {
+      vi.mocked(guard.requireModuleRole).mockResolvedValue(undefined)
+      vi.mocked(dalRegla.spCreateReglaPrecio).mockResolvedValueOnce('regla-1')
+
+      const ok = await createReglaAction({
+        nombre: 'Fijo Remera',
+        tipo_regla: 'margen',
+        tipo_valor: 'precio_fijo',
+        valor: 29990,
+        alcance: 'producto',
+        id_producto: validUuid,
+      })
+      expect(ok).toEqual({ ok: true, data: { id: 'regla-1' } })
+
+      const badAlcance = await createReglaAction({
+        nombre: 'Fijo Global',
+        tipo_regla: 'margen',
+        tipo_valor: 'precio_fijo',
+        valor: 29990,
+        alcance: 'global',
+      })
+      expect(badAlcance).toEqual({ ok: false, reason: 'regla-precio-fijo-invalida' })
+
+      const badValor = await createReglaAction({
+        nombre: 'Fijo Cero',
+        tipo_regla: 'margen',
+        tipo_valor: 'precio_fijo',
+        valor: 0,
+        alcance: 'producto',
+        id_producto: validUuid,
+      })
+      expect(badValor).toEqual({ ok: false, reason: 'regla-precio-fijo-invalida' })
+
+      const badExtra = await createReglaAction({
+        nombre: 'Extra',
+        tipo_regla: 'margen',
+        tipo_valor: 'porcentaje',
+        valor: 0.5,
+        alcance: 'global',
+        extra: true,
+      } as never)
+      expect(badExtra).toEqual({ ok: false, reason: 'payload-invalido' })
     })
   })
 })

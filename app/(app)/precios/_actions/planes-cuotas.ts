@@ -19,8 +19,9 @@ import {
   CUOTAS_MIN,
   type MedioPagoRecargo,
   type PlanCuotasRow,
-  type TipoValorRegla,
+  type TipoValorRecargo,
 } from '@/lib/types/precios'
+import { tipoValorRecargoSchema } from '@/lib/validation/precios'
 import type { ActionResult, Guarded } from './helpers'
 
 async function guarded(accion: string, modulo: string = 'precios'): Promise<Guarded> {
@@ -90,16 +91,20 @@ export async function crearRecargoCuotasAction(input: {
   idCuentaDestino?: string | null
   medio?: MedioPagoRecargo | null
   propia?: boolean
-  tipoValor?: TipoValorRegla
+  tipoValor?: TipoValorRecargo
   valor: number
   notas?: string | null
 }): Promise<ActionResult<{ id: string }>> {
   const g = await guarded('crear')
   if (!g.ok) return { ok: false, reason: g.error }
+  const tvParsed = tipoValorRecargoSchema.safeParse(input.tipoValor ?? 'porcentaje')
+  if (!tvParsed.success) {
+    return { ok: false, reason: 'payload-invalido' }
+  }
   if (!Number.isInteger(input.cuotas) || input.cuotas < CUOTAS_MIN || input.cuotas > CUOTAS_MAX) {
     return { ok: false, reason: 'cuotas-invalidas' }
   }
-  if (!recargoValido(input.valor, input.tipoValor ?? 'porcentaje')) {
+  if (!recargoValido(input.valor, tvParsed.data)) {
     return { ok: false, reason: 'valor-invalido' }
   }
   // Una fila no puede nombrar un procesador Y decir que financia el comercio:
@@ -133,12 +138,15 @@ export async function crearRecargoCuotasAction(input: {
 /** Corrección de una fila mal cargada. Para un cambio real, cerrar y dar de alta. */
 export async function actualizarRecargoCuotasAction(input: {
   id: string
-  tipoValor?: TipoValorRegla
+  tipoValor?: TipoValorRecargo
   valor?: number
   notas?: string | null
 }): Promise<ActionResult> {
   const g = await guarded('editar')
   if (!g.ok) return { ok: false, reason: g.error }
+  if (input.tipoValor !== undefined && !tipoValorRecargoSchema.safeParse(input.tipoValor).success) {
+    return { ok: false, reason: 'payload-invalido' }
+  }
   if (
     input.valor !== undefined &&
     !recargoValido(input.valor, input.tipoValor ?? 'porcentaje')
@@ -178,7 +186,7 @@ export async function cerrarVigenciaRecargoAction(input: {
  * la práctica siempre es un cero de más). El monto fijo no tiene tope, pero
  * tampoco puede ser negativo: eso sería un descuento, que es otra cosa.
  */
-function recargoValido(valor: number, tipo: TipoValorRegla): boolean {
+function recargoValido(valor: number, tipo: TipoValorRecargo): boolean {
   if (!Number.isFinite(valor) || valor < 0) return false
   return tipo !== 'porcentaje' || valor <= 100
 }

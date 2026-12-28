@@ -4,7 +4,8 @@
  */
 
 export type TipoRegla = 'margen' | 'descuento' | 'recargo'
-export type TipoValorRegla = 'porcentaje' | 'monto_fijo'
+export type TipoValorRegla = 'porcentaje' | 'monto_fijo' | 'precio_fijo'
+export type TipoValorRecargo = Exclude<TipoValorRegla, 'precio_fijo'>
 export type AlcanceRegla = 'global' | 'categoria' | 'proveedor' | 'producto'
 /**
  * Cómo se PRECIÓ la venta. Las cuotas ya no son un set fijo: el enum de la DB
@@ -59,7 +60,7 @@ export interface RecargoCuotasRow {
   medio: MedioPagoRecargo | null
   /** `true` = lo financia el comercio. Sin cuenta ni medio, y sin comodín. */
   propia: boolean
-  tipo_valor: TipoValorRegla
+  tipo_valor: TipoValorRecargo
   valor: number
   vigente_desde: string
   /** `null` = vigente. No se borran: se cierra la vigencia. */

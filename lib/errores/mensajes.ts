@@ -391,6 +391,7 @@ const MENSAJES: Record<string, string> = {
 
   'regla-not-found': 'Esa regla ya no existe. Recargá la página.',
   'regla-no-es-margen': 'Esta regla no es de margen.',
+  'regla-precio-fijo-invalida': 'El precio fijo solo aplica a reglas de margen por un producto y con un valor mayor a cero.',
   'producto-no-disponible-regla':
     'Ese producto no está disponible para crear una regla. Revisá que esté activo.',
   'producto-no-disponible-ingreso':

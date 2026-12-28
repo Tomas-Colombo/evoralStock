@@ -88,7 +88,11 @@ export function ReglasView({
     if (r.tipo_valor === 'porcentaje') {
       return `${(r.valor * 100).toFixed(2)}%`
     }
-    return `$ ${Number(r.valor).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`
+    const monto = `$ ${Number(r.valor).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`
+    if (r.tipo_valor === 'precio_fijo') {
+      return `Precio fijo ${monto}`
+    }
+    return monto
   }
 
   function fmtVigencia(r: ReglaPrecioRow): string {

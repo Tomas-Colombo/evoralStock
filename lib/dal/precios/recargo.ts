@@ -4,7 +4,7 @@ import { hoyISO } from '@/lib/utils/hoy'
 import type {
   MedioPagoRecargo,
   RecargoCuotasRow,
-  TipoValorRegla,
+  TipoValorRecargo,
 } from '@/lib/types/precios'
 
 /**
@@ -45,7 +45,7 @@ export interface RecargoCuotasInsert {
   medio?: MedioPagoRecargo | null
   /** `true` = lo financia el comercio. Fuerza cuenta y medio a `null`. */
   propia?: boolean
-  tipoValor?: TipoValorRegla
+  tipoValor?: TipoValorRecargo
   /** En porcentaje, 10 = +10%. En monto_fijo, el importe. */
   valor: number
   vigenteDesde?: string
@@ -87,7 +87,7 @@ export async function createRecargoCuotas(
  */
 export async function updateRecargoCuotas(
   id: string,
-  patch: { tipo_valor?: TipoValorRegla; valor?: number; notas?: string | null },
+  patch: { tipo_valor?: TipoValorRecargo; valor?: number; notas?: string | null },
 ): Promise<void> {
   const supabase = await createServerClient()
   const { error } = await supabase

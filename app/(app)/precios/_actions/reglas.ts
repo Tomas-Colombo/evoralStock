@@ -26,7 +26,7 @@ import type {
   TipoRegla,
   TipoValorRegla,
 } from '@/lib/types/precios'
-import { reglaIdSchema } from '@/lib/validation/precios'
+import { createReglaSchema, reglaIdSchema } from '@/lib/validation/precios'
 import { resolverProductoCodigoSchema } from '@/lib/validation/inventario'
 import { extractErrorSlug } from '@/lib/dal/slug-error'
 import type { ActionResult, Guarded } from './helpers'
@@ -61,18 +61,29 @@ export async function createReglaAction(input: {
 }): Promise<ActionResult<{ id: string }>> {
   const g = await guarded('crear')
   if (!g.ok) return { ok: false, reason: g.error }
-  if (input.tipo_regla === 'margen') {
+  const parsed = createReglaSchema.safeParse(input)
+  if (!parsed.success) {
+    const firstMsg = parsed.error.issues[0]?.message
+    return {
+      ok: false,
+      reason: firstMsg === 'regla-precio-fijo-invalida' ? 'regla-precio-fijo-invalida' : 'payload-invalido',
+    }
+  }
+  if (parsed.data.tipo_regla === 'margen') {
     const gm = await guarded('ver_margenes')
     if (!gm.ok) return { ok: false, reason: gm.error }
   }
   try {
-    const id = await spCreateReglaPrecio(input)
+    const id = await spCreateReglaPrecio({
+      ...parsed.data,
+      forma_pago: (parsed.data.forma_pago ?? null) as FormaPago | null,
+    })
     revalidatePath('/precios/reglas')
     revalidatePath('/precios/control')
     revalidatePath('/precios')
     return { ok: true, data: { id } }
   } catch (e) {
-    return { ok: false, reason: (e as Error).message }
+    return { ok: false, reason: extractErrorSlug(e) }
   }
 }
 

@@ -29,14 +29,14 @@ describe('vistaPreviaRegla — N2', () => {
     expect(res).toBeNull()
   })
 
-  it('mantiene valorDesdePrecioFinal hasta slice 3', () => {
+  it('calcula valorDesdePrecioFinal solo para descuento', () => {
     expect(
       valorDesdePrecioFinal({
-        tipoRegla: 'margen',
-        costo: 10000,
-        precio: null,
-        precioFinal: 15000,
+        tipoRegla: 'descuento',
+        costo: null,
+        precio: 10000,
+        precioFinal: 8500,
       }),
-    ).toBe(5000)
+    ).toBe(1500)
   })
 })

@@ -491,4 +491,66 @@ describe('NuevaReglaForm', () => {
       vi.useRealTimers()
     }
   })
+
+  it('margen por producto ofrece Precio fijo (aun sin costo), avisa si vende a pérdida y descuento conserva Precio final', async () => {
+    vi.mocked(actions.createReglaAction).mockResolvedValue({
+      ok: true,
+      data: { id: 'regla-fijo-1' },
+    })
+    const productosTest: Ref[] = [
+      { id: 'prod-con', nombre: 'Con Costo', sku: 'CC-1', costo: 10000, precio: 20000 },
+      { id: 'prod-sin', nombre: 'Sin Costo', sku: 'SC-1', costo: null, precio: null },
+    ]
+
+    render(
+      <NuevaReglaForm
+        categorias={[]}
+        proveedores={[]}
+        productos={productosTest}
+        puedeVerMargenes={true}
+        onSuccess={vi.fn()}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/nombre/i), { target: { value: 'Fijo test' } })
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'producto' } })
+
+    const buscador = screen.getByRole('combobox', { name: /producto/i })
+    fireEvent.focus(buscador)
+    fireEvent.change(buscador, { target: { value: 'Sin Costo' } })
+    fireEvent.mouseDown(screen.getByRole('option', { name: /Sin Costo/ }))
+
+    const selectTv = screen.getByLabelText(/tipo de valor/i)
+    expect(screen.getByRole('option', { name: 'Precio fijo' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Precio final' })).not.toBeInTheDocument()
+
+    fireEvent.change(selectTv, { target: { value: 'precio_fijo' } })
+    expect(screen.getByText('No cambia aunque cambie el costo.')).toBeInTheDocument()
+    expect(screen.getByText('Si el producto no tiene costo, se aplica cuando lo cargues.')).toBeInTheDocument()
+
+    // Cambiar a producto con costo y poner precio menor al costo: avisa pérdida y deja guardar
+    fireEvent.focus(buscador)
+    fireEvent.change(buscador, { target: { value: 'Con Costo' } })
+    fireEvent.mouseDown(screen.getByRole('option', { name: /Con Costo/ }))
+
+    fireEvent.change(screen.getByLabelText(/precio fijo/i), { target: { value: '8000' } })
+    expect(screen.getByText(/se vende a pérdida/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Crear regla' }))
+    await waitFor(() => {
+      expect(actions.createReglaAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tipo_regla: 'margen',
+          tipo_valor: 'precio_fijo',
+          valor: 8000,
+          alcance: 'producto',
+          id_producto: 'prod-con',
+        }),
+      )
+    })
+
+    // En descuento por producto sigue "Precio final"
+    fireEvent.change(screen.getByLabelText(/tipo de regla/i), { target: { value: 'descuento' } })
+    expect(screen.getByRole('option', { name: 'Precio final' })).toBeInTheDocument()
+  })
 })

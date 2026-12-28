@@ -55,10 +55,70 @@ export const calcularPrecioMargenSchema = z.strictObject({
   costo: z.number({ message: 'payload-invalido' }).refine((n) => Number.isFinite(n) && n >= 0, {
     message: 'payload-invalido',
   }),
-  tipoValor: z.enum(['porcentaje', 'monto_fijo'], { message: 'payload-invalido' }),
+  tipoValor: z.enum(['porcentaje', 'monto_fijo', 'precio_fijo'], { message: 'payload-invalido' }),
   valor: z.number({ message: 'payload-invalido' }).refine((n) => Number.isFinite(n) && n > 0, {
     message: 'payload-invalido',
   }),
 })
 
 export type CalcularPrecioMargenInput = z.infer<typeof calcularPrecioMargenSchema>
+
+export const tipoValorRecargoSchema = z.enum(['porcentaje', 'monto_fijo'], {
+  message: 'payload-invalido',
+})
+
+const formaPagoSchema = z
+  .string({ message: 'payload-invalido' })
+  .refine(
+    (v) => {
+      if (v === 'efectivo' || v === 'transferencia') return true
+      const m = /^cuotas_(\d+)$/.exec(v)
+      if (!m) return false
+      const n = Number(m[1])
+      return n >= 2 && n <= 24
+    },
+    { message: 'payload-invalido' },
+  )
+
+export const createReglaSchema = z
+  .strictObject({
+    nombre: z.string({ message: 'payload-invalido' }).trim().min(2, 'payload-invalido'),
+    tipo_regla: z.enum(['margen', 'descuento', 'recargo'], { message: 'payload-invalido' }),
+    tipo_valor: z.enum(['porcentaje', 'monto_fijo', 'precio_fijo'], { message: 'payload-invalido' }),
+    valor: z.number({ message: 'payload-invalido' }),
+    alcance: z.enum(['global', 'categoria', 'proveedor', 'producto'], { message: 'payload-invalido' }),
+    id_producto: z.uuid('payload-invalido').nullable().optional(),
+    id_categoria: z.uuid('payload-invalido').nullable().optional(),
+    id_proveedor: z.uuid('payload-invalido').nullable().optional(),
+    forma_pago: formaPagoSchema.nullable().optional(),
+    prioridad: z.number({ message: 'payload-invalido' }).int('payload-invalido').optional(),
+    acumulable: z.boolean({ message: 'payload-invalido' }).optional(),
+    fecha_inicio: z.string({ message: 'payload-invalido' }).nullable().optional(),
+    fecha_hasta: z.string({ message: 'payload-invalido' }).nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.tipo_valor === 'precio_fijo') {
+      if (
+        data.tipo_regla !== 'margen' ||
+        data.alcance !== 'producto' ||
+        !Number.isFinite(data.valor) ||
+        data.valor <= 0
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['valor'],
+          message: 'regla-precio-fijo-invalida',
+        })
+      }
+      return
+    }
+    if (!Number.isFinite(data.valor) || data.valor <= 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['valor'],
+        message: 'payload-invalido',
+      })
+    }
+  })
+
+export type CreateReglaInput = z.infer<typeof createReglaSchema>

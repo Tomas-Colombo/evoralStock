@@ -21,24 +21,18 @@ export function precioConRegla(input: {
 }
 
 /**
- * Inversa de la regla: la clienta sabe a cuánto quiere vender. Se guarda
- * como monto fijo para que el precio quede exacto (en porcentaje, el
- * numeric(12,4) lo corre unos pesos). Null si el precio final no deja
- * margen (margen) o no baja el precio (descuento).
+ * Inversa del descuento: la clienta sabe a cuánto quiere vender y se guarda
+ * como monto fijo para que el precio quede exacto. Null si no baja el precio.
  */
 export function valorDesdePrecioFinal(input: {
-  tipoRegla: TipoRegla
+  tipoRegla: Extract<TipoRegla, 'descuento'>
   costo: number | null
   precio: number | null
   precioFinal: number
 }): number | null {
-  const { tipoRegla, costo, precio, precioFinal } = input
+  const { tipoRegla, precio, precioFinal } = input
   if (!isFinite(precioFinal) || precioFinal <= 0) return null
-  const monto =
-    tipoRegla === 'margen'
-      ? costo == null ? null : precioFinal - costo
-      : tipoRegla === 'descuento'
-        ? precio == null ? null : precio - precioFinal
-        : null
-  return monto != null && monto > 0 ? redondearCentavos(monto) : null
+  if (tipoRegla !== 'descuento' || precio == null) return null
+  const monto = precio - precioFinal
+  return monto > 0 ? redondearCentavos(monto) : null
 }

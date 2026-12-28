@@ -202,7 +202,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
       'Escribí un nombre descriptivo para identificar la regla.',
       'Elegí el tipo de regla entre Margen sobre costo, Descuento o Recargo.',
       'Definí el alcance (Global, Por categoría, Por proveedor o Por producto). Si elegís Por producto, buscá el producto por nombre o SKU, o escaneá su código con la cámara.',
-      'Ingresá el valor en porcentaje, monto fijo o precio final, y opcionalmente el rango de vigencia. En un margen el porcentaje es la ganancia que se suma al costo: 100% duplica el costo y 200% lo triplica.',
+      'Ingresá el valor según el tipo elegido: en porcentaje (en un margen se suma al costo: 100% duplica el costo y 200% lo triplica), en monto fijo en pesos sobre el costo o el precio, como precio fijo (en margen por un producto: fija el precio de lista y no cambia aunque cambie el costo) o como precio final (en descuento por un producto: calcula el monto fijo a descontar). Opcionalmente definí el rango de vigencia.',
       'Hacé clic en "Crear regla" para guardar la configuración.',
       'Si creaste una regla de margen sobre costo, se abrirá el pop-up de confirmación mostrando el impacto de productos que suben o bajan de precio por categoría.',
       'Desde el pop-up disponés de tres opciones: "Aplicar a N productos" para actualizar los precios en el momento, "Ver detalle" para examinar los artículos alcanzados en Control de precios, o "Deshacer regla" para cancelarla de inmediato (pide confirmación). Si cerrás sin aplicar, te avisa que la regla queda guardada y que los precios se aplican desde Control de precios.',
@@ -218,7 +218,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
       },
       {
         tema: 'Regla para un solo producto',
-        texto: 'Al elegir el alcance Por producto, el formulario muestra el costo vigente (si tenés permiso para ver costos), el precio actual y en cuánto queda el producto con la regla. En Tipo de valor aparece además la opción "Precio final": escribís a cuánto querés vender y el sistema guarda la diferencia como monto fijo (sobre el costo en un margen, sobre el precio actual en un descuento).',
+        texto: 'Al elegir el alcance Por producto, el formulario muestra el costo vigente (si tenés permiso para ver costos), el precio actual y en cuánto queda el producto con la regla. En margen aparece la opción "Precio fijo": escribís el precio de venta y no cambia aunque cambie el costo (si el producto todavía no tiene costo, se aplica al cargarlo). En descuento aparece "Precio final": escribís a cuánto querés vender y el sistema guarda la diferencia como monto fijo.',
       },
       {
         tema: 'Qué regla gana',
