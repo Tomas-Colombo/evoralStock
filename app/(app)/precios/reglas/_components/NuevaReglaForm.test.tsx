@@ -23,6 +23,8 @@ vi.mock('@/components/ui/Toast', () => ({
 vi.mock('@/app/(app)/precios/_actions/reglas', () => ({
   createReglaAction: vi.fn(),
   resolverProductoDeCodigoAction: vi.fn(),
+  costoYPrecioProductoAction: vi.fn().mockResolvedValue({ ok: true, data: { costo: 1000, precio: 2000 } }),
+  conflictosReglaMargenAction: vi.fn().mockResolvedValue({ ok: true, data: { conflictos: { pisa: [], laPisan: [] } } }),
 }))
 
 vi.mock('@/lib/precios/actions', () => ({

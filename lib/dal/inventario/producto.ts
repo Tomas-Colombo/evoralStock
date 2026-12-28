@@ -203,12 +203,26 @@ export async function listProductosParaBuscador(
   estado: EstadoActivoFiltro = 'activos',
 ): Promise<ProductoBuscadorItem[]> {
   const supabase = await createServerClient()
-  let query = supabase.from('producto').select('id_producto, nombre, sku')
-  if (estado === 'activos') query = query.eq('activo', true)
-  else if (estado === 'baja') query = query.eq('activo', false)
-  const { data, error } = await query.order('nombre', { ascending: true })
-  if (error) throw new Error(`listProductosParaBuscador: ${error.message}`)
-  return (data ?? []) as ProductoBuscadorItem[]
+  const todos: ProductoBuscadorItem[] = []
+  const lote = 1000
+  let offset = 0
+
+  while (true) {
+    let query = supabase.from('producto').select('id_producto, nombre, sku')
+    if (estado === 'activos') query = query.eq('activo', true)
+    else if (estado === 'baja') query = query.eq('activo', false)
+    const { data, error } = await query
+      .order('nombre', { ascending: true })
+      .order('id_producto', { ascending: true })
+      .range(offset, offset + lote - 1)
+    if (error) throw new Error(`listProductosParaBuscador: ${error.message}`)
+    const rows = (data ?? []) as ProductoBuscadorItem[]
+    todos.push(...rows)
+    if (rows.length < lote) break
+    offset += lote
+  }
+
+  return todos
 }
 
 export async function getProducto(id: string): Promise<ProductoRow | null> {

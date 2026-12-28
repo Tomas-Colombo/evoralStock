@@ -180,4 +180,38 @@ export function reglaEstaEnUso(): boolean {
   return false
 }
 
+export async function getConflictosReglaMargen(
+  alcance: import('@/lib/types/precios').AlcanceRegla,
+  idObjetivo: string | null,
+): Promise<import('@/lib/types/precios').ConflictosReglaResult> {
+  if (alcance === 'proveedor') return null
+  if ((alcance === 'producto' || alcance === 'categoria') && !idObjetivo) {
+    return { pisa: [], laPisan: [] }
+  }
+  const supabase = await createServerClient()
+  const { data, error } = await supabase.rpc('rf_conflictos_regla_margen', {
+    p_alcance: alcance,
+    p_id_objetivo: alcance === 'global' ? null : idObjetivo,
+  })
+  if (error) throw new Error(errorDeRpc('rf_conflictos_regla_margen', error))
+
+  const pisa: import('@/lib/types/precios').ConflictoRegla[] = []
+  const laPisan: import('@/lib/types/precios').ConflictoRegla[] = []
+  for (const r of (data ?? []) as Array<{
+    relacion: 'pisa' | 'la_pisan'
+    id_regla: string
+    nombre: string
+    alcance: import('@/lib/types/precios').AlcanceRegla
+    productos: number
+  }>) {
+    const item = {
+      regla: { id: r.id_regla, nombre: r.nombre, alcance: r.alcance },
+      productos: Number(r.productos),
+    }
+    if (r.relacion === 'pisa') pisa.push(item)
+    else laPisan.push(item)
+  }
+  return { pisa, laPisan }
+}
+
 export type { FormaPago }

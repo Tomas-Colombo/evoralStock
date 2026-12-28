@@ -10,7 +10,6 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { impactoReglaAction } from '@/app/(app)/precios/_actions/reglas'
 import type { ImpactoReglaCategoria, TipoRegla } from '@/lib/types/precios'
 import { NuevaReglaForm, type Ref } from './NuevaReglaForm'
-import type { ReglaVigente } from '@/lib/precios/dominio/conflictosRegla'
 import { ImpactoReglaDialog, useCierreImpacto } from './ImpactoReglaDialog'
 import { leerImpactoDeUrl, marcarImpactoEnUrl } from '../impactoEnUrl'
 
@@ -18,7 +17,6 @@ export function NuevaReglaModalButton({
   categorias,
   proveedores,
   productos,
-  reglasMargen = [],
   puedeVerMargenes,
   puedeAplicar,
   puedeDeshacer,
@@ -28,7 +26,6 @@ export function NuevaReglaModalButton({
   categorias: Ref[]
   proveedores: Ref[]
   productos: Ref[]
-  reglasMargen?: ReglaVigente[]
   puedeVerMargenes: boolean
   puedeAplicar: boolean
   puedeDeshacer: boolean
@@ -192,7 +189,6 @@ export function NuevaReglaModalButton({
                 categorias={categorias}
                 proveedores={proveedores}
                 productos={productos}
-                reglasMargen={reglasMargen}
                 puedeVerMargenes={puedeVerMargenes}
                 puedeVerProveedores={puedeVerProveedores}
                 onSuccess={handleSuccess}

@@ -1,6 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { createServiceRoleTestClient } from '@/lib/dal/supabase-test'
-import { conflictosDeReglaMargen } from '@/lib/precios/dominio/conflictosRegla'
 import { precioConRegla } from '@/lib/precios/dominio/vistaPreviaRegla'
 import {
   createTenantWithUser,
@@ -161,7 +160,10 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1 (REQ-PRE-01, N1–N
       'public.fn_sellar_precio_inicial',
     )
     expect(runPsql(queryLlamadores('fn_resolver_reglas_margen'))).toBe(
-      'interno.fn_precios_proyectados,public.resolver_regla_margen,public.sp_marcar_precio_desactualizado_by_regla',
+      'interno.fn_precios_proyectados,public.resolver_regla_margen,public.rf_conflictos_regla_margen,public.sp_marcar_precio_desactualizado_by_regla',
+    )
+    expect(runPsql(queryLlamadores('fn_especificidad_alcance'))).toBe(
+      'interno.fn_resolver_reglas_margen,public.rf_conflictos_regla_margen',
     )
 
     const conExtra = runPsql(
@@ -315,21 +317,9 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1 (REQ-PRE-01, N1–N
         p_alcance: 'global',
       }),
     ) as string
-    const reglasVigentes: Array<{ id: string; nombre: string; alcance: 'producto' | 'categoria' | 'proveedor' | 'global' }> = [
-      { id: rGlobal, nombre: 'Global', alcance: 'global' },
-    ]
-    let reglaActual = rGlobal
-    expect((await admin.rpc('resolver_regla_margen', { p_id_producto: idProd })).data?.id_regla).toBe(reglaActual)
+    expect((await admin.rpc('resolver_regla_margen', { p_id_producto: idProd })).data?.id_regla).toBe(rGlobal)
     expect((await admin.rpc('resolver_regla_margen', { p_id_producto: idProdSoloGlobal })).data?.id_regla).toBe(rGlobal)
 
-    const confGlobalMismoAlcance = conflictosDeReglaMargen({
-      alcance: 'global',
-      idObjetivo: '',
-      productos: [{ id: idProdSoloGlobal, idCategoria: catOtra.id_categoria, idReglaMargen: rGlobal }],
-      reglas: reglasVigentes,
-    })
-    expect(confGlobalMismoAlcance?.pisa.map((c) => c.regla.id)).toEqual([rGlobal])
-    expect(confGlobalMismoAlcance?.laPisan).toEqual([])
     const rGlobalMismo = unwrapFixture(
       'r global mismo',
       await admin.rpc('sp_create_regla_precio', {
@@ -340,20 +330,10 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1 (REQ-PRE-01, N1–N
         p_alcance: 'global',
       }),
     ) as string
-    reglasVigentes.push({ id: rGlobalMismo, nombre: 'Global Mismo', alcance: 'global' })
-    reglaActual = rGlobalMismo
     expect((await admin.rpc('resolver_regla_margen', { p_id_producto: idProdSoloGlobal })).data?.id_regla).toBe(
       rGlobalMismo,
     )
 
-    expect(
-      conflictosDeReglaMargen({
-        alcance: 'proveedor',
-        idObjetivo: prov.id_proveedor,
-        productos: [{ id: idProd, idCategoria: cat.id_categoria, idReglaMargen: reglaActual }],
-        reglas: reglasVigentes,
-      }),
-    ).toBeNull()
     const rProv = unwrapFixture(
       'r prov',
       await admin.rpc('sp_create_regla_precio', {
@@ -365,19 +345,9 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1 (REQ-PRE-01, N1–N
         p_id_proveedor: prov.id_proveedor,
       }),
     ) as string
-    reglasVigentes.push({ id: rProv, nombre: 'Prov', alcance: 'proveedor' })
-    reglaActual = rProv
     expect((await admin.rpc('resolver_regla_margen', { p_id_producto: idProd })).data?.id_regla).toBe(rProv)
     expect((await admin.rpc('resolver_regla_margen', { p_id_producto: idProdSinCat })).data?.id_regla).toBe(rProv)
 
-    const confCatSobreProv = conflictosDeReglaMargen({
-      alcance: 'categoria',
-      idObjetivo: cat.id_categoria,
-      productos: [{ id: idProd, idCategoria: cat.id_categoria, idReglaMargen: reglaActual }],
-      reglas: reglasVigentes,
-    })
-    expect(confCatSobreProv?.pisa.map((c) => c.regla.id)).toEqual([rProv])
-    expect(confCatSobreProv?.laPisan).toEqual([])
     const rCat = unwrapFixture(
       'r cat',
       await admin.rpc('sp_create_regla_precio', {
@@ -389,18 +359,8 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1 (REQ-PRE-01, N1–N
         p_id_categoria: cat.id_categoria,
       }),
     ) as string
-    reglasVigentes.push({ id: rCat, nombre: 'Cat', alcance: 'categoria' })
-    reglaActual = rCat
     expect((await admin.rpc('resolver_regla_margen', { p_id_producto: idProd })).data?.id_regla).toBe(rCat)
 
-    const confGlobalBajoCat = conflictosDeReglaMargen({
-      alcance: 'global',
-      idObjetivo: '',
-      productos: [{ id: idProd, idCategoria: cat.id_categoria, idReglaMargen: reglaActual }],
-      reglas: reglasVigentes,
-    })
-    expect(confGlobalBajoCat?.pisa).toEqual([])
-    expect(confGlobalBajoCat?.laPisan.map((c) => c.regla.id)).toEqual([rCat])
     unwrapFixture(
       'r global 2',
       await admin.rpc('sp_create_regla_precio', {
@@ -413,14 +373,6 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1 (REQ-PRE-01, N1–N
     )
     expect((await admin.rpc('resolver_regla_margen', { p_id_producto: idProd })).data?.id_regla).toBe(rCat)
 
-    const confCatMismoAlcance = conflictosDeReglaMargen({
-      alcance: 'categoria',
-      idObjetivo: cat.id_categoria,
-      productos: [{ id: idProd, idCategoria: cat.id_categoria, idReglaMargen: rCat }],
-      reglas: reglasVigentes,
-    })
-    expect(confCatMismoAlcance?.pisa.map((c) => c.regla.id)).toEqual([rCat])
-    expect(confCatMismoAlcance?.laPisan).toEqual([])
     const rCatMismo = unwrapFixture(
       'r cat mismo',
       await admin.rpc('sp_create_regla_precio', {
@@ -432,18 +384,8 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1 (REQ-PRE-01, N1–N
         p_id_categoria: cat.id_categoria,
       }),
     ) as string
-    reglasVigentes.push({ id: rCatMismo, nombre: 'Cat Mismo', alcance: 'categoria' })
-    reglaActual = rCatMismo
     expect((await admin.rpc('resolver_regla_margen', { p_id_producto: idProd })).data?.id_regla).toBe(rCatMismo)
 
-    const confProdSobreCat = conflictosDeReglaMargen({
-      alcance: 'producto',
-      idObjetivo: idProd,
-      productos: [{ id: idProd, idCategoria: cat.id_categoria, idReglaMargen: reglaActual }],
-      reglas: reglasVigentes,
-    })
-    expect(confProdSobreCat?.pisa.map((c) => c.regla.id)).toEqual([rCatMismo])
-    expect(confProdSobreCat?.laPisan).toEqual([])
     const rProd = unwrapFixture(
       'r prod',
       await admin.rpc('sp_create_regla_precio', {
@@ -455,18 +397,8 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1 (REQ-PRE-01, N1–N
         p_id_producto: idProd,
       }),
     ) as string
-    reglasVigentes.push({ id: rProd, nombre: 'Prod', alcance: 'producto' })
-    reglaActual = rProd
     expect((await admin.rpc('resolver_regla_margen', { p_id_producto: idProd })).data?.id_regla).toBe(rProd)
 
-    const confCatBajoProd = conflictosDeReglaMargen({
-      alcance: 'categoria',
-      idObjetivo: cat.id_categoria,
-      productos: [{ id: idProd, idCategoria: cat.id_categoria, idReglaMargen: reglaActual }],
-      reglas: reglasVigentes,
-    })
-    expect(confCatBajoProd?.pisa).toEqual([])
-    expect(confCatBajoProd?.laPisan.map((c) => c.regla.id)).toEqual([rProd])
     unwrapFixture(
       'r cat 2',
       await admin.rpc('sp_create_regla_precio', {

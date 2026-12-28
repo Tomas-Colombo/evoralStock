@@ -4,11 +4,10 @@ import { hasModuleAccess, hasPermission, puedeVerProveedores } from '@/lib/dal/g
 import { listReglasPrecio } from '@/lib/dal/precios/regla'
 import { listPlanesCuotas } from '@/lib/dal/precios/cuotas'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
+import { listProductosParaBuscador } from '@/lib/dal/inventario/producto'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
-import { listControlDePrecios } from '@/lib/dal/precios/resolucion'
 import { ReglasView } from './_components/ReglasView'
 import { NuevaReglaModalButton } from './_components/NuevaReglaModalButton'
-import { reglasMargenVigentes } from './reglasMargenVigentes'
 
 export default async function ReglasPage() {
   const session = await verifySession()
@@ -24,7 +23,7 @@ export default async function ReglasPage() {
     listPlanesCuotas(),
     listCategoriasActivas(),
     verProveedores ? listProveedoresActivos() : Promise.resolve([]),
-    listControlDePrecios(),
+    listProductosParaBuscador(),
   ])
 
   return (
@@ -41,13 +40,7 @@ export default async function ReglasPage() {
               id: p.id_producto,
               nombre: p.nombre,
               sku: p.sku,
-              // RLS ya devuelve null sin ver_costos; el mask evita depender solo de eso.
-              costo: puedeVerCostos ? p.costo_vigente : null,
-              precio: p.precio_venta,
-              idCategoria: p.id_categoria ?? null,
-              idReglaMargen: puedeVerMargenes ? p.id_regla_margen_resuelta ?? null : null,
             }))}
-            reglasMargen={puedeVerMargenes ? reglasMargenVigentes(rows) : []}
             puedeVerMargenes={puedeVerMargenes}
             puedeAplicar={puedeAplicar}
             puedeDeshacer={puedeDeshacer}

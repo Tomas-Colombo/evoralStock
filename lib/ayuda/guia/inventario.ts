@@ -162,7 +162,7 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       },
       {
         tema: 'Actualización de costo y precio',
-        texto: 'Al confirmar el ingreso, el costo del producto y de todas las unidades propias en stock se actualiza al nuevo valor de compra, y el precio de venta se marca como desactualizado para su revisión.',
+        texto: 'Al confirmar el ingreso, el costo del producto y de todas las unidades propias en stock se actualiza al nuevo valor de compra. Si dejás tildada la casilla de actualización, el precio de venta también se actualiza en el mismo paso; si no, queda pendiente para revisarlo en Control de precios.',
       },
     ],
   },

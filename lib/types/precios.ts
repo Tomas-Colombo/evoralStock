@@ -285,3 +285,17 @@ export interface ResumenAplicarPreciosFiltrados {
   sin_cambio_regla_o_costo: number
   huella: string
 }
+
+export interface ConflictoRegla {
+  regla: {
+    id: string
+    nombre: string
+    alcance: AlcanceRegla
+  }
+  productos: number
+}
+
+export type ConflictosReglaResult = {
+  pisa: ConflictoRegla[]
+  laPisan: ConflictoRegla[]
+} | null

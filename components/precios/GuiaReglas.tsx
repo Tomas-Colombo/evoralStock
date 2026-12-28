@@ -67,7 +67,7 @@ export function GuiaReglas() {
         <p className="mt-4 text-sm text-muted">
           Punto clave: el <strong>margen</strong> se calcula una vez y se guarda; el{' '}
           <strong>descuento</strong> y el <strong>recargo</strong> se calculan en vivo al
-          vender. Por eso solo el margen puede dejar un precio &ldquo;desactualizado&rdquo;.
+          vender. Por eso solo el margen puede dejar un precio &ldquo;pendiente&rdquo;.
         </p>
       </Seccion>
 
@@ -173,10 +173,10 @@ export function GuiaReglas() {
       {/* 5. Recálculo manual */}
       <Seccion id="recalculo" titulo="5. Por qué el recálculo es manual">
         <p className="mb-4 text-sm text-muted">
-          El sistema <strong>nunca reescribe precios por su cuenta</strong>. Cuando cambia
-          un costo, o se crea o se da de baja una regla de margen, los productos afectados
-          solo se marcan como <Badge variant="warning">Desactualizado</Badge>. El recálculo
-          real lo ejecuta el operador desde <strong>Control de precios</strong>.
+          El sistema <strong>nunca reescribe precios sin confirmación</strong>. Cuando cambia
+          un costo, o se crea o se da de baja una regla de margen sin aplicar en el momento,
+          los productos afectados quedan como <Badge variant="warning">Pendiente</Badge> para
+          aplicarlos desde <strong>Control de precios</strong>.
         </p>
         <p className="mb-3 text-sm text-muted">Esto cumple tres objetivos:</p>
         <ul className="space-y-3 text-sm">

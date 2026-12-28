@@ -9,9 +9,9 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
     alias: ['ganancia', 'margen', 'panel de precios', 'productos sin precio'],
     pasos: [
       'Ingresá a Precios desde el menú principal de navegación.',
-      'Revisá en la cabecera los indicadores de reglas activas, precios desactualizados, productos sin precio y con margen aplicado.',
+      'Revisá en la cabecera los indicadores de reglas activas, precios pendientes, productos sin precio y con margen aplicado.',
       'En la sección Ganancia proyectada por producto, buscá por nombre, SKU o QR, o escaneá el código con la cámara.',
-      'Filtrá por categoría, o elegí "Precios desactualizados" o "Sin precio de venta" para ver lo que hay que revisar.',
+      'Filtrá por categoría, o elegí "Precios pendientes" o "Sin precio de venta" para ver lo que hay que revisar.',
       'Verificá el costo vigente, precio de venta, ganancia en pesos y margen porcentual de cada artículo.',
     ],
     detalles: [
@@ -26,12 +26,12 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
     titulo: 'Cómo consultar el control de precios',
     ruta: '/precios/control',
     permisos: ['precios.ver'],
-    alias: ['precios desactualizados', 'revisar precios'],
+    alias: ['precios pendientes', 'precios desactualizados', 'revisar precios'],
     pasos: [
       'Ingresá a Precios y hacé clic en "Control de precios" en la barra de cabecera.',
-      'Filtrá los productos por estado: solo desactualizados, sin precio de venta, sin regla de margen, regla no aplicada (el precio no es el que da su regla) o todos. Con "Regla no aplicada" aparece un segundo selector para revisar los productos pendientes de una regla por vez.',
-      'Utilizá la barra de búsqueda para filtrar por nombre, SKU o categoría.',
-      'Compará el costo vigente con el precio actual, el precio proyectado y la variación porcentual.',
+      'Filtrá por estado (Pendientes, Sin precio, Regla que venció, Regla que empezó, Cambio sin aplicar, Regla no aplicada, Avisos, Precio menor al costo, Sin regla o Todos), por categoría o por regla vigente.',
+      'Utilizá el buscador para encontrar por nombre, SKU, categoría o código QR (también con la cámara).',
+      'Compará el costo vigente con el precio actual, el precio proyectado, la variación porcentual y el motivo de cada producto (50 por página).',
     ],
     detalles: [
       {
@@ -65,15 +65,14 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
     permisos: ['precios.ver', 'precios.editar'],
     alias: ['aumentar precios', 'actualizar todos los precios', 'subir precios', 'remarcar'],
     pasos: [
-      'En Control de precios, tildá la casilla de cada producto o hacé clic en "Seleccionar visibles".',
-      'Revisá la cantidad de artículos marcados en la barra superior.',
-      'Hacé clic en el botón "Recalcular" con la cantidad de seleccionados.',
-      'El sistema procesará los productos y actualizará sus precios en lote.',
+      'Para aplicar una selección puntual, tildá la casilla de cada producto de la página actual o hacé clic en "Seleccionar visibles" y luego en "Recalcular".',
+      'Para aplicar todos los pendientes que coinciden con el filtro actual sin tope de cantidad, hacé clic en "Aplicar a todos".',
+      'Antes de confirmar, revisá en el resumen cuántos precios suben, cuántos bajan, cuántos reciben su primer precio y cuántos quedan igual por no tener regla o costo.',
     ],
     detalles: [
       {
-        tema: 'Límite de productos por lote',
-        texto: 'El recálculo masivo admite procesar hasta un máximo de 500 productos por operación.',
+        tema: 'Verificación de cambios',
+        texto: 'Si otro usuario modifica costos o reglas mientras mirás el resumen, el sistema te avisa y vuelve a mostrarte el resumen actualizado antes de guardar.',
       },
     ],
   },

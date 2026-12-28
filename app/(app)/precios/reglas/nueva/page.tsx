@@ -3,11 +3,9 @@ import { GuiaReglas } from '@/components/precios/GuiaReglas'
 import { verifySession } from '@/lib/dal/session'
 import { hasModuleAccess, hasPermission, puedeVerProveedores } from '@/lib/dal/guard'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
+import { listProductosParaBuscador } from '@/lib/dal/inventario/producto'
 import { listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
-import { listControlDePrecios } from '@/lib/dal/precios/resolucion'
-import { listReglasPrecio } from '@/lib/dal/precios/regla'
 import { NuevaReglaView } from './_components/NuevaReglaView'
-import { reglasMargenVigentes } from '../reglasMargenVigentes'
 
 export default async function NuevaReglaPage() {
   const session = await verifySession()
@@ -18,11 +16,10 @@ export default async function NuevaReglaPage() {
   const puedeEliminarPrecios = hasPermission(session, 'precios', 'eliminar')
   const puedeAplicar = puedeEditarPrecios && puedeVerCostos && puedeVerMargenes
   const puedeDeshacer = puedeEliminarPrecios
-  const [categorias, proveedores, productos, reglas] = await Promise.all([
+  const [categorias, proveedores, productos] = await Promise.all([
     listCategoriasActivas(),
     verProveedores ? listProveedoresActivos() : Promise.resolve([]),
-    listControlDePrecios(),
-    puedeVerMargenes ? listReglasPrecio({ incluirBaja: false }) : Promise.resolve([]),
+    listProductosParaBuscador(),
   ])
   return (
     <>
@@ -47,12 +44,7 @@ export default async function NuevaReglaPage() {
             id: p.id_producto,
             nombre: p.nombre,
             sku: p.sku,
-            costo: puedeVerCostos ? p.costo_vigente : null,
-            precio: p.precio_venta,
-            idCategoria: p.id_categoria ?? null,
-            idReglaMargen: puedeVerMargenes ? p.id_regla_margen_resuelta ?? null : null,
           }))}
-          reglasMargen={puedeVerMargenes ? reglasMargenVigentes(reglas) : []}
           puedeVerMargenes={puedeVerMargenes}
           puedeAplicar={puedeAplicar}
           puedeDeshacer={puedeDeshacer}

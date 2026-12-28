@@ -27,6 +27,8 @@ vi.mock('@/app/(app)/precios/_actions/reglas', () => ({
   impactoReglaAction: vi.fn(),
   aplicarReglaAction: vi.fn(),
   bajaReglaAction: vi.fn(),
+  costoYPrecioProductoAction: vi.fn().mockResolvedValue({ ok: true, data: { costo: null, precio: null } }),
+  conflictosReglaMargenAction: vi.fn().mockResolvedValue({ ok: true, data: { conflictos: { pisa: [], laPisan: [] } } }),
 }))
 
 describe('NuevaReglaView — Caso N4', () => {

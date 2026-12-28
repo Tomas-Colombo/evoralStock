@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, useTransition } from 'react'
+import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
@@ -13,19 +13,23 @@ import {
   ALCANCE_LABEL,
   TIPO_REGLA_LABEL,
   type AlcanceRegla,
+  type ConflictosReglaResult,
   type TipoRegla,
   type TipoValorRegla,
 } from '@/lib/types/precios'
-import { createReglaAction } from '@/app/(app)/precios/_actions/reglas'
+import {
+  conflictosReglaMargenAction,
+  costoYPrecioProductoAction,
+  createReglaAction,
+  resolverProductoDeCodigoAction,
+} from '@/app/(app)/precios/_actions/reglas'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
 import { instanteDeFechaHora } from '@/lib/fechas'
 import { formatearMoneda } from '@/lib/utils/moneda'
 import { precioConRegla, valorDesdePrecioFinal } from '@/lib/precios/dominio/vistaPreviaRegla'
 import { previsualizarPrecioMargenAction } from '@/lib/precios/actions'
-import { conflictosDeReglaMargen, type ReglaVigente } from '@/lib/precios/dominio/conflictosRegla'
 import { ProductoBuscadorField } from '@/components/inventario/ProductoBuscadorField'
-import { resolverProductoDeCodigoAction } from '@/app/(app)/precios/_actions/reglas'
 import { ReglasEnConflicto } from './ReglasEnConflicto'
 import { VistaPreviaRegla } from './VistaPreviaRegla'
 import { CampoValorRegla } from './CampoValorRegla'
@@ -38,15 +42,12 @@ export interface Ref {
   sku?: string | null
   costo?: number | null
   precio?: number | null
-  idCategoria?: string | null
-  idReglaMargen?: string | null
 }
 
 export function NuevaReglaForm({
   categorias,
   proveedores,
   productos,
-  reglasMargen = [],
   puedeVerMargenes = true,
   puedeVerProveedores = true,
   onSuccess,
@@ -55,8 +56,6 @@ export function NuevaReglaForm({
   categorias: Ref[]
   proveedores: Ref[]
   productos: Ref[]
-  /** Reglas de margen vigentes, para mostrar cuáles pisa la nueva y cuáles la pisan. */
-  reglasMargen?: ReglaVigente[]
   puedeVerMargenes?: boolean
   puedeVerProveedores?: boolean
   /** Set when the form runs inside a modal: closes it instead of navigating. */
@@ -89,10 +88,38 @@ export function NuevaReglaForm({
   const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
 
+  const [prodInfo, setProdInfo] = useState<{
+    id: string
+    costo: number | null
+    precio: number | null
+  } | null>(null)
+  const prodReqRef = useRef(0)
+
+  const idProductoElegido = alcance === 'producto' ? idProducto : ''
+  useEffect(() => {
+    if (!idProductoElegido) return
+    const reqId = ++prodReqRef.current
+    void costoYPrecioProductoAction({ idProducto: idProductoElegido }).then((res) => {
+      if (prodReqRef.current !== reqId) return
+      if (!res.ok || !res.data) return
+      setProdInfo({ id: idProductoElegido, costo: res.data.costo, precio: res.data.precio })
+    })
+  }, [idProductoElegido])
+
   const producto =
     alcance === 'producto' ? productos.find((p) => p.id === idProducto) ?? null : null
-  const costo = producto?.costo ?? null
-  const precioActual = producto?.precio ?? null
+  const costo =
+    producto == null
+      ? null
+      : prodInfo?.id === producto.id
+        ? prodInfo.costo
+        : (producto.costo ?? null)
+  const precioActual =
+    producto == null
+      ? null
+      : prodInfo?.id === producto.id
+        ? prodInfo.precio
+        : (producto.precio ?? null)
   // En margen por producto se ofrece 'precio_fijo' (aun sin costo a la vista).
   // En descuento por producto sigue 'precio_final' (requiere precioActual).
   const precioFijoDisponible = tipoRegla === 'margen' && producto != null
@@ -167,19 +194,37 @@ export function NuevaReglaForm({
 
   const idObjetivo =
     alcance === 'producto' ? idProducto : alcance === 'categoria' ? idCategoria : idProveedor
-  const conflictos =
-    tipoRegla === 'margen' && alcance !== '' && (alcance === 'global' || idObjetivo !== '')
-      ? conflictosDeReglaMargen({
-          alcance,
-          idObjetivo,
-          productos: productos.map((p) => ({
-            id: p.id,
-            idCategoria: p.idCategoria ?? null,
-            idReglaMargen: p.idReglaMargen ?? null,
-          })),
-          reglas: reglasMargen,
-        })
-      : undefined
+  const necesitaConflictos =
+    tipoRegla === 'margen' &&
+    alcance !== '' &&
+    alcance !== 'proveedor' &&
+    (alcance === 'global' || idObjetivo !== '')
+  const conflictosKey = necesitaConflictos ? `${alcance}:${idObjetivo}` : null
+  const [conflictosState, setConflictosState] = useState<{
+    key: string
+    data: ConflictosReglaResult
+  } | null>(null)
+  const confReqRef = useRef(0)
+
+  useEffect(() => {
+    if (!conflictosKey || !alcance || alcance === 'proveedor') return
+    const reqId = ++confReqRef.current
+    void conflictosReglaMargenAction({
+      alcance,
+      idObjetivo: alcance === 'global' ? null : idObjetivo,
+    }).then((res) => {
+      if (confReqRef.current !== reqId) return
+      if (!res.ok || !res.data) return
+      setConflictosState({ key: conflictosKey, data: res.data.conflictos })
+    })
+  }, [conflictosKey, alcance, idObjetivo])
+
+  const conflictos: ConflictosReglaResult | undefined =
+    tipoRegla === 'margen' && alcance === 'proveedor'
+      ? null
+      : conflictosKey && conflictosState?.key === conflictosKey
+        ? conflictosState.data
+        : undefined
 
   function handleTipoRegla(t: TipoRegla) {
     setTipoRegla(t)

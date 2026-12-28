@@ -2,9 +2,10 @@
 
 import { revalidatePath } from 'next/cache'
 import { AuthorizationError } from '@/lib/dal/errors'
-import { requireModuleRole } from '@/lib/dal/guard'
+import { hasModuleAccess, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import {
+  getConflictosReglaMargen,
   spAplicarReglaMargen,
   spBajaReglaPrecio,
   spCreateReglaPrecio,
@@ -13,6 +14,7 @@ import {
   spImpactoReglaMargen,
 } from '@/lib/dal/precios/regla'
 import {
+  getCostoYPrecioProducto,
   getResumenAplicarPreciosFiltrados,
   spAplicarPreciosFiltrados,
   spRecalcularBatch,
@@ -20,8 +22,10 @@ import {
 } from '@/lib/dal/precios/resolucion'
 import { resolverCodigo } from '@/lib/dal/inventario/codigo'
 import { idProductoDeCodigoResuelto } from '@/lib/inventario/dominio/codigo'
+import { z } from 'zod'
 import type {
   AlcanceRegla,
+  ConflictosReglaResult,
   FormaPago,
   ImpactoBajaRegla,
   ImpactoReglaCategoria,
@@ -295,6 +299,54 @@ export async function aplicarPreciosFiltradosAction(
     revalidatePath('/precios')
     revalidatePath('/inventario/productos')
     return { ok: true, data: { aplicados } }
+  } catch (e) {
+    return { ok: false, reason: extractErrorSlug(e) }
+  }
+}
+
+const productoIdParamSchema = z.strictObject({
+  idProducto: z.uuid('payload-invalido'),
+})
+
+export async function costoYPrecioProductoAction(
+  input: unknown,
+): Promise<ActionResult<{ costo: number | null; precio: number | null }>> {
+  const g = await guarded('crear')
+  if (!g.ok) return { ok: false, reason: g.error }
+
+  const parsed = productoIdParamSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, reason: 'payload-invalido' }
+
+  try {
+    const session = await verifySession()
+    const puedeVerCostos = hasModuleAccess(session, 'inventario', 'ver_costos')
+    const data = await getCostoYPrecioProducto(parsed.data.idProducto, puedeVerCostos)
+    return { ok: true, data }
+  } catch (e) {
+    return { ok: false, reason: extractErrorSlug(e) }
+  }
+}
+
+const conflictosReglaSchema = z.strictObject({
+  alcance: z.enum(['global', 'categoria', 'proveedor', 'producto'], { message: 'payload-invalido' }),
+  idObjetivo: z.uuid('payload-invalido').nullable().optional(),
+})
+
+export async function conflictosReglaMargenAction(
+  input: unknown,
+): Promise<ActionResult<{ conflictos: ConflictosReglaResult }>> {
+  const g = await guarded('ver_margenes')
+  if (!g.ok) return { ok: false, reason: g.error }
+
+  const parsed = conflictosReglaSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, reason: 'payload-invalido' }
+
+  try {
+    const conflictos = await getConflictosReglaMargen(
+      parsed.data.alcance,
+      parsed.data.idObjetivo ?? null,
+    )
+    return { ok: true, data: { conflictos } }
   } catch (e) {
     return { ok: false, reason: extractErrorSlug(e) }
   }

@@ -133,30 +133,38 @@ interface ControlDePreciosRpcRow {
 const num = (v: number | string | null): number | null => (v == null ? null : Number(v))
 
 /**
- * Vista "Control de precios": listado de productos activos con costo,
- * precio actual, regla de margen aplicable, y precio proyectado (preview
- * de qué pasaría si se recalcula ahora).
+ * Costo vigente y precio de venta de un producto (columnas explícitas).
+ * Sin `ver_costos`, el costo se devuelve nulo.
  */
-export async function listControlDePrecios(): Promise<ProductoConPrecioStatus[]> {
+export async function getCostoYPrecioProducto(
+  idProducto: string,
+  puedeVerCostos: boolean,
+): Promise<{ costo: number | null; precio: number | null }> {
   const supabase = await createServerClient()
-  const { data, error } = await supabase.rpc('sp_control_de_precios')
-  if (error) throw new Error(`listControlDePrecios: ${error.message}`)
+  const [prodRes, costoRes] = await Promise.all([
+    supabase
+      .from('producto')
+      .select('id_producto, precio_venta')
+      .eq('id_producto', idProducto)
+      .eq('activo', true)
+      .maybeSingle<{ id_producto: string; precio_venta: number | string | null }>(),
+    puedeVerCostos
+      ? supabase
+          .from('costo_producto')
+          .select('costo')
+          .eq('id_producto', idProducto)
+          .is('vigente_hasta', null)
+          .maybeSingle<{ costo: number | string | null }>()
+      : Promise.resolve({ data: null, error: null }),
+  ])
 
-  return ((data ?? []) as ControlDePreciosRpcRow[]).map((r) => ({
-    id_producto: r.id_producto,
-    id_categoria: r.id_categoria,
-    nombre: r.nombre,
-    sku: r.sku,
-    categoria_nombre: r.categoria_nombre,
-    costo_vigente: num(r.costo_vigente),
-    precio_venta: num(r.precio_venta),
-    precio_venta_resuelto_at: r.precio_venta_resuelto_at,
-    precio_venta_desactualizado: r.precio_venta_desactualizado,
-    regla_margen_nombre: r.regla_margen_nombre,
-    id_regla_margen_resuelta: r.id_regla_margen_resuelta,
-    precio_proyectado: num(r.precio_proyectado),
-    diferencia_pct: num(r.diferencia_pct),
-  }))
+  if (prodRes.error) throw new Error(`getCostoYPrecioProducto: ${prodRes.error.message}`)
+  if (costoRes.error) throw new Error(`getCostoYPrecioProducto: ${costoRes.error.message}`)
+
+  return {
+    costo: puedeVerCostos ? num(costoRes.data?.costo ?? null) : null,
+    precio: num(prodRes.data?.precio_venta ?? null),
+  }
 }
 
 /**

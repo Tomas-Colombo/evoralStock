@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
-import { ALCANCE_LABEL, type AlcanceRegla } from '@/lib/types/precios'
-import type { Conflicto, conflictosDeReglaMargen } from '@/lib/precios/dominio/conflictosRegla'
+import { ALCANCE_LABEL, type AlcanceRegla, type ConflictoRegla, type ConflictosReglaResult } from '@/lib/types/precios'
 
 const ORDEN_ALCANCE: AlcanceRegla[] = ['producto', 'categoria', 'proveedor', 'global']
 
@@ -21,7 +20,7 @@ const productosTexto = (n: number) => (n === 1 ? '1 producto' : `${n} productos`
  * Una línea por alcance con cuántas reglas y productos: con muchas reglas por
  * producto, listarlas todas inline estiraba el formulario sin fin.
  */
-function Resumen({ titulo, items }: { titulo: string; items: Conflicto[] }) {
+function Resumen({ titulo, items }: { titulo: string; items: ConflictoRegla[] }) {
   const porAlcance = ORDEN_ALCANCE.flatMap((a) => {
     const deEste = items.filter((c) => c.regla.alcance === a)
     if (deEste.length === 0) return []
@@ -45,7 +44,7 @@ function Resumen({ titulo, items }: { titulo: string; items: Conflicto[] }) {
   )
 }
 
-function Detalle({ titulo, items }: { titulo: string; items: Conflicto[] }) {
+function Detalle({ titulo, items }: { titulo: string; items: ConflictoRegla[] }) {
   if (items.length === 0) return null
   return (
     <section>
@@ -68,7 +67,7 @@ function Detalle({ titulo, items }: { titulo: string; items: Conflicto[] }) {
 export function ReglasEnConflicto({
   conflictos,
 }: {
-  conflictos: ReturnType<typeof conflictosDeReglaMargen>
+  conflictos: ConflictosReglaResult
 }) {
   const [detalleAbierto, setDetalleAbierto] = useState(false)
 
