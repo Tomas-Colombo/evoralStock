@@ -1,7 +1,7 @@
 import 'server-only'
 import { errorDeRpc } from '@/lib/dal/errors'
 import { createServerClient } from '@/lib/dal/supabase'
-import { inicioDelDia, inicioDelDiaSiguiente } from '@/lib/fechas'
+import { inicioDelDia, inicioDelDiaSiguiente, mesActual } from '@/lib/fechas'
 import { evaluarPresupuesto } from '@/lib/gastos/dominio/presupuesto'
 import type {
   CategoriaGastoRow,
@@ -167,9 +167,7 @@ export async function reactivarCategoriaGasto(id: string): Promise<void> {
  */
 export async function listPresupuestoMes(): Promise<CategoriaGastoStatus[]> {
   const supabase = await createServerClient()
-  const inicioMes = new Date()
-  inicioMes.setDate(1)
-  inicioMes.setHours(0, 0, 0, 0)
+  const inicioMes = inicioDelDia(mesActual().desde)
 
   const { data: cats, error: cErr } = await supabase
     .from('categoria_gasto')
@@ -188,7 +186,7 @@ export async function listPresupuestoMes(): Promise<CategoriaGastoStatus[]> {
   const { data: gastos, error: gErr } = await supabase
     .from('gasto_negocio')
     .select('id_categoria_gasto, monto')
-    .gte('fecha', inicioMes.toISOString())
+    .gte('fecha', inicioMes)
   if (gErr) throw new Error(`listPresupuestoMes gastos: ${gErr.message}`)
 
   const acum = new Map<string, number>()

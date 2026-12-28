@@ -20,6 +20,7 @@ import {
 import { createReglaAction } from '@/app/(app)/precios/_actions/reglas'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
+import { instanteDeFechaHora } from '@/lib/fechas'
 import { formatearMoneda } from '@/lib/utils/moneda'
 import { precioConRegla, valorDesdePrecioFinal } from '@/lib/precios/dominio/vistaPreviaRegla'
 import { conflictosDeReglaMargen, type ReglaVigente } from '@/lib/precios/dominio/conflictosRegla'
@@ -200,8 +201,8 @@ export function NuevaReglaForm({
         forma_pago: null,
         // Sin prioridad: entre reglas del mismo alcance gana la última creada (00178).
         acumulable: tipoRegla === 'descuento' ? acumulable : false,
-        fecha_inicio: fechaInicio || null,
-        fecha_hasta: fechaHasta || null,
+        fecha_inicio: fechaInicio ? instanteDeFechaHora(fechaInicio) : null,
+        fecha_hasta: fechaHasta ? instanteDeFechaHora(fechaHasta) : null,
       })
       if (!res.ok) return aplicarFallo(res)
       if (onSuccess) {

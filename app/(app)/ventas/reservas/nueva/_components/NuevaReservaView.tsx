@@ -26,6 +26,7 @@ import type { LineaCarrito } from '@/lib/types/ventas'
 import { crearReservaAction } from '../../../actions'
 import { ClienteQuickCreate, type ClienteCreado } from '../../../_components/ClienteQuickCreate'
 import { mensajeDeError } from '@/lib/errores/mensajes'
+import { fechaHoraEnDias, instanteDeFechaHora } from '@/lib/fechas'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Select } from '@/components/ui/Select'
 import { Card } from '@/components/ui/Card'
@@ -57,11 +58,7 @@ export function NuevaReservaView({
 
   // Alta rápida de cliente en línea
   const [creandoCliente, setCreandoCliente] = useState(false)
-  const [fechaVenc, setFechaVenc] = useState(() => {
-    const d = new Date()
-    d.setDate(d.getDate() + 3) // default: +3 días
-    return d.toISOString().slice(0, 16)
-  })
+  const [fechaVenc, setFechaVenc] = useState(() => fechaHoraEnDias(3))
   const [observaciones, setObservaciones] = useState('')
 
   const [qrInput, setQrInput] = useState('')
@@ -318,7 +315,7 @@ export function NuevaReservaView({
       const res = await crearReservaAction({
         idCliente: idCliente || null,
         items: items.map((i) => i.id_item),
-        fechaVencimiento: new Date(fechaVenc).toISOString(),
+        fechaVencimiento: instanteDeFechaHora(fechaVenc),
         observaciones: observaciones || null,
       })
       if (!res.ok) return toast.error('No se pudo crear', mensajeDeError(res.reason))
