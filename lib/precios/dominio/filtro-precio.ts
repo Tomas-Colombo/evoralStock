@@ -1,6 +1,6 @@
 export const OPCIONES_FILTRO_PRECIO = [
   { value: '', label: 'Todos los precios' },
-  { value: 'desactualizado', label: 'Precios desactualizados' },
+  { value: 'desactualizado', label: 'Precios pendientes' },
   { value: 'sin_precio', label: 'Sin precio de venta' },
 ] as const
 

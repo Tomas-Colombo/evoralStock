@@ -87,32 +87,34 @@ export async function listGananciaPorProductoPaginado(opts: {
   pageSize: number
 }): Promise<{ rows: GananciaPorProductoRow[]; total: number }> {
   const supabase = await createServerClient()
-  const from = (opts.page - 1) * opts.pageSize
+  const { data, error } = await supabase.rpc('rf_ganancia_por_producto', {
+    p_busqueda: opts.busqueda?.trim() || null,
+    p_id_producto: opts.idProducto ?? null,
+    p_id_categoria: opts.idCategoria || null,
+    p_filtro: opts.filtroPrecio,
+    p_pagina: opts.page,
+    p_tamano: opts.pageSize,
+  })
+  if (error) throw new Error(`rf_ganancia_por_producto: ${error.message}`)
 
-  let q = supabase.from('v_ganancia_por_producto').select(COLUMNAS_GANANCIA, { count: 'exact' })
-  if (opts.busqueda) q = q.or(filtroOrContiene(['nombre', 'sku'], opts.busqueda))
-  if (opts.idProducto) q = q.eq('id_producto', opts.idProducto)
-  if (opts.idCategoria) q = q.eq('id_categoria', opts.idCategoria)
-  if (opts.filtroPrecio === 'desactualizado') q = q.eq('precio_venta_desactualizado', true)
-  if (opts.filtroPrecio === 'sin_precio') q = q.or('precio_venta.is.null,precio_venta.eq.0')
-
-  const { data, error, count } = await q
-    .order('margen_pct', { ascending: false, nullsFirst: false })
-    .order('nombre', { ascending: true })
-    .order('id_producto', { ascending: true })
-    .range(from, from + opts.pageSize - 1)
-  if (error?.code === 'PGRST103') return { rows: [], total: 0 }
-  if (error) throw new Error(`v_ganancia_por_producto: ${error.message}`)
-
+  const rawRows = (data ?? []) as Array<GananciaPorProductoRow & { total_count: number | string }>
+  const total = rawRows.length > 0 ? Number(rawRows[0].total_count) : 0
   return {
-    rows: ((data ?? []) as GananciaPorProductoRow[]).map((r) => ({
-      ...r,
+    rows: rawRows.map((r) => ({
+      id_producto: r.id_producto,
+      nombre: r.nombre,
+      sku: r.sku,
+      id_categoria: r.id_categoria,
+      categoria_nombre: r.categoria_nombre,
       costo_vigente: r.costo_vigente == null ? null : Number(r.costo_vigente),
+      moneda: r.moneda,
       precio_venta: r.precio_venta == null ? null : Number(r.precio_venta),
       ganancia_unitaria: r.ganancia_unitaria == null ? null : Number(r.ganancia_unitaria),
       margen_pct: r.margen_pct == null ? null : Number(r.margen_pct),
+      precio_venta_desactualizado: r.precio_venta_desactualizado,
+      pendiente: r.pendiente,
     })),
-    total: count ?? 0,
+    total,
   }
 }
 

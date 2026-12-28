@@ -13,6 +13,8 @@ import {
   spImpactoReglaMargen,
 } from '@/lib/dal/precios/regla'
 import {
+  getResumenAplicarPreciosFiltrados,
+  spAplicarPreciosFiltrados,
   spRecalcularBatch,
   spRecalcularPrecioVenta,
 } from '@/lib/dal/precios/resolucion'
@@ -23,10 +25,16 @@ import type {
   FormaPago,
   ImpactoBajaRegla,
   ImpactoReglaCategoria,
+  ResumenAplicarPreciosFiltrados,
   TipoRegla,
   TipoValorRegla,
 } from '@/lib/types/precios'
-import { createReglaSchema, reglaIdSchema } from '@/lib/validation/precios'
+import {
+  aplicarPreciosFiltradosSchema,
+  controlPreciosFiltroSchema,
+  createReglaSchema,
+  reglaIdSchema,
+} from '@/lib/validation/precios'
 import { resolverProductoCodigoSchema } from '@/lib/validation/inventario'
 import { extractErrorSlug } from '@/lib/dal/slug-error'
 import type { ActionResult, Guarded } from './helpers'
@@ -109,6 +117,8 @@ export async function extenderVigenciaReglaAction(input: {
   try {
     await spExtenderVigenciaRegla(input.idRegla, input.fechaHasta)
     revalidatePath('/precios/reglas')
+    revalidatePath('/precios/control')
+    revalidatePath('/precios')
     return { ok: true }
   } catch (e) {
     return { ok: false, reason: (e as Error).message }
@@ -239,5 +249,53 @@ export async function recalcularBatchAction(
     return { ok: true, data: { resultados } }
   } catch (e) {
     return { ok: false, reason: (e as Error).message }
+  }
+}
+
+export async function resumenAplicarPreciosFiltradosAction(
+  input: unknown,
+): Promise<ActionResult<ResumenAplicarPreciosFiltrados>> {
+  const gEditar = await guarded('editar')
+  if (!gEditar.ok) return { ok: false, reason: gEditar.error }
+  const gCostos = await guarded('ver_costos', 'inventario')
+  if (!gCostos.ok) return { ok: false, reason: gCostos.error }
+  const gMargenes = await guarded('ver_margenes')
+  if (!gMargenes.ok) return { ok: false, reason: gMargenes.error }
+
+  const parsed = controlPreciosFiltroSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, reason: 'payload-invalido' }
+
+  try {
+    const data = await getResumenAplicarPreciosFiltrados(parsed.data)
+    return { ok: true, data }
+  } catch (e) {
+    return { ok: false, reason: extractErrorSlug(e) }
+  }
+}
+
+export async function aplicarPreciosFiltradosAction(
+  input: unknown,
+): Promise<ActionResult<{ aplicados: number }>> {
+  const gEditar = await guarded('editar')
+  if (!gEditar.ok) return { ok: false, reason: gEditar.error }
+  const gCostos = await guarded('ver_costos', 'inventario')
+  if (!gCostos.ok) return { ok: false, reason: gCostos.error }
+  const gMargenes = await guarded('ver_margenes')
+  if (!gMargenes.ok) return { ok: false, reason: gMargenes.error }
+
+  const parsed = aplicarPreciosFiltradosSchema.safeParse(input)
+  if (!parsed.success) {
+    const first = parsed.error.issues[0]?.message
+    return { ok: false, reason: first === 'precios-cambiaron' ? 'precios-cambiaron' : 'payload-invalido' }
+  }
+
+  try {
+    const aplicados = await spAplicarPreciosFiltrados(parsed.data)
+    revalidatePath('/precios/control')
+    revalidatePath('/precios')
+    revalidatePath('/inventario/productos')
+    return { ok: true, data: { aplicados } }
+  } catch (e) {
+    return { ok: false, reason: extractErrorSlug(e) }
   }
 }

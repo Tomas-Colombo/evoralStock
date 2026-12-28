@@ -1,12 +1,15 @@
 import 'server-only'
 import { errorDeRpc } from '@/lib/dal/errors'
 import { createServerClient } from '@/lib/dal/supabase'
+import type { FiltroControlPrecios } from '@/lib/precios/dominio/motivo-precio'
 import type {
-  MedioPagoRecargo,
+  ControlPreciosRow,
   DescuentoDisponible,
   FormaPago,
+  MedioPagoRecargo,
   PreciosResumen,
   ProductoConPrecioStatus,
+  ResumenAplicarPreciosFiltrados,
   SnapshotPrecio,
 } from '@/lib/types/precios'
 
@@ -133,12 +136,6 @@ const num = (v: number | string | null): number | null => (v == null ? null : Nu
  * Vista "Control de precios": listado de productos activos con costo,
  * precio actual, regla de margen aplicable, y precio proyectado (preview
  * de qué pasaría si se recalcula ahora).
- *
- * TODO el trabajo pasa en `sp_control_de_precios` (00040): un round-trip.
- * La versión anterior resolvía la cascada de margen desde TS con un
- * `await resolver_regla_margen` POR PRODUCTO — 35 productos activos eran
- * 35 round-trips secuenciales (~10s medidos). El LATERAL de la RPC hace
- * lo mismo en una sola pasada del planner.
  */
 export async function listControlDePrecios(): Promise<ProductoConPrecioStatus[]> {
   const supabase = await createServerClient()
@@ -185,4 +182,113 @@ export async function getPreciosResumen(): Promise<PreciosResumen> {
     sinPrecio: data?.sin_precio ?? 0,
     conRegla: data?.con_regla ?? 0,
   }
+}
+
+interface ControlPreciosRpcRow extends ControlDePreciosRpcRow {
+  estado: ControlPreciosRow['estado']
+  motivo: ControlPreciosRow['motivo']
+  tipo: ControlPreciosRow['tipo']
+  total_count: number | string
+}
+
+export async function listControlPreciosPaginado(opts: {
+  q?: string
+  idProducto?: string | null
+  idCategoria?: string | null
+  idRegla?: string | null
+  filtro?: FiltroControlPrecios
+  pagina?: number
+  tamano?: number
+}): Promise<{ rows: ControlPreciosRow[]; total: number }> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase.rpc('rf_control_precios', {
+    p_q: opts.q?.trim() || null,
+    p_id_producto: opts.idProducto ?? null,
+    p_id_categoria: opts.idCategoria ?? null,
+    p_id_regla: opts.idRegla ?? null,
+    p_filtro: opts.filtro ?? 'pendientes',
+    p_pagina: opts.pagina ?? 1,
+    p_tamano: opts.tamano ?? 50,
+  })
+  if (error) throw new Error(errorDeRpc('rf_control_precios', error))
+
+  const rows = (data ?? []) as ControlPreciosRpcRow[]
+  const total = rows.length > 0 ? Number(rows[0].total_count) : 0
+  return {
+    rows: rows.map((r) => ({
+      id_producto: r.id_producto,
+      id_categoria: r.id_categoria,
+      nombre: r.nombre,
+      sku: r.sku,
+      categoria_nombre: r.categoria_nombre,
+      costo_vigente: num(r.costo_vigente),
+      precio_venta: num(r.precio_venta),
+      precio_venta_resuelto_at: r.precio_venta_resuelto_at,
+      precio_venta_desactualizado: r.precio_venta_desactualizado,
+      regla_margen_nombre: r.regla_margen_nombre,
+      id_regla_margen_resuelta: r.id_regla_margen_resuelta,
+      precio_proyectado: num(r.precio_proyectado),
+      diferencia_pct: num(r.diferencia_pct),
+      estado: r.estado,
+      motivo: r.motivo,
+      tipo: r.tipo,
+    })),
+    total,
+  }
+}
+
+export async function getResumenAplicarPreciosFiltrados(opts: {
+  q?: string
+  idProducto?: string | null
+  idCategoria?: string | null
+  idRegla?: string | null
+  filtro?: FiltroControlPrecios
+}): Promise<ResumenAplicarPreciosFiltrados> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .rpc('rf_resumen_aplicar_precios_filtrados', {
+      p_q: opts.q?.trim() || null,
+      p_id_producto: opts.idProducto ?? null,
+      p_id_categoria: opts.idCategoria ?? null,
+      p_id_regla: opts.idRegla ?? null,
+      p_filtro: opts.filtro ?? 'pendientes',
+    })
+    .single<{
+      total_pendientes: number
+      suben: number
+      bajan: number
+      primer_precio: number
+      sin_cambio_regla_o_costo: number
+      huella: string
+    }>()
+  if (error) throw new Error(errorDeRpc('rf_resumen_aplicar_precios_filtrados', error))
+  return {
+    total_pendientes: data?.total_pendientes ?? 0,
+    suben: data?.suben ?? 0,
+    bajan: data?.bajan ?? 0,
+    primer_precio: data?.primer_precio ?? 0,
+    sin_cambio_regla_o_costo: data?.sin_cambio_regla_o_costo ?? 0,
+    huella: data?.huella ?? '',
+  }
+}
+
+export async function spAplicarPreciosFiltrados(opts: {
+  q?: string
+  idProducto?: string | null
+  idCategoria?: string | null
+  idRegla?: string | null
+  filtro?: FiltroControlPrecios
+  huella: string
+}): Promise<number> {
+  const supabase = await createServerClient()
+  const { data, error } = await supabase.rpc('sp_aplicar_precios_filtrados', {
+    p_q: opts.q?.trim() || null,
+    p_id_producto: opts.idProducto ?? null,
+    p_id_categoria: opts.idCategoria ?? null,
+    p_id_regla: opts.idRegla ?? null,
+    p_filtro: opts.filtro ?? 'pendientes',
+    p_huella: opts.huella,
+  })
+  if (error) throw new Error(errorDeRpc('sp_aplicar_precios_filtrados', error))
+  return Number(data ?? 0)
 }

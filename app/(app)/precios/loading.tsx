@@ -25,7 +25,7 @@ export default function LoadingPrecios() {
         }
         kpis={[
           { label: 'Reglas activas' },
-          { label: 'Precios desactualizados' },
+          { label: 'Precios pendientes' },
           { label: 'Sin precio' },
           { label: 'Con margen aplicado' },
         ]}

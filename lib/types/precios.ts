@@ -270,3 +270,18 @@ export interface ProductoConPrecioStatus {
   /** Diferencia % vs precio actual. Null si no hay precio actual. */
   diferencia_pct: number | null
 }
+
+export interface ControlPreciosRow extends ProductoConPrecioStatus {
+  estado: 'sin-permiso' | 'sin-costo' | 'sin-regla' | 'calculado'
+  motivo: 'sin-precio' | 'regla-vencio' | 'regla-empezo' | 'cambio' | 'bajo-costo' | 'sin-regla' | null
+  tipo: 'pendiente' | 'aviso' | 'nada'
+}
+
+export interface ResumenAplicarPreciosFiltrados {
+  total_pendientes: number
+  suben: number
+  bajan: number
+  primer_precio: number
+  sin_cambio_regla_o_costo: number
+  huella: string
+}

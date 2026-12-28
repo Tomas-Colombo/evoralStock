@@ -6,7 +6,18 @@ import * as guardModule from '@/lib/dal/guard'
 import * as resolucionDal from '@/lib/dal/precios/resolucion'
 import * as cotizacionDal from '@/lib/dal/precios/cotizacion'
 import * as reglaDal from '@/lib/dal/precios/regla'
-import type { ProductoConPrecioStatus, ReglaPrecioRow } from '@/lib/types/precios'
+import * as categoriaDal from '@/lib/dal/inventario/categoria'
+import * as productoDal from '@/lib/dal/inventario/producto'
+import * as codigoDal from '@/lib/dal/inventario/codigo'
+import type { ControlPreciosRow, ReglaPrecioRow } from '@/lib/types/precios'
+
+const mockRedirect = vi.fn((url: string) => {
+  throw new Error(`NEXT_REDIRECT:${url}`)
+})
+
+vi.mock('next/navigation', () => ({
+  redirect: (url: string) => mockRedirect(url),
+}))
 
 vi.mock('@/components/shell/Topbar', () => ({
   Topbar: () => <div data-testid="topbar" />,
@@ -31,7 +42,7 @@ describe('ControlDePreciosPage (Server Component)', () => {
 
   const validUuid = '11111111-1111-4111-8111-111111111111'
 
-  const mockRows: ProductoConPrecioStatus[] = [
+  const mockRows: ControlPreciosRow[] = [
     {
       id_producto: 'p-1',
       nombre: 'P1',
@@ -45,20 +56,9 @@ describe('ControlDePreciosPage (Server Component)', () => {
       id_regla_margen_resuelta: validUuid,
       precio_proyectado: 200,
       diferencia_pct: 0,
-    },
-    {
-      id_producto: 'p-2',
-      nombre: 'P2',
-      sku: 'SKU2',
-      categoria_nombre: 'Cat 1',
-      costo_vigente: 100,
-      precio_venta: 200,
-      precio_venta_resuelto_at: null,
-      precio_venta_desactualizado: false,
-      regla_margen_nombre: 'Regla B',
-      id_regla_margen_resuelta: '22222222-2222-4222-8222-222222222222',
-      precio_proyectado: 200,
-      diferencia_pct: 0,
+      estado: 'calculado',
+      motivo: null,
+      tipo: 'nada',
     },
   ]
 
@@ -68,21 +68,30 @@ describe('ControlDePreciosPage (Server Component)', () => {
     vi.spyOn(sessionModule, 'verifySession').mockResolvedValue(dummySession)
     vi.spyOn(guardModule, 'hasPermission').mockReturnValue(true)
     vi.spyOn(guardModule, 'hasModuleAccess').mockReturnValue(true)
-    vi.spyOn(resolucionDal, 'listControlDePrecios').mockResolvedValue(mockRows)
+    vi.spyOn(resolucionDal, 'listControlPreciosPaginado').mockResolvedValue({
+      rows: mockRows,
+      total: 1,
+    })
     vi.spyOn(cotizacionDal, 'countProductosCostoUsdVigentes').mockResolvedValue(null)
     vi.spyOn(reglaDal, 'listReglasPrecio').mockResolvedValue([])
     vi.spyOn(reglaDal, 'getReglaPrecio').mockResolvedValue({
       id_regla: validUuid,
       nombre: 'Regla Test',
     } as unknown as ReglaPrecioRow)
+    vi.spyOn(categoriaDal, 'listCategoriasActivas').mockResolvedValue([])
+    vi.spyOn(productoDal, 'listProductosParaBuscador').mockResolvedValue([])
+    vi.spyOn(codigoDal, 'resolverCodigo').mockResolvedValue(null)
   })
 
-  it('vista completa cuando no hay parámetro regla', async () => {
+  it('usa filtro pendientes por defecto cuando no hay parámetro regla', async () => {
     render(await ControlDePreciosPage({
       searchParams: Promise.resolve({}),
     }))
 
-    expect(lastViewProps?.initial).toHaveLength(2)
+    expect(resolucionDal.listControlPreciosPaginado).toHaveBeenCalledWith(
+      expect.objectContaining({ filtro: 'pendientes', pagina: 1, tamano: 50 }),
+    )
+    expect(lastViewProps?.rows).toHaveLength(1)
     expect(lastViewProps?.regla).toBeUndefined()
     expect(lastViewProps?.aviso).toBeUndefined()
     expect(lastViewProps?.puedeAplicar).toBe(true)
@@ -92,25 +101,37 @@ describe('ControlDePreciosPage (Server Component)', () => {
     render(await ControlDePreciosPage({
       searchParams: Promise.resolve({ regla: 'invalido' }),
     }))
-    expect(lastViewProps?.initial).toHaveLength(2)
     expect(lastViewProps?.regla).toBeUndefined()
 
     render(await ControlDePreciosPage({
       searchParams: Promise.resolve({ regla: [validUuid, 'otro'] }),
     }))
-    expect(lastViewProps?.initial).toHaveLength(2)
     expect(lastViewProps?.regla).toBeUndefined()
   })
 
-  it('filtra por regla cuando es válida y el usuario tiene ver_margenes', async () => {
+  it('filtra por regla con filtro=todos por defecto cuando ?regla= es válida', async () => {
     render(await ControlDePreciosPage({
       searchParams: Promise.resolve({ regla: validUuid }),
     }))
 
-    expect(lastViewProps?.initial).toHaveLength(1)
-    expect((lastViewProps?.initial as ProductoConPrecioStatus[])[0].id_producto).toBe('p-1')
+    expect(resolucionDal.listControlPreciosPaginado).toHaveBeenCalledWith(
+      expect.objectContaining({ idRegla: validUuid, filtro: 'todos' }),
+    )
     expect(lastViewProps?.regla).toEqual({ id: validUuid, nombre: 'Regla Test' })
     expect(lastViewProps?.aviso).toBeUndefined()
+  })
+
+  it('N5: redirige a página 1 conservando filtros si la página está pasada del final', async () => {
+    vi.spyOn(resolucionDal, 'listControlPreciosPaginado').mockResolvedValueOnce({
+      rows: [],
+      total: 0,
+    })
+
+    await expect(
+      ControlDePreciosPage({
+        searchParams: Promise.resolve({ pagina: '5', q: 'remera', filtro: 'todos' }),
+      }),
+    ).rejects.toThrow('NEXT_REDIRECT:/precios/control?q=remera&filtro=todos')
   })
 
   it('devuelve lista vacía y aviso si el usuario no tiene permiso ver_margenes', async () => {
@@ -123,7 +144,7 @@ describe('ControlDePreciosPage (Server Component)', () => {
       searchParams: Promise.resolve({ regla: validUuid }),
     }))
 
-    expect(lastViewProps?.initial).toEqual([])
+    expect(lastViewProps?.rows).toEqual([])
     expect(lastViewProps?.regla).toBeUndefined()
     expect(lastViewProps?.aviso).toBe('No tenés permiso para ver reglas de margen.')
     expect(lastViewProps?.puedeAplicar).toBe(false)
@@ -136,7 +157,7 @@ describe('ControlDePreciosPage (Server Component)', () => {
       searchParams: Promise.resolve({ regla: validUuid }),
     }))
 
-    expect(lastViewProps?.initial).toEqual([])
+    expect(lastViewProps?.rows).toEqual([])
     expect(lastViewProps?.regla).toBeUndefined()
     expect(lastViewProps?.aviso).toBe('Esa regla ya no existe.')
   })

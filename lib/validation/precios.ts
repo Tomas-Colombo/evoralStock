@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { OPCIONES_FILTRO_CONTROL, type FiltroControlPrecios } from '@/lib/precios/dominio/motivo-precio'
 
 export const reglaIdSchema = z.strictObject({
   idRegla: z.uuid('payload-invalido'),
@@ -122,6 +123,23 @@ export const createReglaSchema = z
   })
 
 export type CreateReglaInput = z.infer<typeof createReglaSchema>
+
+const FILTROS_CONTROL = OPCIONES_FILTRO_CONTROL.map((o) => o.value) as [
+  FiltroControlPrecios,
+  ...FiltroControlPrecios[],
+]
+
+export const controlPreciosFiltroSchema = z.strictObject({
+  q: z.string().max(100).optional(),
+  idProducto: z.uuid('payload-invalido').nullable().optional(),
+  idCategoria: z.uuid('payload-invalido').nullable().optional(),
+  idRegla: z.uuid('payload-invalido').nullable().optional(),
+  filtro: z.enum(FILTROS_CONTROL, { message: 'payload-invalido' }).default('pendientes'),
+})
+
+export const aplicarPreciosFiltradosSchema = controlPreciosFiltroSchema.extend({
+  huella: z.string().min(1, 'precios-cambiaron'),
+})
 
 export const MAX_PREVISUALIZAR_PRODUCTOS = 500
 

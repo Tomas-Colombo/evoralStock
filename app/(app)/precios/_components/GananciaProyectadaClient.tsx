@@ -81,7 +81,7 @@ export function GananciaProyectadaClient({
       render: (r) => (
         <div className="flex flex-col items-end gap-1">
           <span className="font-mono">{fmtMoney(r.precio_venta)}</span>
-          {r.precio_venta_desactualizado && <Badge variant="warning">Desactualizado</Badge>}
+          {(r.pendiente ?? r.precio_venta_desactualizado) && <Badge variant="warning">Pendiente</Badge>}
         </div>
       ),
     },

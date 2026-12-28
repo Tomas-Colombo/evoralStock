@@ -85,7 +85,7 @@ export default async function PreciosHome(props: {
         }
         kpis={[
           { label: 'Reglas activas', value: reglas.length.toString() },
-          { label: 'Precios desactualizados', value: desactualizados.toString(), tone: desactualizados > 0 ? 'warn' : 'default' },
+          { label: 'Precios pendientes', value: desactualizados.toString(), tone: desactualizados > 0 ? 'warn' : 'default' },
           { label: 'Sin precio', value: sinPrecio.toString(), tone: sinPrecio > 0 ? 'warn' : 'default' },
           { label: 'Con margen aplicado', value: conRegla.toString() },
         ]}
