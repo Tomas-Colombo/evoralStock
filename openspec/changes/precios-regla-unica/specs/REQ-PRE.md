@@ -123,8 +123,8 @@ de los que cambian, en orden de `id_producto`. La devuelve la vista previa, y
 cargado, vuelve a pedir el resumen y espera otra confirmación. Los primeros precios se muestran
 en la lista pero no entran en la huella: los sella `fn_sellar_precio_inicial`.
 
-**Marca.** `sp_aplicar_ultimo_costo` MUST dejar de marcar siempre: usa
-`interno.fn_refrescar_marca_precio`. Con la casilla destildada, la confirmación de un ingreso MUST
+**Marca.** Un costo nuevo MUST marcar solo si el precio cambia: `sp_marcar_precio_desactualizado_by_producto`
+usa `interno.fn_refrescar_marca_precio` (desde el slice 2). Con la casilla destildada, la confirmación de un ingreso MUST
 refrescar también los productos cuyo costo no cambió (G4 F), solo si quien opera puede comparar.
 
 - **Feliz**: G3, G4 y G4 bis. La lista previa coincide con lo que queda guardado.

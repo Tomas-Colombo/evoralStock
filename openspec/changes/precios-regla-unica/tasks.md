@@ -2,9 +2,17 @@
 
 **Spec**: `specs/REQ-PRE.md` · **Golden**: `specs/golden.md`
 
-Slices en orden estricto, uno por vez, con la plantilla de `docs/protocolo-agentes.md`.
+Slices en orden estricto, con la plantilla de `docs/protocolo-agentes.md`. Se encargan por tandas:
+un prompt, una revisión y un gate completo por tanda, con un commit por slice.
+
+| Tanda | Slices | Resultado |
+| --- | --- | --- |
+| A | 1, 2 y 3 | Una sola fórmula, sin regla no toca el precio, precio fijo |
+| B | 4 y 5 | El precio acompaña al costo y al dólar |
+| C | 6 y 7 | Control como bandeja y "Nueva regla" sin el catálogo |
+
 Tests primero, con el número del caso en el nombre. Los gates humanos no los tilda un agente.
-El gate completo lo corre la persona al cerrar cada slice. Las migraciones las aplica la
+El gate completo lo corre la persona al cerrar cada tanda. Las migraciones las aplica la
 persona en la base oficial **antes** del push. Los fixes chicos no corren el gate.
 
 ## Gate humano 0 — Antes de implementar
@@ -41,8 +49,9 @@ El lote MUST seguir devolviendo una fila por id distinto, con precio nulo si el 
 
 Cierra: REQ-PRE-02.
 
-- [ ] G1 en rojo primero. Pasa a regir la tabla de `estado` de REQ-PRE-01, sin tocar a los que la consumen.
+- [ ] G1 en rojo primero, salvo el caso c, que va en el slice 4. Pasa a regir la tabla de `estado` de REQ-PRE-01, sin tocar a los que la consumen.
 - [ ] `producto-baja.test.ts` N6 supone "sin regla, proyectado = costo": revisar la aserción contra DR-PRE-02 y avisar antes de tocarla.
+- [ ] `sp_marcar_precio_desactualizado_by_producto` conserva firma y permisos, y pasa a usar `interno.fn_refrescar_marca_precio`: un costo nuevo marca solo si el precio cambia. `sp_aplicar_ultimo_costo` no se toca.
 - [ ] `sp_impacto_baja_regla` y la confirmación de baja con cantidades.
 - [ ] Control muestra "Sin regla" en vez de "Sin regla → costo".
 
@@ -60,7 +69,7 @@ Cierra: REQ-PRE-04 y los textos de REQ-PRE-07 que toca.
 
 - [ ] G3, G4, G4 bis y G7 (a, c, d) en rojo primero. La vista previa y el resultado se comparan en el mismo test.
 - [ ] Simulación de costo y proveedor, y `interno.fn_huella_precios`.
-- [ ] `p_actualizar_precio` y `p_huella_precios` en las seis funciones; `sp_aplicar_ultimo_costo` deja de marcar siempre.
+- [ ] `p_actualizar_precio` y `p_huella_precios` en las seis funciones. G1 c.
 - [ ] Casilla y lista compartidas en `components/precios/`. Se elimina el cierre que manda a Control.
 
 ## Slice 5 — Dólar en un solo paso
