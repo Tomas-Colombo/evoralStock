@@ -13,6 +13,7 @@ export interface GananciaPorProductoRow {
   precio_venta: number | null
   ganancia_unitaria: number | null
   margen_pct: number | null
+  precio_venta_desactualizado: boolean
 }
 
 

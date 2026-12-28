@@ -6,11 +6,12 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
     titulo: 'Cómo consultar el panel de precios y ganancia proyectada',
     ruta: '/precios',
     permisos: ['precios.ver'],
-    alias: ['ganancia', 'margen', 'panel de precios'],
+    alias: ['ganancia', 'margen', 'panel de precios', 'productos sin precio'],
     pasos: [
       'Ingresá a Precios desde el menú principal de navegación.',
       'Revisá en la cabecera los indicadores de reglas activas, precios desactualizados, productos sin precio y con margen aplicado.',
-      'En la sección Ganancia proyectada por producto, buscá por nombre o SKU, o filtrá por categoría.',
+      'En la sección Ganancia proyectada por producto, buscá por nombre, SKU o QR, o escaneá el código con la cámara.',
+      'Filtrá por categoría, o elegí "Precios desactualizados" o "Sin precio de venta" para ver lo que hay que revisar.',
       'Verificá el costo vigente, precio de venta, ganancia en pesos y margen porcentual de cada artículo.',
     ],
     detalles: [

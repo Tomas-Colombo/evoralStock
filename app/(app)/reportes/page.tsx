@@ -73,6 +73,11 @@ export default async function ReportesPage(props: {
   const puedeVerVentas = hasModuleAccess(session, 'ventas', 'ver')
   const puedeVerInventario = hasModuleAccess(session, 'inventario', 'ver')
   const puedeVerRevendedoras = hasModuleAccess(session, 'revendedoras', 'ver')
+  // La tabla de Precios pide ver márgenes; sin eso, el mismo filtro está en Inventario.
+  const hrefSinPrecio =
+    hasModuleAccess(session, 'precios', 'ver') && hasModuleAccess(session, 'precios', 'ver_margenes')
+      ? '/precios?gprecio=sin_precio#ganancia'
+      : '/inventario?stock=sin_precio'
   const cap = capacidades(session.modulosHabilitados)
   const bloques = bloquesVisibles(session)
   const tieneGastos = bloques.includes('gastos')
@@ -183,7 +188,11 @@ export default async function ReportesPage(props: {
 
           {puedeVerInventario && (
             posicionReq.ok ? (
-              <BloqueMercaderia posicion={posicionReq.data!} tieneConsignacion={cap.consignacionProveedor} />
+              <BloqueMercaderia
+                posicion={posicionReq.data!}
+                tieneConsignacion={cap.consignacionProveedor}
+                hrefSinPrecio={hrefSinPrecio}
+              />
             ) : (
               <BloqueError />
             )

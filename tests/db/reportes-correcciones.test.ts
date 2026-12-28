@@ -41,6 +41,25 @@ describe.skipIf(!hasTestDb)('Reportes: correcciones de 00198', () => {
     expect(Number(ranking.data[0].monto)).toBe(PRECIO)
   })
 
+  it('la tabla de Precios filtra desactualizados y respeta el tenant', async () => {
+    const f = await ventaFixture('rep_desactualizado', 1)
+    const ajeno = await ventaFixture('rep_desactualizado_ajeno', 1)
+    for (const x of [f, ajeno]) {
+      const { error } = await x.serviceRole
+        .from('producto')
+        .update({ precio_venta_desactualizado: true })
+        .eq('id_producto', x.idProducto)
+      expect(error).toBeNull()
+    }
+
+    const { data, error } = await f.authenticated
+      .from('v_ganancia_por_producto')
+      .select('id_producto')
+      .eq('precio_venta_desactualizado', true)
+    expect(error).toBeNull()
+    expect(data).toEqual([{ id_producto: f.idProducto }])
+  })
+
   it('productos_sin_precio cuenta los que tienen precio null', async () => {
     const f = await ventaFixture('rep_sin_precio', 1)
     const { error } = await f.serviceRole

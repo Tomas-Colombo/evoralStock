@@ -1,49 +1,68 @@
+import { redirect } from 'next/navigation'
 import { BandAction } from '@/components/shell/BandAction'
 import { Topbar } from '@/components/shell/Topbar'
 import { hasModuleAccess, puedeVerHistorialVentas } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listReglasPrecio } from '@/lib/dal/precios/regla'
 import { getPreciosResumen } from '@/lib/dal/precios/resolucion'
-import { listGananciaPorProducto } from '@/lib/dal/reportes/reportes'
+import { listGananciaPorProductoPaginado } from '@/lib/dal/reportes/reportes'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { listProductosParaBuscador } from '@/lib/dal/inventario/producto'
-import { normalizar } from '@/lib/inventario/dominio/producto-match'
+import { resolverCodigo } from '@/lib/dal/inventario/codigo'
+import { idProductoDeCodigoResuelto } from '@/lib/inventario/dominio/codigo'
+import { parsearFiltroPrecio } from '@/lib/precios/dominio/filtro-precio'
 import { GananciaProyectadaClient } from './_components/GananciaProyectadaClient'
 import { TarjetasConfigPrecios } from './_components/TarjetasConfigPrecios'
 
 const GANANCIA_PAGE_SIZE = 20
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+
+async function buscarGanancia({
+  busqueda,
+  ...filtros
+}: Parameters<typeof listGananciaPorProductoPaginado>[0]) {
+  const porTexto = await listGananciaPorProductoPaginado({ busqueda, ...filtros })
+  if (!busqueda || porTexto.rows.length > 0) return porTexto
+
+  const codigo = await resolverCodigo(busqueda, { nombre: false })
+  if (!codigo) return porTexto
+  return listGananciaPorProductoPaginado({
+    ...filtros,
+    idProducto: idProductoDeCodigoResuelto(codigo),
+  })
+}
 
 export default async function PreciosHome(props: {
-  searchParams: Promise<{ gq?: string; gcat?: string; gpage?: string }>
+  searchParams: Promise<{ gq?: string; gcat?: string; gprecio?: string; gpage?: string }>
 }) {
   const session = await verifySession()
   const puedeVerMargenes = hasModuleAccess(session, 'precios', 'ver_margenes')
   const sp = await props.searchParams
   const page = Math.max(1, Number.parseInt(sp.gpage ?? '1', 10) || 1)
 
+  const busqueda = sp.gq?.trim().slice(0, 100) ?? ''
+  const filtroPrecio = parsearFiltroPrecio(sp.gprecio)
+  const idCategoria = sp.gcat && UUID.test(sp.gcat) ? sp.gcat : ''
+
   const [reglas, resumen, ganancia, categorias, catalogo] = await Promise.all([
     listReglasPrecio(),
     getPreciosResumen(),
-    puedeVerMargenes ? listGananciaPorProducto() : Promise.resolve([]),
+    puedeVerMargenes
+      ? buscarGanancia({ busqueda, idCategoria, filtroPrecio, page, pageSize: GANANCIA_PAGE_SIZE })
+      : Promise.resolve({ rows: [], total: 0 }),
     listCategoriasActivas(),
     puedeVerMargenes ? listProductosParaBuscador() : Promise.resolve([]),
   ])
 
   const { desactualizados, sinPrecio, conRegla } = resumen
 
-  const term = normalizar(sp.gq ?? '')
-  const filtradas = ganancia.filter((g) => {
-    if (sp.gcat && g.id_categoria !== sp.gcat) return false
-    if (term) {
-      const okNombre = normalizar(g.nombre).includes(term)
-      const okSku = g.sku ? normalizar(g.sku).includes(term) : false
-      if (!okNombre && !okSku) return false
-    }
-    return true
-  })
-  const total = filtradas.length
-  const from = (page - 1) * GANANCIA_PAGE_SIZE
-  const pageRows = filtradas.slice(from, from + GANANCIA_PAGE_SIZE)
+  if (puedeVerMargenes && page > 1 && ganancia.rows.length === 0) {
+    const params = new URLSearchParams()
+    if (busqueda) params.set('gq', busqueda)
+    if (idCategoria) params.set('gcat', idCategoria)
+    if (filtroPrecio) params.set('gprecio', filtroPrecio)
+    redirect(`/precios?${params.toString()}`)
+  }
 
   return (
     <>
@@ -75,17 +94,18 @@ export default async function PreciosHome(props: {
         <TarjetasConfigPrecios />
 
         {puedeVerMargenes && (
-          <section className="space-y-3">
+          <section id="ganancia" className="scroll-mt-24 space-y-3">
             <h2 className="font-display text-lg">Ganancia proyectada por producto</h2>
             <GananciaProyectadaClient
-              rows={pageRows}
+              rows={ganancia.rows}
               catalogo={catalogo}
               categorias={categorias}
-              initialSearch={sp.gq ?? ''}
-              initialCategoria={sp.gcat ?? ''}
+              initialSearch={busqueda}
+              initialCategoria={idCategoria}
+              initialPrecio={filtroPrecio}
               page={page}
               pageSize={GANANCIA_PAGE_SIZE}
-              total={total}
+              total={ganancia.total}
             />
           </section>
         )}

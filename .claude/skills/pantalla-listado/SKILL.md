@@ -18,7 +18,7 @@ Load before adding a screen that lists records, or adding filters, search, pagin
 - Always add a unique column as the last `order`; without it rows repeat between pages.
 - Totals cover the whole filter, not the visible page, and use the same filters as the list.
 - Resolve every URL param on the server against a closed list or schema. Never trust it.
-- Timestamps shown need `timeZone: ZONA_HORARIA`; `formatearFecha` is only for `YYYY-MM-DD`.
+- Product search box: `BuscadorCatalogo` (suggestions, camera, apply).
 - Search `components/` before writing UI. Extract a shared piece, never copy it.
 
 ## Decision Gates

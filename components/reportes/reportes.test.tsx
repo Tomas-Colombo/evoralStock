@@ -168,12 +168,13 @@ describe('Componentes de Reportes (Bloques 6-9)', () => {
   })
 
   it('renderiza BloqueMercaderia', () => {
-    const { rerender } = render(<BloqueMercaderia posicion={mockPosicion} tieneConsignacion={false} />)
+    const { rerender } = render(<BloqueMercaderia posicion={mockPosicion} tieneConsignacion={false} hrefSinPrecio="/precios?gprecio=sin_precio#ganancia" />)
+    expect(screen.getByRole('link', { name: /Revisar/ })).toHaveAttribute('href', '/precios?gprecio=sin_precio#ganancia')
     expect(screen.getByText('Tu stock hoy')).toBeDefined()
     expect(screen.getByText('3 productos sin precio')).toBeDefined()
     expect(screen.queryByText('Mercadería de terceros')).toBeNull()
 
-    rerender(<BloqueMercaderia posicion={mockPosicion} tieneConsignacion={true} />)
+    rerender(<BloqueMercaderia posicion={mockPosicion} tieneConsignacion={true} hrefSinPrecio="/inventario?stock=sin_precio" />)
     expect(screen.getByText('Mercadería de terceros')).toBeDefined()
   })
 

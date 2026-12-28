@@ -1,33 +1,54 @@
 'use client'
 
-import { BusquedaUrl } from '@/components/filtros/BusquedaUrl'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
 import { SelectUrl } from '@/components/filtros/SelectUrl'
+import { useFiltrosUrl, useValorSincronizado } from '@/components/filtros/useFiltrosUrl'
+import { BuscadorCatalogo } from '@/components/inventario/BuscadorCatalogo'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
 import { Table, type Column } from '@/components/ui/Table'
 import { TableFrame } from '@/components/ui/TableParts'
 import type { ProductoBuscadorItem } from '@/lib/dal/inventario/producto'
+import { OPCIONES_FILTRO_PRECIO, type FiltroPrecio } from '@/lib/precios/dominio/filtro-precio'
 import type { CategoriaRow } from '@/lib/types/inventario'
 import type { GananciaPorProductoRow } from '@/lib/types/reportes'
 
 export function GananciaProyectadaClient({
   rows,
+  catalogo,
   categorias,
   initialSearch,
   initialCategoria,
+  initialPrecio,
   page,
   pageSize,
   total,
 }: {
   rows: GananciaPorProductoRow[]
-  catalogo?: ProductoBuscadorItem[]
+  catalogo: ProductoBuscadorItem[]
   categorias: CategoriaRow[]
   initialSearch: string
   initialCategoria: string
+  initialPrecio: FiltroPrecio
   page: number
   pageSize: number
   total: number
-  basePath?: string
 }) {
+  const { aplicar, pendiente } = useFiltrosUrl({ paramPagina: 'gpage', scroll: false })
+  const [texto, setTexto] = useValorSincronizado(initialSearch)
+  const hayFiltros = Boolean(initialSearch || initialCategoria || initialPrecio)
+
+  function buscar(valor: string) {
+    const limpio = valor.trim()
+    setTexto(limpio)
+    aplicar({ gq: limpio || null })
+  }
+
+  function limpiar() {
+    setTexto('')
+    aplicar({ gq: null, gcat: null, gprecio: null })
+  }
+
   const fmtMoney = (n: number | null) =>
     n == null ? '—' : `$ ${n.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`
 
@@ -57,7 +78,12 @@ export function GananciaProyectadaClient({
       key: 'precio',
       label: 'Precio venta',
       align: 'right',
-      render: (r) => <span className="font-mono">{fmtMoney(r.precio_venta)}</span>,
+      render: (r) => (
+        <div className="flex flex-col items-end gap-1">
+          <span className="font-mono">{fmtMoney(r.precio_venta)}</span>
+          {r.precio_venta_desactualizado && <Badge variant="warning">Desactualizado</Badge>}
+        </div>
+      ),
     },
     {
       key: 'ganancia',
@@ -79,31 +105,50 @@ export function GananciaProyectadaClient({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex-1">
-          <BusquedaUrl
-            param="gq"
-            valor={initialSearch}
-            placeholder="Buscar por nombre o SKU"
-            paramPagina="gpage"
-          />
-        </div>
-        <div className="w-full sm:w-56">
-          <SelectUrl
-            id="ganancia-categoria"
-            param="gcat"
-            valor={initialCategoria}
-            ariaLabel="Categoría"
-            paramPagina="gpage"
-            opciones={[
-              { value: '', label: 'Todas las categorías' },
-              ...categorias.map((c) => ({
-                value: c.id_categoria,
-                label: c.nombre,
-              })),
-            ]}
-          />
-        </div>
+      <BuscadorCatalogo
+        id="precios-buscador"
+        hint="Nombre, SKU o QR. Un QR o la cámara muestran ese producto en la tabla."
+        catalogo={catalogo}
+        value={texto}
+        onChange={setTexto}
+        onFiltrar={buscar}
+        onCodigo={buscar}
+        disabled={pendiente}
+      >
+        <SelectUrl
+          id="ganancia-categoria"
+          param="gcat"
+          valor={initialCategoria}
+          ariaLabel="Categoría"
+          paramPagina="gpage"
+          scroll={false}
+          className="w-auto"
+          opciones={[
+            { value: '', label: 'Todas las categorías' },
+            ...categorias.map((c) => ({ value: c.id_categoria, label: c.nombre })),
+          ]}
+        />
+        <SelectUrl
+          id="ganancia-precio"
+          param="gprecio"
+          valor={initialPrecio}
+          ariaLabel="Estado del precio"
+          paramPagina="gpage"
+          scroll={false}
+          className="w-auto"
+          opciones={[...OPCIONES_FILTRO_PRECIO]}
+        />
+      </BuscadorCatalogo>
+
+      <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+        <span className="font-mono tabular-nums">
+          {total.toLocaleString('es-AR')} {total === 1 ? 'resultado' : 'resultados'}
+        </span>
+        {hayFiltros && (
+          <Button type="button" variant="ghost" size="sm" onClick={limpiar} disabled={pendiente}>
+            Limpiar filtros
+          </Button>
+        )}
       </div>
 
       <TableFrame>
@@ -111,7 +156,9 @@ export function GananciaProyectadaClient({
           columns={columns}
           data={rows}
           getRowId={(r) => r.id_producto}
-          emptyState="Sin productos que coincidan con los filtros"
+          emptyState={
+            hayFiltros ? 'Sin productos que coincidan con los filtros' : 'Todavía no hay productos activos'
+          }
         />
       </TableFrame>
 

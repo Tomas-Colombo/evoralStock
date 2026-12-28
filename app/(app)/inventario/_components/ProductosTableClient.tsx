@@ -7,11 +7,9 @@ import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
 import { useFiltrosUrl, useValorSincronizado } from '@/components/filtros/useFiltrosUrl'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { BuscadorProductos, type SugerenciaProducto } from '@/components/inventario/BuscadorProductos'
-import { EscanearCodigoButton } from '@/components/inventario/EscanearCodigoButton'
+import { BuscadorCatalogo } from '@/components/inventario/BuscadorCatalogo'
 import { Table, type Column } from '@/components/ui/Table'
 import { OPCIONES_FILTRO_STOCK, type FiltroStock } from '@/lib/inventario/dominio/filtro-stock'
-import { rankearProductos } from '@/lib/inventario/dominio/producto-match'
 import type { EstadoActivoFiltro } from '@/lib/utils/estadoActivo'
 import type { ProductoBuscadorItem } from '@/lib/dal/inventario/producto'
 import type { CategoriaRow, ProductoSinCosto } from '@/lib/types/inventario'
@@ -65,15 +63,6 @@ export function ProductosTableClient({
   const [pending, startTransition] = useTransition()
   const [editing, setEditing] = useState<ProductoSinCosto | null>(null)
   const cargando = pending || pendienteUrl
-
-  // Sugerencias por nombre o SKU (mismo criterio rankeado que ventas y reglas).
-  const sugerencias = useMemo<SugerenciaProducto[]>(() => {
-    return rankearProductos(catalogo, q).map((p) => ({
-      id: p.id_producto,
-      nombre: p.nombre,
-      sku: p.sku,
-    }))
-  }, [catalogo, q])
 
   const displayedRows = useMemo(() => {
     if (!tenenciaStock || !tenencia) return rows
@@ -254,12 +243,6 @@ export function ProductosTableClient({
     applyFilters('', '', '', 'activos', '')
   }
 
-  // Elegir una sugerencia filtra la tabla a ese producto.
-  function elegirSugerencia(s: SugerenciaProducto) {
-    setQ(s.nombre)
-    applyFilters(s.nombre)
-  }
-
   // Texto libre sin sugerencia: delega la resolución a /inventario/buscar
   // (QR exacto de unidad, EAN-13, SKU o nombre).
   function buscarLibre(texto: string) {
@@ -272,88 +255,76 @@ export function ProductosTableClient({
 
   return (
     <div className="space-y-3">
-      {/* Buscador con sugerencias en vivo (nombre/SKU/QR), igual que el carrito
-          de venta. Sincronizamos con la URL solo al enviar/elegir, para no
-          golpear el server en cada tecla. */}
-      <BuscadorProductos
+      <BuscadorCatalogo
         id="inv-buscador"
-        label="Buscar producto"
         hint="Nombre, SKU o QR. Enter filtra; un QR o la cámara abren la ficha."
-        placeholder="Buscar por nombre, SKU o QR"
+        catalogo={catalogo}
         value={q}
         onChange={setQ}
-        sugerencias={sugerencias}
-        onElegir={elegirSugerencia}
-        onSubmit={buscarLibre}
+        onFiltrar={(texto) => applyFilters(texto)}
+        onCodigo={buscarLibre}
         disabled={cargando}
-        actions={
-          <>
-            <EscanearCodigoButton onCodigo={buscarLibre} disabled={cargando} />
-            <Select
-              value={cat}
-              onChange={(e) => {
-                setCat(e.target.value)
-                applyFilters(q, e.target.value)
-              }}
-              className="w-auto"
-            >
-              <option value="">Todas las categorías</option>
-              {categorias.map((c) => (
-                <option key={c.id_categoria} value={c.id_categoria}>
-                  {c.nombre}
-                </option>
-              ))}
-            </Select>
-            {tenenciaStock && (
-              <Select
-                value={tenencia}
-                onChange={(e) => {
-                  setTenencia(e.target.value)
-                  applyFilters(q, cat, e.target.value)
-                }}
-                className="w-auto"
-              >
-                <option value="">Todas las tenencias</option>
-                <option value="central">Stock central</option>
-                <option value="revendedoras">En revendedores</option>
-              </Select>
-            )}
-            <Select
-              aria-label="Estado"
-              value={estado}
-              onChange={(e) => {
-                const next = e.target.value as EstadoActivoFiltro
-                setEstado(next)
-                applyFilters(q, cat, tenencia, next)
-              }}
-              className="w-auto"
-            >
-              <option value="activos">Activos</option>
-              <option value="baja">De baja</option>
-              <option value="todos">Todos</option>
-            </Select>
-            <Select
-              aria-label="Stock y precio"
-              value={stock}
-              onChange={(e) => {
-                const next = e.target.value as FiltroStock
-                setStock(next)
-                applyFilters(q, cat, tenencia, estado, next)
-              }}
-              className="w-auto"
-            >
-              {OPCIONES_FILTRO_STOCK.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </Select>
-            <Button variant="neutral" onClick={() => applyFilters()} className="shrink-0">
-              Aplicar
-            </Button>
-          </>
-        }
-      />
+      >
+        <Select
+          value={cat}
+          onChange={(e) => {
+            setCat(e.target.value)
+            applyFilters(q, e.target.value)
+          }}
+          className="w-auto"
+        >
+          <option value="">Todas las categorías</option>
+          {categorias.map((c) => (
+            <option key={c.id_categoria} value={c.id_categoria}>
+              {c.nombre}
+            </option>
+          ))}
+        </Select>
+        {tenenciaStock && (
+          <Select
+            value={tenencia}
+            onChange={(e) => {
+              setTenencia(e.target.value)
+              applyFilters(q, cat, e.target.value)
+            }}
+            className="w-auto"
+          >
+            <option value="">Todas las tenencias</option>
+            <option value="central">Stock central</option>
+            <option value="revendedoras">En revendedores</option>
+          </Select>
+        )}
+        <Select
+          aria-label="Estado"
+          value={estado}
+          onChange={(e) => {
+            const next = e.target.value as EstadoActivoFiltro
+            setEstado(next)
+            applyFilters(q, cat, tenencia, next)
+          }}
+          className="w-auto"
+        >
+          <option value="activos">Activos</option>
+          <option value="baja">De baja</option>
+          <option value="todos">Todos</option>
+        </Select>
+        <Select
+          aria-label="Stock y precio"
+          value={stock}
+          onChange={(e) => {
+            const next = e.target.value as FiltroStock
+            setStock(next)
+            applyFilters(q, cat, tenencia, estado, next)
+          }}
+          className="w-auto"
+        >
+          {OPCIONES_FILTRO_STOCK.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+      </BuscadorCatalogo>
 
       {hayFiltros && (
         <div className="flex flex-wrap items-center gap-2 text-xs">

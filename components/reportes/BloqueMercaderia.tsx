@@ -11,9 +11,10 @@ function formatMoney(value: number | null | undefined) {
 interface BloqueMercaderiaProps {
   posicion: FinanzasPosicion
   tieneConsignacion: boolean
+  hrefSinPrecio: string
 }
 
-export function BloqueMercaderia({ posicion, tieneConsignacion }: BloqueMercaderiaProps) {
+export function BloqueMercaderia({ posicion, tieneConsignacion, hrefSinPrecio }: BloqueMercaderiaProps) {
   const tieneSinPrecio = posicion.productos_sin_precio > 0
   const sinCosto = posicion.items_sin_costo ?? 0
   const capital = posicion.capital_propio
@@ -69,7 +70,7 @@ export function BloqueMercaderia({ posicion, tieneConsignacion }: BloqueMercader
                 {posicion.productos_sin_precio} {posicion.productos_sin_precio === 1 ? 'producto' : 'productos'} sin precio
               </span>
               <Link 
-                href="/inventario?stock=sin_precio" 
+                href={hrefSinPrecio}
                 className="text-xs font-bold underline text-alerta-ink hover:text-alerta-ink/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink rounded"
               >
                 Revisar →

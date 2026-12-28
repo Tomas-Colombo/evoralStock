@@ -8,6 +8,8 @@ import type {
   GananciaPorProductoRow,
   PerfilProveedorRow,
 } from '@/lib/types/reportes'
+import type { FiltroPrecio } from '@/lib/precios/publico'
+import { filtroOrContiene } from '@/lib/utils/patron-like'
 
 /**
  * Todos los reads llaman a vistas/funciones definidas en 00028.
@@ -73,20 +75,45 @@ export async function listAlertaRotacionVencida(): Promise<AlertaRotacionVencida
 
 // ─── Reportes ────────────────────────────────────────────────────────
 
-export async function listGananciaPorProducto(): Promise<GananciaPorProductoRow[]> {
+const COLUMNAS_GANANCIA =
+  'id_producto, nombre, sku, id_categoria, categoria_nombre, costo_vigente, moneda, precio_venta, ganancia_unitaria, margen_pct, precio_venta_desactualizado'
+
+export async function listGananciaPorProductoPaginado(opts: {
+  busqueda?: string
+  idProducto?: string
+  idCategoria?: string
+  filtroPrecio: FiltroPrecio
+  page: number
+  pageSize: number
+}): Promise<{ rows: GananciaPorProductoRow[]; total: number }> {
   const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('v_ganancia_por_producto')
-    .select('*')
+  const from = (opts.page - 1) * opts.pageSize
+
+  let q = supabase.from('v_ganancia_por_producto').select(COLUMNAS_GANANCIA, { count: 'exact' })
+  if (opts.busqueda) q = q.or(filtroOrContiene(['nombre', 'sku'], opts.busqueda))
+  if (opts.idProducto) q = q.eq('id_producto', opts.idProducto)
+  if (opts.idCategoria) q = q.eq('id_categoria', opts.idCategoria)
+  if (opts.filtroPrecio === 'desactualizado') q = q.eq('precio_venta_desactualizado', true)
+  if (opts.filtroPrecio === 'sin_precio') q = q.or('precio_venta.is.null,precio_venta.eq.0')
+
+  const { data, error, count } = await q
     .order('margen_pct', { ascending: false, nullsFirst: false })
+    .order('nombre', { ascending: true })
+    .order('id_producto', { ascending: true })
+    .range(from, from + opts.pageSize - 1)
+  if (error?.code === 'PGRST103') return { rows: [], total: 0 }
   if (error) throw new Error(`v_ganancia_por_producto: ${error.message}`)
-  return ((data ?? []) as GananciaPorProductoRow[]).map((r) => ({
-    ...r,
-    costo_vigente: r.costo_vigente == null ? null : Number(r.costo_vigente),
-    precio_venta: r.precio_venta == null ? null : Number(r.precio_venta),
-    ganancia_unitaria: r.ganancia_unitaria == null ? null : Number(r.ganancia_unitaria),
-    margen_pct: r.margen_pct == null ? null : Number(r.margen_pct),
-  }))
+
+  return {
+    rows: ((data ?? []) as GananciaPorProductoRow[]).map((r) => ({
+      ...r,
+      costo_vigente: r.costo_vigente == null ? null : Number(r.costo_vigente),
+      precio_venta: r.precio_venta == null ? null : Number(r.precio_venta),
+      ganancia_unitaria: r.ganancia_unitaria == null ? null : Number(r.ganancia_unitaria),
+      margen_pct: r.margen_pct == null ? null : Number(r.margen_pct),
+    })),
+    total: count ?? 0,
+  }
 }
 
 
