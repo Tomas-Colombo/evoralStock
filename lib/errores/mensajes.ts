@@ -198,6 +198,8 @@ const MENSAJES: Record<string, string> = {
   'motivo-baja-invalido': 'Elegí qué pasó con las unidades en stock.',
   'stock-cambio':
     'El stock cambió mientras tenías el cuadro abierto. Revisá la cantidad y probá de nuevo.',
+  'precios-cambiaron':
+    'Los precios cambiaron mientras mirabas el resumen. Revisalo y confirmá de nuevo.',
   'baja-excede-maximo':
     'Tiene más de 500 unidades en stock. Dá de baja unidades sueltas hasta llegar a 500 y probá de nuevo.',
   'producto-con-unidades-comprometidas':

@@ -15,6 +15,7 @@ vi.mock('@/lib/dal/session', () => ({ verifySession: vi.fn() }))
 vi.mock('@/lib/dal/guard', () => ({
   hasModuleAccess: vi.fn(),
   puedeCorregirCostos: vi.fn().mockReturnValue(false),
+  puedeActualizarPrecio: vi.fn().mockReturnValue(false),
 }))
 
 vi.mock('@/lib/dal/inventario/producto', () => ({

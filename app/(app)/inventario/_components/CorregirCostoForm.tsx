@@ -12,18 +12,20 @@ export type { CorreccionTarget }
 
 export function CorregirCostoForm({
   target,
+  puedeActualizarPrecio = false,
   onCancel,
   onSaved,
 }: {
   target: CorreccionTarget
+  puedeActualizarPrecio?: boolean
   onCancel: () => void
   onSaved?: () => void
 }) {
   const router = useRouter()
   const toast = useToast()
   const [pending, start] = useTransition()
-  const correccion = useCorreccionCosto(target)
-  const { cargando, errorCarga, listo } = correccion
+  const correccion = useCorreccionCosto(target, puedeActualizarPrecio)
+  const { cargando, errorCarga, listo, calculandoPrecio } = correccion
 
   const [errorSubmit, setErrorSubmit] = useState<string | null>(null)
   const [guardadoConPrecioDesactualizado, setGuardadoConPrecioDesactualizado] = useState(false)
@@ -77,7 +79,7 @@ export function CorregirCostoForm({
         <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={pending || !listo}>
+        <Button type="submit" disabled={pending || !listo || calculandoPrecio}>
           {pending ? 'Guardando…' : 'Guardar corrección'}
         </Button>
       </div>

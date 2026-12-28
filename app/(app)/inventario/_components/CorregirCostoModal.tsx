@@ -6,11 +6,13 @@ import { CorregirCostoForm, type CorreccionTarget } from './CorregirCostoForm'
 export function CorregirCostoModal({
   open,
   target,
+  puedeActualizarPrecio = false,
   onClose,
   onSaved,
 }: {
   open: boolean
   target: CorreccionTarget | null
+  puedeActualizarPrecio?: boolean
   onClose: () => void
   onSaved?: () => void
 }) {
@@ -31,6 +33,7 @@ export function CorregirCostoModal({
         <CorregirCostoForm
           key={key}
           target={target}
+          puedeActualizarPrecio={puedeActualizarPrecio}
           onCancel={onClose}
           onSaved={onSaved}
         />

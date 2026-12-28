@@ -3,33 +3,104 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { BajaReactivarButton } from '@/components/acciones/BajaReactivarButton'
+import { ActualizarPrecioCheck } from '@/components/precios/ActualizarPrecioCheck'
+import { useVistaPreviaDebounce } from '@/components/precios/useVistaPreviaDebounce'
 import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Modal } from '@/components/ui/Modal'
 import { useToast } from '@/components/ui/Toast'
 import { cambiarActivoProductoAction } from '@/app/(app)/inventario/_actions/productos'
 import { mensajeDeError } from '@/lib/errores/mensajes'
+import { previsualizarPreciosAction } from '@/lib/precios/actions'
 
 export interface BajaProductoButtonProps {
   idProducto: string
   activo: boolean
   stockDisponible: number
+  puedeActualizarPrecio?: boolean
 }
 
-/**
- * Botón de baja / reactivación en la ficha de producto (REQ-PBAJA-06).
- * Cuando el producto está activo y tiene stock disponible, abre un cuadro de
- * tres acciones para elegir si las unidades fueron error de carga o pérdida.
- * Sin stock o para reactivar, delega en `BajaReactivarButton`.
- */
+/** Botón de baja/reactivación en ficha; al reactivar previsualiza el cambio de precio si corresponde. */
 export function BajaProductoButton({
   idProducto,
   activo,
   stockDisponible,
+  puedeActualizarPrecio = false,
 }: BajaProductoButtonProps) {
   const router = useRouter()
   const toast = useToast()
   const [open, setOpen] = useState(false)
+  const [reactivarOpen, setReactivarOpen] = useState(false)
+  const [actualizarPrecio, setActualizarPrecio] = useState(true)
   const [pending, start] = useTransition()
+
+  const preview = useVistaPreviaDebounce(
+    !activo && reactivarOpen && puedeActualizarPrecio ? `reactivar:${idProducto}` : null,
+    () => previsualizarPreciosAction({ ids: [idProducto], revaluarUsd: true }),
+    0,
+  )
+
+  if (!activo && puedeActualizarPrecio) {
+    const cambios = preview.data?.cambios ?? []
+    const primerCambio = cambios[0] ?? null
+    const actualizaEfectivo = Boolean(
+      !preview.loading && !preview.error && cambios.length > 0 && actualizarPrecio,
+    )
+
+    function confirmarReactivar() {
+      start(async () => {
+        const res = await cambiarActivoProductoAction({
+          idProducto,
+          activo: true,
+          ...(actualizaEfectivo
+            ? { actualizarPrecio: true, huellaPrecios: preview.data?.huella ?? null }
+            : {}),
+        })
+        if (!res.ok) {
+          if (res.reason === 'precios-cambiaron') {
+            preview.refresh()
+            toast.error('No se pudo actualizar', mensajeDeError(res.reason))
+            return
+          }
+          setReactivarOpen(false)
+          toast.error('No se pudo actualizar', mensajeDeError(res.reason))
+          return
+        }
+        setReactivarOpen(false)
+        toast.success('Producto reactivado')
+        router.refresh()
+      })
+    }
+
+    return (
+      <>
+        <Button size="sm" variant="secondary" onClick={() => setReactivarOpen(true)} disabled={pending}>
+          Reactivar
+        </Button>
+        <ConfirmDialog
+          open={reactivarOpen}
+          title="Reactivar producto"
+          description="El producto volverá a estar disponible en inventario y ventas."
+          confirmLabel="Sí, reactivar"
+          cancelLabel="Cancelar"
+          confirmDisabled={pending || preview.loading}
+          onConfirm={confirmarReactivar}
+          onCancel={() => setReactivarOpen(false)}
+        >
+          <ActualizarPrecioCheck
+            checked={actualizarPrecio}
+            onChange={setActualizarPrecio}
+            loading={preview.loading}
+            error={preview.error}
+            cambiosCount={cambios.length}
+            precioAnterior={primerCambio?.precio_anterior}
+            precioNuevo={primerCambio?.precio_nuevo}
+            disabled={pending}
+          />
+        </ConfirmDialog>
+      </>
+    )
+  }
 
   if (!activo || stockDisponible === 0) {
     return (
@@ -118,8 +189,8 @@ export function BajaProductoButton({
                 Dar de baja y registrar como pérdida
               </div>
               <p className="mt-0.5 text-xs text-muted">
-                Las unidades existían y se perdieron o se rompieron. Su costo se resta de la
-                ganancia de este mes.
+                Se rompió, se perdió o faltó. Queda registrado como pérdida en tu estado de
+                resultados.
               </p>
             </button>
           </div>

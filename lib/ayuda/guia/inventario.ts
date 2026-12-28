@@ -176,8 +176,8 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
       'Al confirmar un nuevo ingreso de mercadería, el costo vigente del producto pasa a ser el costo de esa última compra.',
       'Todas las unidades propias en stock (disponibles, reservadas o en revendedor) se sincronizan automáticamente al nuevo costo de reposición.',
       'Las unidades ya vendidas, dadas de baja o devueltas conservan su costo histórico para preservar la ganancia real registrada.',
-      'Si el nuevo costo difiere del anterior, el precio de venta del producto se marca como desactualizado para su revisión.',
-      'Ingresá a Precios > Control de precios para recalcular el precio de venta con la regla de margen correspondiente.',
+      'Si el nuevo costo o el proveedor cambian el precio calculado según tus reglas de margen, al confirmar podés dejar tildada la casilla "Actualizar precio de venta" para aplicarlo en el mismo paso.',
+      'Si destildás la casilla, o si tu rol no tiene permisos de precios, el precio queda pendiente de actualización para revisarlo después en Precios > Control de precios.',
     ],
     detalles: [
       {
@@ -185,8 +185,8 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
         texto: 'En mercadería en consignación, el costo vigente del producto se actualiza para fijar el precio de venta, pero las unidades en stock no modifican su costo de ingreso porque representan la deuda acordada con el proveedor.',
       },
       {
-        tema: 'Control de precios',
-        texto: 'El sistema nunca cambia el precio de venta al público en forma automática; el operador lo resuelve explícitamente en Control de precios.',
+        tema: 'Confirmación del precio',
+        texto: 'El sistema muestra antes de confirmar qué precios van a cambiar; nunca actualiza un precio sin tu confirmación o sin una regla vigente.',
       },
     ],
   },
@@ -718,8 +718,8 @@ export const GUIA_INVENTARIO: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá a Inventario y hacé clic en "Editar" en la fila del producto. También podés abrir su ficha y usar "Corregir costo".',
       'Ingresá el costo nuevo en la moneda original del producto (pesos o dólares) y, si querés, un motivo.',
-      'Revisá el resumen de unidades afectadas y hacé clic en "Guardar cambios" (o "Guardar corrección" desde la ficha).',
-      'Si el precio de venta quedó desactualizado, usá el enlace a Control de precios para aplicarlo.',
+      'Revisá el resumen de unidades afectadas y, si tenés permisos de precios y el precio cambia, elegí si querés actualizarlo en el mismo paso con la casilla "Actualizar precio de venta".',
+      'Hacé clic en "Guardar cambios" (o "Guardar corrección" desde la ficha). Si dejaste la casilla destildada o no tenés permiso de precios, el precio queda pendiente.',
     ],
     detalles: [
       {

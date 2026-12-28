@@ -122,3 +122,50 @@ export const createReglaSchema = z
   })
 
 export type CreateReglaInput = z.infer<typeof createReglaSchema>
+
+export const MAX_PREVISUALIZAR_PRODUCTOS = 500
+
+export const previsualizarPreciosSchema = z
+  .strictObject({
+    ids: z
+      .array(z.uuid('payload-invalido'))
+      .max(MAX_PREVISUALIZAR_PRODUCTOS, 'demasiados-productos-en-un-batch')
+      .optional(),
+    costos: z
+      .array(
+        z
+          .number({ message: 'payload-invalido' })
+          .refine((n) => Number.isFinite(n) && n > 0, { message: 'payload-invalido' })
+          .nullable(),
+      )
+      .max(MAX_PREVISUALIZAR_PRODUCTOS, 'demasiados-productos-en-un-batch')
+      .optional(),
+    costosUsd: z
+      .array(
+        z
+          .number({ message: 'payload-invalido' })
+          .refine((n) => Number.isFinite(n) && n > 0, { message: 'payload-invalido' })
+          .nullable(),
+      )
+      .max(MAX_PREVISUALIZAR_PRODUCTOS, 'demasiados-productos-en-un-batch')
+      .optional(),
+    cotizacion: z
+      .number({ message: 'payload-invalido' })
+      .refine((n) => Number.isFinite(n) && n > 0, { message: 'payload-invalido' })
+      .nullable()
+      .optional(),
+    simularProveedor: z.boolean({ message: 'payload-invalido' }).optional(),
+    idProveedor: z.uuid('payload-invalido').nullable().optional(),
+    idIngreso: z.uuid('payload-invalido').nullable().optional(),
+    revaluarUsd: z.boolean({ message: 'payload-invalido' }).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.costos && (!data.ids || data.costos.length !== data.ids.length)) {
+      ctx.addIssue({ code: 'custom', path: ['costos'], message: 'payload-invalido' })
+    }
+    if (data.costosUsd && (!data.ids || data.costosUsd.length !== data.ids.length)) {
+      ctx.addIssue({ code: 'custom', path: ['costosUsd'], message: 'payload-invalido' })
+    }
+  })
+
+export type PrevisualizarPreciosInput = z.infer<typeof previsualizarPreciosSchema>

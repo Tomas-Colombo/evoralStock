@@ -19,12 +19,14 @@ export function EditarProductoModal({
   producto,
   categorias,
   puedeCorregirCosto,
+  puedeActualizarPrecio,
   onClose,
 }: {
   open: boolean
   producto: ProductoEditable | null
   categorias: CategoriaRow[]
   puedeCorregirCosto?: boolean
+  puedeActualizarPrecio?: boolean
   onClose: () => void
 }) {
   return (
@@ -40,6 +42,7 @@ export function EditarProductoModal({
           producto={producto}
           categorias={categorias}
           puedeCorregirCosto={puedeCorregirCosto}
+          puedeActualizarPrecio={puedeActualizarPrecio}
           onSuccess={onClose}
           onCancel={onClose}
         />

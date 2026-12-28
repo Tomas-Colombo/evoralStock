@@ -126,6 +126,8 @@ export async function cambiarActivoProductoAction(input: {
   activo: boolean
   motivoStock?: 'perdida' | 'error_carga' | null
   unidadesEsperadas?: number | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
 }): Promise<ActionResult<{ activo: boolean; unidadesDadasDeBaja: number; costoRevaluado: boolean }>> {
   const g = await guarded('editar')
   if ('error' in g) return { ok: false, reason: g.error }
@@ -143,6 +145,8 @@ export async function cambiarActivoProductoAction(input: {
       motivoStock: parsed.data.motivoStock ?? null,
       unidadesEsperadas: parsed.data.unidadesEsperadas ?? null,
       ip,
+      ...(parsed.data.actualizarPrecio !== undefined ? { actualizarPrecio: parsed.data.actualizarPrecio } : {}),
+      ...(parsed.data.huellaPrecios !== undefined ? { huellaPrecios: parsed.data.huellaPrecios } : {}),
     })
     revalidatePath('/inventario')
     revalidatePath(`/inventario/productos/${parsed.data.idProducto}/ficha`)

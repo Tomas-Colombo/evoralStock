@@ -184,6 +184,8 @@ export async function spCorregirCostoIngresoProducto(input: {
   idProducto: string
   costo: number
   motivo: string | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
 }): Promise<ResultadoCorreccionIngreso> {
   const supabase = await createServerClient()
   const { data, error } = await supabase.rpc('sp_corregir_costo_ingreso_producto', {
@@ -191,6 +193,8 @@ export async function spCorregirCostoIngresoProducto(input: {
     p_id_producto: input.idProducto,
     p_costo: input.costo,
     p_motivo: input.motivo,
+    p_actualizar_precio: input.actualizarPrecio ?? false,
+    p_huella_precios: input.huellaPrecios ?? null,
   })
   if (error) throw new Error(errorDeRpc('sp_corregir_costo_ingreso_producto', error))
 

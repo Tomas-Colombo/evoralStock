@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState, useTransition } from 'react'
+import { useId, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
@@ -29,6 +29,7 @@ import { resolverProductoDeCodigoAction } from '@/app/(app)/precios/_actions/reg
 import { ReglasEnConflicto } from './ReglasEnConflicto'
 import { VistaPreviaRegla } from './VistaPreviaRegla'
 import { CampoValorRegla } from './CampoValorRegla'
+import { useVistaPreviaDebounce } from '@/components/precios/useVistaPreviaDebounce'
 
 /** `costo`/`precio` solo vienen en productos: alimentan la vista previa de la regla. */
 export interface Ref {
@@ -117,12 +118,6 @@ export function NuevaReglaForm({
     : tipoValor === 'porcentaje'
       ? Number(valorPct || 0) / 100
       : Number(valorMonto || 0)
-  const [previewState, setPreviewState] = useState<{
-    key: string
-    ejemploMil: number | null
-    precioMargen: number | null
-  } | null>(null)
-
   const valorValido = isFinite(valorNum) && valorNum > 0
   const necesitaEjemploMil = tipoRegla === 'margen' && tipoValor === 'porcentaje' && valorValido
   const necesitaPreviewMargen = tipoRegla === 'margen' && producto != null && costo != null && valorValido
@@ -131,32 +126,24 @@ export function NuevaReglaForm({
       ? `${necesitaEjemploMil ? valorNum : ''}|${necesitaPreviewMargen ? `${costo}:${tipoValor}:${valorNum}` : ''}`
       : null
 
-  useEffect(() => {
-    if (!previewKey) return
-    let cancelado = false
-    const timer = setTimeout(async () => {
-      const [resEjemplo, resPreview] = await Promise.all([
-        necesitaEjemploMil
-          ? previsualizarPrecioMargenAction({ costo: 1000, tipoValor: 'porcentaje', valor: valorNum })
-          : Promise.resolve(null),
-        necesitaPreviewMargen && costo != null
-          ? previsualizarPrecioMargenAction({ costo, tipoValor, valor: valorNum })
-          : Promise.resolve(null),
-      ])
-      if (cancelado) return
-      setPreviewState({
-        key: previewKey,
+  const { data: previewActual } = useVistaPreviaDebounce(previewKey, async () => {
+    const [resEjemplo, resPreview] = await Promise.all([
+      necesitaEjemploMil
+        ? previsualizarPrecioMargenAction({ costo: 1000, tipoValor: 'porcentaje', valor: valorNum })
+        : Promise.resolve(null),
+      necesitaPreviewMargen && costo != null
+        ? previsualizarPrecioMargenAction({ costo, tipoValor, valor: valorNum })
+        : Promise.resolve(null),
+    ])
+    return {
+      ok: true as const,
+      data: {
         ejemploMil: resEjemplo && resEjemplo.ok ? resEjemplo.data.precio : null,
         precioMargen: resPreview && resPreview.ok ? resPreview.data.precio : null,
-      })
-    }, 250)
-    return () => {
-      cancelado = true
-      clearTimeout(timer)
+      },
     }
-  }, [previewKey, necesitaEjemploMil, necesitaPreviewMargen, costo, tipoValor, valorNum])
+  })
 
-  const previewActual = previewKey && previewState?.key === previewKey ? previewState : null
   const ejemploMil = previewActual?.ejemploMil ?? null
   const precioMargen = previewActual?.precioMargen ?? null
 

@@ -95,6 +95,15 @@ export function puedeCorregirCostos(session: Session): boolean {
   )
 }
 
+/** Exige los tres permisos para actualizar precios junto con el costo (REQ-PRE-04). */
+export function puedeActualizarPrecio(session: Session): boolean {
+  return (
+    hasModuleAccess(session, 'precios', 'editar') &&
+    hasModuleAccess(session, 'inventario', 'ver_costos') &&
+    hasModuleAccess(session, 'precios', 'ver_margenes')
+  )
+}
+
 /**
  * Indica si la sesión puede ver el listado histórico y totales de ventas de
  * días anteriores. Sin `ventas.ver_historial`, solo ve las ventas de hoy y

@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { ActualizarPrecioCheck } from '@/components/precios/ActualizarPrecioCheck'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
@@ -52,7 +52,18 @@ export function MotivoYAvisosCosto({
   correccion: CorreccionCosto
   disabled?: boolean
 }) {
-  const { motivo, setMotivo, avisos } = correccion
+  const {
+    motivo,
+    setMotivo,
+    avisos,
+    mostrarCasillaPrecio,
+    calculandoPrecio,
+    previewError,
+    cambiosCount,
+    primerCambio,
+    actualizarPrecio,
+    setActualizarPrecio,
+  } = correccion
   return (
     <>
       <Field
@@ -70,6 +81,19 @@ export function MotivoYAvisosCosto({
         />
       </Field>
 
+      {mostrarCasillaPrecio && (
+        <ActualizarPrecioCheck
+          checked={actualizarPrecio}
+          onChange={setActualizarPrecio}
+          loading={calculandoPrecio}
+          error={previewError}
+          cambiosCount={cambiosCount}
+          precioAnterior={primerCambio?.precio_anterior}
+          precioNuevo={primerCambio?.precio_nuevo}
+          disabled={disabled}
+        />
+      )}
+
       {avisos.length > 0 && (
         <div className="rounded-md border border-line bg-card-2 p-3 text-xs text-muted space-y-1">
           <div className="font-medium text-text">Antes de guardar:</div>
@@ -84,23 +108,18 @@ export function MotivoYAvisosCosto({
   )
 }
 
-/** Cierre de una corrección que dejó el precio de venta atrasado. */
+/** Cierre de una corrección que dejó el precio de venta pendiente. */
 export function PrecioDesactualizado({ onCerrar }: { onCerrar: () => void }) {
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-line bg-card-2 p-4 text-sm space-y-2">
         <p className="font-medium text-text">El costo se corrigió correctamente.</p>
-        <p className="text-muted">
-          El precio de venta quedó desactualizado. Podés aplicar el nuevo precio desde Control de precios.
-        </p>
+        <p className="text-muted">El precio de venta quedó pendiente de actualización.</p>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCerrar}>
+        <Button type="button" onClick={onCerrar}>
           Cerrar
         </Button>
-        <Link href="/precios/control">
-          <Button type="button">Ir a Control de precios</Button>
-        </Link>
       </div>
     </div>
   )

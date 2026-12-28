@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { AuthorizationError } from '@/lib/dal/errors'
+import { extractErrorSlug } from '@/lib/dal/slug-error'
 import { hasModuleAccess, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession, type Session } from '@/lib/dal/session'
 import { capacidades, tiposIngresoPermitidos } from '@/lib/modulos/capacidades'
@@ -107,6 +108,8 @@ export async function cancelarIngresoAction(input: {
 export async function confirmarIngresoAction(input: {
   idIngreso: string
   costo?: number | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
 }): Promise<ActionResult<{ itemsGenerados: number }>> {
   const g = await guarded('crear')
   if ('error' in g) return { ok: false, reason: g.error }
@@ -121,12 +124,20 @@ export async function confirmarIngresoAction(input: {
   }
 
   try {
-    const count = await spConfirmarIngreso(parsed.data.idIngreso)
+    const count = await spConfirmarIngreso(
+      parsed.data.idIngreso,
+      parsed.data.actualizarPrecio !== undefined || parsed.data.huellaPrecios !== undefined
+        ? {
+            actualizarPrecio: parsed.data.actualizarPrecio,
+            huellaPrecios: parsed.data.huellaPrecios,
+          }
+        : undefined,
+    )
     revalidatePath('/inventario/ingresos')
     revalidatePath('/inventario')
     return { ok: true, data: { itemsGenerados: count } }
   } catch (e) {
-    return { ok: false, reason: (e as Error).message }
+    return { ok: false, reason: extractErrorSlug(e) }
   }
 }
 
@@ -248,6 +259,8 @@ export async function crearIngresoCompletoAction(input: {
   moneda?: Moneda | null
   condicionPago?: CondicionPago | null
   plazoDias?: number | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
   lineas: LineaRemitoInput[]
 }): Promise<ActionResult<{ id: string; itemsGenerados: number; cotizacionDesactualizada?: boolean }>> {
   const g = await guarded('crear')
@@ -288,6 +301,8 @@ export async function crearIngresoCompletoAction(input: {
     condicionPago: parsed.data.condicionPago ?? null,
     plazoDias: parsed.data.plazoDias ?? null,
     ip,
+    ...(parsed.data.actualizarPrecio !== undefined ? { actualizarPrecio: parsed.data.actualizarPrecio } : {}),
+    ...(parsed.data.huellaPrecios !== undefined ? { huellaPrecios: parsed.data.huellaPrecios } : {}),
     lineas: parsed.data.lineas as LineaRemitoInput[],
   })
   if (!res.ok) return res
@@ -334,6 +349,8 @@ export async function buscarIngresoPorRemitoAction(input: {
 export async function completarCostoIngresoAction(input: {
   idIngreso: string
   moneda?: Moneda | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
   lineas: Array<{ idDetalle: string; costoUnitario: number }>
 }): Promise<
   ActionResult<{
@@ -356,6 +373,8 @@ export async function completarCostoIngresoAction(input: {
     moneda: parsed.data.moneda ?? null,
     lineas: parsed.data.lineas,
     ip,
+    ...(parsed.data.actualizarPrecio !== undefined ? { actualizarPrecio: parsed.data.actualizarPrecio } : {}),
+    ...(parsed.data.huellaPrecios !== undefined ? { huellaPrecios: parsed.data.huellaPrecios } : {}),
   })
   if (!res.ok) return res
 

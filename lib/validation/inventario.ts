@@ -25,6 +25,8 @@ export function crearIngresoCompletoSchema(tipos: readonly [TipoIngreso, ...Tipo
         moneda: monedaSchema.nullable().optional(),
         condicionPago: condicionSchema.nullable().optional(),
         plazoDias: plazoOpcionalSchema.optional(),
+        actualizarPrecio: z.boolean().optional(),
+        huellaPrecios: z.string().nullable().optional(),
         lineas: z.array(
           z.object({
             costoUnitario: z.number().nullable().optional(),
@@ -119,6 +121,8 @@ export const cambiarActivoProductoSchema = z.strictObject(
     activo: z.boolean(),
     motivoStock: z.enum(['perdida', 'error_carga'], 'motivo-baja-invalido').nullable().optional(),
     unidadesEsperadas: z.number().int().nonnegative().nullable().optional(),
+    actualizarPrecio: z.boolean().optional(),
+    huellaPrecios: z.string().nullable().optional(),
   },
   payloadParams,
 )
@@ -127,6 +131,8 @@ export const confirmarIngresoSchema = z.object(
   {
     idIngreso: z.string().min(1, 'ingreso-not-found'),
     costo: z.number().nullable().optional(),
+    actualizarPrecio: z.boolean().optional(),
+    huellaPrecios: z.string().nullable().optional(),
   },
 )
 
@@ -161,6 +167,8 @@ export const completarCostoIngresoSchema = z.strictObject(
   {
     idIngreso: z.string().min(1, 'ingreso-not-found'),
     moneda: monedaSchema.nullable().optional(),
+    actualizarPrecio: z.boolean().optional(),
+    huellaPrecios: z.string().nullable().optional(),
     lineas: z
       .array(
         z.strictObject(
@@ -241,6 +249,8 @@ export const corregirCostoProductoSchema = z.strictObject(
     idProducto: z.string().uuid('producto-not-found'),
     costo: costoCorreccionSchema,
     motivo: motivoCorreccionSchema,
+    actualizarPrecio: z.boolean().optional(),
+    huellaPrecios: z.string().nullable().optional(),
   },
   payloadParams,
 )
@@ -251,6 +261,8 @@ export const corregirCostoIngresoSchema = z.strictObject(
     idProducto: z.string().uuid('ingreso-detalle-not-found'),
     costo: costoCorreccionSchema,
     motivo: motivoCorreccionSchema,
+    actualizarPrecio: z.boolean().optional(),
+    huellaPrecios: z.string().nullable().optional(),
   },
   payloadParams,
 )

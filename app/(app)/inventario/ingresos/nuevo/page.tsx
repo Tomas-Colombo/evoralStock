@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
 import { AuthorizationError } from '@/lib/dal/errors'
-import { hasModuleAccess, puedeVerProveedores, requireModuleRole } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeActualizarPrecio, puedeVerProveedores, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { getProveedor, listProveedoresActivos } from '@/lib/dal/inventario/proveedor'
 import { listCondicionesProveedor } from '@/lib/dal/cuenta-corriente/condicion'
@@ -150,6 +150,7 @@ export default async function NuevoIngresoPage(props: {
           tiposProveedor={tiposProveedor}
           cotizacion={cotizacion}
           puedeCargarCostos={puedeCargarCostos}
+          puedeActualizarPrecio={puedeActualizarPrecio(session)}
           puedeVerProveedores={verProveedores}
           puedeVerIngresos={puedeVerIngresos}
           cuentaCorrienteHabilitada={cuentaCorrienteHabilitada}

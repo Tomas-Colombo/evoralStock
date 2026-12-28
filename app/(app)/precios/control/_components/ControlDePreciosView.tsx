@@ -4,14 +4,15 @@ import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { RevaluarUsdDialog } from './RevaluarUsdDialog'
 import { FilterBar } from '@/components/ui/FilterBar'
 import { useToast } from '@/components/ui/Toast'
 import type { ProductoConPrecioStatus } from '@/lib/types/precios'
 import { aplicarReglaAction, recalcularBatchAction, recalcularPrecioAction } from '../../_actions/reglas'
 import { revaluarCostosUsdAction } from '../../cotizacion/actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
-import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
+import { TableFrame, DataTable, TBody, Tr, Td } from '@/components/ui/TableParts'
+import { ControlTableHead } from './ControlTableHead'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
 import { agruparPorCategoria } from '@/lib/precios/dominio/agrupar'
@@ -501,38 +502,12 @@ export function ControlDePreciosView({
         </div>
       )}
 
-      <ConfirmDialog
+      <RevaluarUsdDialog
         open={confirmRevaluarOpen}
-        title="¿Revaluar costos en USD al dólar vigente?"
         description={confirmDesc}
-        confirmLabel="Revaluar costos"
-        cancelLabel="Cancelar"
         onConfirm={ejecutarRevaluacion}
         onCancel={() => setConfirmRevaluarOpen(false)}
       />
     </div>
-  )
-}
-
-function ControlTableHead({
-  puedeVerCostos,
-  puedeVerMargenes,
-}: {
-  puedeVerCostos: boolean
-  puedeVerMargenes: boolean
-}) {
-  return (
-    <THead>
-      <Th className="px-3 py-3 w-8"></Th>
-      <Th className="px-3 py-3">Producto</Th>
-      <Th className="px-3 py-3">Categoría</Th>
-      {puedeVerMargenes && <Th className="px-3 py-3">Regla margen</Th>}
-      {puedeVerCostos && <Th align="right" className="px-3 py-3">Costo</Th>}
-      <Th align="right" className="px-3 py-3">Precio actual</Th>
-      {puedeVerMargenes && <Th align="right" className="px-3 py-3">Precio proyectado</Th>}
-      {puedeVerMargenes && <Th align="right" className="px-3 py-3">Δ%</Th>}
-      <Th className="px-3 py-3">Estado</Th>
-      <Th className="px-3 py-3"></Th>
-    </THead>
   )
 }

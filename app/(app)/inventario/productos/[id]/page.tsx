@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
 import { Button } from '@/components/ui/Button'
-import { puedeCorregirCostos } from '@/lib/dal/guard'
+import { puedeActualizarPrecio, puedeCorregirCostos } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { getProducto } from '@/lib/dal/inventario/producto'
@@ -43,6 +43,7 @@ export default async function EditarProductoPage(props: {
             producto={producto}
             categorias={categorias}
             puedeCorregirCosto={puedeCorregirCostos(session)}
+            puedeActualizarPrecio={puedeActualizarPrecio(session)}
           />
         </Card>
       </main>

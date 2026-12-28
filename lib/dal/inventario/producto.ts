@@ -320,6 +320,8 @@ export async function spSetCostoProducto(input: {
   costoOriginalUsd?: number | null
   cotizacionAplicada?: number | null
   cotizacionFechaValor?: string | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
 }): Promise<string> {
   const supabase = await createServerClient()
   const { data, error } = await supabase.rpc('sp_set_costo_producto', {
@@ -331,6 +333,8 @@ export async function spSetCostoProducto(input: {
     p_costo_original_usd: input.costoOriginalUsd ?? null,
     p_cotizacion_aplicada: input.cotizacionAplicada ?? null,
     p_cotizacion_fecha_valor: input.cotizacionFechaValor ?? null,
+    p_actualizar_precio: input.actualizarPrecio ?? false,
+    p_huella_precios: input.huellaPrecios ?? null,
   })
   if (error) throw new Error(errorDeRpc('sp_set_costo_producto', error))
   return data as string
@@ -360,6 +364,8 @@ export async function spSetProductoActivo(input: {
   motivoStock?: 'perdida' | 'error_carga' | null
   unidadesEsperadas?: number | null
   ip?: string | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
 }): Promise<{ activo: boolean; unidades_dadas_de_baja: number; costo_revaluado: boolean }> {
   const supabase = await createServerClient()
   const { data, error } = await supabase.rpc('sp_set_producto_activo', {
@@ -368,6 +374,8 @@ export async function spSetProductoActivo(input: {
     p_motivo_stock: input.motivoStock ?? null,
     p_unidades_esperadas: input.unidadesEsperadas ?? null,
     p_ip: input.ip ?? null,
+    p_actualizar_precio: input.actualizarPrecio ?? false,
+    p_huella_precios: input.huellaPrecios ?? null,
   })
   if (error) throw new Error(errorDeRpc('sp_set_producto_activo', error))
   const res = (data ?? {}) as {

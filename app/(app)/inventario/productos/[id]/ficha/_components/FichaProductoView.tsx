@@ -42,6 +42,7 @@ export function FichaProductoView({
   puedeCrearIngreso = true,
   costoVigente = null,
   puedeCorregirCosto = false,
+  puedeActualizarPrecio = false,
   tenencias = [],
 }: {
   producto: ProductoRow
@@ -54,6 +55,7 @@ export function FichaProductoView({
   puedeCrearIngreso?: boolean
   costoVigente?: CostoProductoVigente | null
   puedeCorregirCosto?: boolean
+  puedeActualizarPrecio?: boolean
   tenencias?: TenenciaRevendedora[]
 }) {
   // Ruta actual para el "?from=" del Restock — la flecha del Topbar respeta
@@ -162,6 +164,7 @@ export function FichaProductoView({
             idProducto={producto.id_producto}
             activo={producto.activo}
             stockDisponible={stockDisponible}
+            puedeActualizarPrecio={puedeActualizarPrecio}
           />
         </div>
       </div>
@@ -368,6 +371,7 @@ export function FichaProductoView({
         producto={producto}
         categorias={categorias}
         puedeCorregirCosto={puedeCorregirCosto}
+        puedeActualizarPrecio={puedeActualizarPrecio}
         onClose={() => setEditing(false)}
       />
 
@@ -383,6 +387,7 @@ export function FichaProductoView({
         <CorregirCostoModal
           open={corregirCostoOpen}
           target={corregirCostoOpen ? { camino: 'producto', idProducto: producto.id_producto, nombreProducto: producto.nombre } : null}
+          puedeActualizarPrecio={puedeActualizarPrecio}
           onClose={() => setCorregirCostoOpen(false)}
         />
       )}

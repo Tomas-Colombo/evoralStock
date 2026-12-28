@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { extractErrorSlug } from '@/lib/dal/slug-error'
 import { spCompletarCostoIngreso } from '@/lib/dal/inventario/ingreso'
 import type { Moneda } from '@/lib/types/moneda'
 import { resolverConversionCarga } from './conversion-carga'
@@ -19,6 +20,8 @@ export async function completarCostoIngreso(input: {
   moneda?: Moneda | null
   lineas: Array<{ idDetalle: string; costoUnitario: number }>
   ip?: string | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
 }): Promise<
   | {
       ok: true
@@ -41,6 +44,8 @@ export async function completarCostoIngreso(input: {
       cotizacionFechaValor: conversion.cotizacionFechaValor,
       lineas: conversion.lineas,
       ip: input.ip ?? null,
+      actualizarPrecio: input.actualizarPrecio,
+      huellaPrecios: input.huellaPrecios,
     })
     return {
       ok: true,
@@ -59,6 +64,6 @@ export async function completarCostoIngreso(input: {
       },
     }
   } catch (e) {
-    return { ok: false, reason: (e as Error).message }
+    return { ok: false, reason: extractErrorSlug(e) }
   }
 }

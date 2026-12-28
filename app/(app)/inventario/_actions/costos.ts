@@ -106,6 +106,8 @@ export async function corregirCostoProductoAction(input: {
   idProducto: string
   costo: number
   motivo?: string | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
 }): Promise<ActionResult> {
   const g = await guardedCorreccion()
   if (!g.ok) return g
@@ -115,7 +117,7 @@ export async function corregirCostoProductoAction(input: {
     return { ok: false, reason: extraerReasonZod(parsed.error) }
   }
 
-  const { idProducto, costo, motivo } = parsed.data
+  const { idProducto, costo, motivo, actualizarPrecio, huellaPrecios } = parsed.data
   const montoRedondeado = redondearCentavos(costo)
   if (montoRedondeado <= 0) {
     return { ok: false, reason: 'costo-invalido' }
@@ -136,6 +138,8 @@ export async function corregirCostoProductoAction(input: {
     const idCosto = await spSetCostoProducto({
       idProducto,
       motivo: motivoFinal,
+      ...(actualizarPrecio !== undefined ? { actualizarPrecio } : {}),
+      ...(huellaPrecios !== undefined ? { huellaPrecios } : {}),
       ...resuelto.costo,
     })
 
@@ -161,6 +165,8 @@ export async function corregirCostoIngresoAction(input: {
   idProducto: string
   costo: number
   motivo?: string | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
 }): Promise<ActionResult<ResultadoCorreccionIngreso>> {
   const g = await guardedCorreccion()
   if (!g.ok) return g
@@ -170,7 +176,7 @@ export async function corregirCostoIngresoAction(input: {
     return { ok: false, reason: extraerReasonZod(parsed.error) }
   }
 
-  const { idIngreso, idProducto, costo, motivo } = parsed.data
+  const { idIngreso, idProducto, costo, motivo, actualizarPrecio, huellaPrecios } = parsed.data
 
   try {
     const data = await spCorregirCostoIngresoProducto({
@@ -178,6 +184,8 @@ export async function corregirCostoIngresoAction(input: {
       idProducto,
       costo,
       motivo,
+      ...(actualizarPrecio !== undefined ? { actualizarPrecio } : {}),
+      ...(huellaPrecios !== undefined ? { huellaPrecios } : {}),
     })
 
     revalidatePath('/inventario')

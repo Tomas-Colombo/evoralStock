@@ -272,6 +272,8 @@ export async function spCrearIngresoCompleto(input: {
   cotizacionAplicada?: number | null
   cotizacionFechaValor?: string | null
   ip?: string | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
   lineas: Array<{
     esNuevo: boolean
     idProducto: string | null
@@ -296,6 +298,8 @@ export async function spCrearIngresoCompleto(input: {
     p_ip: input.ip ?? null,
     p_condicion: input.condicionPago ?? null,
     p_plazo_dias: input.plazoDias ?? null,
+    p_actualizar_precio: input.actualizarPrecio ?? false,
+    p_huella_precios: input.huellaPrecios ?? null,
   })
   if (error) {
     const limpio = SLUGS_LIMPIOS_INGRESO_COMPLETO.find((s) => error.message.startsWith(s))
@@ -371,6 +375,8 @@ export async function spCompletarCostoIngreso(input: {
   cotizacionFechaValor?: string | null
   lineas: Array<{ idDetalle: string; costoUnitario: number; costoOriginalUsd?: number | null }>
   ip?: string | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
 }): Promise<number> {
   const supabase = await createServerClient()
   const payloadLineas = input.lineas.map((l) => ({
@@ -385,6 +391,8 @@ export async function spCompletarCostoIngreso(input: {
     p_moneda: input.moneda ?? null,
     p_cotizacion_aplicada: input.cotizacionAplicada ?? null,
     p_cotizacion_fecha_valor: input.cotizacionFechaValor ?? null,
+    p_actualizar_precio: input.actualizarPrecio ?? false,
+    p_huella_precios: input.huellaPrecios ?? null,
   })
   if (error) throw new Error(errorDeRpc('sp_completar_costo_ingreso', error))
   return Number(data ?? 0)
@@ -444,10 +452,15 @@ export async function removeIngresoDetalle(
  * cada uno con QR único (hex 24 chars). Devuelve la cantidad de items generados.
  * Idempotente: si ya está confirmado, devuelve 0.
  */
-export async function spConfirmarIngreso(idIngreso: string): Promise<number> {
+export async function spConfirmarIngreso(
+  idIngreso: string,
+  opts?: { actualizarPrecio?: boolean; huellaPrecios?: string | null },
+): Promise<number> {
   const supabase = await createServerClient()
   const { data, error } = await supabase.rpc('sp_confirmar_ingreso', {
     p_id_ingreso: idIngreso,
+    p_actualizar_precio: opts?.actualizarPrecio ?? false,
+    p_huella_precios: opts?.huellaPrecios ?? null,
   })
   if (error) throw new Error(errorDeRpc('sp_confirmar_ingreso', error))
   return Number(data ?? 0)

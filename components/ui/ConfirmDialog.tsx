@@ -24,6 +24,7 @@ export interface ConfirmDialogProps {
    * `FOCUSABLE_SELECTOR` already covers them.
    */
   children?: ReactNode
+  confirmDisabled?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -46,6 +47,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   variant = 'default',
   children,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -138,8 +140,9 @@ export function ConfirmDialog({
               ref={focusOnAttach}
               type="button"
               data-variant={variant}
+              disabled={confirmDisabled}
               onClick={onConfirm}
-              className={`min-h-10 rounded-md px-4 py-2 text-[13px] font-semibold sm:min-h-0 transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink active:translate-y-px ${
+              className={`min-h-10 rounded-md px-4 py-2 text-[13px] font-semibold sm:min-h-0 transition-opacity hover:opacity-90 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink active:translate-y-px ${
                 variant === 'danger' ? 'bg-alerta-ink text-alerta-on' : 'bg-block text-block-ink'
               }`}
             >

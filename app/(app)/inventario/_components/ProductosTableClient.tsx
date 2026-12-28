@@ -32,6 +32,7 @@ export function ProductosTableClient({
   initialTenencia,
   puedeCrearIngreso = true,
   puedeCorregirCosto = false,
+  puedeActualizarPrecio = false,
 }: {
   rows: ProductoSinCosto[]
   /** Catálogo liviano (id/nombre/sku) que alimenta las sugerencias en vivo. */
@@ -52,6 +53,7 @@ export function ProductosTableClient({
   initialTenencia?: string
   puedeCrearIngreso?: boolean
   puedeCorregirCosto?: boolean
+  puedeActualizarPrecio?: boolean
 }) {
   const router = useRouter()
   const { aplicar: aplicarUrl, pendiente: pendienteUrl } = useFiltrosUrl({ paramPagina: 'page' })
@@ -372,6 +374,7 @@ export function ProductosTableClient({
         producto={editing}
         categorias={categorias}
         puedeCorregirCosto={puedeCorregirCosto}
+        puedeActualizarPrecio={puedeActualizarPrecio}
         onClose={() => setEditing(null)}
       />
     </div>

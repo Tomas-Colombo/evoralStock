@@ -35,6 +35,10 @@ import { PartesFacturaCard } from './PartesFacturaCard'
 import { EtiquetasIngresoCard } from './EtiquetasIngresoCard'
 import { CambiarCondicionIngresoModal } from './CambiarCondicionIngresoModal'
 import { textoCondicionAplicada } from '@/lib/cuenta-corriente/dominio/condicion-pago'
+import { ActualizarPrecioCheck } from '@/components/precios/ActualizarPrecioCheck'
+import { ListaCambiosPrecio } from '@/components/precios/ListaCambiosPrecio'
+import { useVistaPreviaDebounce } from '@/components/precios/useVistaPreviaDebounce'
+import { previsualizarPreciosAction } from '@/lib/precios/actions'
 import { hoyISO } from '@/lib/utils/hoy'
 
 type Ingreso = IngresoMercaderiaRow & {
@@ -52,6 +56,7 @@ export function IngresoDetalleView({
   puedeVerCostos,
   puedeCargarCostos,
   puedeCorregirCosto = false,
+  puedeActualizarPrecio = false,
   correccionesPorDetalle = {},
   cuentaCorrienteHabilitada = false,
   puedeEditarCuentaCorriente = false,
@@ -66,6 +71,7 @@ export function IngresoDetalleView({
   puedeVerCostos: boolean
   puedeCargarCostos: boolean
   puedeCorregirCosto?: boolean
+  puedeActualizarPrecio?: boolean
   correccionesPorDetalle?: Record<string, CorreccionCostoDetalle>
   cuentaCorrienteHabilitada?: boolean
   puedeEditarCuentaCorriente?: boolean
@@ -83,9 +89,44 @@ export function IngresoDetalleView({
   // en `productos` (viene del server), para resolver el nombre en la tabla.
   const [nombresImportados, setNombresImportados] = useState<Record<string, string>>({})
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [actualizarPrecioConf, setActualizarPrecioConf] = useState(true)
+  const [pendienteConfirm, setPendienteConfirm] = useState<{
+    idDetalle: string
+    idProducto: string
+    costo: number
+  } | null>(null)
+  const [actualizarPrecioPend, setActualizarPrecioPend] = useState(true)
   const [costosPendientes, setCostosPendientes] = useState<Record<string, string>>({})
   const [correccionTarget, setCorreccionTarget] = useState<CorreccionTarget | null>(null)
   const [cambiarCondOpen, setCambiarCondOpen] = useState(false)
+
+  const previewConfirmar = useVistaPreviaDebounce(
+    confirmOpen && puedeActualizarPrecio && !ingreso.confirmado
+      ? `borrador:${ingreso.id_ingreso}:${detalles.length}`
+      : null,
+    () => previsualizarPreciosAction({ idIngreso: ingreso.id_ingreso }),
+    0,
+  )
+
+  const previewPendiente = useVistaPreviaDebounce(
+    pendienteConfirm && puedeActualizarPrecio
+      ? `pend:${pendienteConfirm.idDetalle}:${pendienteConfirm.costo}:${cotizacion?.valor ?? ''}`
+      : null,
+    () =>
+      previsualizarPreciosAction(
+        ingreso.moneda === 'USD'
+          ? {
+              ids: [pendienteConfirm!.idProducto],
+              costosUsd: [pendienteConfirm!.costo],
+              cotizacion: cotizacion?.valor ?? null,
+            }
+          : {
+              ids: [pendienteConfirm!.idProducto],
+              costos: [pendienteConfirm!.costo],
+            },
+      ),
+    0,
+  )
 
   const puedeMostrarCondicion =
     cuentaCorrienteHabilitada &&
@@ -130,30 +171,60 @@ export function IngresoDetalleView({
   }
 
   function confirmar() {
-    setConfirmOpen(false)
+    const cambios = previewConfirmar.data?.cambios ?? []
+    const actualizaEfectivo = Boolean(
+      puedeActualizarPrecio &&
+        !previewConfirmar.loading &&
+        !previewConfirmar.error &&
+        cambios.length > 0 &&
+        actualizarPrecioConf,
+    )
     start(async () => {
-      const res = await confirmarIngresoAction({ idIngreso: ingreso.id_ingreso })
-      if (!res.ok) return toast.error('No se pudo confirmar', mensajeDeError(res.reason))
+      const res = await confirmarIngresoAction({
+        idIngreso: ingreso.id_ingreso,
+        ...(actualizaEfectivo
+          ? { actualizarPrecio: true, huellaPrecios: previewConfirmar.data?.huella ?? null }
+          : {}),
+      })
+      if (!res.ok) {
+        if (res.reason === 'precios-cambiaron') {
+          previewConfirmar.refresh()
+          toast.error('No se pudo confirmar', mensajeDeError(res.reason))
+          return
+        }
+        setConfirmOpen(false)
+        return toast.error('No se pudo confirmar', mensajeDeError(res.reason))
+      }
+      setConfirmOpen(false)
       toast.success(`Ingreso confirmado`, `Se generaron ${res.data?.itemsGenerados ?? 0} ítems con QR único`)
       router.refresh()
     })
   }
 
-  function guardarCostoPendiente(idDetalle: string) {
-    const costoStr = costosPendientes[idDetalle]
-    const costo = Number(costoStr || 0)
-    if (costo <= 0) {
-      return toast.error('Costo inválido', 'El costo debe ser mayor a cero.')
-    }
+  function ejecutarGuardarCostoPendiente(
+    idDetalle: string,
+    costo: number,
+    opts?: { actualizarPrecio: boolean; huellaPrecios: string | null },
+  ) {
     start(async () => {
       const res = await completarCostoIngresoAction({
         idIngreso: ingreso.id_ingreso,
         moneda: ingreso.moneda ?? null,
         lineas: [{ idDetalle, costoUnitario: costo }],
+        ...(opts?.actualizarPrecio
+          ? { actualizarPrecio: true, huellaPrecios: opts.huellaPrecios }
+          : {}),
       })
       if (!res.ok) {
+        if (res.reason === 'precios-cambiaron') {
+          previewPendiente.refresh()
+          toast.error('No se pudo guardar el costo', mensajeDeError(res.reason))
+          return
+        }
+        setPendienteConfirm(null)
         return toast.error('No se pudo guardar el costo', mensajeDeError(res.reason))
       }
+      setPendienteConfirm(null)
       toast.success('Costo guardado', `Se actualizaron ${res.data?.itemsActualizados ?? 0} ítems.`)
       if (res.data?.cotizacionDesactualizada) {
         toast.info(
@@ -176,6 +247,21 @@ export function IngresoDetalleView({
       })
       router.refresh()
     })
+  }
+
+  function guardarCostoPendiente(idDetalle: string) {
+    const costoStr = costosPendientes[idDetalle]
+    const costo = Number(costoStr || 0)
+    if (costo <= 0) {
+      return toast.error('Costo inválido', 'El costo debe ser mayor a cero.')
+    }
+    const det = lineasMostradas.find((l) => l.id_detalle === idDetalle)
+    if (puedeActualizarPrecio && det) {
+      setActualizarPrecioPend(true)
+      setPendienteConfirm({ idDetalle, idProducto: det.id_producto, costo })
+      return
+    }
+    ejecutarGuardarCostoPendiente(idDetalle, costo)
   }
 
   const productoNombre = (id: string) =>
@@ -313,13 +399,70 @@ export function IngresoDetalleView({
         description={`Se van a generar ${totalCantidad} ítems físicos con QR único. Esta acción no se puede deshacer.`}
         confirmLabel="Confirmar"
         cancelLabel="Cancelar"
+        confirmDisabled={pending || previewConfirmar.loading}
         onConfirm={confirmar}
         onCancel={() => setConfirmOpen(false)}
-      />
+      >
+        {puedeActualizarPrecio && (
+          <div className="space-y-3">
+            <ActualizarPrecioCheck
+              checked={actualizarPrecioConf}
+              onChange={setActualizarPrecioConf}
+              loading={previewConfirmar.loading}
+              error={previewConfirmar.error}
+              cambiosCount={previewConfirmar.data?.cambios.length ?? 0}
+              disabled={pending}
+            />
+            <ListaCambiosPrecio
+              cambios={previewConfirmar.data?.cambios ?? []}
+              primerosPrecios={previewConfirmar.data?.primerosPrecios ?? []}
+            />
+          </div>
+        )}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={pendienteConfirm !== null}
+        title="Completar costo"
+        description="Se va a registrar el costo de la línea seleccionada."
+        confirmLabel="Guardar costo"
+        cancelLabel="Cancelar"
+        confirmDisabled={pending || previewPendiente.loading}
+        onConfirm={() => {
+          if (!pendienteConfirm) return
+          const cambios = previewPendiente.data?.cambios ?? []
+          const actualizaEfectivo = Boolean(
+            !previewPendiente.loading &&
+              !previewPendiente.error &&
+              cambios.length > 0 &&
+              actualizarPrecioPend,
+          )
+          ejecutarGuardarCostoPendiente(pendienteConfirm.idDetalle, pendienteConfirm.costo, {
+            actualizarPrecio: actualizaEfectivo,
+            huellaPrecios: actualizaEfectivo ? (previewPendiente.data?.huella ?? null) : null,
+          })
+        }}
+        onCancel={() => setPendienteConfirm(null)}
+      >
+        {pendienteConfirm && (
+          <ActualizarPrecioCheck
+            id="actualizar-precio-pendiente"
+            checked={actualizarPrecioPend}
+            onChange={setActualizarPrecioPend}
+            loading={previewPendiente.loading}
+            error={previewPendiente.error}
+            cambiosCount={previewPendiente.data?.cambios.length ?? 0}
+            precioAnterior={previewPendiente.data?.cambios[0]?.precio_anterior}
+            precioNuevo={previewPendiente.data?.cambios[0]?.precio_nuevo}
+            disabled={pending}
+          />
+        )}
+      </ConfirmDialog>
 
       <CorregirCostoModal
         open={correccionTarget !== null}
         target={correccionTarget}
+        puedeActualizarPrecio={puedeActualizarPrecio}
         onClose={() => setCorreccionTarget(null)}
       />
 

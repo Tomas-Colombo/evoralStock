@@ -95,24 +95,24 @@ describe('EditarProductoForm: costo dentro de Editar', () => {
     expect(corregirCostoProductoAction).not.toHaveBeenCalled()
   })
 
-  it('al cambiar el costo avisa las consecuencias, guarda las dos cosas y ofrece actualizar el precio', async () => {
+  it('al cambiar el costo avisa las consecuencias, guarda las dos cosas y muestra cierre sin enlace a Control', async () => {
     const { onSuccess } = montar()
     fireEvent.change(await screen.findByLabelText(/Costo \(ARS\)/), { target: { value: '4000' } })
     expect(screen.getByText(/6 unidades sin vender cambian su costo\./)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: 'mal cargado' } })
     guardar()
 
-    expect(await screen.findByRole('link', { name: /Ir a Control de precios/ })).toHaveAttribute(
-      'href',
-      '/precios/control',
-    )
+    expect(
+      await screen.findByText(/El precio de venta quedó pendiente de actualización\./),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Control de precios/i })).not.toBeInTheDocument()
     expect(updateProductoAction).toHaveBeenCalledTimes(1)
     expect(corregirCostoProductoAction).toHaveBeenCalledWith({
       idProducto: PRODUCTO.id_producto,
       costo: 4000,
       motivo: 'mal cargado',
     })
-    // El formulario no se cierra solo: falta avisar que el precio quedó viejo.
+    // El formulario no se cierra solo: falta avisar que el precio quedó pendiente.
     expect(onSuccess).not.toHaveBeenCalled()
   })
 

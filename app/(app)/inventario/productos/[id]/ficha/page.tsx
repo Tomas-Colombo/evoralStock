@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { Topbar } from '@/components/shell/Topbar'
-import { hasModuleAccess, puedeCorregirCostos } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeActualizarPrecio, puedeCorregirCostos } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import { getCategoria, listCategoriasActivas } from '@/lib/dal/inventario/categoria'
 import { getContextoCorreccionProducto } from '@/lib/dal/inventario/correccion-costo'
@@ -62,6 +62,7 @@ export default async function FichaProductoPage(props: {
             puedeCrearIngreso={puedeCrearIngreso}
             costoVigente={ctxCosto?.vigente ?? null}
             puedeCorregirCosto={puedeCorregirCosto}
+            puedeActualizarPrecio={puedeActualizarPrecio(session)}
             tenencias={tenencia[0]?.por_revendedora ?? []}
           />
         </div>

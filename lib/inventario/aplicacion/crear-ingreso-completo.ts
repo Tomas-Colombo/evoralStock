@@ -22,6 +22,8 @@ export async function crearIngresoCompleto(input: {
   condicionPago?: string | null
   plazoDias?: number | null
   ip?: string | null
+  actualizarPrecio?: boolean
+  huellaPrecios?: string | null
   lineas: LineaRemitoInput[]
 }): Promise<
   | { ok: true; data: { id: string; itemsGenerados: number; cotizacionDesactualizada?: boolean } }
@@ -56,6 +58,8 @@ export async function crearIngresoCompleto(input: {
       cotizacionAplicada: cotizacionValor,
       cotizacionFechaValor,
       ip: input.ip ?? null,
+      actualizarPrecio: input.actualizarPrecio,
+      huellaPrecios: input.huellaPrecios,
       lineas: lineasParaDal,
     })
     return {
@@ -63,6 +67,8 @@ export async function crearIngresoCompleto(input: {
       data: { id: idIngreso, itemsGenerados, cotizacionDesactualizada },
     }
   } catch (e) {
-    return { ok: false, reason: (e as Error).message }
+    const msg = (e as Error).message
+    if (msg.includes('precios-cambiaron')) return { ok: false, reason: 'precios-cambiaron' }
+    return { ok: false, reason: msg }
   }
 }

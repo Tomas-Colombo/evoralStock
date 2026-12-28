@@ -24,7 +24,7 @@ describe('construirAvisosCorreccionCosto (REQ-CORR-05, REQ-CORR-07)', () => {
       '6 unidades sin vender cambian su costo.',
       '2 unidades ya vendidas conservan el costo anterior.',
       '3 unidades en consignación no cambian; corregilas desde su ingreso.',
-      'El precio de venta va a quedar desactualizado hasta que lo apliques desde Control de precios.',
+      'El precio de venta va a quedar pendiente de actualización.',
     ])
   })
 

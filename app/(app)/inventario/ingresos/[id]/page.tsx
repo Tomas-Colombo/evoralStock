@@ -4,7 +4,7 @@ import { Topbar } from '@/components/shell/Topbar'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { AuthorizationError } from '@/lib/dal/errors'
-import { hasModuleAccess, puedeCorregirCostos, requireModuleRole } from '@/lib/dal/guard'
+import { hasModuleAccess, puedeActualizarPrecio, puedeCorregirCostos, requireModuleRole } from '@/lib/dal/guard'
 import { verifySession } from '@/lib/dal/session'
 import {
   omitirCostoProducto,
@@ -127,6 +127,7 @@ export default async function IngresoDetallePage(props: {
           puedeVerCostos={puedeVerCostos}
           puedeCargarCostos={puedeCargarCostos}
           puedeCorregirCosto={puedeCorregirCosto}
+          puedeActualizarPrecio={puedeActualizarPrecio(session)}
           correccionesPorDetalle={correccionesPorDetalle}
           cuentaCorrienteHabilitada={cap.cuentaCorriente}
           puedeEditarCuentaCorriente={puedeEditarCuentaCorriente}

@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { ConfirmarIngresoDialog } from './ConfirmarIngresoDialog'
 import { useToast } from '@/components/ui/Toast'
 import {
   clampUnidades,
@@ -76,6 +76,7 @@ export function NuevoIngresoView({
   tiposProveedor,
   cotizacion,
   puedeCargarCostos,
+  puedeActualizarPrecio = false,
   puedeVerProveedores = true,
   puedeVerIngresos = true,
   cuentaCorrienteHabilitada,
@@ -112,6 +113,7 @@ export function NuevoIngresoView({
   tiposProveedor: readonly TipoProveedor[]
   cotizacion?: { valor: number; fechaValor?: string | null; desactualizada?: boolean } | null
   puedeCargarCostos: boolean
+  puedeActualizarPrecio?: boolean
   puedeVerProveedores?: boolean
   puedeVerIngresos?: boolean
   cuentaCorrienteHabilitada: boolean
@@ -217,6 +219,7 @@ export function NuevoIngresoView({
   })
   const [advertencias, setAdvertencias] = useState<string[]>([])
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [previewRefresh, setPreviewRefresh] = useState(0)
   // Clave de la fila que disparó el alta de categoría (null = modal cerrado).
   const [nuevaCatParaFila, setNuevaCatParaFila] = useState<string | null>(null)
 
@@ -485,9 +488,8 @@ export function NuevoIngresoView({
     setConfirmOpen(true)
   }
 
-  function guardar() {
+  function guardar(opts?: { actualizarPrecio: boolean; huellaPrecios: string | null }) {
     if (!tipoIngreso) return
-    setConfirmOpen(false)
     start(async () => {
       const res = await crearIngresoCompletoAction({
         idProveedor: idProveedor || null,
@@ -496,12 +498,10 @@ export function NuevoIngresoView({
         ...(remitoPartes.agregarA ? { agregarAIngreso: remitoPartes.agregarA.idIngreso } : {}),
         observaciones: observaciones || null,
         moneda: puedeCargarCostos ? moneda : undefined,
-        ...(cuentaCorrienteHabilitada &&
-        tipoIngreso === 'compra' &&
-        !remitoPartes.agregarA &&
-        puedeEditarCuentaCorriente
+        ...(cuentaCorrienteHabilitada && tipoIngreso === 'compra' && !remitoPartes.agregarA && puedeEditarCuentaCorriente
           ? { condicionPago, plazoDias }
           : {}),
+        ...(opts?.actualizarPrecio ? { actualizarPrecio: true, huellaPrecios: opts.huellaPrecios } : {}),
         lineas: filas.map((f) => ({
           esNuevo: f.esNuevo,
           idProducto: f.esNuevo ? null : f.idProducto || null,
@@ -512,13 +512,20 @@ export function NuevoIngresoView({
           talles: f.talles.length > 0 ? f.talles : undefined,
         })),
       })
-      if (!res.ok) return toast.error('No se pudo crear el ingreso', mensajeDeError(res.reason))
+      if (!res.ok) {
+        if (res.reason === 'precios-cambiaron') {
+          setPreviewRefresh((n) => n + 1)
+          toast.error('No se pudo crear el ingreso', mensajeDeError(res.reason))
+          return
+        }
+        setConfirmOpen(false)
+        toast.error('No se pudo crear el ingreso', mensajeDeError(res.reason))
+        return
+      }
+      setConfirmOpen(false)
       toast.success('Ingreso confirmado', `Se generaron ${res.data!.itemsGenerados} ítems con QR único`)
       if (res.data?.cotizacionDesactualizada) {
-        toast.info(
-          'Cotización desactualizada',
-          'La cotización oficial del BCRA no se encuentra al día; se utilizó el último valor disponible.',
-        )
+        toast.info('Cotización desactualizada', 'La cotización oficial del BCRA no se encuentra al día; se utilizó el último valor disponible.')
       }
       router.push(puedeVerIngresos ? `/inventario/ingresos/${res.data!.id}` : backHref)
       router.refresh()
@@ -676,11 +683,8 @@ export function NuevoIngresoView({
       />
 
       <NuevoProveedorModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onCreated={onProveedorCreado}
-        tiposPermitidos={tiposProveedor}
-        puedeConfigurarCondicion={puedeEditarCuentaCorriente}
+        open={modalOpen} onClose={() => setModalOpen(false)} onCreated={onProveedorCreado}
+        tiposPermitidos={tiposProveedor} puedeConfigurarCondicion={puedeEditarCuentaCorriente}
       />
 
       <NuevaCategoriaModal
@@ -688,21 +692,17 @@ export function NuevoIngresoView({
         onClose={() => setNuevaCatParaFila(null)}
         onCreated={(cat) => {
           setCategorias((prev) => [...prev, cat].sort((a, b) => a.nombre.localeCompare(b.nombre)))
-          if (nuevaCatParaFila !== null) {
-            actualizar(nuevaCatParaFila, { idCategoria: cat.id_categoria, talles: [], tallesAbierto: false, borradorTalle: null })
-          }
+          if (nuevaCatParaFila !== null) actualizar(nuevaCatParaFila, { idCategoria: cat.id_categoria, talles: [], tallesAbierto: false, borradorTalle: null })
           setNuevaCatParaFila(null)
         }}
       />
 
-      <ConfirmDialog
-        open={confirmOpen}
-        title="Confirmar ingreso"
-        description={`Se van a generar ${totalUnidades} ítem(s) físicos con QR único y estado disponible. Esta acción no se puede deshacer.`}
-        confirmLabel="Confirmar"
-        cancelLabel="Cancelar"
-        onConfirm={guardar}
-        onCancel={() => setConfirmOpen(false)}
+      <ConfirmarIngresoDialog
+        open={confirmOpen} totalUnidades={totalUnidades} puedeActualizarPrecio={puedeActualizarPrecio}
+        puedeCargarCostos={puedeCargarCostos} idProveedor={idProveedor || null}
+        agregarAIngresoId={remitoPartes.agregarA?.idIngreso ?? null} moneda={moneda} cotizacion={cotizacion}
+        filas={filas.map((f) => ({ esNuevo: f.esNuevo, idProducto: f.idProducto, costoUnitario: unitarioDe(f) ? Number(unitarioDe(f)) : null }))}
+        pending={pending} refreshSignal={previewRefresh} onConfirm={guardar} onCancel={() => setConfirmOpen(false)}
       />
     </div>
   )

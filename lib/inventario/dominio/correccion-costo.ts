@@ -228,9 +228,7 @@ export function construirAvisosCorreccionCosto(
   }
 
   if (input.actualizaPrecioDesactualizado) {
-    avisos.push(
-      'El precio de venta va a quedar desactualizado hasta que lo apliques desde Control de precios.',
-    )
+    avisos.push('El precio de venta va a quedar pendiente de actualización.')
   }
 
   return { equivalenteArs, equivalenteArsProducto, avisos }

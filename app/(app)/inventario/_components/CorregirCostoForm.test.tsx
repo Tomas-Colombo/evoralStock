@@ -56,7 +56,7 @@ describe('CorregirCostoForm', () => {
     expect(screen.getByRole('button', { name: /Guardar corrección/i })).toBeDisabled()
   })
 
-  it('camino producto: carga avisos, guarda y ofrece enlace a Control de precios', async () => {
+  it('camino producto: carga avisos, guarda y muestra cierre sin enlace a Control de precios', async () => {
     vi.mocked(costosActions.leerAvisosCorreccionProductoAction).mockResolvedValue({
       ok: true,
       data: {
@@ -98,10 +98,8 @@ describe('CorregirCostoForm', () => {
     })
     expect(refreshMock).toHaveBeenCalled()
     expect(toastSuccessMock).toHaveBeenCalled()
-    expect(screen.getByRole('link', { name: /Ir a Control de precios/i })).toHaveAttribute(
-      'href',
-      '/precios/control',
-    )
+    expect(screen.getByText(/El precio de venta quedó pendiente de actualización\./)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Control de precios/i })).not.toBeInTheDocument()
   })
 
   it('camino ingreso USD: muestra equivalente en pesos y llama a corregirCostoIngresoAction', async () => {

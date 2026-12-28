@@ -38,12 +38,14 @@ export function EditarProductoForm({
   producto,
   categorias,
   puedeCorregirCosto = false,
+  puedeActualizarPrecio = false,
   onSuccess,
   onCancel,
 }: {
   producto: ProductoEditable
   categorias: CategoriaRow[]
   puedeCorregirCosto?: boolean
+  puedeActualizarPrecio?: boolean
   onSuccess?: () => void
   onCancel?: () => void
 }) {
@@ -63,6 +65,7 @@ export function EditarProductoForm({
     puedeCorregirCosto
       ? { camino: 'producto', idProducto: producto.id_producto, nombreProducto: producto.nombre }
       : null,
+    puedeActualizarPrecio,
   )
   const muestraCosto = correccion.cargando || correccion.costoActual != null
   const [costoCorregido, setCostoCorregido] = useState(false)
@@ -100,8 +103,12 @@ export function EditarProductoForm({
           return
         }
         toast.success('Producto y costo actualizados')
-        setCostoCorregido(true)
         router.refresh()
+        if (costo.precioDesactualizado) {
+          setCostoCorregido(true)
+        } else {
+          terminar()
+        }
         return
       }
 
@@ -199,7 +206,7 @@ export function EditarProductoForm({
         >
           Cancelar
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || correccion.calculandoPrecio}>
           {pending ? 'Guardando…' : 'Guardar cambios'}
         </Button>
       </div>
