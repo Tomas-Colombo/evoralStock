@@ -50,6 +50,7 @@ Cada unidad sabe de qué línea vino (`item_producto.id_ingreso_detalle`,
 - El único `sp_*` existente que se modifica es `sp_cancelar_ingreso` (REQ-CORR-08), y solo en el orden de borrado.
 - Precio de venta: no se recalcula solo; queda **desactualizado** y se aplica
   desde Control de precios, como hoy.
+  Reemplazado por `precios-regla-unica` (REQ-PRE-04, slice 4): puede aplicarse junto con el costo.
 
 ## 5. Patrón de la fase 1
 

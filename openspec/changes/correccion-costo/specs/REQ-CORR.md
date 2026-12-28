@@ -2,6 +2,8 @@
 
 **Change**: `correccion-costo` · **Requisitos**: `REQ-CORR-01…08` · **Decisiones**: `DR-CORR-01…07` (`proposal.md §6`)
 
+> REQ-CORR-01, 03 y 05 reemplazados en parte por `precios-regla-unica` (REQ-PRE-04, slice 4): el precio puede aplicarse junto con el costo.
+
 ## 1. Requisitos
 
 ### REQ-CORR-01 — Corregir el costo de un producto (camino A)

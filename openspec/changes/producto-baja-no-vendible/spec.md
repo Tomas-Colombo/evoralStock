@@ -125,6 +125,8 @@ una de las operaciones completa, sin datos a medias.
 
 ### REQ-PBAJA-05 — Las reglas de margen marcan solo lo que cambia
 
+> Reemplazado en parte por `precios-regla-unica` (REQ-PRE-02, slice 2): sin regla no hay proyectado y el producto no se marca.
+
 `sp_marcar_precio_desactualizado_by_regla` MUST marcar únicamente productos activos
 cuyo precio cambia por la regla creada o dada de baja. Conserva firma y permisos.
 

@@ -71,6 +71,7 @@ Regla resultante:
   usar D1, así la revaluación USD también sincroniza las unidades.
 - **D6 — Precio.** No se recalcula solo: se marca desactualizado, igual que la
   revaluación USD. El operador lo resuelve en Control de precios.
+  Reemplazado por `precios-regla-unica` (REQ-PRE-04, slice 4).
 - **D7 — Limpieza.** Se borra `setCostoProductoAction` y su función del DAL si
   siguen sin llamador (`rg` antes de borrar). Se corrige el comentario de
   `NuevoIngresoView.tsx` y se documenta la regla en `lib/ayuda/guia/inventario.ts`.

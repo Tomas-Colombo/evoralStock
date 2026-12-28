@@ -365,6 +365,9 @@ Al ingresar mercadería de productos existentes (mediante `NuevoIngresoView` / `
 - **N3**: Línea de remito con costo unitario negativo → rechazo por validación de remito.
 
 ### REQ-USD-05 — Revaluación Masiva de Costos USD en Control de Precios
+
+> Reemplazado en parte por `precios-regla-unica` (REQ-PRE-05, slice 5): los precios pueden aplicarse junto con los costos.
+
 El sistema MUST permitir a usuarios con permiso `precios.editar_cotizacion` revaluar en lote todos los costos vigentes expresados en moneda `USD` al tipo de cambio vigente.
 - **Feliz**: operador ejecuta "Revaluar costos USD al dólar vigente". Para cada producto con costo vigente donde `moneda = 'USD'`, se crea un nuevo registro en `costo_producto` mediante `sp_set_costo_producto` con `costo = round(costo_original_usd * cotizacion_vigente, 2)`, marcando su `precio_venta_desactualizado = true`. Las unidades físicas ya ingresadas en stock (`item_producto.costo_ingreso`) no se modifican.
 - **N1**: Operador sin permiso `precios.editar_cotizacion` intenta ejecutar la revaluación → rechazo con error de autorización `no-permission`.
