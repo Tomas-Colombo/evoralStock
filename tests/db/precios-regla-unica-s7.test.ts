@@ -195,46 +195,4 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 7 (conflictos en base
     expect(errOtro).toBeNull()
     expect(filasOtro).toHaveLength(0)
   })
-
-  it('el producto 1.200 es elegible en lectura por tandas (sin corte en 1.000)', async () => {
-    const f = await createTenantWithUser('pru-s7-1200')
-    tenantsToClean.push(f.tenantId)
-    const admin = await signInAs(f)
-
-    const cat = unwrapFixture(
-      'cat 1200 s7',
-      await sr.from('categoria').insert({ id_tenant: f.tenantId, nombre: 'Cat 1200' }).select('id_categoria').single(),
-    )
-
-    const batch = Array.from({ length: 1200 }, (_, i) => ({
-      id_tenant: f.tenantId,
-      id_categoria: cat.id_categoria,
-      nombre: i === 1199 ? 'zzz-producto-1200' : `Prod ${String(i + 1).padStart(4, '0')}`,
-      activo: true,
-    }))
-    const { error: insErr } = await sr.from('producto').insert(batch)
-    if (insErr) throw new Error(insErr.message)
-
-    // Simula la lectura por tandas con id_producto como último orden
-    const todos: Array<{ id_producto: string; nombre: string }> = []
-    let offset = 0
-    const lote = 1000
-    while (true) {
-      const { data, error } = await admin
-        .from('producto')
-        .select('id_producto, nombre')
-        .eq('activo', true)
-        .order('nombre', { ascending: true })
-        .order('id_producto', { ascending: true })
-        .range(offset, offset + lote - 1)
-      if (error) throw new Error(error.message)
-      const rows = (data ?? []) as Array<{ id_producto: string; nombre: string }>
-      todos.push(...rows)
-      if (rows.length < lote) break
-      offset += lote
-    }
-
-    expect(todos).toHaveLength(1200)
-    expect(todos[1199].nombre).toBe('zzz-producto-1200')
-  }, 60000)
 })

@@ -91,6 +91,10 @@ describe('ControlDePreciosPage (Server Component)', () => {
     expect(resolucionDal.listControlPreciosPaginado).toHaveBeenCalledWith(
       expect.objectContaining({ filtro: 'pendientes', pagina: 1, tamano: 50 }),
     )
+    expect(reglaDal.listReglasPrecio).toHaveBeenCalledWith({
+      tipoRegla: 'margen',
+      incluirBaja: false,
+    })
     expect(lastViewProps?.rows).toHaveLength(1)
     expect(lastViewProps?.regla).toBeUndefined()
     expect(lastViewProps?.aviso).toBeUndefined()

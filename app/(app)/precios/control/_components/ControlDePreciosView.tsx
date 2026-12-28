@@ -76,11 +76,20 @@ export function ControlDePreciosView({
 
   const filterKey = `${pagina}:${q}:${filtro}:${idCategoria}:${idRegla}`
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
+  const [prevRows, setPrevRows] = useState(rows)
   const [selected, setSelected] = useState<Set<string>>(new Set())
 
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey)
+    setPrevRows(rows)
     setSelected(new Set())
+  } else if (rows !== prevRows) {
+    setPrevRows(rows)
+    const visibles = new Set(rows.map((r) => r.id_producto))
+    setSelected((prev) => {
+      const filtrados = new Set([...prev].filter((id) => visibles.has(id)))
+      return filtrados.size === prev.size ? prev : filtrados
+    })
   }
 
   const [pending, start] = useTransition()
@@ -240,11 +249,20 @@ export function ControlDePreciosView({
       return
     }
 
+    const actualizados = resumen.suben + resumen.bajan + resumen.primer_precio
+    const sinCambio = resumen.sin_cambio_regla_o_costo
+    const detalle =
+      sinCambio > 0
+        ? `${sinCambio} ${sinCambio === 1 ? 'quedó' : 'quedaron'} igual por no tener regla o costo.`
+        : undefined
+
     setAplicarOpen(false)
     setResumen(null)
     clearSelection()
-    const count = res.data?.aplicados ?? 0
-    toast.success(`${count} ${count === 1 ? 'producto actualizado' : 'productos actualizados'}`)
+    toast.success(
+      `${actualizados} ${actualizados === 1 ? 'producto actualizado' : 'productos actualizados'}`,
+      detalle,
+    )
     router.refresh()
   }
 

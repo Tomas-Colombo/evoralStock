@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, useTransition } from 'react'
+import { useId, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
@@ -9,20 +9,20 @@ import { Input } from '@/components/ui/Input'
 import { FormError } from '@/components/ui/FormError'
 import { useErroresDeFormulario } from '@/components/ui/useErroresDeFormulario'
 import { useToast } from '@/components/ui/Toast'
+import { mensajeDeError } from '@/lib/errores/mensajes'
 import {
   ALCANCE_LABEL,
   TIPO_REGLA_LABEL,
   type AlcanceRegla,
-  type ConflictosReglaResult,
   type TipoRegla,
   type TipoValorRegla,
 } from '@/lib/types/precios'
 import {
-  conflictosReglaMargenAction,
-  costoYPrecioProductoAction,
   createReglaAction,
   resolverProductoDeCodigoAction,
 } from '@/app/(app)/precios/_actions/reglas'
+import { useDatosNuevaRegla, type Ref } from './useDatosNuevaRegla'
+export type { Ref }
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
 import { instanteDeFechaHora } from '@/lib/fechas'
@@ -34,15 +34,6 @@ import { ReglasEnConflicto } from './ReglasEnConflicto'
 import { VistaPreviaRegla } from './VistaPreviaRegla'
 import { CampoValorRegla } from './CampoValorRegla'
 import { useVistaPreviaDebounce } from '@/components/precios/useVistaPreviaDebounce'
-
-/** `costo`/`precio` solo vienen en productos: alimentan la vista previa de la regla. */
-export interface Ref {
-  id: string
-  nombre: string
-  sku?: string | null
-  costo?: number | null
-  precio?: number | null
-}
 
 export function NuevaReglaForm({
   categorias,
@@ -88,38 +79,27 @@ export function NuevaReglaForm({
   const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
 
-  const [prodInfo, setProdInfo] = useState<{
-    id: string
-    costo: number | null
-    precio: number | null
-  } | null>(null)
-  const prodReqRef = useRef(0)
-
-  const idProductoElegido = alcance === 'producto' ? idProducto : ''
-  useEffect(() => {
-    if (!idProductoElegido) return
-    const reqId = ++prodReqRef.current
-    void costoYPrecioProductoAction({ idProducto: idProductoElegido }).then((res) => {
-      if (prodReqRef.current !== reqId) return
-      if (!res.ok || !res.data) return
-      setProdInfo({ id: idProductoElegido, costo: res.data.costo, precio: res.data.precio })
-    })
-  }, [idProductoElegido])
-
   const producto =
     alcance === 'producto' ? productos.find((p) => p.id === idProducto) ?? null : null
-  const costo =
-    producto == null
-      ? null
-      : prodInfo?.id === producto.id
-        ? prodInfo.costo
-        : (producto.costo ?? null)
-  const precioActual =
-    producto == null
-      ? null
-      : prodInfo?.id === producto.id
-        ? prodInfo.precio
-        : (producto.precio ?? null)
+  const idObjetivo =
+    alcance === 'producto' ? idProducto : alcance === 'categoria' ? idCategoria : idProveedor
+
+  const {
+    costo,
+    precioActual,
+    cargandoProducto,
+    prodErrorActual,
+    reintentarProducto,
+    conflictos,
+    conflictosErrorActual,
+    reintentarConflictos,
+  } = useDatosNuevaRegla({
+    tipoRegla,
+    alcance,
+    idProducto,
+    idObjetivo,
+    producto,
+  })
   // En margen por producto se ofrece 'precio_fijo' (aun sin costo a la vista).
   // En descuento por producto sigue 'precio_final' (requiere precioActual).
   const precioFijoDisponible = tipoRegla === 'margen' && producto != null
@@ -191,40 +171,6 @@ export function NuevaReglaForm({
           )} (el costo × ${(1 + valorNum).toLocaleString('es-AR', { maximumFractionDigits: 2 })}).`
         : 'Se suma al costo: 100% lo duplica, 200% lo triplica.'
       : 'Se resta del precio de lista. Ej. 15 → 15% menos.'
-
-  const idObjetivo =
-    alcance === 'producto' ? idProducto : alcance === 'categoria' ? idCategoria : idProveedor
-  const necesitaConflictos =
-    tipoRegla === 'margen' &&
-    alcance !== '' &&
-    alcance !== 'proveedor' &&
-    (alcance === 'global' || idObjetivo !== '')
-  const conflictosKey = necesitaConflictos ? `${alcance}:${idObjetivo}` : null
-  const [conflictosState, setConflictosState] = useState<{
-    key: string
-    data: ConflictosReglaResult
-  } | null>(null)
-  const confReqRef = useRef(0)
-
-  useEffect(() => {
-    if (!conflictosKey || !alcance || alcance === 'proveedor') return
-    const reqId = ++confReqRef.current
-    void conflictosReglaMargenAction({
-      alcance,
-      idObjetivo: alcance === 'global' ? null : idObjetivo,
-    }).then((res) => {
-      if (confReqRef.current !== reqId) return
-      if (!res.ok || !res.data) return
-      setConflictosState({ key: conflictosKey, data: res.data.conflictos })
-    })
-  }, [conflictosKey, alcance, idObjetivo])
-
-  const conflictos: ConflictosReglaResult | undefined =
-    tipoRegla === 'margen' && alcance === 'proveedor'
-      ? null
-      : conflictosKey && conflictosState?.key === conflictosKey
-        ? conflictosState.data
-        : undefined
 
   function handleTipoRegla(t: TipoRegla) {
     setTipoRegla(t)
@@ -394,7 +340,13 @@ export function NuevaReglaForm({
         </Field>
       )}
 
-      {conflictos !== undefined && <ReglasEnConflicto conflictos={conflictos} />}
+      {(conflictos !== undefined || conflictosErrorActual) && (
+        <ReglasEnConflicto
+          conflictos={conflictos}
+          error={conflictosErrorActual}
+          onRetry={reintentarConflictos}
+        />
+      )}
 
       {tipoRegla === 'descuento' && (
         <div className="rounded-md border border-border bg-card-2 p-3">
@@ -433,15 +385,32 @@ export function NuevaReglaForm({
         onPrecioFinalChange={setPrecioFinal}
       />
 
-      {producto && (
-        <VistaPreviaRegla
-          tipoRegla={tipoRegla}
-          tipoValor={tipoValor}
-          costo={costo}
-          precioActual={precioActual}
-          precioResultante={precioResultante}
-        />
-      )}
+      {producto &&
+        (prodErrorActual ? (
+          <div className="space-y-2 rounded-md border border-danger/30 bg-danger/5 p-3 text-sm">
+            <p className="text-danger">{mensajeDeError(prodErrorActual)}</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={reintentarProducto}
+            >
+              Reintentar
+            </Button>
+          </div>
+        ) : cargandoProducto ? (
+          <div className="rounded-md border border-border bg-card-2 p-3 text-xs text-muted">
+            Cargando costo y precio…
+          </div>
+        ) : (
+          <VistaPreviaRegla
+            tipoRegla={tipoRegla}
+            tipoValor={tipoValor}
+            costo={costo}
+            precioActual={precioActual}
+            precioResultante={precioResultante}
+          />
+        ))}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field htmlFor="r-fi" label="Vigente desde">

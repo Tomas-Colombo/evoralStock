@@ -555,4 +555,74 @@ describe('NuevaReglaForm', () => {
     fireEvent.change(screen.getByLabelText(/tipo de regla/i), { target: { value: 'descuento' } })
     expect(screen.getByRole('option', { name: 'Precio final' })).toBeInTheDocument()
   })
+
+  it('mientras carga el costo del producto no muestra que no tiene costo, y si falla muestra mensajeDeError y Reintentar', async () => {
+    let resolverProd!: (v: { ok: false; reason: string }) => void
+    vi.mocked(actions.costoYPrecioProductoAction).mockImplementationOnce(
+      () => new Promise<{ ok: false; reason: string }>((r) => { resolverProd = r }),
+    )
+
+    render(
+      <NuevaReglaForm
+        categorias={[]}
+        proveedores={[]}
+        productos={[{ id: 'prod-lazy', nombre: 'Campera', sku: 'CAM-1' }]}
+        puedeVerMargenes={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'producto' } })
+    fireEvent.change(screen.getByLabelText(/producto/i), { target: { value: 'Campera' } })
+    fireEvent.mouseDown(screen.getByRole('option', { name: /Campera/ }))
+
+    expect(screen.getByText('Cargando costo y precio…')).toBeInTheDocument()
+    expect(screen.queryByText(/no tiene costo vigente/i)).not.toBeInTheDocument()
+
+    await act(async () => {
+      resolverProd({ ok: false, reason: 'no-permission' })
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText(mensajeDeError('no-permission'))).toBeInTheDocument()
+    })
+    expect(screen.getByRole('button', { name: 'Crear regla' })).not.toBeDisabled()
+
+    vi.mocked(actions.costoYPrecioProductoAction).mockResolvedValueOnce({
+      ok: true,
+      data: { costo: 5000, precio: 10000 },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => {
+      expect(screen.getByText('Costo vigente')).toBeInTheDocument()
+    })
+  })
+
+  it('si falla conflictosReglaMargenAction (incl. error de red) muestra mensajeDeError, Reintentar y deja Crear regla habilitado', async () => {
+    vi.mocked(actions.conflictosReglaMargenAction).mockRejectedValueOnce(new Error('network'))
+
+    render(
+      <NuevaReglaForm
+        categorias={[]}
+        proveedores={[]}
+        productos={[]}
+        puedeVerMargenes={true}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'global' } })
+
+    await waitFor(() => {
+      expect(screen.getByText(mensajeDeError('error-desconocido'))).toBeInTheDocument()
+    })
+    expect(screen.getByRole('button', { name: 'Crear regla' })).not.toBeDisabled()
+
+    vi.mocked(actions.conflictosReglaMargenAction).mockResolvedValueOnce({
+      ok: true,
+      data: { conflictos: { pisa: [], laPisan: [] } },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => {
+      expect(screen.getByText('No reemplaza a ninguna regla de margen vigente.')).toBeInTheDocument()
+    })
+  })
 })

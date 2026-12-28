@@ -13,7 +13,10 @@ import { ControlTableHead } from './ControlTableHead'
 const fmt = (n: number | null) =>
   n == null ? '—' : `$ ${n.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`
 
-function badgeDeFila(r: ControlPreciosRow) {
+function badgeDeFila(r: ControlPreciosRow, puedeComparar: boolean) {
+  if (!puedeComparar && r.motivo == null) {
+    return <span className="text-muted">—</span>
+  }
   const label = etiquetaMotivoPrecio(r.motivo)
   if (r.motivo === 'sin-precio') return <Badge variant="danger">{label}</Badge>
   if (r.tipo === 'pendiente') return <Badge variant="warning">{label}</Badge>
@@ -144,7 +147,7 @@ export function ControlDePreciosTabla({
                         )}
                       </Td>
                     )}
-                    <Td className="px-3 py-3">{badgeDeFila(r)}</Td>
+                    <Td className="px-3 py-3">{badgeDeFila(r, puedeVerCostos && puedeVerMargenes)}</Td>
                     <Td align="right" className="px-3 py-3">
                       <Button
                         size="sm"

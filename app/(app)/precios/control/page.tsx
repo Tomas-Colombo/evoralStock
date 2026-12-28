@@ -59,7 +59,7 @@ export default async function ControlDePreciosPage(props: PageProps) {
     idReglaValido && puedeVerMargenes
       ? getReglaPrecio(idReglaValido)
       : Promise.resolve(null),
-    puedeVerMargenes ? listReglasPrecio({ incluirBaja: false }) : Promise.resolve([]),
+    puedeVerMargenes ? listReglasPrecio({ tipoRegla: 'margen', incluirBaja: false }) : Promise.resolve([]),
     listCategoriasActivas(),
     listProductosParaBuscador(),
   ])

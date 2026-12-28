@@ -304,9 +304,87 @@ describe('ControlDePreciosView — Bandeja paginada y Aplicar a todos', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => {
-      expect(mockSuccess).toHaveBeenCalledWith('3 productos actualizados')
+      expect(mockSuccess).toHaveBeenCalledWith('3 productos actualizados', undefined)
     })
     expect(mockRefresh).toHaveBeenCalled()
+  })
+
+  it('el mensaje final de "Aplicar a todos" suma suben+bajan+primer_precio y aclara sin_cambio_regla_o_costo', async () => {
+    mockResumenAplicar.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        total_pendientes: 5,
+        suben: 2,
+        bajan: 1,
+        primer_precio: 0,
+        sin_cambio_regla_o_costo: 2,
+        huella: 'huella-mixta',
+      },
+    })
+    mockAplicarFiltrados.mockResolvedValueOnce({ ok: true, data: { aplicados: 5 } })
+
+    render(
+      <ControlDePreciosView
+        rows={rowsAgrupadas}
+        total={5}
+        pagina={1}
+        puedeVerCostos={true}
+        puedeVerMargenes={true}
+        puedeAplicar={true}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /aplicar a todos/i }))
+    await waitFor(() => {
+      expect(screen.getByText('Pendientes en el filtro')).toBeInTheDocument()
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => {
+      expect(mockSuccess).toHaveBeenCalledWith(
+        '3 productos actualizados',
+        '2 quedaron igual por no tener regla o costo.',
+      )
+    })
+  })
+
+  it('después de recalcular no conserva en la selección productos que ya no están en la página', () => {
+    const { rerender } = render(
+      <ControlDePreciosView
+        rows={rowsAgrupadas}
+        total={3}
+        pagina={1}
+        puedeVerCostos={true}
+        puedeVerMargenes={true}
+      />,
+    )
+    fireEvent.click(screen.getByLabelText('Seleccionar Jean Clásico'))
+    fireEvent.click(screen.getByLabelText('Seleccionar Remera Lisa'))
+    expect(screen.getByText('2 seleccionados')).toBeInTheDocument()
+
+    // Jean Clásico salió de la página tras recalcular; Remera Lisa sigue
+    rerender(
+      <ControlDePreciosView
+        rows={[rowsAgrupadas[1]]}
+        total={1}
+        pagina={1}
+        puedeVerCostos={true}
+        puedeVerMargenes={true}
+      />,
+    )
+    expect(screen.getByText('1 seleccionados')).toBeInTheDocument()
+  })
+
+  it('sin ver_costos o sin ver_margenes una fila sin motivo muestra "—" y no "Al día"', () => {
+    render(
+      <ControlDePreciosView
+        rows={[{ ...baseRow, costo_vigente: null, precio_proyectado: null, regla_margen_nombre: null, motivo: null, tipo: 'nada' }]}
+        total={1}
+        pagina={1}
+        puedeVerCostos={false}
+        puedeVerMargenes={true}
+      />,
+    )
+    expect(screen.queryByText('Al día')).not.toBeInTheDocument()
   })
 
   it('si falla el resumen de "Aplicar a todos", deshabilita confirmar y ofrece Reintentar', async () => {

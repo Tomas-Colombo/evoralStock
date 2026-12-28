@@ -466,6 +466,26 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 6 (REQ-PRE-06, Contro
       expect(r.id_regla_margen_resuelta).toBeNull()
     }
 
+    // N3: con ver_costos sin ver_margenes, y con ver_margenes sin ver_costos
+    const conCostosSinMargen = await crearUsuarioConPermisos(f, 'costos-sin-margen', {
+      precios: ['ver'],
+      inventario: ['ver', 'ver_costos'],
+    })
+    const conMargenSinCostos = await crearUsuarioConPermisos(f, 'margen-sin-costos', {
+      precios: ['ver', 'ver_margenes'],
+    })
+    for (const cliente of [conCostosSinMargen, conMargenSinCostos]) {
+      const { data: filasParciales } = await cliente.rpc('rf_control_precios', { p_filtro: 'pendientes' })
+      expect(filasParciales).toHaveLength(2)
+      for (const r of filasParciales as Array<Record<string, unknown>>) {
+        expect([idSinPrecio, idMarcado]).toContain(r.id_producto)
+        expect(r.costo_vigente).toBeNull()
+        expect(r.precio_proyectado).toBeNull()
+        expect(r.regla_margen_nombre).toBeNull()
+        expect(r.id_regla_margen_resuelta).toBeNull()
+      }
+    }
+
     // N5: filtro inválido cae en pendientes
     const { data: filasInvalido } = await soloVer.rpc('rf_control_precios', { p_filtro: 'cualquiera' })
     expect(filasInvalido).toHaveLength(2)
@@ -593,5 +613,150 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 6 (REQ-PRE-06, Contro
       .eq('id_producto', idSinPrecio)
       .single()
     expect(prod?.precio_venta).toBeNull()
+  })
+
+  it('N6 (revendedora real): 0 filas en rf_control_precios, ceros en sp_precios_resumen y no-permission al aplicar', async () => {
+    const f = await createTenantWithUser('pru-s6-rev')
+    tenantsToClean.push(f.tenantId)
+    const admin = await signInAs(f)
+
+    const { data: modRev } = await sr.from('modulo').select('id_modulo').eq('codigo', 'revendedoras').single()
+    await sr.from('tenant_modulo').insert({
+      id_tenant: f.tenantId,
+      id_modulo: modRev!.id_modulo,
+      habilitado: true,
+    })
+
+    const cat = unwrapFixture(
+      'cat rev',
+      await sr.from('categoria').insert({ id_tenant: f.tenantId, nombre: 'Cat Rev' }).select('id_categoria').single(),
+    )
+    await crearProductoConCosto(f.tenantId, cat.id_categoria, 'Prod Rev', 10000, null)
+
+    const rolRev = unwrapFixture(
+      'rol rev',
+      await sr
+        .from('rol')
+        .insert({
+          id_tenant: f.tenantId,
+          nombre: 'Revendedora',
+          permisos: { revendedoras: ['ver_propio', 'vender'] },
+        })
+        .select('id_rol')
+        .single(),
+    )
+    const revId = unwrapFixture(
+      'rev',
+      await admin.rpc('sp_crear_revendedora', {
+        p_nombre: 'Ana',
+        p_apellido: 'Test',
+        p_email: 'ana_s6@example.com',
+      }),
+    ) as string
+    const revEmail = `${withScopedTenant('rev-s6')}@example.com`
+    const revPass = 'Fixture-Password-1!'
+    const { data: revAuth } = await sr.auth.admin.createUser({
+      email: revEmail,
+      password: revPass,
+      email_confirm: true,
+    })
+    usersToClean.push(revAuth!.user!.id)
+    await sr.rpc('sp_enlazar_revendedora_usuario', {
+      p_id_revendedora: revId,
+      p_id_usuario: revAuth!.user!.id,
+      p_id_tenant: f.tenantId,
+      p_email: revEmail,
+      p_nombre: 'Ana Test',
+      p_id_rol: rolRev.id_rol,
+    })
+    const revClient = await signInAs({ email: revEmail, password: revPass })
+
+    const { data: ctrlRev, error: errCtrl } = await revClient.rpc('rf_control_precios', { p_filtro: 'todos' })
+    expect(errCtrl).toBeNull()
+    expect(ctrlRev).toHaveLength(0)
+
+    const { data: resRev, error: errRes } = await revClient.rpc('sp_precios_resumen').single()
+    expect(errRes).toBeNull()
+    expect(resRev).toEqual({ productos_activos: 0, desactualizados: 0, sin_precio: 0, con_regla: 0 })
+
+    const { error: errSum } = await revClient.rpc('rf_resumen_aplicar_precios_filtrados', { p_filtro: 'pendientes' })
+    expect(errSum?.message).toContain('no-permission')
+
+    const { error: errApl } = await revClient.rpc('sp_aplicar_precios_filtrados', {
+      p_filtro: 'pendientes',
+      p_huella: 'x',
+    })
+    expect(errApl?.message).toContain('no-permission')
+  })
+
+  it('Aplicar a todos con pendientes mezclados (sube, marcado sin regla con precio, sin costo) no da precios-cambiaron y conserva precios', async () => {
+    const f = await createTenantWithUser('pru-s6-mezcla')
+    tenantsToClean.push(f.tenantId)
+    const admin = await signInAs(f)
+
+    const catConRegla = unwrapFixture(
+      'cat con regla',
+      await sr.from('categoria').insert({ id_tenant: f.tenantId, nombre: 'Con Regla' }).select('id_categoria').single(),
+    )
+    const catSinRegla = unwrapFixture(
+      'cat sin regla',
+      await sr.from('categoria').insert({ id_tenant: f.tenantId, nombre: 'Sin Regla' }).select('id_categoria').single(),
+    )
+    await admin.rpc('sp_create_regla_precio', {
+      p_nombre: 'Cat 100%',
+      p_tipo_regla: 'margen',
+      p_tipo_valor: 'porcentaje',
+      p_valor: 1,
+      p_alcance: 'categoria',
+      p_id_categoria: catConRegla.id_categoria,
+    })
+
+    const idSube = await crearProductoConCosto(f.tenantId, catConRegla.id_categoria, 'Sube', 10000, 15000)
+    const idSinReglaMarcado = await crearProductoConCosto(f.tenantId, catSinRegla.id_categoria, 'SinReglaMarcado', 10000, 18000, {
+      marcado: true,
+    })
+    const idSinCostoMarcado = await crearProductoConCosto(f.tenantId, catConRegla.id_categoria, 'SinCostoMarcado', null, 19000, {
+      marcado: true,
+    })
+
+    const { data: res, error: resErr } = await admin
+      .rpc('rf_resumen_aplicar_precios_filtrados', { p_filtro: 'pendientes' })
+      .single<{
+        total_pendientes: number
+        suben: number
+        bajan: number
+        primer_precio: number
+        sin_cambio_regla_o_costo: number
+        huella: string
+      }>()
+    expect(resErr).toBeNull()
+    expect(res).toMatchObject({
+      total_pendientes: 3,
+      suben: 1,
+      bajan: 0,
+      primer_precio: 0,
+      sin_cambio_regla_o_costo: 2,
+    })
+
+    const { error: aplErr } = await admin.rpc('sp_aplicar_precios_filtrados', {
+      p_filtro: 'pendientes',
+      p_huella: res!.huella,
+    })
+    expect(aplErr).toBeNull()
+
+    const { data: post } = await sr
+      .from('producto')
+      .select('id_producto, precio_venta, precio_venta_desactualizado')
+      .in('id_producto', [idSube, idSinReglaMarcado, idSinCostoMarcado])
+    const porId = new Map((post ?? []).map((p) => [p.id_producto as string, p]))
+
+    expect(Number(porId.get(idSube)?.precio_venta)).toBe(20000)
+    expect(porId.get(idSube)?.precio_venta_desactualizado).toBe(false)
+
+    expect(Number(porId.get(idSinReglaMarcado)?.precio_venta)).toBe(18000)
+    expect(porId.get(idSinReglaMarcado)?.precio_venta_desactualizado).toBe(false)
+
+    expect(Number(porId.get(idSinCostoMarcado)?.precio_venta)).toBe(19000)
+    expect(porId.get(idSinCostoMarcado)?.precio_venta_desactualizado).toBe(true)
   })
 })

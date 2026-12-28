@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
+import { mensajeDeError } from '@/lib/errores/mensajes'
 import { ALCANCE_LABEL, type AlcanceRegla, type ConflictoRegla, type ConflictosReglaResult } from '@/lib/types/precios'
 
 const ORDEN_ALCANCE: AlcanceRegla[] = ['producto', 'categoria', 'proveedor', 'global']
@@ -66,10 +67,27 @@ function Detalle({ titulo, items }: { titulo: string; items: ConflictoRegla[] })
 /** `conflictos` null = alcance por proveedor, donde no se puede calcular antes de crear. */
 export function ReglasEnConflicto({
   conflictos,
+  error,
+  onRetry,
 }: {
-  conflictos: ConflictosReglaResult
+  conflictos?: ConflictosReglaResult
+  error?: string | null
+  onRetry?: () => void
 }) {
   const [detalleAbierto, setDetalleAbierto] = useState(false)
+
+  if (error) {
+    return (
+      <div className="space-y-2 rounded-md border border-danger/30 bg-danger/5 p-3 text-sm">
+        <p className="text-danger">{mensajeDeError(error)}</p>
+        {onRetry && (
+          <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
+            Reintentar
+          </Button>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-2 rounded-md border border-border bg-card-2 p-3 text-sm">
