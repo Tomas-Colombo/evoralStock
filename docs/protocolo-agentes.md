@@ -71,8 +71,8 @@ Se detiene en el primer fallo. Exit 0 = todo verificado, 1 = falló un paso,
 tests de base salteados). El reporte queda en `.gate/report.txt` y
 `.gate/report.json`; el log de cada paso, en `.gate/<paso>.log`.
 
-El hook de pre-commit (`pnpm hooks:install`) corre typecheck y lint de los
-archivos staged. Saltearlo con `--no-verify` solo con una justificación escrita
+El hook de pre-commit (`pnpm hooks:install`) rechaza comentarios nuevos o editados
+de más de 2 líneas y corre typecheck y lint de los archivos staged. Saltearlo con `--no-verify` solo con una justificación escrita
 en el cuerpo del commit o en el reporte.
 
 ## Ramas y worktrees

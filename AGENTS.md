@@ -125,7 +125,8 @@ folder name — see `docs/modulos.md`.
 - **Language**: Spanish for domain code/comments (`app/**`, `lib/dal/**`,
   `lib/<dominio>/**`); English in `components/ui/**` and in this file. UI copy
   Spanish, voseo ("Elegí un proveedor").
-- Comments explain *why* (what broke before), not what. Match surrounding code.
+- **Comments: none by default.** Only what someone would break without knowing: max 2 lines, present tense, no history nor
+  migration/stage numbers, even if nearby files do. Fixing code with old comments: trim them too. Enforced by the pre-commit hook.
 - **Tests**: colocated `*.test.ts`, behaviour not implementation; row fixtures from `tests/factories/`.
   Never lower a coverage threshold.
 - **Size of change**: small → do it and gate; medium → approach in 3-5 lines

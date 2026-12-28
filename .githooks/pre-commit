@@ -1,11 +1,17 @@
 #!/bin/sh
-# Pre-commit: typecheck of the whole project + lint of the staged files only.
+# Pre-commit: comment length of the staged changes + typecheck of the whole
+# project + lint of the staged files only.
 # Install once per clone with `pnpm hooks:install` (core.hooksPath).
 #
 # Skipping it (`git commit --no-verify`) needs an explicit reason written in
 # the commit body or the report; see docs/protocolo-agentes.md.
 #
 # Plain POSIX sh: it runs under Git Bash on Windows, no husky/lefthook.
+
+if ! node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/comentarios-nuevos.mts; then
+  echo "pre-commit: comentarios demasiado largos; commit bloqueado." >&2
+  exit 1
+fi
 
 echo "pre-commit: typecheck..."
 if ! pnpm -s typecheck; then
