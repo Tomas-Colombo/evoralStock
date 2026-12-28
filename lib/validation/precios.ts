@@ -50,3 +50,15 @@ export const crearCuentaDestinoSchema = z.strictObject({
 })
 
 export type CrearCuentaDestinoInput = z.infer<typeof crearCuentaDestinoSchema>
+
+export const calcularPrecioMargenSchema = z.strictObject({
+  costo: z.number({ message: 'payload-invalido' }).refine((n) => Number.isFinite(n) && n >= 0, {
+    message: 'payload-invalido',
+  }),
+  tipoValor: z.enum(['porcentaje', 'monto_fijo'], { message: 'payload-invalido' }),
+  valor: z.number({ message: 'payload-invalido' }).refine((n) => Number.isFinite(n) && n > 0, {
+    message: 'payload-invalido',
+  }),
+})
+
+export type CalcularPrecioMargenInput = z.infer<typeof calcularPrecioMargenSchema>

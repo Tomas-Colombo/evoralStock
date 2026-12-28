@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NuevaReglaForm, type Ref } from './NuevaReglaForm'
 import * as actions from '@/app/(app)/precios/_actions/reglas'
+import * as preciosActions from '@/lib/precios/actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 
 vi.mock('next/navigation', () => ({
@@ -22,6 +23,10 @@ vi.mock('@/components/ui/Toast', () => ({
 vi.mock('@/app/(app)/precios/_actions/reglas', () => ({
   createReglaAction: vi.fn(),
   resolverProductoDeCodigoAction: vi.fn(),
+}))
+
+vi.mock('@/lib/precios/actions', () => ({
+  previsualizarPrecioMargenAction: vi.fn(),
 }))
 
 vi.mock('@/components/inventario/QrScanner', () => ({
@@ -415,5 +420,75 @@ describe('NuevaReglaForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear regla' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Elegí un producto')
     expect(actions.createReglaAction).not.toHaveBeenCalled()
+  })
+
+  it('margen pide ejemplo $ 1.000 y vista previa con debounce, descarta respuestas viejas y no consulta sin costo', async () => {
+    vi.useFakeTimers()
+    try {
+      let resolverVieja!: (v: { ok: true; data: { precio: number | null } }) => void
+      vi.mocked(preciosActions.previsualizarPrecioMargenAction)
+        .mockReturnValueOnce(
+          new Promise((r) => {
+            resolverVieja = r
+          }),
+        )
+        .mockResolvedValueOnce({ ok: true, data: { precio: 1500 } })
+
+      render(
+        <NuevaReglaForm
+          categorias={[]}
+          proveedores={[]}
+          productos={[
+            ...PRODUCTOS_FIXTURE,
+            { id: 'prod-sin-costo', nombre: 'Sin Costo', sku: 'SC-1', costo: null, precio: 2000 },
+          ]}
+          puedeVerMargenes={true}
+        />,
+      )
+
+      fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'global' } })
+      fireEvent.change(screen.getByLabelText(/porcentaje/i), { target: { value: '30' } })
+      expect(preciosActions.previsualizarPrecioMargenAction).not.toHaveBeenCalled()
+
+      await act(async () => {
+        vi.advanceTimersByTime(250)
+      })
+      expect(preciosActions.previsualizarPrecioMargenAction).toHaveBeenCalledWith({
+        costo: 1000,
+        tipoValor: 'porcentaje',
+        valor: 0.3,
+      })
+
+      fireEvent.change(screen.getByLabelText(/porcentaje/i), { target: { value: '50' } })
+      await act(async () => {
+        vi.advanceTimersByTime(250)
+      })
+
+      await act(async () => {
+        resolverVieja({ ok: true, data: { precio: 1300 } })
+      })
+      expect(screen.getByText(/1\.500/)).toBeInTheDocument()
+      expect(screen.queryByText(/1\.300/)).not.toBeInTheDocument()
+
+      vi.mocked(preciosActions.previsualizarPrecioMargenAction).mockClear()
+      fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'producto' } })
+      const buscador = screen.getByRole('combobox', { name: /producto/i })
+      fireEvent.focus(buscador)
+      fireEvent.change(buscador, { target: { value: 'Sin Costo' } })
+      fireEvent.mouseDown(screen.getByRole('option', { name: /Sin Costo/ }))
+      fireEvent.change(screen.getByLabelText(/porcentaje/i), { target: { value: '60' } })
+
+      await act(async () => {
+        vi.advanceTimersByTime(250)
+      })
+      expect(preciosActions.previsualizarPrecioMargenAction).toHaveBeenCalledTimes(1)
+      expect(preciosActions.previsualizarPrecioMargenAction).toHaveBeenCalledWith({
+        costo: 1000,
+        tipoValor: 'porcentaje',
+        valor: 0.6,
+      })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

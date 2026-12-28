@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, useTransition } from 'react'
+import { useEffect, useId, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { DatePicker } from '@/components/ui/DatePicker'
@@ -23,6 +23,7 @@ import { Select } from '@/components/ui/Select'
 import { instanteDeFechaHora } from '@/lib/fechas'
 import { formatearMoneda } from '@/lib/utils/moneda'
 import { precioConRegla, valorDesdePrecioFinal } from '@/lib/precios/dominio/vistaPreviaRegla'
+import { previsualizarPrecioMargenAction } from '@/lib/precios/actions'
 import { conflictosDeReglaMargen, type ReglaVigente } from '@/lib/precios/dominio/conflictosRegla'
 import { ProductoBuscadorField } from '@/components/inventario/ProductoBuscadorField'
 import { resolverProductoDeCodigoAction } from '@/app/(app)/precios/_actions/reglas'
@@ -115,17 +116,63 @@ export function NuevaReglaForm({
     : tipoValor === 'porcentaje'
       ? Number(valorPct || 0) / 100
       : Number(valorMonto || 0)
-  const precioResultante = producto
-    ? precioConRegla({ tipoRegla, tipoValor, valor: valorNum, costo, precio: precioActual })
-    : null
+  const [previewState, setPreviewState] = useState<{
+    key: string
+    ejemploMil: number | null
+    precioMargen: number | null
+  } | null>(null)
 
-  // En el rubro "300%" suele querer decir "por 3": el ejemplo en vivo muestra
-  // que el porcentaje se suma al costo (300% → ×4) antes de guardar la regla.
+  const valorValido = isFinite(valorNum) && valorNum > 0
+  const necesitaEjemploMil = tipoRegla === 'margen' && tipoValor === 'porcentaje' && valorValido
+  const necesitaPreviewMargen = tipoRegla === 'margen' && producto != null && costo != null && valorValido
+  const previewKey =
+    necesitaEjemploMil || necesitaPreviewMargen
+      ? `${necesitaEjemploMil ? valorNum : ''}|${necesitaPreviewMargen ? `${costo}:${tipoValor}:${valorNum}` : ''}`
+      : null
+
+  useEffect(() => {
+    if (!previewKey) return
+    let cancelado = false
+    const timer = setTimeout(async () => {
+      const [resEjemplo, resPreview] = await Promise.all([
+        necesitaEjemploMil
+          ? previsualizarPrecioMargenAction({ costo: 1000, tipoValor: 'porcentaje', valor: valorNum })
+          : Promise.resolve(null),
+        necesitaPreviewMargen && costo != null
+          ? previsualizarPrecioMargenAction({ costo, tipoValor, valor: valorNum })
+          : Promise.resolve(null),
+      ])
+      if (cancelado) return
+      setPreviewState({
+        key: previewKey,
+        ejemploMil: resEjemplo && resEjemplo.ok ? resEjemplo.data.precio : null,
+        precioMargen: resPreview && resPreview.ok ? resPreview.data.precio : null,
+      })
+    }, 250)
+    return () => {
+      cancelado = true
+      clearTimeout(timer)
+    }
+  }, [previewKey, necesitaEjemploMil, necesitaPreviewMargen, costo, tipoValor, valorNum])
+
+  const previewActual = previewKey && previewState?.key === previewKey ? previewState : null
+  const ejemploMil = previewActual?.ejemploMil ?? null
+  const precioMargen = previewActual?.precioMargen ?? null
+
+  const precioResultante =
+    tipoRegla === 'margen'
+      ? necesitaPreviewMargen
+        ? precioMargen
+        : null
+      : producto
+        ? precioConRegla({ tipoRegla: 'descuento', tipoValor, valor: valorNum, costo, precio: precioActual })
+        : null
+
   const hintPorcentaje =
     tipoRegla === 'margen'
-      ? valorNum > 0
+      ? valorValido && ejemploMil != null
         ? `Se suma al costo: un costo de ${formatearMoneda(1000)} queda en ${formatearMoneda(
-            1000 * (1 + valorNum),
+            ejemploMil,
           )} (el costo × ${(1 + valorNum).toLocaleString('es-AR', { maximumFractionDigits: 2 })}).`
         : 'Se suma al costo: 100% lo duplica, 200% lo triplica.'
       : 'Se resta del precio de lista. Ej. 15 → 15% menos.'

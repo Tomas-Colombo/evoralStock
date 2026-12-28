@@ -1,26 +1,16 @@
 import type { TipoRegla, TipoValorRegla } from '@/lib/types/precios'
 import { porcentajeDe, redondearCentavos } from '@/lib/utils/redondeo'
 
-/**
- * Precio que deja la regla sobre un producto, con la misma fórmula que
- * `sp_control_de_precios`: el margen va sobre el costo y el descuento sobre
- * el precio de venta. `valor` es fracción en porcentaje (0.15 = 15%).
- */
+/** Precio resultante de un descuento sobre el precio de venta (`valor` en fracción). */
 export function precioConRegla(input: {
-  tipoRegla: TipoRegla
+  tipoRegla: Extract<TipoRegla, 'descuento'>
   tipoValor: TipoValorRegla
   valor: number
   costo: number | null
   precio: number | null
 }): number | null {
-  const { tipoRegla, tipoValor, valor, costo, precio } = input
+  const { tipoRegla, tipoValor, valor, precio } = input
   if (!isFinite(valor) || valor <= 0) return null
-  if (tipoRegla === 'margen') {
-    if (costo == null) return null
-    return tipoValor === 'porcentaje'
-      ? redondearCentavos(costo + porcentajeDe(costo, valor * 100))
-      : redondearCentavos(costo + valor)
-  }
   if (tipoRegla === 'descuento') {
     if (precio == null) return null
     return tipoValor === 'porcentaje'
