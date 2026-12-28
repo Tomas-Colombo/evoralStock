@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Table, type Column } from '@/components/ui/Table'
 import type { LiquidacionRevendedoraRow } from '@/lib/types/revendedoras'
 import { formatearMoneda } from '@/lib/utils/moneda'
+import { formatearFecha } from '@/lib/fechas'
 
 interface LiquidacionesRevendedoraTableProps {
   idRevendedora: string
@@ -24,8 +25,8 @@ export function LiquidacionesRevendedoraTable({
           href={`/revendedores/${idRevendedora}/liquidaciones/${l.id_liquidacion}`}
           className="font-mono text-xs text-ink hover:underline"
         >
-          {new Date(l.periodo_desde).toLocaleDateString('es-AR')} →{' '}
-          {new Date(l.periodo_hasta).toLocaleDateString('es-AR')}
+          {formatearFecha(l.periodo_desde)} →{' '}
+          {formatearFecha(l.periodo_hasta)}
         </Link>
       ),
     },
@@ -68,7 +69,7 @@ export function LiquidacionesRevendedoraTable({
       render: (l) =>
         l.fecha_pago ? (
           <span className="font-mono text-xs text-muted">
-            {new Date(l.fecha_pago).toLocaleDateString('es-AR')}
+            {formatearFecha(l.fecha_pago)}
           </span>
         ) : (
           <span className="text-xs text-muted">—</span>

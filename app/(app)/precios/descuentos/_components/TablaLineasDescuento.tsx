@@ -1,12 +1,10 @@
 import { anchoMontos, MontoColumna } from '@/components/ui/MontoColumna'
 import { DataTable, TBody, Td, Th, THead, Tr } from '@/components/ui/TableParts'
 import type { LineaConDescuentoRow } from '@/lib/dal/ventas/descuento'
-import { ZONA_HORARIA } from '@/lib/utils/hoy'
 import { formatearPorcentaje } from '@/lib/utils/moneda'
 import { PrendaCelda } from '@/components/ventas/PrendaCelda'
 import { VentaCelda } from '@/components/ventas/VentaCelda'
-
-const FORMATO_FECHA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_HORARIA })
+import { formatearFecha } from '@/lib/fechas'
 
 /** Una fila por prenda vendida con descuento: de cuánto a cuánto se vendió. */
 export function TablaLineasDescuento({
@@ -42,7 +40,7 @@ export function TablaLineasDescuento({
         <TBody>
           {lineas.map((l) => (
             <Tr key={l.id_detalle_venta}>
-              <Td className="whitespace-nowrap">{FORMATO_FECHA.format(new Date(l.fecha))}</Td>
+              <Td className="whitespace-nowrap">{formatearFecha(l.fecha)}</Td>
               <Td>
                 <PrendaCelda
                   nombre={l.producto}

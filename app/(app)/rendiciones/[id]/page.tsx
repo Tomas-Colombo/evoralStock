@@ -11,6 +11,7 @@ import { RendicionActions } from './_components/RendicionActions'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
+import { formatearFecha } from '@/lib/fechas'
 
 export default async function RendicionDetallePage(props: {
   params: Promise<{ id: string }>
@@ -27,7 +28,7 @@ export default async function RendicionDetallePage(props: {
   return (
     <>
       <Topbar
-        title={`Rendición ${new Date(rendicion.fecha_generacion).toLocaleDateString('es-AR')}`}
+        title={`Rendición ${formatearFecha(rendicion.fecha_generacion)}`}
         session={session}
         backHref={safeBackHref(from, '/rendiciones')}
         actions={
@@ -48,9 +49,9 @@ export default async function RendicionDetallePage(props: {
           <div>
             <div className="text-xs uppercase font-mono text-muted">Período incluido</div>
             <div className="mt-1 text-xs">
-              {rendicion.periodo_desde ? new Date(rendicion.periodo_desde).toLocaleDateString('es-AR') : '—'}{' '}
+              {formatearFecha(rendicion.periodo_desde)}{' '}
               →{' '}
-              {rendicion.periodo_hasta ? new Date(rendicion.periodo_hasta).toLocaleDateString('es-AR') : '—'}
+              {formatearFecha(rendicion.periodo_hasta)}
             </div>
           </div>
           <div>
@@ -66,7 +67,7 @@ export default async function RendicionDetallePage(props: {
             )}
             {rendicion.estado === 'pagada' && rendicion.fecha_pago && (
               <div className="text-xs text-muted">
-                Pagada el {new Date(rendicion.fecha_pago).toLocaleDateString('es-AR')}
+                Pagada el {formatearFecha(rendicion.fecha_pago)}
               </div>
             )}
           </div>
@@ -89,7 +90,7 @@ export default async function RendicionDetallePage(props: {
               {rendicion.lineas.map((l) => (
                 <Tr key={l.id_detalle_venta}>
                   <Td>
-                    {new Date(l.fecha).toLocaleDateString('es-AR')}
+                    {formatearFecha(l.fecha)}
                   </Td>
                   <Td>
                     <div className="font-medium">{l.producto_nombre}</div>

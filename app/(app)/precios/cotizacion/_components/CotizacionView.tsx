@@ -9,6 +9,7 @@ import { Field } from '@/components/ui/Field'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { useToast } from '@/components/ui/Toast'
 import type { CotizacionVigente } from '@/lib/dal/precios/cotizacion'
+import { formatearFecha } from '@/lib/fechas'
 import {
   actualizarCotizacionManualAction,
   cambiarModoCotizacionAction,
@@ -36,14 +37,6 @@ export function CotizacionView({
 
   const desactualizada = initial?.desactualizada ?? false
   const tieneValor = initial && initial.valor > 0
-
-  function formatearFecha(fechaStr: string | null | undefined): string {
-    if (!fechaStr) return '—'
-    // fechaStr viene en formato YYYY-MM-DD
-    const [y, m, d] = fechaStr.split('-').map(Number)
-    if (!y || !m || !d) return fechaStr
-    return new Date(y, m - 1, d).toLocaleDateString('es-AR')
-  }
 
   function cambiarModo(nuevoModo: 'automatica' | 'manual') {
     if (!canEdit || pending) return

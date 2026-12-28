@@ -19,6 +19,7 @@ import {
 } from '@/lib/types/administracion'
 import { createRolAction, deleteRolAction, updateRolAction } from '../actions'
 import { TARJETA_ACCESO_CLASS, TarjetaAccesoContenido } from './TarjetaAcceso'
+import { formatearFechaHora } from '@/lib/fechas'
 
 /** El modal alterna entre el listado y el formulario (alta o edición). No
  *  apilamos un segundo modal encima: es el mismo diálogo cambiando de vista. */
@@ -230,7 +231,7 @@ function ListaRoles({
             <div>
               <h3 className="font-display text-lg">{r.nombre}</h3>
               <p className="text-xs text-muted mt-1">
-                Actualizado: {new Date(r.updated_at).toLocaleString('es-AR')}
+                Actualizado: {formatearFechaHora(r.updated_at)}
               </p>
             </div>
             <div className="flex gap-2">

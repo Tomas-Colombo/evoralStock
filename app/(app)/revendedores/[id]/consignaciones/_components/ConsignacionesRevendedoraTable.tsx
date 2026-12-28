@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/Badge'
 import { Table, type Column } from '@/components/ui/Table'
 import type { ConsignacionRevendedoraListItem } from '@/lib/types/revendedoras'
+import { formatearFecha } from '@/lib/fechas'
 
 export function ConsignacionesRevendedoraTable({
   idRevendedora,
@@ -63,7 +64,7 @@ export function ConsignacionesRevendedoraTable({
       label: 'Fecha alta',
       render: (r) => (
         <span className="font-mono text-xs">
-          {new Date(r.created_at).toLocaleDateString('es-AR')}
+          {formatearFecha(r.created_at)}
         </span>
       ),
     },

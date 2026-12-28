@@ -16,18 +16,14 @@ import {
 import type { MovimientoCuentaCorriente } from '@/lib/types/plataforma'
 import { formatearMoneda } from '@/lib/utils/moneda'
 import { MEDIOS_PAGO_LABELS } from './NuevoPagoModal'
+import { formatearFecha, formatearMesAnio } from '@/lib/fechas'
 
 function formatearFechaImputacion(fecha: string, tipo: 'cargo' | 'pago'): string {
   if (!fecha) return '—'
   if (tipo === 'cargo' && /^\d{4}-\d{2}/.test(fecha)) {
-    const periodoIso = fecha.slice(0, 7)
-    return new Date(`${periodoIso}-01T00:00:00`).toLocaleDateString('es-AR', {
-      month: 'long',
-      year: 'numeric',
-    })
+    return formatearMesAnio(fecha)
   }
-  const limpia = fecha.split('T')[0]
-  return new Date(`${limpia}T00:00:00`).toLocaleDateString('es-AR')
+  return formatearFecha(fecha)
 }
 
 interface HistorialTableProps {

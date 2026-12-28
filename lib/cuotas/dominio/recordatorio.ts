@@ -1,4 +1,5 @@
 import { nombreCliente } from '@/lib/types/clientes'
+import { formatearFecha } from '@/lib/fechas'
 
 export interface DeudorRecordatorio {
   cliente: {
@@ -23,7 +24,7 @@ export function mensajeRecordatorio(d: DeudorRecordatorio): string {
     return `${saludo} Te escribimos para recordarte que tenés ${cuotas} por ${money(d.vencido)}. ¿Cuándo podés acercarte a regularizarlo?`
   }
   if (d.proximo_vencimiento) {
-    return `${saludo} Te recordamos que tu próxima cuota vence el ${fecha(d.proximo_vencimiento)}. Saldo pendiente: ${money(d.adeudado)}.`
+    return `${saludo} Te recordamos que tu próxima cuota vence el ${formatearFecha(d.proximo_vencimiento)}. Saldo pendiente: ${money(d.adeudado)}.`
   }
   return `${saludo} Te escribimos por tus cuotas pendientes.`
 }
@@ -47,10 +48,6 @@ export function diasHasta(hoy: string, iso: string): number {
   const a = Date.parse(`${hoy}T00:00:00Z`)
   const b = Date.parse(`${iso}T00:00:00Z`)
   return Math.round((b - a) / 86_400_000)
-}
-
-function fecha(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('es-AR')
 }
 
 function money(n: number): string {

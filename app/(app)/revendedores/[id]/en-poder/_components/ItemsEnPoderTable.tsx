@@ -3,6 +3,7 @@
 import { Table, type Column } from '@/components/ui/Table'
 import type { ItemEnPoderRevendedoraRow } from '@/lib/dal/revendedoras/panel'
 import { Card } from '@/components/ui/Card'
+import { formatearFecha } from '@/lib/fechas'
 
 export function ItemsEnPoderTable({ items }: { items: ItemEnPoderRevendedoraRow[] }) {
   const columns: Column<ItemEnPoderRevendedoraRow>[] = [
@@ -30,7 +31,7 @@ export function ItemsEnPoderTable({ items }: { items: ItemEnPoderRevendedoraRow[
       label: 'Entregado el',
       render: (r) => (
         <span className="text-sm text-muted">
-          {r.fecha_entrega ? new Date(r.fecha_entrega).toLocaleDateString('es-AR') : '—'}
+          {formatearFecha(r.fecha_entrega)}
         </span>
       ),
     },

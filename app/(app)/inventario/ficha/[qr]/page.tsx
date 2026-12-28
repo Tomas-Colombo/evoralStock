@@ -16,6 +16,7 @@ import { hasModuleAccess } from '@/lib/dal/guard'
 import { quienTieneItem } from '@/lib/dal/revendedoras/panel'
 import { Card } from '@/components/ui/Card'
 import { proyectarItemConDetalle } from '@/lib/inventario/dominio/proyeccion-costos'
+import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
 
 export default async function FichaItemPage(props: {
   params: Promise<{ qr: string }>
@@ -138,7 +139,7 @@ export default async function FichaItemPage(props: {
                 )}
                 <div>
                   <div className="text-xs uppercase font-mono text-muted">Fecha ingreso</div>
-                  <div>{new Date(detalle.fecha_ingreso).toLocaleDateString('es-AR')}</div>
+                  <div>{formatearFecha(detalle.fecha_ingreso)}</div>
                 </div>
                 {detalle.proveedor && (
                   <div className="col-span-2">
@@ -176,9 +177,7 @@ export default async function FichaItemPage(props: {
                   <div>
                     <div className="text-xs uppercase font-mono text-muted">Entregado el</div>
                     <div>
-                      {enPoderDe.fecha_entrega
-                        ? new Date(enPoderDe.fecha_entrega).toLocaleDateString('es-AR')
-                        : '—'}
+                      {formatearFecha(enPoderDe.fecha_entrega)}
                     </div>
                   </div>
                   {enPoderDe.telefono && (
@@ -231,7 +230,7 @@ export default async function FichaItemPage(props: {
                         </div>
                       </div>
                       <div className="text-xs text-muted">
-                        {new Date(m.ts).toLocaleString('es-AR')}
+                        {formatearFechaHora(m.ts)}
                       </div>
                     </li>
                   ))}

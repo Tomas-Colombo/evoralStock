@@ -13,6 +13,7 @@ import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { formatearRemitoConParte } from '@/lib/inventario/dominio/remito'
+import { formatearFecha } from '@/lib/fechas'
 
 /** Abrir (link) y Eliminar (botón) van juntos en la fila: mismo aspecto. */
 const ACCION_FILA =
@@ -22,7 +23,7 @@ const ACCION_FILA =
 function descripcionEliminar(r: IngresoConResumen): string {
   const remitoFmt = formatearRemitoConParte(r.numero_remito, r.numero_parte)
   const remito = remitoFmt ? `, remito ${remitoFmt}` : ''
-  const cual = `${r.proveedor?.nombre ?? 'sin proveedor'}${remito}, del ${new Date(r.fecha).toLocaleDateString('es-AR')}`
+  const cual = `${r.proveedor?.nombre ?? 'sin proveedor'}${remito}, del ${formatearFecha(r.fecha)}`
   if (!r.confirmado) {
     return `Se borra el borrador (${cual}) con sus líneas. Todavía no sumó stock, así que el inventario no cambia.`
   }
@@ -125,7 +126,7 @@ export function IngresosTable({
             const cancelado = !!r.cancelado_at
             return (
               <Tr key={r.id_ingreso}>
-                <Td>{new Date(r.fecha).toLocaleDateString('es-AR')}</Td>
+                <Td>{formatearFecha(r.fecha)}</Td>
                 <Td>{r.proveedor?.nombre ?? '—'}</Td>
                 <Td>
                   <Badge variant={r.tipo_ingreso === 'compra' ? 'info' : 'warning'}>{r.tipo_ingreso}</Badge>

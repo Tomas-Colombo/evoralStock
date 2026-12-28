@@ -2,17 +2,11 @@ import React from 'react'
 import type { FinanzasPresupuestoRow } from '@/lib/types/reportes'
 import { Card } from '@/components/ui/Card'
 import { evaluarPresupuesto } from '@/lib/gastos/dominio/presupuesto'
+import { formatearMesAnio } from '@/lib/fechas'
 
 function formatMoney(value: number | null | undefined) {
   if (value == null) return '—'
   return Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value)
-}
-
-function parseMonthName(fechaStr: string) {
-  if (!fechaStr) return ''
-  const [a, m] = fechaStr.split('-')
-  const date = new Date(Number(a), Number(m) - 1, 1)
-  return Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' }).format(date)
 }
 
 interface BloqueGastosProps {
@@ -21,7 +15,7 @@ interface BloqueGastosProps {
 }
 
 export function BloqueGastos({ presupuestos, mesHasta }: BloqueGastosProps) {
-  const nombreMes = parseMonthName(mesHasta)
+  const nombreMes = mesHasta ? formatearMesAnio(mesHasta) : ''
   
   if (!presupuestos || presupuestos.length === 0) {
     return (

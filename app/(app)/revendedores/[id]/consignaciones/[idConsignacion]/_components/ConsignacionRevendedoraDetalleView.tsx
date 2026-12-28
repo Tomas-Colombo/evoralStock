@@ -18,6 +18,7 @@ import {
   eliminarConsignacionRevendedoraAction,
 } from '../../actions'
 import { Card } from '@/components/ui/Card'
+import { formatearFecha } from '@/lib/fechas'
 
 const DETALLE_VARIANT: Record<
   EstadoConsignacionRevendedoraDetalle,
@@ -142,10 +143,10 @@ export function ConsignacionRevendedoraDetalleView({
       render: (r) => (
         <div className="text-xs text-muted">
           {r.fecha_entrega && (
-            <div>Entrega: {new Date(r.fecha_entrega).toLocaleDateString('es-AR')}</div>
+            <div>Entrega: {formatearFecha(r.fecha_entrega)}</div>
           )}
           {r.fecha_devolucion && (
-            <div>Devolución: {new Date(r.fecha_devolucion).toLocaleDateString('es-AR')}</div>
+            <div>Devolución: {formatearFecha(r.fecha_devolucion)}</div>
           )}
         </div>
       ),

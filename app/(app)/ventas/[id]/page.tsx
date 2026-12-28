@@ -12,6 +12,7 @@ import { nombreCliente } from '@/lib/types/clientes'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
 import { formatearNumeroVenta } from '@/lib/ventas/dominio/formato-numero'
 import { VentaDetalleView } from './_components/VentaDetalleView'
+import { formatearFechaHora } from '@/lib/fechas'
 
 export default async function VentaDetallePage(props: {
   params: Promise<{ id: string }>
@@ -38,7 +39,7 @@ export default async function VentaDetallePage(props: {
   return (
     <>
       <Topbar
-        title={`Venta ${formatearNumeroVenta(venta.numero)} · ${new Date(venta.fecha).toLocaleString('es-AR')}`}
+        title={`Venta ${formatearNumeroVenta(venta.numero)} · ${formatearFechaHora(venta.fecha)}`}
         session={session}
         backHref={safeBackHref(from, '/ventas')}
         actions={

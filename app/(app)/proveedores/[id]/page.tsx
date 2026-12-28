@@ -17,7 +17,7 @@ import { listConsignacionesDeProveedorPaginado } from '@/lib/dal/consignaciones/
 import { listRendicionesDeProveedorPaginado } from '@/lib/dal/rendiciones/rendicion'
 import { getResumenProveedorCuentaCorriente } from '@/lib/dal/cuenta-corriente/resumen'
 import { SaldoCuentaCorrienteCard } from './_components/SaldoCuentaCorrienteCard'
-import { esFechaValida, inicioDelDia, inicioDelDiaSiguiente } from '@/lib/fechas'
+import { esFechaValida, inicioDelDia, inicioDelDiaSiguiente, formatearFecha } from '@/lib/fechas'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
 import { waMeLink } from '@/lib/utils/waMeLink'
 import { ESTADO_CONSIGNACION_LABEL } from '@/lib/types/consignaciones'
@@ -294,7 +294,7 @@ export default async function ProveedorPerfilPage(props: {
                     {ingresos.map((i) => (
                       <Tr key={i.id_ingreso}>
                         <Td className="text-xs text-muted">
-                          {new Date(i.fecha).toLocaleDateString('es-AR')}
+                          {formatearFecha(i.fecha)}
                         </Td>
                         <Td>
                           <span className="font-mono text-xs uppercase">{i.tipo_ingreso}</span>
@@ -361,7 +361,7 @@ export default async function ProveedorPerfilPage(props: {
                     {consignaciones.map((c) => (
                       <Tr key={c.id_consignacion}>
                         <Td className="text-xs text-muted">
-                          {new Date(c.fecha).toLocaleDateString('es-AR')}
+                          {formatearFecha(c.fecha)}
                         </Td>
                         <Td>
                           <Badge variant={c.estado === 'activa' ? 'warning' : 'neutral'}>
@@ -426,11 +426,11 @@ export default async function ProveedorPerfilPage(props: {
                     {rendiciones.map((r) => (
                       <Tr key={r.id_rendicion}>
                         <Td className="text-xs text-muted">
-                          {new Date(r.fecha_generacion).toLocaleDateString('es-AR')}
+                          {formatearFecha(r.fecha_generacion)}
                         </Td>
                         <Td className="text-xs text-muted">
                           {r.periodo_desde && r.periodo_hasta
-                            ? `${new Date(r.periodo_desde).toLocaleDateString('es-AR')} → ${new Date(r.periodo_hasta).toLocaleDateString('es-AR')}`
+                            ? `${formatearFecha(r.periodo_desde)} → ${formatearFecha(r.periodo_hasta)}`
                             : <span className="text-muted">—</span>}
                         </Td>
                         <Td>

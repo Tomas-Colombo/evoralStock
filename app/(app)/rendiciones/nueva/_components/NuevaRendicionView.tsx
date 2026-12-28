@@ -17,6 +17,7 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { SelectUrl } from '@/components/filtros/SelectUrl'
 import { Card } from '@/components/ui/Card'
+import { formatearFecha } from '@/lib/fechas'
 
 interface Prov { id: string; nombre: string }
 
@@ -165,7 +166,7 @@ export function NuevaRendicionView({
                       className={excluida ? 'opacity-40' : ''}
                     >
                       <Td>
-                        {new Date(l.fecha).toLocaleDateString('es-AR')}
+                        {formatearFecha(l.fecha)}
                       </Td>
                       <Td>
                         <div className="font-medium">{l.producto_nombre}</div>

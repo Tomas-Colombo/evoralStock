@@ -29,6 +29,7 @@ import {
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
+import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
 
 const DETALLE_VARIANT: Record<EstadoConsignacionDetalle, 'success' | 'warning' | 'neutral'> = {
   pendiente: 'warning',
@@ -235,7 +236,7 @@ export function ConsignacionDetalleView({
         </div>
         <div>
           <div className="text-xs uppercase font-mono text-muted">Fecha</div>
-          <div className="mt-1">{new Date(cons.fecha).toLocaleString('es-AR')}</div>
+          <div className="mt-1">{formatearFechaHora(cons.fecha)}</div>
         </div>
         <div>
           <div className="text-xs uppercase font-mono text-muted">Ítems</div>
@@ -362,10 +363,8 @@ export function ConsignacionDetalleView({
                     </Badge>
                   </Td>
                   <Td className="text-xs text-muted">
-                    <div>Apart: {new Date(d.fecha_apartado).toLocaleDateString('es-AR')}</div>
-                    {d.fecha_devolucion && (
-                      <div>Sal: {new Date(d.fecha_devolucion).toLocaleDateString('es-AR')}</div>
-                    )}
+                    <div>Apart: {formatearFecha(d.fecha_apartado)}</div>
+                    {d.fecha_devolucion && <div>Sal: {formatearFecha(d.fecha_devolucion)}</div>}
                   </Td>
                   {!readonly && (
                     <Td align="right" className="whitespace-nowrap">

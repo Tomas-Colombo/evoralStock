@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Table, type Column } from '@/components/ui/Table'
 import type { VentaListada } from '@/lib/dal/ventas/venta'
 import { formatearMoneda } from '@/lib/utils/moneda'
+import { formatearFecha } from '@/lib/fechas'
 
 interface RevendedoraVentasTableProps {
   rows: VentaListada[]
@@ -26,7 +27,7 @@ export function RevendedoraVentasTable({ rows }: RevendedoraVentasTableProps) {
       label: 'Fecha',
       render: (v) => (
         <Link href={`/ventas/${v.id_venta}`} className="font-mono text-ink hover:underline">
-          {new Date(v.fecha).toLocaleDateString('es-AR')}
+          {formatearFecha(v.fecha)}
         </Link>
       ),
     },

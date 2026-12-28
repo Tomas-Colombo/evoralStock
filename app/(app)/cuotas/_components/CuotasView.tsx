@@ -21,6 +21,7 @@ import {
   mensajeRecordatorio,
   textoAtraso,
 } from '@/lib/cuotas/dominio/recordatorio'
+import { formatearFecha } from '@/lib/fechas'
 
 /**
  * Listado de deudores. Cada fila es un cliente y todo lo que se puede hacer
@@ -135,13 +136,13 @@ export function CuotasView({
               <Badge variant={dias === 0 ? 'warning' : 'info'}>
                 {dias === 0 ? 'Vence hoy' : 'Vence mañana'}
               </Badge>
-              <div className="text-xs text-muted">{fecha(d.proximo_vencimiento)}</div>
+              <div className="text-xs text-muted">{formatearFecha(d.proximo_vencimiento)}</div>
             </div>
           )
         }
         return (
           <div>
-            <div>{fecha(d.proximo_vencimiento)}</div>
+            <div>{formatearFecha(d.proximo_vencimiento)}</div>
             <div className="text-xs text-muted">
               en {dias} día{dias === 1 ? '' : 's'}
             </div>
@@ -222,8 +223,4 @@ export function CuotasView({
       />
     </div>
   )
-}
-
-function fecha(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('es-AR')
 }

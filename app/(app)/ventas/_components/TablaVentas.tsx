@@ -3,6 +3,7 @@ import { StatusDot } from '@/components/ui/StatusMark'
 import { DataTable, TBody, Td, Th, THead, Tr } from '@/components/ui/TableParts'
 import type { VentaListada } from '@/lib/dal/ventas/venta'
 import { nombreCliente } from '@/lib/types/clientes'
+import { formatearFechaHora } from '@/lib/fechas'
 
 /**
  * Tabla compartida del módulo Ventas: usada tanto por el listado del período
@@ -34,7 +35,7 @@ export function TablaVentas({
           {ventas.map((v) => (
             <Tr key={v.id_venta}>
               <Td className="font-mono whitespace-nowrap">{v.numero}</Td>
-              <Td>{new Date(v.fecha).toLocaleString('es-AR')}</Td>
+              <Td>{formatearFechaHora(v.fecha)}</Td>
               {mostrarCanal && (
                 <Td>
                   <span

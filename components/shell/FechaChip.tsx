@@ -1,15 +1,13 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
+import { hoyISO, ZONA_HORARIA } from '@/lib/utils/hoy'
 
 /**
  * Current date, mono/uppercase, pinned to the top-right of the topbar
  * (design system v2). Format: `MAR 08 · JUL 2026`.
  *
- * Client component on purpose: the server renders with ITS clock and timezone,
- * which can be a day off from the user's near midnight. The first client render
- * recomputes from the browser clock, and `suppressHydrationWarning` absorbs the
- * text difference instead of blanking the slot and shifting the layout.
+ * Client component on purpose: a tab left open has to roll over at midnight.
  */
 export function FechaChip({ onDark = false }: { onDark?: boolean }) {
   const label = useSyncExternalStore(subscribeToClock, getLabel, getLabel)
@@ -57,15 +55,15 @@ function getLabel(): string {
   return formatToday(new Date())
 }
 
-const WEEKDAY = new Intl.DateTimeFormat('es-AR', { weekday: 'short' })
-const MONTH = new Intl.DateTimeFormat('es-AR', { month: 'short' })
+const WEEKDAY = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_HORARIA, weekday: 'short' })
+const MONTH = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_HORARIA, month: 'short' })
 
 /** `MAR 08 · JUL 2026` — trailing dots that some locales append are stripped. */
 function formatToday(date: Date): string {
   const weekday = clean(WEEKDAY.format(date))
   const month = clean(MONTH.format(date))
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${weekday} ${day} · ${month} ${date.getFullYear()}`
+  const [year, , day] = hoyISO(date).split('-')
+  return `${weekday} ${day} · ${month} ${year}`
 }
 
 function clean(part: string): string {

@@ -19,6 +19,7 @@ import { PlanesCuotasModal } from '../../_components/PlanesCuotasModal'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
+import { formatearFecha } from '@/lib/fechas'
 
 const TIPO_VARIANT: Record<TipoRegla, 'success' | 'info' | 'warning'> = {
   margen: 'info',
@@ -70,8 +71,8 @@ export function ReglasView({
   }
 
   function fmtVigencia(r: ReglaPrecioRow): string {
-    const desde = r.fecha_inicio ? new Date(r.fecha_inicio).toLocaleDateString('es-AR') : 'ahora'
-    const hasta = r.fecha_hasta ? new Date(r.fecha_hasta).toLocaleDateString('es-AR') : 'indefinido'
+    const desde = r.fecha_inicio ? formatearFecha(r.fecha_inicio) : 'ahora'
+    const hasta = r.fecha_hasta ? formatearFecha(r.fecha_hasta) : 'indefinido'
     return `${desde} → ${hasta}`
   }
 

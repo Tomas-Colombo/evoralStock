@@ -55,6 +55,7 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { IconButton } from '@/components/ui/IconButton'
 import { Card } from '@/components/ui/Card'
+import { enUnMes, formatearFecha } from '@/lib/fechas'
 
 /** Set vacío estable — evita recrear uno por render en las filas sin selección. */
 const EMPTY_SET: Set<string> = new Set()
@@ -499,7 +500,7 @@ export function NuevaVentaView({
   function labelReserva(rid: string): string {
     const r = reservasActivas.find((x) => x.id === rid)
     if (!r) return 'reserva'
-    const vence = new Date(r.fecha_vencimiento).toLocaleDateString('es-AR')
+    const vence = formatearFecha(r.fecha_vencimiento)
     return `${r.cliente_nombre ?? 'Mostrador'} · vence ${vence}`
   }
 
@@ -1432,7 +1433,7 @@ export function NuevaVentaView({
                 {reservaActual && (
                   <span className="text-muted">
                     {' '}· vence{' '}
-                    {new Date(reservaActual.fecha_vencimiento).toLocaleDateString('es-AR')}
+                    {formatearFecha(reservaActual.fecha_vencimiento)}
                   </span>
                 )}
               </span>
@@ -2151,13 +2152,6 @@ function DescuentosPanelSelect({
       )}
     </div>
   )
-}
-
-/** Hoy + 1 mes, en ISO local. Default razonable del primer vencimiento. */
-function enUnMes(): string {
-  const d = new Date()
-  d.setMonth(d.getMonth() + 1)
-  return d.toLocaleDateString('en-CA')
 }
 
 /** `2026-09-10` → `10/09`. Para el resumen del plan, donde el año es ruido. */

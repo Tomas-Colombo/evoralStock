@@ -13,6 +13,7 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
+import { formatearFecha } from '@/lib/fechas'
 
 interface CatOpt { id: string; nombre: string }
 
@@ -131,7 +132,7 @@ export function GastosTableClient({
               {rows.map((g) => (
                 <Tr key={g.id_gasto}>
                   <Td>
-                    {new Date(g.fecha).toLocaleDateString('es-AR')}
+                    {formatearFecha(g.fecha)}
                   </Td>
                   <Td>{g.categoria?.nombre ?? '—'}</Td>
                   <Td>{g.descripcion || '—'}</Td>
@@ -147,7 +148,7 @@ export function GastosTableClient({
                       size="sm"
                       onClick={() => setAEliminar(g)}
                       disabled={eliminando}
-                      aria-label={`Eliminar gasto del ${new Date(g.fecha).toLocaleDateString('es-AR')}`}
+                      aria-label={`Eliminar gasto del ${formatearFecha(g.fecha)}`}
                     >
                       Eliminar
                     </Button>
@@ -172,7 +173,7 @@ export function GastosTableClient({
         title="Eliminar gasto"
         description={
           aEliminar
-            ? `Se borra definitivamente el gasto de $ ${Number(aEliminar.monto).toLocaleString('es-AR', { maximumFractionDigits: 0 })} en "${aEliminar.categoria?.nombre ?? 'sin categoría'}" del ${new Date(aEliminar.fecha).toLocaleDateString('es-AR')}. El total gastado del mes, el presupuesto de la categoría y los reportes se recalculan sin él. No se puede deshacer: usalo sólo si el gasto se cargó mal.`
+            ? `Se borra definitivamente el gasto de $ ${Number(aEliminar.monto).toLocaleString('es-AR', { maximumFractionDigits: 0 })} en "${aEliminar.categoria?.nombre ?? 'sin categoría'}" del ${formatearFecha(aEliminar.fecha)}. El total gastado del mes, el presupuesto de la categoría y los reportes se recalculan sin él. No se puede deshacer: usalo sólo si el gasto se cargó mal.`
             : undefined
         }
         confirmLabel={eliminando ? 'Eliminando…' : 'Eliminar'}

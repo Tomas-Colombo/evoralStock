@@ -24,6 +24,7 @@ import {
   reincluirDetalleLiquidacionAction,
 } from '../../actions'
 import { Card } from '@/components/ui/Card'
+import { formatearFecha } from '@/lib/fechas'
 
 interface NuevaLiquidacionViewProps {
   revendedora: RevendedoraRow
@@ -130,7 +131,7 @@ export function NuevaLiquidacionView({
       label: 'Fecha venta',
       render: (l) => (
         <span className="font-mono text-xs">
-          {new Date(l.fecha_venta).toLocaleDateString('es-AR')}
+          {formatearFecha(l.fecha_venta)}
         </span>
       ),
     },
@@ -191,7 +192,7 @@ export function NuevaLiquidacionView({
       label: 'Fecha venta',
       render: (l) => (
         <span className="font-mono text-xs">
-          {new Date(l.fecha_venta).toLocaleDateString('es-AR')}
+          {formatearFecha(l.fecha_venta)}
         </span>
       ),
     },

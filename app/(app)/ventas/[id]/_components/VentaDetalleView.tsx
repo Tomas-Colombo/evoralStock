@@ -37,6 +37,8 @@ import type { TiendaTicket } from '../../_components/ImprimirTicketButton'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, TFoot, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
+import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
+import { hoyISO } from '@/lib/utils/hoy'
 
 const CUOTA_VARIANT: Record<EstadoCuota, 'success' | 'info' | 'warning' | 'danger' | 'neutral'> = {
   pendiente: 'info',
@@ -95,9 +97,9 @@ export function VentaDetalleView({
     if (fechas.length === 0) return null
     const max = fechas.reduce((a, f) => (f > a ? f : a))
     // Acreditación el mismo día = ya está en la cuenta, no hay nada que avisar.
-    return max <= venta.fecha.slice(0, 10)
+    return max <= hoyISO(new Date(venta.fecha))
       ? null
-      : `acredita el ${new Date(`${max}T00:00:00`).toLocaleDateString('es-AR')}`
+      : `acredita el ${formatearFecha(max)}`
   })()
 
   function anular() {
@@ -293,7 +295,7 @@ export function VentaDetalleView({
                   <Tr key={c.id_cuota_financiada}>
                     <Td className="px-2 py-2 font-mono text-xs">#{c.numero}</Td>
                     <Td className="px-2 py-2">
-                      {new Date(`${c.fecha_vencimiento}T00:00:00`).toLocaleDateString('es-AR')}
+                      {formatearFecha(c.fecha_vencimiento)}
                     </Td>
                     <Td align="right" className="px-2 py-2 font-mono">{money(Number(c.monto))}</Td>
                     <Td align="right" className="px-2 py-2 font-mono text-muted">
@@ -339,7 +341,7 @@ export function VentaDetalleView({
                 <div>
                   <div className="font-medium">{TIPO_COMPROBANTE_LABEL[c.tipo]} — {c.numero}</div>
                   <div className="text-xs text-muted">
-                    Emitido: {new Date(c.fecha_emision).toLocaleString('es-AR')}
+                    Emitido: {formatearFechaHora(c.fecha_emision)}
                   </div>
                 </div>
               </li>

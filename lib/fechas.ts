@@ -7,7 +7,7 @@
  * registrar y filtrar ventas con la fecha equivocada. `aFechaLocal` usa los
  * getters locales, que es lo correcto para un día calendario.
  */
-import { hoyISO } from '@/lib/utils/hoy'
+import { hoyISO, ZONA_HORARIA } from '@/lib/utils/hoy'
 
 /** Desfase del huso del comercio (`lib/utils/hoy.ts`). Argentina no usa horario de verano. */
 const DESFASE_COMERCIO = '-03:00'
@@ -114,18 +114,72 @@ export function periodoAnterior(desde: string, hasta: string): RangoFechas {
   return { desde: aFechaLocal(pDesde), hasta: aFechaLocal(pHasta) }
 }
 
-/**
- * Formatea una fecha calendario `YYYY-MM-DD` a `es-AR` sin corrimiento UTC.
- * `new Date('2026-11-25')` se interpreta como medianoche UTC y en UTC-3 muestra
- * el día anterior; construir la fecha en hora local evita ese corrimiento.
- */
+const FORMATO_HORA_CAMPO = new Intl.DateTimeFormat('es-AR', {
+  timeZone: ZONA_HORARIA,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/** El `DatePicker` devuelve la hora sin huso y la base la leería en UTC. */
+export function instanteDeFechaHora(valor: string): string {
+  return `${valor.slice(0, 16)}:00${DESFASE_COMERCIO}`
+}
+
+export function fechaHoraEnDias(dias: number, ahora: Date = new Date()): string {
+  const d = new Date(ahora.getTime() + dias * 24 * 60 * 60 * 1000)
+  return `${hoyISO(d)}T${FORMATO_HORA_CAMPO.format(d)}`
+}
+
+export function enUnMes(hoy = hoyDelComercio()): string {
+  return aFechaLocal(new Date(hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate()))
+}
+
+const VACIO = '—'
+
+const FORMATO_DIA = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC' })
+const FORMATO_MES = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', month: 'long' })
+const FORMATO_MES_ANIO = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'UTC',
+  month: 'long',
+  year: 'numeric',
+})
+const FORMATO_INSTANTE = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_HORARIA })
+const FORMATO_INSTANTE_HORA = new Intl.DateTimeFormat('es-AR', {
+  timeZone: ZONA_HORARIA,
+  day: 'numeric',
+  month: 'numeric',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  // `es-AR` usa 12 horas por defecto, sin a. m./p. m.
+  hourCycle: 'h23',
+})
+
+function diaEnUtc(dia: string): Date {
+  const [anio, mes, d] = dia.split('-').map(Number)
+  return new Date(Date.UTC(anio, mes - 1, d))
+}
+
+/** `YYYY-MM-DD` es un día de calendario y no lleva huso; con hora es un instante y sí. */
 export function formatearFecha(fecha: string | null | undefined): string {
-  if (!fecha) return '—'
-  const parteFecha = fecha.slice(0, 10)
-  if (!esFechaValida(parteFecha)) {
-    const d = new Date(fecha)
-    return Number.isNaN(d.getTime()) ? fecha : d.toLocaleDateString('es-AR')
-  }
-  const [anio, mes, dia] = parteFecha.split('-').map(Number)
-  return new Date(anio, mes - 1, dia).toLocaleDateString('es-AR')
+  if (!fecha) return VACIO
+  if (esFechaValida(fecha)) return FORMATO_DIA.format(diaEnUtc(fecha))
+  const instante = new Date(fecha)
+  return Number.isNaN(instante.getTime()) ? fecha : FORMATO_INSTANTE.format(instante)
+}
+
+export function formatearFechaHora(fecha: string | null | undefined): string {
+  if (!fecha || esFechaValida(fecha)) return formatearFecha(fecha)
+  const instante = new Date(fecha)
+  return Number.isNaN(instante.getTime()) ? fecha : FORMATO_INSTANTE_HORA.format(instante)
+}
+
+export function formatearMes(dia: string): string {
+  return FORMATO_MES.format(diaEnUtc(`${dia.slice(0, 7)}-01`))
+}
+
+export function formatearMesAnio(mes: string): string {
+  return FORMATO_MES_ANIO.format(diaEnUtc(`${mes.slice(0, 7)}-01`))
 }

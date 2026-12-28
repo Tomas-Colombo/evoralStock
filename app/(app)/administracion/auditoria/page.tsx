@@ -1,5 +1,6 @@
 import { Topbar } from '@/components/shell/Topbar'
 import { verifySession } from '@/lib/dal/session'
+import { esFechaValida, inicioDelDia, inicioDelDiaSiguiente } from '@/lib/fechas'
 import {
   listAuditoria,
   listEntidadesAuditoria,
@@ -13,14 +14,14 @@ export default async function AuditoriaPage(props: {
 }) {
   const session = await verifySession()
   const sp = await props.searchParams
+  const desde = esFechaValida(sp.desde) ? sp.desde : ''
+  const hasta = esFechaValida(sp.hasta) ? sp.hasta : ''
   const page = Math.max(1, Number(sp.page ?? '1') || 1)
   const [auditoriaPage, entidades] = await Promise.all([
     listAuditoria({
       entidad: sp.entidad,
-      desde: sp.desde ? new Date(sp.desde).toISOString() : undefined,
-      hasta: sp.hasta
-        ? new Date(new Date(sp.hasta).setHours(23, 59, 59, 999)).toISOString()
-        : undefined,
+      desde: desde ? inicioDelDia(desde) : undefined,
+      hastaExclusivo: hasta ? inicioDelDiaSiguiente(hasta) : undefined,
       page,
       pageSize: PAGE_SIZE,
     }),
@@ -36,8 +37,8 @@ export default async function AuditoriaPage(props: {
           entidades={entidades}
           filtros={{
             entidad: sp.entidad ?? '',
-            desde: sp.desde ?? '',
-            hasta: sp.hasta ?? '',
+            desde,
+            hasta,
           }}
           page={page}
           pageSize={PAGE_SIZE}

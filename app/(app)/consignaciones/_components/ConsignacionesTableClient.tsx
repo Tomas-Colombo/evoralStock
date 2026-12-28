@@ -19,6 +19,7 @@ import {
 } from '../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
+import { formatearFecha } from '@/lib/fechas'
 
 /**
  * Tabla del listado de devoluciones con las acciones del lote en la fila.
@@ -109,7 +110,7 @@ export function ConsignacionesTableClient({
               const activa = r.estado === 'activa'
               return (
                 <Tr key={r.id_consignacion}>
-                  <Td>{new Date(r.fecha).toLocaleDateString('es-AR')}</Td>
+                  <Td>{formatearFecha(r.fecha)}</Td>
                   <Td>{r.proveedor?.nombre ?? '—'}</Td>
                   <Td align="right" className="font-mono">
                     {r.pendientes > 0 ? (

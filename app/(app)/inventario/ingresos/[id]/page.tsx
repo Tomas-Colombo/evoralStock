@@ -26,6 +26,7 @@ import { capacidades } from '@/lib/modulos/capacidades'
 import { hoyISO } from '@/lib/utils/hoy'
 import { IngresoDetalleView } from './_components/IngresoDetalleView'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
+import { formatearFecha } from '@/lib/fechas'
 
 export default async function IngresoDetallePage(props: {
   params: Promise<{ id: string }>
@@ -92,7 +93,7 @@ export default async function IngresoDetallePage(props: {
   return (
     <>
       <Topbar
-        title={`Ingreso ${new Date(ingreso.fecha).toLocaleDateString('es-AR')}`}
+        title={`Ingreso ${formatearFecha(ingreso.fecha)}`}
         session={session}
         backHref={safeBackHref(from, '/inventario/ingresos')}
         actions={

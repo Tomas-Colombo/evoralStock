@@ -1,6 +1,7 @@
 import { Card } from '@/components/ui/Card'
 import { formatearRemitoConParte } from '@/lib/inventario/dominio/remito'
 import type { IngresoMercaderiaRow, ProveedorRow } from '@/lib/types/inventario'
+import { formatearFechaHora } from '@/lib/fechas'
 
 /** Datos de cabecera del ingreso: proveedor, tipo, remito y fecha. */
 export function IngresoDatos({
@@ -27,7 +28,7 @@ export function IngresoDatos({
       </div>
       <div>
         <div className="text-xs uppercase text-muted font-mono">Fecha</div>
-        <div className="mt-1">{new Date(ingreso.fecha).toLocaleString('es-AR')}</div>
+        <div className="mt-1">{formatearFechaHora(ingreso.fecha)}</div>
       </div>
     </Card>
   )

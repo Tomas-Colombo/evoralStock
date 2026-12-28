@@ -4,7 +4,13 @@ import {
   aFechaLocal,
   anioActual,
   esFechaValida,
+  enUnMes,
+  fechaHoraEnDias,
   formatearFecha,
+  formatearFechaHora,
+  formatearMes,
+  formatearMesAnio,
+  instanteDeFechaHora,
   hoyRango,
   inicioDelDia,
   inicioDelDiaSiguiente,
@@ -172,14 +178,68 @@ describe('bordes del rango', () => {
 })
 
 describe('formatearFecha', () => {
-  it('formatea YYYY-MM-DD sin corrimiento UTC', () => {
-    expect(formatearFecha('2026-11-25')).toBe(new Date(2026, 10, 25).toLocaleDateString('es-AR'))
-    expect(formatearFecha('2026-01-01')).toBe(new Date(2026, 0, 1).toLocaleDateString('es-AR'))
+  it('muestra un día de calendario sin correrlo', () => {
+    expect(formatearFecha('2026-11-25')).toBe('25/11/2026')
+    expect(formatearFecha('2026-01-01')).toBe('1/1/2026')
+  })
+
+  it('muestra un instante con el día del comercio, no el de UTC', () => {
+    // 21:30 del 31/12 en Argentina: en UTC ya es 1/1/2027.
+    expect(formatearFecha('2027-01-01T00:30:00+00:00')).toBe('31/12/2026')
+    expect(formatearFecha('2026-12-31T21:30:00-03:00')).toBe('31/12/2026')
+    expect(formatearFecha('2026-12-31T03:00:00Z')).toBe('31/12/2026')
+  })
+
+  it('devuelve el texto tal cual si no es una fecha', () => {
+    expect(formatearFecha('sin dato')).toBe('sin dato')
   })
 
   it('devuelve — si es null, undefined o vacío', () => {
     expect(formatearFecha(null)).toBe('—')
     expect(formatearFecha(undefined)).toBe('—')
     expect(formatearFecha('')).toBe('—')
+  })
+})
+
+describe('formatearFechaHora', () => {
+  it('muestra la hora del comercio en 24 horas', () => {
+    expect(formatearFechaHora('2027-01-01T00:30:05Z')).toBe('31/12/2026, 21:30:05')
+    expect(formatearFechaHora('2026-12-31T03:05:00Z')).toBe('31/12/2026, 00:05:00')
+  })
+
+  it('no le inventa una hora a un día de calendario', () => {
+    expect(formatearFechaHora('2026-11-25')).toBe('25/11/2026')
+    expect(formatearFechaHora(null)).toBe('—')
+  })
+})
+
+describe('formatearMes y formatearMesAnio', () => {
+  it('aceptan mes o día y no se corren al mes anterior', () => {
+    expect(formatearMes('2026-09-01')).toBe('septiembre')
+    expect(formatearMesAnio('2026-09')).toBe('septiembre de 2026')
+    expect(formatearMesAnio('2026-01-31')).toBe('enero de 2026')
+  })
+})
+
+describe('enUnMes', () => {
+  it('suma un mes y cruza el año', () => {
+    expect(enUnMes(new Date(2026, 8, 10))).toBe('2026-10-10')
+    expect(enUnMes(new Date(2026, 11, 5))).toBe('2027-01-05')
+  })
+})
+
+describe('instanteDeFechaHora', () => {
+  it('lee la hora elegida como hora del comercio', () => {
+    expect(new Date(instanteDeFechaHora('2026-12-01T10:00')).toISOString()).toBe(
+      '2026-12-01T13:00:00.000Z',
+    )
+    expect(formatearFechaHora(instanteDeFechaHora('2026-12-31T23:59'))).toBe('31/12/2026, 23:59:00')
+  })
+})
+
+describe('fechaHoraEnDias', () => {
+  it('conserva la hora del comercio y cruza el mes', () => {
+    // 21:30 del 29/12 en Argentina: en UTC ya es 30/12.
+    expect(fechaHoraEnDias(3, new Date('2026-12-30T00:30:00Z'))).toBe('2027-01-01T21:30')
   })
 })

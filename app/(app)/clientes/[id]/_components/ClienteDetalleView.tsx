@@ -16,6 +16,7 @@ import type { VentaRow } from '@/lib/types/ventas'
 import { EditarClienteModal } from '../../_components/EditarClienteModal'
 import { Card } from '@/components/ui/Card'
 import { TableFrame } from '@/components/ui/TableParts'
+import { formatearFecha } from '@/lib/fechas'
 
 const RESERVA_VARIANT: Record<
   EstadoReserva,
@@ -62,7 +63,7 @@ export function ClienteDetalleView({
       label: 'Fecha',
       render: (v) => (
         <Link href={`/ventas/${v.id_venta}`} className="hover:underline">
-          {new Date(v.fecha).toLocaleDateString('es-AR')}
+          {formatearFecha(v.fecha)}
         </Link>
       ),
     },
@@ -95,14 +96,14 @@ export function ClienteDetalleView({
       label: 'Fecha',
       render: (r) => (
         <Link href={`/ventas/reservas/${r.id_reserva}`} className="hover:underline">
-          {new Date(r.fecha).toLocaleDateString('es-AR')}
+          {formatearFecha(r.fecha)}
         </Link>
       ),
     },
     {
       key: 'vence',
       label: 'Vence',
-      render: (r) => new Date(r.fecha_vencimiento).toLocaleDateString('es-AR'),
+      render: (r) => formatearFecha(r.fecha_vencimiento),
     },
     {
       key: 'estado',

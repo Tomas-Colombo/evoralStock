@@ -28,6 +28,7 @@ import { Card } from '@/components/ui/Card'
 import { BuscadorVentas } from './_components/BuscadorVentas'
 import { TablaVentas } from './_components/TablaVentas'
 import { TarjetasVentas } from './_components/TarjetasVentas'
+import { formatearFecha } from '@/lib/fechas'
 
 const PAGE_SIZE = 50
 
@@ -154,7 +155,6 @@ export default async function VentasHome(props: {
 
   const proximasVencer = contarProximasAVencer(reservasActivas)
 
-  const fmtDia = (f: string) => new Date(`${f}T12:00:00`).toLocaleDateString('es-AR')
 
   return (
     <>
@@ -355,7 +355,7 @@ export default async function VentasHome(props: {
                 </h3>
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-xs text-muted">
-                    {fmtDia(desde)} → {fmtDia(hasta)}
+                    {formatearFecha(desde)} → {formatearFecha(hasta)}
                     {resumen.anuladas > 0 &&
                       ` · ${resumen.anuladas} anulada${resumen.anuladas === 1 ? '' : 's'}`}
                   </span>

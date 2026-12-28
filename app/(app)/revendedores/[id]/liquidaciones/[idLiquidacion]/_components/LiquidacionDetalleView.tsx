@@ -13,6 +13,7 @@ import type { CuentaDestinoRow } from '@/lib/types/cobros'
 import { formatearMoneda } from '@/lib/utils/moneda'
 import { PagoLiquidacionModal } from './PagoLiquidacionModal'
 import { Card } from '@/components/ui/Card'
+import { formatearFecha } from '@/lib/fechas'
 
 interface LiquidacionDetalleViewProps {
   data: LiquidacionConDetalle
@@ -37,7 +38,7 @@ export function LiquidacionDetalleView({
       label: 'Fecha venta',
       render: (l) => (
         <span className="font-mono text-xs">
-          {new Date(l.fecha_venta).toLocaleDateString('es-AR')}
+          {formatearFecha(l.fecha_venta)}
         </span>
       ),
     },
@@ -93,7 +94,7 @@ export function LiquidacionDetalleView({
         <Kpi
           label="Estado"
           value={esPagada ? 'Pagada' : 'Pendiente'}
-          sub={`Generada el ${new Date(liquidacion.fecha_liquidacion).toLocaleDateString('es-AR')}`}
+          sub={`Generada el ${formatearFecha(liquidacion.fecha_liquidacion)}`}
         />
       </div>
 
@@ -103,8 +104,8 @@ export function LiquidacionDetalleView({
           <div>
             <h2 className="font-display text-lg">Estado de liquidación</h2>
             <p className="text-sm text-muted">
-              Período: {new Date(liquidacion.periodo_desde).toLocaleDateString('es-AR')} →{' '}
-              {new Date(liquidacion.periodo_hasta).toLocaleDateString('es-AR')}
+              Período: {formatearFecha(liquidacion.periodo_desde)} →{' '}
+              {formatearFecha(liquidacion.periodo_hasta)}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -123,7 +124,7 @@ export function LiquidacionDetalleView({
             <div>
               <span className="text-xs uppercase font-mono text-muted">Fecha de pago</span>
               <div className="mt-1 font-mono font-medium">
-                {new Date(pago.fecha).toLocaleDateString('es-AR')}
+                {formatearFecha(pago.fecha)}
               </div>
             </div>
             <div>

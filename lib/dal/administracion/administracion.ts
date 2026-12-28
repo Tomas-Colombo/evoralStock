@@ -258,7 +258,7 @@ async function borrarLogosViejos(
 export async function listAuditoria(opts: {
   entidad?: string
   desde?: string
-  hasta?: string
+  hastaExclusivo?: string
   page: number
   pageSize: number
 }): Promise<{ rows: AuditoriaConActor[]; total: number }> {
@@ -275,7 +275,7 @@ export async function listAuditoria(opts: {
     .range(from, to)
   if (opts.entidad) q = q.eq('entidad', opts.entidad)
   if (opts.desde) q = q.gte('ts', opts.desde)
-  if (opts.hasta) q = q.lte('ts', opts.hasta)
+  if (opts.hastaExclusivo) q = q.lt('ts', opts.hastaExclusivo)
 
   const { data: rawRows, count, error } = await q
   if (error) throw new Error(`listAuditoria: ${error.message}`)

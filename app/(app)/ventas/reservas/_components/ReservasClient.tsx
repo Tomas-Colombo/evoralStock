@@ -17,6 +17,7 @@ import { vencerReservasAction } from '../../actions'
 import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
+import { formatearFecha } from '@/lib/fechas'
 
 type Row = ReservaRow & {
   cliente: { id_cliente: string; nombre: string } | null
@@ -77,16 +78,16 @@ export function ReservasClient({ rows }: { rows: Row[] }) {
               {rows.map((r) => (
                 <Tr key={r.id_reserva}>
                   <Td>{nombreCliente(r.cliente)}</Td>
-                  <Td>{new Date(r.fecha).toLocaleDateString('es-AR')}</Td>
+                  <Td>{formatearFecha(r.fecha)}</Td>
                   <Td>
-                    {new Date(r.fecha_vencimiento).toLocaleDateString('es-AR')}
+                    {formatearFecha(r.fecha_vencimiento)}
                   </Td>
                   <Td align="right" className="font-mono">{r.items_count}</Td>
                   <Td>
                     {r.estado_reserva === 'activa' ? (
                       <ReservaMark
                         label={ESTADO_RESERVA_LABEL.activa}
-                        vence={new Date(r.fecha_vencimiento).toLocaleDateString('es-AR')}
+                        vence={formatearFecha(r.fecha_vencimiento)}
                       />
                     ) : (
                       <Badge variant={ESTADO_RESERVA_VARIANT[r.estado_reserva]}>

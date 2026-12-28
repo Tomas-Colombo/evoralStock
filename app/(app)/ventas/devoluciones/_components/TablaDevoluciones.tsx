@@ -2,11 +2,9 @@ import { Badge } from '@/components/ui/Badge'
 import { anchoMontos, MontoColumna } from '@/components/ui/MontoColumna'
 import { DataTable, TBody, Td, Th, THead, Tr } from '@/components/ui/TableParts'
 import type { DevolucionCambioRow } from '@/lib/dal/ventas/devolucion-cambio'
-import { ZONA_HORARIA } from '@/lib/utils/hoy'
 import { PrendaCelda } from '@/components/ventas/PrendaCelda'
 import { VentaCelda } from '@/components/ventas/VentaCelda'
-
-const FORMATO_FECHA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_HORARIA })
+import { formatearFecha } from '@/lib/fechas'
 
 /** Una fila por prenda que volvió, con lo que se llevó el cliente si fue un cambio. */
 export function TablaDevoluciones({
@@ -44,7 +42,7 @@ export function TablaDevoluciones({
         <TBody>
           {filas.map((f) => (
             <Tr key={f.id_movimiento}>
-              <Td className="whitespace-nowrap">{FORMATO_FECHA.format(new Date(f.fecha))}</Td>
+              <Td className="whitespace-nowrap">{formatearFecha(f.fecha)}</Td>
               <Td>{f.tipo === 'cambio' ? 'Cambio' : 'Devolución'}</Td>
               <Td>
                 <PrendaCelda

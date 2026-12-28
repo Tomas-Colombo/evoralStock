@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
 import { construirLibroExcel } from '@/lib/export/excel'
 import { descargarExcel } from '@/lib/export/descargarExcel'
-import { aFechaLocal } from '@/lib/fechas'
+import { aFechaLocal, formatearFecha } from '@/lib/fechas'
 import type {
   PanelRevendedoraRow,
 } from '@/lib/types/revendedoras'
@@ -194,7 +194,7 @@ export function RevendedorasPanelView({
       label: 'Última venta',
       render: (r) => (
         <span className="text-sm text-muted">
-          {r.fecha_ultima_venta ? new Date(r.fecha_ultima_venta).toLocaleDateString('es-AR') : '—'}
+          {formatearFecha(r.fecha_ultima_venta)}
         </span>
       ),
     },

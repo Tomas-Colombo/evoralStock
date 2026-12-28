@@ -13,6 +13,7 @@ import {
 import { ReservaDetalleActions } from './_components/ReservaDetalleActions'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
+import { formatearFecha, formatearFechaHora } from '@/lib/fechas'
 
 export default async function ReservaDetallePage(props: {
   params: Promise<{ id: string }>
@@ -25,7 +26,7 @@ export default async function ReservaDetallePage(props: {
   return (
     <>
       <Topbar
-        title={`Reserva ${new Date(reserva.fecha).toLocaleDateString('es-AR')}`}
+        title={`Reserva ${formatearFecha(reserva.fecha)}`}
         session={session}
         backHref="/ventas/reservas"
         actions={
@@ -42,11 +43,11 @@ export default async function ReservaDetallePage(props: {
           </div>
           <div>
             <div className="text-xs uppercase font-mono text-muted">Fecha</div>
-            <div className="mt-1">{new Date(reserva.fecha).toLocaleString('es-AR')}</div>
+            <div className="mt-1">{formatearFechaHora(reserva.fecha)}</div>
           </div>
           <div>
             <div className="text-xs uppercase font-mono text-muted">Vence</div>
-            <div className="mt-1">{new Date(reserva.fecha_vencimiento).toLocaleString('es-AR')}</div>
+            <div className="mt-1">{formatearFechaHora(reserva.fecha_vencimiento)}</div>
           </div>
           <div className="flex flex-wrap items-end justify-end gap-2">
             {reserva.estado_reserva === 'activa' && (

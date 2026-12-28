@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/Badge'
 import { DataTable, TBody, Td, TFoot, Th, THead, Tr, TableFrame } from '@/components/ui/TableParts'
 import type { IngresoConResumen } from '@/lib/types/inventario'
+import { formatearFecha } from '@/lib/fechas'
 
 function fmtArs(valor: number): string {
   return `$ ${Number(valor).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`
@@ -57,7 +58,7 @@ export function PartesFacturaCard({
                     </div>
                   </Td>
                   <Td className="text-xs text-muted">
-                    {new Date(p.fecha).toLocaleDateString('es-AR')}
+                    {formatearFecha(p.fecha)}
                   </Td>
                   <Td align="right" className="font-mono">{p.total_cantidad}</Td>
                   {puedeVerCostos && (

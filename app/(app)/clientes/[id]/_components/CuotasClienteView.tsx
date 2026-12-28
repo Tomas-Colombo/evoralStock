@@ -25,6 +25,7 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { Card } from '@/components/ui/Card'
 import { TableFrame } from '@/components/ui/TableParts'
 import { parsearDecimal } from '@/lib/utils/numero'
+import { formatearFecha, formatearMes, formatearMesAnio } from '@/lib/fechas'
 
 const VARIANT: Record<EstadoCuota, 'success' | 'info' | 'warning' | 'danger' | 'neutral'> = {
   pendiente: 'info',
@@ -193,8 +194,8 @@ export function CuotasClienteView({
         const vencida = esDeuda(c.estado) && c.fecha_vencimiento < hoy
         return (
           <div className={vencida ? 'text-alerta-ink' : ''}>
-            <div>{fecha(c.fecha_vencimiento)}</div>
-            <div className="text-xs text-muted capitalize">{mesLargo(c.fecha_vencimiento)}</div>
+            <div>{formatearFecha(c.fecha_vencimiento)}</div>
+            <div className="text-xs text-muted capitalize">{formatearMes(c.fecha_vencimiento)}</div>
           </div>
         )
       },
@@ -370,7 +371,7 @@ export function CuotasClienteView({
                     >
                       Compra del{' '}
                       {g.fecha
-                        ? new Date(g.fecha).toLocaleDateString('es-AR')
+                        ? formatearFecha(g.fecha)
                         : 'fecha desconocida'}
                     </Link>
                     <span className="ml-2 text-xs text-muted">
@@ -437,7 +438,7 @@ export function CuotasClienteView({
         {cobrando && (
           <div className="space-y-3">
             <div className="rounded-md border border-border bg-card-2 px-3 py-2 text-sm text-muted">
-              Cuota #{cobrando.numero} · vence {fecha(cobrando.fecha_vencimiento)} · saldo{' '}
+              Cuota #{cobrando.numero} · vence {formatearFecha(cobrando.fecha_vencimiento)} · saldo{' '}
               <span className="font-mono text-text">{money(saldoActual)}</span>
             </div>
 
@@ -549,7 +550,7 @@ export function CuotasClienteView({
                       className="flex items-center justify-between gap-2"
                     >
                       <span className={c.numero === incobrable.numero ? 'font-medium' : ''}>
-                        Cuota #{c.numero} · vence {fecha(c.fecha_vencimiento)}
+                        Cuota #{c.numero} · vence {formatearFecha(c.fecha_vencimiento)}
                       </span>
                       <span className="font-mono">{money(saldoCuota(c))}</span>
                     </li>
@@ -590,18 +591,7 @@ export function CuotasClienteView({
   )
 }
 
-function fecha(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('es-AR')
-}
-
-/** `2026-09-10` → `septiembre`. */
-function mesLargo(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('es-AR', { month: 'long' })
-}
-
-/** `2026-09` → `Septiembre 2026`. */
 function nombreMes(mes: string): string {
-  const d = new Date(`${mes}-01T00:00:00`)
-  const s = d.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
+  const s = formatearMesAnio(mes)
   return s.charAt(0).toUpperCase() + s.slice(1)
 }

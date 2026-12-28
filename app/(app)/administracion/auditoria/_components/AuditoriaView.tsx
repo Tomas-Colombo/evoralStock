@@ -9,6 +9,7 @@ import type { AuditoriaConActor } from '@/lib/types/administracion'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { FiltroPeriodo } from '@/components/shell/FiltroPeriodo'
 import { PaginacionUrl } from '@/components/filtros/PaginacionUrl'
+import { formatearFechaHora } from '@/lib/fechas'
 
 /**
  * Visor de auditoría (Etapa 9 §L140). Read-only.
@@ -88,7 +89,7 @@ export function AuditoriaView({
               {rows.map((r) => (
                 <Tr key={r.id_auditoria}>
                   <Td className="whitespace-nowrap text-xs">
-                    {new Date(r.ts).toLocaleString('es-AR')}
+                    {formatearFechaHora(r.ts)}
                   </Td>
                   <Td>
                     {r.actor_nombre || r.actor_email || <span className="text-muted">(sistema)</span>}
@@ -131,7 +132,7 @@ export function AuditoriaView({
               <Meta label="Entidad" value={detalle.entidad} />
               <Meta label="Acción" value={detalle.accion} />
               <Meta label="ID entidad" value={detalle.entidad_id ?? '—'} mono />
-              <Meta label="Fecha" value={new Date(detalle.ts).toLocaleString('es-AR')} />
+              <Meta label="Fecha" value={formatearFechaHora(detalle.ts)} />
               <Meta label="Actor" value={detalle.actor_email ?? '(sistema)'} />
               <Meta label="IP" value={detalle.ip ?? '—'} mono />
             </div>

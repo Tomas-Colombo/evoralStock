@@ -12,6 +12,7 @@ import {
 } from '@/lib/inventario/dominio/etiquetas'
 import type { CorreccionCostoDetalle } from '@/lib/dal/inventario/correccion-costo'
 import type { IngresoMercaderiaDetalleRow } from '@/lib/types/inventario'
+import { formatearFecha } from '@/lib/fechas'
 
 interface IngresoLineasTableProps {
   idIngreso?: string
@@ -163,7 +164,7 @@ export function IngresoLineasTable({
                               {[
                                 corr.motivo ? `Motivo: ${corr.motivo}` : null,
                                 corr.usuarioNombre ?? null,
-                                new Date(corr.createdAt).toLocaleDateString('es-AR'),
+                                formatearFecha(corr.createdAt),
                               ]
                                 .filter(Boolean)
                                 .join(' · ')}

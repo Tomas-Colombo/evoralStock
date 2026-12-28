@@ -10,6 +10,7 @@ import {
 } from '@/lib/types/rendiciones'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
+import { formatearFecha } from '@/lib/fechas'
 
 export default async function RendicionesPage() {
   const session = await verifySession()
@@ -68,17 +69,13 @@ export default async function RendicionesPage() {
                 {rows.map((r) => (
                   <Tr key={r.id_rendicion}>
                     <Td>
-                      {new Date(r.fecha_generacion).toLocaleDateString('es-AR')}
+                      {formatearFecha(r.fecha_generacion)}
                     </Td>
                     <Td>{r.proveedor?.nombre ?? '—'}</Td>
                     <Td className="text-xs text-muted">
-                      {r.periodo_desde
-                        ? new Date(r.periodo_desde).toLocaleDateString('es-AR')
-                        : '—'}{' '}
+                      {formatearFecha(r.periodo_desde)}{' '}
                       →{' '}
-                      {r.periodo_hasta
-                        ? new Date(r.periodo_hasta).toLocaleDateString('es-AR')
-                        : '—'}
+                      {formatearFecha(r.periodo_hasta)}
                     </Td>
                     <Td align="right" className="font-mono">{r.cantidad_lineas}</Td>
                     <Td align="right" className="font-mono font-semibold">
@@ -88,7 +85,7 @@ export default async function RendicionesPage() {
                       <Badge variant={ESTADO_RENDICION_VARIANT[r.estado]}>{ESTADO_RENDICION_LABEL[r.estado]}</Badge>
                       {r.fecha_pago && (
                         <div className="text-xs text-muted mt-1">
-                          {new Date(r.fecha_pago).toLocaleDateString('es-AR')}
+                          {formatearFecha(r.fecha_pago)}
                         </div>
                       )}
                     </Td>

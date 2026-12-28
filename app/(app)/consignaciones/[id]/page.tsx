@@ -14,6 +14,7 @@ import {
 } from '@/lib/types/consignaciones'
 import { ConsignacionDetalleView } from './_components/ConsignacionDetalleView'
 import { safeBackHref } from '@/lib/utils/safeBackHref'
+import { formatearFecha } from '@/lib/fechas'
 
 export default async function ConsignacionDetallePage(props: {
   params: Promise<{ id: string }>
@@ -37,7 +38,7 @@ export default async function ConsignacionDetallePage(props: {
   return (
     <>
       <Topbar
-        title={`Consignación ${new Date(cons.fecha).toLocaleDateString('es-AR')}`}
+        title={`Consignación ${formatearFecha(cons.fecha)}`}
         session={session}
         backHref={safeBackHref(from, '/consignaciones')}
         actions={

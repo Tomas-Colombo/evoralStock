@@ -19,6 +19,7 @@ import { mensajeDeError } from '@/lib/errores/mensajes'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { NuevaCategoriaGastoInline } from '../../_components/NuevaCategoriaGastoInline'
+import { formatearFecha } from '@/lib/fechas'
 
 interface Cat {
   id: string
@@ -198,7 +199,7 @@ export function PresupuestosView({ initial }: { initial: Cat[] }) {
                         {c.fechaBaja && (
                           <span className="text-muted">
                             {' · '}
-                            {new Date(c.fechaBaja).toLocaleDateString('es-AR')}
+                            {formatearFecha(c.fechaBaja)}
                           </span>
                         )}
                       </span>
