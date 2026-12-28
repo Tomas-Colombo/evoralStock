@@ -150,8 +150,8 @@ misma casilla. `sp_revaluar_costos_usd_vigentes` suma `p_actualizar_precio boole
 La cotización esperada MUST compararse aunque la casilla esté destildada, porque también decide
 los costos. Si difiere de la vigente → `precios-cambiaron`. Nula se acepta: es la versión publicada.
 
-Los costos se escriben producto por producto (DR-PRE-11), bloqueando en orden de `id_producto`:
-hoy el `for update` no tiene orden. Los precios se escriben una sola vez, al final y en conjunto.
+Los costos se escriben en conjunto desde el núcleo único (DR-PRE-11), bloqueando en orden de `id_producto`.
+Los precios se escriben una sola vez, al final y en conjunto.
 
 - **Feliz**: G5, resumen y resultado.
 - **N1**: con `precios.editar_cotizacion` y `ver_costos` pero sin permisos de precio → cambian los costos, los precios quedan pendientes y el resumen lo dice.
@@ -266,7 +266,7 @@ DEFINER. Para la revendedora filtran por diseño: 0 filas.
 - Número: el siguiente libre al aplicar. Skill `migracion-supabase` antes de escribir.
 - `alter type tipo_valor_regla add value 'precio_fijo'` va **sola en su migración**: no se puede usar un valor nuevo en la misma transacción que lo agrega. No es reversible; el DOWN lo declara con `-- NOTE:`.
 - Al agregar parámetros: `drop function` de la firma anterior, recrear, y repetir `revoke` y `grant`.
-- Ningún conjunto de **precios** se escribe en un bucle fila por fila. Los costos sí, por DR-PRE-11: solo dentro de `sp_confirmar_ingreso`, `sp_completar_costo_ingreso` y `sp_revaluar_costos_usd_vigentes`.
+- Ningún conjunto de **costos** o **precios** se escribe en un bucle fila por fila.
 - Todo bloqueo de varios productos va en orden de `id_producto`: primero el costo y después el producto.
 - Una función que la versión publicada usa MUST seguir aceptando sus llamadas y devolviendo la misma forma hasta el push.
 

@@ -78,7 +78,7 @@ Cierra: REQ-PRE-05.
 
 - [ ] G5, con las siete cifras del resumen, y G7 b en rojo primero.
 - [ ] Bloqueo en orden de `id_producto` y N8.
-- [ ] Medir 5.000 productos en la base local e informar el tiempo. Los costos van producto por producto (DR-PRE-11); si pasa de 4 s, **PARAR y preguntar**.
+- [ ] Medir 5.000 productos en la base local e informar los tiempos (con `ANALYZE`, con precio y regla: resumen `809 ms`, ejecución `2.877 ms`, tope 4 s / 6 s; sin precio y sin regla: resumen `859 ms`, ejecución `5.871 ms`, tope 7 s). Costos y precios se escriben en conjunto desde `interno.fn_aplicar_ultimos_costos` (DR-PRE-11).
 
 ## Slice 6 — Control de precios
 

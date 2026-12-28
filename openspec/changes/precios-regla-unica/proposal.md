@@ -49,9 +49,9 @@ mueve. Sin regla, el precio queda como está.
 - **DR-PRE-10 — Se aplica lo que la persona vio.** El resumen lleva una huella de los precios que
   muestra. Al confirmar se compara con lo que se va a escribir; si difiere, no se guarda nada
   y se vuelve a mostrar el resumen. Mismo criterio que `stock-cambio` en la baja de productos.
-- **DR-PRE-11 — Un costo se escribe producto por producto; los precios, en conjunto.** Un costo se
-  escribe solo por `sp_aplicar_ultimo_costo`, porque ahí viven el historial, las unidades y la
-  auditoría: escribirlo en conjunto sería copiar esa regla. Es la única excepción.
+- **DR-PRE-11 — Costos y precios en conjunto desde un único núcleo.** Los costos y los precios se
+  escriben en conjunto, desde un único núcleo (`interno.fn_aplicar_ultimos_costos` e
+  `interno.fn_aplicar_precios`). Escribir un solo producto es llamar a ese núcleo con uno.
 - **DR-PRE-12 — Pendientes y avisos son cosas distintas.** Un pendiente se resuelve aplicando o
   poniendo un precio, y suma al contador. "Sin regla" y "Precio menor al costo" pueden ser
   decisiones del negocio: se muestran como avisos y no suman.

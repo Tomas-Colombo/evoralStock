@@ -158,7 +158,10 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 1 (REQ-PRE-01, N1–N
       'interno.fn_precios_proyectados,public.fn_sellar_precio_inicial',
     )
     expect(runPsql(queryLlamadores('resolver_regla_margen'))).toBe(
-      'interno.fn_precios_proyectados,public.fn_sellar_precio_inicial,public.sp_marcar_precio_desactualizado_by_regla',
+      'public.fn_sellar_precio_inicial,public.sp_marcar_precio_desactualizado_by_regla',
+    )
+    expect(runPsql(queryLlamadores('fn_resolver_reglas_margen'))).toBe(
+      'interno.fn_precios_proyectados,public.resolver_regla_margen',
     )
 
     const conExtra = runPsql(

@@ -712,6 +712,8 @@ describe.skipIf(!hasTestDb)('precios-regla-unica — Slice 4 (REQ-PRE-04, G1c, G
       p_ids: [pUsd],
       p_revaluar_usd: true,
     })
+    expect(prevReact).toHaveLength(1)
+    expect(prevReact?.[0]?.cambia).toBe(true)
     expect(Number(prevReact?.[0]?.precio_nuevo)).toBe(28800)
     const { error: reactErr } = await admin.rpc('sp_set_producto_activo', {
       p_id_producto: pUsd,
