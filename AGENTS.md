@@ -64,8 +64,8 @@ Layers detail: `docs/capas.md`.
 - **Module doors**: from another module of `lib/`, import only `lib/<m>/publico.ts` (pure), `lib/<m>/servidor.ts`
   (server-only), `lib/types/<m>.ts` or `lib/validation/<m>.ts`; no cycles. `app/` and `components/` are
   exempt. Enforced by `tests/arquitectura-{puertas,ciclos}.test.ts`.
-- **Dates**: production runs in UTC. "Today", day ranges and timestamps shown use the store's zone: `hoyISO` and `ZONA_HORARIA`
-  (`lib/utils/hoy.ts`), `lib/fechas.ts`, SQL `fn_hoy_tenant()`. Never format a timestamp without `timeZone` (older screens do: do not copy).
+- **Dates**: production runs in UTC. "Today" and day ranges use the store's zone: `hoyISO` (`lib/utils/hoy.ts`), `lib/fechas.ts`,
+  SQL `fn_hoy_tenant()`. Show dates only via `formatearFecha` / `formatearFechaHora` (`lib/fechas.ts`). Enforced by `tests/arquitectura-fechas.test.ts`.
 - **Also enforced by tests**: money rounding only via `lib/utils/redondeo.ts`; text search inside `.or()`
   only via `filtroOrContiene`; explicit columns on tables with cost, never `select('*')`; files ≤500 lines.
 - **Reuse before writing (never broken)**: search `components/` first. Logic that

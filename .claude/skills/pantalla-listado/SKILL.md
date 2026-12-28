@@ -27,6 +27,7 @@ Load before adding a screen that lists records, or adding filters, search, pagin
 | --- | --- |
 | Period over sales | `resolverPeriodoVentas`: without `ventas.ver_historial` it forces today |
 | Other period | `inicioDelDia` and `inicioDelDiaSiguiente` from `lib/fechas.ts`, half-open range |
+| Showing a date | `formatearFecha` or `formatearFechaHora` from `lib/fechas.ts`, never a local formatter |
 | Text search over one column | `ilike` with `escaparPatronLike` |
 | Text search over several columns | `.or(filtroOrContiene(columns, text))` |
 | Totals or joins PostgREST cannot do | View or `rf_*`: load the `migracion-supabase` skill |
