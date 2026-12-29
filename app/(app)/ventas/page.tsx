@@ -155,6 +155,11 @@ export default async function VentasHome(props: {
 
   const proximasVencer = contarProximasAVencer(reservasActivas)
 
+  const vistaParams = new URLSearchParams()
+  for (const [clave, valor] of Object.entries(searchParams)) {
+    if (typeof valor === 'string' && valor) vistaParams.set(clave, valor)
+  }
+  const volverHref = vistaParams.size > 0 ? `/ventas?${vistaParams.toString()}` : '/ventas'
 
   return (
     <>
@@ -261,7 +266,7 @@ export default async function VentasHome(props: {
                   No se encontraron ventas para esa búsqueda.
                 </div>
               ) : (
-                <TablaVentas ventas={resultadoBusqueda.ventas} mostrarCanal={tieneModuloRevendedoras} />
+                <TablaVentas ventas={resultadoBusqueda.ventas} mostrarCanal={tieneModuloRevendedoras} from={volverHref} />
               )}
             </Card>
             {/* Buscando, lo primero es el resultado. */}
@@ -305,7 +310,7 @@ export default async function VentasHome(props: {
                       >
                         <div className="min-w-0">
                           <Link
-                            href={`/clientes/${a.id_cliente}?from=cuotas`}
+                            href={`/clientes/${a.id_cliente}?from=${encodeURIComponent(volverHref)}`}
                             className="block truncate font-medium hover:underline"
                           >
                             {a.cliente_nombre}
@@ -378,7 +383,7 @@ export default async function VentasHome(props: {
                     : 'No hay ventas en el período seleccionado.'}
                 </div>
               ) : (
-                <TablaVentas ventas={ventas} mostrarCanal={tieneModuloRevendedoras} />
+                <TablaVentas ventas={ventas} mostrarCanal={tieneModuloRevendedoras} from={volverHref} />
               )}
               {total > PAGE_SIZE && (
                 <div className="border-t border-border px-3">

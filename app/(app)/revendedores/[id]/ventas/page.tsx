@@ -47,7 +47,10 @@ export default async function RevendedoraVentasPage(props: {
             </span>
           </div>
 
-          <RevendedoraVentasTable rows={rows} />
+          <RevendedoraVentasTable
+            rows={rows}
+            volverHref={`/revendedores/${id}/ventas${page > 1 ? `?page=${page}` : ''}`}
+          />
         </Card>
       </main>
     </>

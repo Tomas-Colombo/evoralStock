@@ -53,10 +53,10 @@ test.describe('Cuotas', () => {
       await expect(cuotas.fila(nombreCli)).toBeVisible()
     })
 
-    // Caso 2: abrirCliente → la URL lleva ?from=cuotas y el link de volver regresa a /cuotas
-    await test.step('2. Navegación a la ficha con ?from=cuotas y retorno', async () => {
+    // Caso 2: abrirCliente → la URL lleva ?from=/cuotas y el link de volver regresa a /cuotas
+    await test.step('2. Navegación a la ficha con ?from=/cuotas y retorno', async () => {
       await cuotas.abrirCliente(nombreCli)
-      await expect(page).toHaveURL(/\/clientes\/[^/?]+\?from=cuotas/)
+      await expect(page).toHaveURL(/\/clientes\/[^/?]+\?from=%2Fcuotas/)
 
       const linkVolver = page.getByRole('link', { name: 'Volver' })
       await expect(linkVolver).toBeVisible()

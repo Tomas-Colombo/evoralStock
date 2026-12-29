@@ -14,13 +14,12 @@ import { nombreCliente } from '@/lib/types/clientes'
 import { ClienteDetalleView } from './_components/ClienteDetalleView'
 import { CuotasClienteView } from './_components/CuotasClienteView'
 import { hoyISO } from '@/lib/utils/hoy'
+import { safeBackHref } from '@/lib/utils/safeBackHref'
 
 /**
  * Ficha del cliente: quién es, cuánto compró y cuánto debe.
  *
- * `?from=cuotas` hace que "volver" regrese al panel de deuda. Se entra acá
- * desde dos lugares distintos y mandar siempre a `/clientes` obligaba a
- * rehacer el filtro del panel cada vez que se revisaba un deudor.
+ * `?from=` trae la URL de la pantalla de origen, con sus filtros, para "volver".
  */
 export default async function ClienteDetallePage(props: {
   params: Promise<{ id: string }>
@@ -29,6 +28,9 @@ export default async function ClienteDetallePage(props: {
   const session = await verifySession()
   const { id } = await props.params
   const { from } = await props.searchParams
+
+  const backHref = safeBackHref(from, '/clientes')
+  const volverHref = `/clientes/${id}?from=${encodeURIComponent(backHref)}`
 
   // `hoy` una sola vez: "vencida" tiene que significar lo mismo en el KPI y
   // en cada fila de la tabla de abajo.
@@ -56,7 +58,7 @@ export default async function ClienteDetallePage(props: {
       <Topbar
         title={nombreCliente(cliente)}
         session={session}
-        backHref={from === 'cuotas' ? '/cuotas' : '/clientes'}
+        backHref={backHref}
         actions={
           <Badge variant={cliente.activo ? 'success' : 'neutral'}>
             {cliente.activo ? 'Activo' : 'De baja'}
@@ -92,18 +94,20 @@ export default async function ClienteDetallePage(props: {
           ventas={ventas}
           reservas={reservas}
           mostrarHistorial={puedeVerHistorial}
+          volverHref={volverHref}
         />
 
         {/* Sólo si alguna vez compró financiado: en una cartera donde casi
             nadie usa cuotas, una sección vacía en cada ficha es ruido. */}
         {cuotas.length > 0 && (
-          <section className="space-y-3">
+          <section id="cuotas" className="scroll-mt-16 space-y-3">
             <h2 className="font-display text-lg">Cuotas</h2>
             <CuotasClienteView
               cuotas={cuotas}
               cuentas={cuentas}
               hoy={hoy}
               puedeMarcarIncobrable={puedeMarcarIncobrable}
+              volverHref={`${volverHref}#cuotas`}
             />
           </section>
         )}

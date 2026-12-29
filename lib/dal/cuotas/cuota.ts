@@ -35,7 +35,7 @@ export interface FiltroCuotas {
 const SELECT_LISTADO = `
   *,
   cliente:cliente!inner(id_cliente, nombre, apellido, nombre_completo, telefono),
-  venta:venta(id_venta, fecha, total)
+  venta:venta(id_venta, numero, fecha, total)
 `
 
 type CuotaCruda = CuotaFinanciadaRow & {

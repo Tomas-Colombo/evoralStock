@@ -9,15 +9,18 @@ import { formatearFecha } from '@/lib/fechas'
 
 interface RevendedoraVentasTableProps {
   rows: VentaListada[]
+  /** URL de esta vista: la venta la recibe en `?from=` para volver acá. */
+  volverHref: string
 }
 
-export function RevendedoraVentasTable({ rows }: RevendedoraVentasTableProps) {
+export function RevendedoraVentasTable({ rows, volverHref }: RevendedoraVentasTableProps) {
+  const from = encodeURIComponent(volverHref)
   const columns: Column<VentaListada>[] = [
     {
       key: 'numero',
       label: 'N°',
       render: (v) => (
-        <Link href={`/ventas/${v.id_venta}`} className="font-mono whitespace-nowrap text-ink hover:underline">
+        <Link href={`/ventas/${v.id_venta}?from=${from}`} className="font-mono whitespace-nowrap text-ink hover:underline">
           {v.numero}
         </Link>
       ),
@@ -26,7 +29,7 @@ export function RevendedoraVentasTable({ rows }: RevendedoraVentasTableProps) {
       key: 'fecha',
       label: 'Fecha',
       render: (v) => (
-        <Link href={`/ventas/${v.id_venta}`} className="font-mono text-ink hover:underline">
+        <Link href={`/ventas/${v.id_venta}?from=${from}`} className="font-mono text-ink hover:underline">
           {formatearFecha(v.fecha)}
         </Link>
       ),

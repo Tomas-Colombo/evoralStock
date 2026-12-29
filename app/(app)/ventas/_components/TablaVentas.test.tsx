@@ -29,7 +29,7 @@ function ventaMock(overrides: Partial<VentaListada> = {}): VentaListada {
 
 describe('TablaVentas', () => {
   it('muestra N° como primera columna y quita Líneas', () => {
-    render(<TablaVentas ventas={[ventaMock({ numero: 42, lineas_count: 3 })]} mostrarCanal={false} />)
+    render(<TablaVentas ventas={[ventaMock({ numero: 42, lineas_count: 3 })]} mostrarCanal={false} from="/ventas" />)
 
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent?.trim())
     expect(headers[0]).toBe('N°')

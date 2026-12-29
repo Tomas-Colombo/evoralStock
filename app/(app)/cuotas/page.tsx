@@ -45,6 +45,12 @@ export default async function CuotasPage(props: {
   const desde = (page - 1) * PAGE_SIZE
   const pagina = rows.slice(desde, desde + PAGE_SIZE)
 
+  const params = new URLSearchParams()
+  if (estado !== 'con_deuda') params.set('estado', estado)
+  if (sp.q) params.set('q', sp.q)
+  if (page > 1) params.set('page', String(page))
+  const volverHref = params.size > 0 ? `/cuotas?${params.toString()}` : '/cuotas'
+
   return (
     <>
       <Topbar
@@ -87,6 +93,7 @@ export default async function CuotasPage(props: {
           pageSize={PAGE_SIZE}
           total={rows.length}
           hoy={hoy}
+          volverHref={volverHref}
         />
       </main>
     </>

@@ -12,9 +12,12 @@ import { formatearFechaHora } from '@/lib/fechas'
 export function TablaVentas({
   ventas,
   mostrarCanal,
+  from,
 }: {
   ventas: VentaListada[]
   mostrarCanal: boolean
+  /** La vista actual con sus filtros, para volver desde la venta. */
+  from: string
 }) {
   return (
     <div className="overflow-x-auto">
@@ -64,7 +67,7 @@ export function TablaVentas({
               </Td>
               <Td align="right">
                 <Link
-                  href={`/ventas/${v.id_venta}`}
+                  href={`/ventas/${v.id_venta}?from=${encodeURIComponent(from)}`}
                   className="-mx-2 rounded-[4px] px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                 >
                   Ver

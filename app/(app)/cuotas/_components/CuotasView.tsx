@@ -36,6 +36,7 @@ export function CuotasView({
   pageSize,
   total,
   hoy,
+  volverHref,
 }: {
   rows: DeudorRow[]
   estado: FiltroEstadoCuotas
@@ -45,10 +46,11 @@ export function CuotasView({
   total: number
   /** `YYYY-MM-DD` del server: la misma con la que se calcularon los KPIs. */
   hoy: string
+  /** URL del panel con sus filtros: la ficha la recibe en `?from=` para volver acá. */
+  volverHref: string
 }) {
-  /** La ficha vuelve a Cuotas y no a Clientes cuando se entra desde acá. */
   function href(d: DeudorRow): string {
-    return `/clientes/${d.id_cliente}?from=cuotas`
+    return `/clientes/${d.id_cliente}?from=${encodeURIComponent(volverHref)}`
   }
 
   // Redondeado como el resto de la pantalla: el ancho sale de lo que se muestra.

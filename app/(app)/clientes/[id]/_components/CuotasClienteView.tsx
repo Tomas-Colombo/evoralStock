@@ -26,6 +26,7 @@ import { Card } from '@/components/ui/Card'
 import { TableFrame } from '@/components/ui/TableParts'
 import { parsearDecimal } from '@/lib/utils/numero'
 import { formatearFecha, formatearMes, formatearMesAnio } from '@/lib/fechas'
+import { formatearNumeroVenta } from '@/lib/ventas/dominio/formato-numero'
 
 const VARIANT: Record<EstadoCuota, 'success' | 'info' | 'warning' | 'danger' | 'neutral'> = {
   pendiente: 'info',
@@ -51,13 +52,17 @@ export function CuotasClienteView({
   cuentas,
   hoy,
   puedeMarcarIncobrable,
+  volverHref,
 }: {
   cuotas: CuotaListada[]
   cuentas: CuentaDestinoRow[]
   /** `YYYY-MM-DD` del server: la misma con la que se calculó el resumen. */
   hoy: string
   puedeMarcarIncobrable: boolean
+  /** URL de esta sección: la venta la recibe en `?from=` para volver acá. */
+  volverHref: string
 }) {
+  const from = encodeURIComponent(volverHref)
   const router = useRouter()
   const toast = useToast()
   const [pending, start] = useTransition()
@@ -82,12 +87,7 @@ export function CuotasClienteView({
     [cuotas, estado, hoy],
   )
 
-  /**
-   * Total a cobrar por mes de vencimiento. Responde la pregunta real cuando
-   * alguien compró dos veces en cuotas con una semana de diferencia: los dos
-   * planes caen en los mismos meses, y lo que importa no es de qué compra
-   * viene cada cuota sino cuánto entra en septiembre.
-   */
+  /** Total a cobrar por mes de vencimiento, sumando todas las compras. */
   const porMes = useMemo(() => agruparPorMes(cuotas), [cuotas])
 
   /** El mismo conjunto separado por compra, de la más nueva a la más vieja. */
@@ -181,11 +181,25 @@ export function CuotasClienteView({
     {
       key: 'cuota',
       label: 'Cuota',
-      render: (c) => (
-        <Link href={`/ventas/${c.id_venta}`} className="font-mono text-xs hover:underline">
-          #{c.numero}
-        </Link>
-      ),
+      render: (c) => <span className="font-mono text-xs">#{c.numero}</span>,
+    },
+    {
+      key: 'venta',
+      label: 'Venta',
+      render: (c) =>
+        c.venta ? (
+          <div className="whitespace-nowrap">
+            <Link
+              href={`/ventas/${c.id_venta}?from=${from}`}
+              className="font-medium underline decoration-line-2 underline-offset-2 hover:decoration-ink"
+            >
+              {formatearNumeroVenta(c.venta.numero)}
+            </Link>
+            <div className="text-xs text-muted">{formatearFecha(c.venta.fecha)}</div>
+          </div>
+        ) : (
+          <span className="text-muted">—</span>
+        ),
     },
     {
       key: 'vence',
@@ -346,11 +360,7 @@ export function CuotasClienteView({
       </div>
 
       {porCompra ? (
-        /* Una tabla por compra, de la más nueva a la más vieja. Se usa el
-           mismo `Table` con las mismas columnas: lo único que cambia es cómo
-           se parten las filas, así que fabricar una tabla distinta acá haría
-           que las dos vistas se desincronicen la primera vez que se toque una
-           columna. */
+        /* Mismas columnas que la vista por vencimiento: solo cambia cómo se parten las filas. */
         grupos.length === 0 ? (
           <Card padding="none" className="p-6 text-center text-sm text-muted">
             Sin cuotas que coincidan con el filtro.
@@ -366,7 +376,7 @@ export function CuotasClienteView({
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3">
                   <div>
                     <Link
-                      href={`/ventas/${g.id_venta}`}
+                      href={`/ventas/${g.id_venta}?from=${from}`}
                       className="font-medium hover:underline"
                     >
                       Compra del{' '}

@@ -46,7 +46,7 @@ export class CuotasPage {
   /** Opens the client's file. Its back link returns here, not to Clientes. */
   async abrirCliente(cliente: string): Promise<void> {
     await this.fila(cliente).getByRole('link', { name: cliente }).click()
-    await this.page.waitForURL(/\/clientes\/[^/?]+\?from=cuotas/)
+    await this.page.waitForURL(/\/clientes\/[^/?]+\?from=%2Fcuotas/)
   }
 }
 

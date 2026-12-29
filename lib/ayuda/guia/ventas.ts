@@ -414,7 +414,7 @@ export const GUIA_VENTAS: readonly EntradaGuia[] = [
     alias: ['pagar cuota', 'abonar cuota', 'cliente paga cuota', 'cobrar cuota'],
     pasos: [
       'Accedé a Clientes (o a Cuotas) y hacé clic en el nombre del cliente para abrir su ficha.',
-      'Desplazate hasta la sección Cuotas y localizá la cuota pendiente o parcial.',
+      'Desplazate hasta la sección Cuotas y localizá la cuota pendiente o parcial. La columna Venta muestra a qué venta pertenece; hacé clic en el número para abrirla.',
       'Hacé clic en el botón "Cobrar" de esa cuota.',
       'Ingresá el monto cobrado (puede ser total o parcial), el medio de pago y la cuenta de destino.',
       'Hacé clic en "Confirmar cobro" para registrar el ingreso en caja.',

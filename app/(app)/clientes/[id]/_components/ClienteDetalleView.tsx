@@ -40,12 +40,16 @@ export function ClienteDetalleView({
   ventas,
   reservas,
   mostrarHistorial = true,
+  volverHref,
 }: {
   cliente: ClienteRow
   ventas: VentaRow[]
   reservas: ReservaRow[]
   mostrarHistorial?: boolean
+  /** URL de esta ficha: la venta la recibe en `?from=` para volver acá. */
+  volverHref: string
 }) {
+  const from = encodeURIComponent(volverHref)
   const [editando, setEditando] = useState(false)
 
   const columnasVentas: Column<VentaRow>[] = [
@@ -53,7 +57,7 @@ export function ClienteDetalleView({
       key: 'numero',
       label: 'N°',
       render: (v) => (
-        <Link href={`/ventas/${v.id_venta}`} className="font-mono whitespace-nowrap hover:underline">
+        <Link href={`/ventas/${v.id_venta}?from=${from}`} className="font-mono whitespace-nowrap hover:underline">
           {v.numero}
         </Link>
       ),
@@ -62,7 +66,7 @@ export function ClienteDetalleView({
       key: 'fecha',
       label: 'Fecha',
       render: (v) => (
-        <Link href={`/ventas/${v.id_venta}`} className="hover:underline">
+        <Link href={`/ventas/${v.id_venta}?from=${from}`} className="hover:underline">
           {formatearFecha(v.fecha)}
         </Link>
       ),

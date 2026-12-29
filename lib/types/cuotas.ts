@@ -39,7 +39,7 @@ export interface CuotaFinanciadaRow {
 /** Una cuota como la ve el panel de control: con su cliente y su venta. */
 export type CuotaListada = CuotaFinanciadaRow & {
   cliente: Pick<ClienteRow, 'id_cliente' | 'nombre' | 'apellido' | 'nombre_completo' | 'telefono'> | null
-  venta: { id_venta: string; fecha: string; total: number } | null
+  venta: { id_venta: string; numero: number; fecha: string; total: number } | null
 }
 
 /** Lo que la UI manda para financiar una venta. */
