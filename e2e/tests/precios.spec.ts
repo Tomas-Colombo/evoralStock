@@ -7,6 +7,7 @@ test.describe('Precios · reglas', () => {
     await reglas.abrirNueva()
     await reglas.nombre.fill(nombre)
     await reglas.tipoRegla.selectOption({ label: 'Descuento' })
+    await reglas.alcance.selectOption({ label: 'Global' })
     await reglas.tipoValor.selectOption({ label: 'Porcentaje' })
     await reglas.porcentaje.fill('10')
     await reglas.guardar.click()
@@ -46,13 +47,9 @@ test.describe('Precios · reglas', () => {
     await reglas.abrirNueva()
     await reglas.nombre.fill(unique('Regla absurda'))
 
-    // A valid value first, on purpose: the rejection now happens at the
-    // keystroke rather than at submit. `NumberInput` drops anything above its
-    // `max={500}` instead of emitting it, so the field keeps what it already
-    // had. Asserting against a value that was typed here — instead of against
-    // an empty field — is what tells "the input refused it" apart from "the
-    // input never received it", which is how this test used to pass while
-    // measuring nothing.
+    await reglas.tipoRegla.selectOption({ label: 'Descuento' })
+
+    // Primero un valor válido: así se distingue "lo rechazó" de "nunca llegó al campo".
     await reglas.porcentaje.fill('10')
     await reglas.porcentaje.fill('900')
 
@@ -105,8 +102,42 @@ test.describe('Precios · control', () => {
     const fila = controlPrecios.fila(nombre)
     // 10.000 cost + the seeded 60% margin rule → 16.000 list price.
     await expect(fila.getByText('$ 16.000').first()).toBeVisible()
-    // The badge carries a screen-reader prefix ("Success: OK"), so the
-    // assertion is a containment check on the row.
-    await expect(fila).toContainText('OK')
+    await expect(fila).toContainText('Al día')
+  })
+})
+
+test.describe('Precios · número de regla', () => {
+  test.use({ viewport: { width: 1280, height: 320 } })
+
+  test('el número lleva a la regla a la vista y Volver conserva el filtro', async ({
+    nuevoProducto,
+    controlPrecios,
+    seed,
+    page,
+  }) => {
+    const nombre = unique('Producto con regla')
+    await nuevoProducto.crear({ nombre, categoria: seed.categoriaSimple.nombre, costo: '10000' })
+    await page.waitForURL(/\/inventario(\?|$)/)
+    await controlPrecios.recalcular(nombre)
+
+    const origen = `/precios?gq=${encodeURIComponent(nombre)}`
+    await page.goto(origen)
+    await page.getByRole('row', { name: nombre }).getByRole('link', { name: /^\d+$/ }).click()
+
+    await page.waitForURL(/\/precios\/reglas\?regla=/)
+    const fila = page.locator('tr[aria-current="true"]')
+    await expect(fila).toContainText(seed.reglaMargen.nombre)
+    await expect(fila).toBeInViewport()
+
+    await page.getByRole('link', { name: 'Volver' }).click()
+    await page.waitForURL((url) => url.pathname === '/precios' && url.searchParams.get('gq') === nombre)
+
+    await page.goto(`/precios/control?filtro=todos&q=${encodeURIComponent(nombre)}`)
+    await page.getByRole('row', { name: nombre }).getByRole('link', { name: seed.reglaMargen.nombre }).click()
+    await expect(fila).toBeInViewport()
+    await page.getByRole('link', { name: 'Volver' }).click()
+    await page.waitForURL(
+      (url) => url.pathname === '/precios/control' && url.searchParams.get('q') === nombre,
+    )
   })
 })

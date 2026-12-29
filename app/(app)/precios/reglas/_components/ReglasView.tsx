@@ -2,6 +2,8 @@
 
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { SelectUrl } from '@/components/filtros/SelectUrl'
+import { useFiltrosUrl } from '@/components/filtros/useFiltrosUrl'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -10,6 +12,7 @@ import {
   ALCANCE_LABEL,
   TIPO_REGLA_LABEL,
   formaPagoLabel,
+  type AlcanceRegla,
   type ImpactoBajaRegla,
   type PlanCuotasRow,
   type ReglaPrecioRow,
@@ -18,6 +21,8 @@ import {
 import { bajaReglaAction, impactoBajaReglaAction } from '../../_actions/reglas'
 import { PlanesCuotasModal } from '../../_components/PlanesCuotasModal'
 import { mensajeDeError } from '@/lib/errores/mensajes'
+import { OPCIONES_FILTRO_ALCANCE, opcionesFiltroTipo } from '@/lib/precios/dominio/filtro-reglas'
+import { anclaRegla, avisoReglaPedida } from '@/lib/precios/dominio/link-regla'
 import { TableFrame, DataTable, THead, TBody, Tr, Th, Td } from '@/components/ui/TableParts'
 import { Card } from '@/components/ui/Card'
 import { formatearFecha } from '@/lib/fechas'
@@ -37,17 +42,30 @@ function ordenarPorCreacion(grupo: ReglaPrecioRow[]): ReglaPrecioRow[] {
 }
 
 export function ReglasView({
-  initial,
+  rows,
+  tipo,
+  alcance,
+  idRegla = null,
   planesCuotas,
   puedeVerMargenes = false,
 }: {
-  initial: ReglaPrecioRow[]
+  rows: ReglaPrecioRow[]
+  tipo?: TipoRegla
+  alcance?: AlcanceRegla
+  /** Regla pedida desde otra pantalla: se resalta. */
+  idRegla?: string | null
   planesCuotas: PlanCuotasRow[]
   puedeVerMargenes?: boolean
 }) {
   const router = useRouter()
+  const { aplicar } = useFiltrosUrl({ scroll: false })
+  const hayFiltro = tipo !== undefined || alcance !== undefined
+  const aviso = avisoReglaPedida({
+    idRegla,
+    idsVisibles: rows.map((r) => r.id_regla),
+    hayFiltro,
+  })
   const toast = useToast()
-  const [rows, setRows] = useState(initial)
   const [confirm, setConfirm] = useState<ReglaPrecioRow | null>(null)
   const [impactoBaja, setImpactoBaja] = useState<{
     idRegla: string
@@ -79,8 +97,8 @@ export function ReglasView({
       const res = await bajaReglaAction(r.id_regla)
       if (!res.ok) return toast.error('No se pudo dar de baja', mensajeDeError(res.reason))
       toast.success('Regla dada de baja')
-      setRows((rs) => rs.filter((x) => x.id_regla !== r.id_regla))
-      router.refresh()
+      if (r.id_regla === idRegla) aplicar({ regla: null })
+      else router.refresh()
     })
   }
 
@@ -130,7 +148,48 @@ export function ReglasView({
         </Button>
       </Card>
 
-      {rows.length === 0 && (
+      {(rows.length > 0 || hayFiltro) && (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full sm:w-52">
+            <SelectUrl
+              id="reglas-tipo"
+              param="tipo"
+              label="Tipo"
+              valor={tipo ?? ''}
+              valorPorDefecto=""
+              opciones={opcionesFiltroTipo(puedeVerMargenes)}
+              paramPagina="regla"
+              scroll={false}
+            />
+          </div>
+          <div className="w-full sm:w-52">
+            <SelectUrl
+              id="reglas-alcance"
+              param="alcance"
+              label="Alcance"
+              valor={alcance ?? ''}
+              valorPorDefecto=""
+              opciones={OPCIONES_FILTRO_ALCANCE}
+              paramPagina="regla"
+              scroll={false}
+            />
+          </div>
+        </div>
+      )}
+
+      {aviso && (
+        <p role="status" className="text-sm text-warn-ink">
+          {aviso}
+        </p>
+      )}
+
+      {rows.length === 0 && hayFiltro && (
+        <Card padding="none" className="p-6 text-center text-sm text-muted">
+          Ninguna regla coincide con el filtro.
+        </Card>
+      )}
+
+      {rows.length === 0 && !hayFiltro && (
         <Card padding="none" className="border-dashed p-10 text-center">
           <p className="font-display text-lg mb-2">Sin reglas configuradas</p>
           <p className="text-sm text-muted mb-4">
@@ -146,14 +205,14 @@ export function ReglasView({
         </p>
       )}
 
-      {(['margen', 'descuento', 'recargo'] as TipoRegla[]).map((tipo) => {
-        const grupo = grupos.get(tipo) ?? []
+      {(['margen', 'descuento', 'recargo'] as TipoRegla[]).map((t) => {
+        const grupo = grupos.get(t) ?? []
         if (grupo.length === 0) return null
         const ordenado = ordenarPorCreacion(grupo)
         return (
-          <section key={tipo}>
+          <section key={t}>
             <div className="mb-3 flex items-center gap-2">
-              <Badge variant={TIPO_VARIANT[tipo]}>{TIPO_REGLA_LABEL[tipo]}</Badge>
+              <Badge variant={TIPO_VARIANT[t]}>{TIPO_REGLA_LABEL[t]}</Badge>
               <span className="text-sm text-muted">
                 {grupo.length} regla{grupo.length === 1 ? '' : 's'}
               </span>
@@ -161,14 +220,16 @@ export function ReglasView({
             <TableFrame>
               <DataTable className="min-w-[900px] table-fixed">
                 <colgroup>
-                  <col className="w-[28%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[14%]" />
+                  <col className="w-[8%]" />
+                  <col className="w-[24%]" />
+                  <col className="w-[12%]" />
                   <col className="w-[13%]" />
-                  <col className="w-[19%]" />
+                  <col className="w-[13%]" />
+                  <col className="w-[18%]" />
                   <col className="w-[12%]" />
                 </colgroup>
                 <THead>
+                  <Th>N°</Th>
                   <Th>Nombre</Th>
                   <Th>Alcance</Th>
                   <Th>Forma pago</Th>
@@ -178,7 +239,13 @@ export function ReglasView({
                 </THead>
                 <TBody>
                   {ordenado.map((r) => (
-                    <Tr key={r.id_regla}>
+                    <Tr
+                      key={r.id_regla}
+                      id={anclaRegla(r.id_regla)}
+                      aria-current={r.id_regla === idRegla ? 'true' : undefined}
+                      className={`scroll-mt-24 ${r.id_regla === idRegla ? 'bg-line shadow-[inset_4px_0_0_var(--ink)]' : ''}`}
+                    >
+                      <Td className="font-mono">{r.numero}</Td>
                       <Td>
                         <div className="truncate" title={r.nombre}>
                           {r.nombre}

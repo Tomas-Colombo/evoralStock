@@ -15,6 +15,9 @@ export interface GananciaPorProductoRow {
   margen_pct: number | null
   precio_venta_desactualizado: boolean
   pendiente?: boolean
+  id_regla_aplicada: string | null
+  numero_regla: number | null
+  regla_de_baja: boolean
 }
 
 

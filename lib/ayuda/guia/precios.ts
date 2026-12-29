@@ -13,11 +13,16 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
       'En la sección Ganancia proyectada por producto, buscá por nombre, SKU o QR, o escaneá el código con la cámara.',
       'Filtrá por categoría, o elegí "Precios pendientes" o "Sin precio de venta" para ver lo que hay que revisar.',
       'Verificá el costo vigente, precio de venta, ganancia en pesos y margen porcentual de cada artículo.',
+      'En la columna "Regla" tocá el número para ir a la regla con la que se calculó ese precio. "Volver" te trae de nuevo a la misma vista.',
     ],
     detalles: [
       {
         tema: 'Permiso de márgenes',
         texto: 'La sección de ganancia proyectada por producto aparece si tu rol tiene permiso para ver márgenes.',
+      },
+      {
+        tema: 'Regla de un precio pendiente',
+        texto: 'La columna "Regla" muestra la que se aplicó al precio actual. Si el precio está pendiente, en Control de precios ves la regla que corresponde hoy. Si dice "dada de baja", esa regla ya no está en la lista.',
       },
     ],
   },
@@ -186,8 +191,15 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
     pasos: [
       'Ingresá a Precios y hacé clic en la tarjeta "Reglas de precios".',
       'Revisá las reglas agrupadas por tipo: Margen, Descuento y Recargo.',
+      'Para acotar la lista usá los filtros "Tipo" (Margen, Descuento o Recargo) y "Alcance" (Global, Categoría, Proveedor o Producto). Se pueden combinar.',
       'Las reglas aparecen de la más nueva a la más vieja: entre dos reglas de margen del mismo alcance gana la más nueva.',
       'Consultá el alcance, forma de pago aplicable, valor y período de vigencia de cada regla.',
+    ],
+    detalles: [
+      {
+        tema: 'Número de regla',
+        texto: 'Cada regla tiene un número que no cambia ni se reutiliza. Por eso puede haber saltos: son reglas dadas de baja.',
+      },
     ],
   },
   {
@@ -204,7 +216,7 @@ export const GUIA_PRECIOS: readonly EntradaGuia[] = [
       'Ingresá el valor según el tipo elegido: en porcentaje (en un margen se suma al costo: 100% duplica el costo y 200% lo triplica), en monto fijo en pesos sobre el costo o el precio, como precio fijo (en margen por un producto: fija el precio de lista y no cambia aunque cambie el costo) o como precio final (en descuento por un producto: calcula el monto fijo a descontar). Opcionalmente definí el rango de vigencia.',
       'Hacé clic en "Crear regla" para guardar la configuración.',
       'Si creaste una regla de margen sobre costo, se abrirá el pop-up de confirmación mostrando el impacto de productos que suben o bajan de precio por categoría.',
-      'Desde el pop-up disponés de tres opciones: "Aplicar a N productos" para actualizar los precios en el momento, "Ver detalle" para examinar los artículos alcanzados en Control de precios, o "Deshacer regla" para cancelarla de inmediato (pide confirmación). Si cerrás sin aplicar, te avisa que la regla queda guardada y que los precios se aplican desde Control de precios.',
+      'Desde el pop-up disponés de tres opciones: "Aplicar a N productos" para actualizar los precios en el momento (el pop-up se cierra solo), "Ver detalle" para examinar los artículos alcanzados en Control de precios, o "Deshacer regla" para cancelarla de inmediato (pide confirmación). Si cerrás sin aplicar, te avisa que la regla queda guardada y que los precios se aplican desde Control de precios.',
     ],
     detalles: [
       {

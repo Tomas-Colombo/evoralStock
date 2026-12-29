@@ -18,7 +18,7 @@ import type {
 // las filas de margen. Nombrar las columnas deja a la vista qué lee cada caller
 // y evita que una columna nueva viaje sola hasta el navegador.
 const COLUMNAS_REGLA =
-  'id_regla, id_tenant, nombre, tipo_regla, tipo_valor, valor, alcance, id_producto, id_categoria, id_proveedor, forma_pago, prioridad, acumulable, fecha_inicio, fecha_hasta, fecha_baja, created_at, updated_at'
+  'id_regla, numero, id_tenant, nombre, tipo_regla, tipo_valor, valor, alcance, id_producto, id_categoria, id_proveedor, forma_pago, prioridad, acumulable, fecha_inicio, fecha_hasta, fecha_baja, created_at, updated_at'
 
 export async function listReglasPrecio(opts?: {
   incluirBaja?: boolean

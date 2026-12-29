@@ -56,13 +56,16 @@ export default async function PreciosHome(props: {
 
   const { desactualizados, sinPrecio, conRegla } = resumen
 
+  const params = new URLSearchParams()
+  if (busqueda) params.set('gq', busqueda)
+  if (idCategoria) params.set('gcat', idCategoria)
+  if (filtroPrecio) params.set('gprecio', filtroPrecio)
+
   if (puedeVerMargenes && page > 1 && ganancia.rows.length === 0) {
-    const params = new URLSearchParams()
-    if (busqueda) params.set('gq', busqueda)
-    if (idCategoria) params.set('gcat', idCategoria)
-    if (filtroPrecio) params.set('gprecio', filtroPrecio)
     redirect(`/precios?${params.toString()}`)
   }
+  if (page > 1) params.set('gpage', String(page))
+  const volverHref = `/precios${params.size > 0 ? `?${params.toString()}` : ''}#ganancia`
 
   return (
     <>
@@ -106,6 +109,7 @@ export default async function PreciosHome(props: {
               page={page}
               pageSize={GANANCIA_PAGE_SIZE}
               total={ganancia.total}
+              volverHref={volverHref}
             />
           </section>
         )}

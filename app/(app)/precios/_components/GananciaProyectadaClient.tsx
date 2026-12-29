@@ -12,6 +12,7 @@ import type { ProductoBuscadorItem } from '@/lib/dal/inventario/producto'
 import { OPCIONES_FILTRO_PRECIO, type FiltroPrecio } from '@/lib/precios/dominio/filtro-precio'
 import type { CategoriaRow } from '@/lib/types/inventario'
 import type { GananciaPorProductoRow } from '@/lib/types/reportes'
+import { ReglaLink } from './ReglaLink'
 
 export function GananciaProyectadaClient({
   rows,
@@ -23,6 +24,7 @@ export function GananciaProyectadaClient({
   page,
   pageSize,
   total,
+  volverHref,
 }: {
   rows: GananciaPorProductoRow[]
   catalogo: ProductoBuscadorItem[]
@@ -33,6 +35,8 @@ export function GananciaProyectadaClient({
   page: number
   pageSize: number
   total: number
+  /** Esta vista con sus filtros, para volver desde la regla. */
+  volverHref: string
 }) {
   const { aplicar, pendiente } = useFiltrosUrl({ paramPagina: 'gpage', scroll: false })
   const [texto, setTexto] = useValorSincronizado(initialSearch)
@@ -90,6 +94,31 @@ export function GananciaProyectadaClient({
       label: 'Ganancia u.',
       align: 'right',
       render: (r) => <span className="font-mono">{fmtMoney(r.ganancia_unitaria)}</span>,
+    },
+    {
+      key: 'regla',
+      label: 'Regla',
+      align: 'right',
+      render: (r) => {
+        if (r.id_regla_aplicada == null || r.numero_regla == null) {
+          return <span className="text-muted">—</span>
+        }
+        if (r.regla_de_baja) {
+          return (
+            <div className="whitespace-nowrap">
+              <span className="font-mono">{r.numero_regla}</span>
+              <div className="text-xs text-muted">dada de baja</div>
+            </div>
+          )
+        }
+        return (
+          <span className="font-mono">
+            <ReglaLink idRegla={r.id_regla_aplicada} from={volverHref}>
+              {r.numero_regla}
+            </ReglaLink>
+          </span>
+        )
+      },
     },
     {
       key: 'margen',

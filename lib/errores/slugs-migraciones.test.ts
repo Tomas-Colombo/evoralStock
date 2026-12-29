@@ -35,6 +35,7 @@ const SIN_MENSAJE: Record<string, string> = {
   'qr-lado-mm-invalido': 'SP retirado en 00164 (D-ETQ-03)',
   'impresora-medida-invalida': 'SP retirado en 00164 (D-ETQ-03)',
   'correccion-inmutable': 'trigger 00181, defensivo',
+  'regla-numero-inmutable': 'trigger 00213, defensivo',
 }
 
 function sinComentarios(sql: string): string {

@@ -104,6 +104,7 @@ export const ALCANCE_LABEL: Record<AlcanceRegla, string> = {
 
 export interface ReglaPrecioRow {
   id_regla: string
+  numero: number
   id_tenant: string
   nombre: string
   tipo_regla: TipoRegla

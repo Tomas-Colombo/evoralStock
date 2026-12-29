@@ -48,6 +48,7 @@ export function ControlDePreciosView({
   puedeAplicar = false,
   regla,
   aviso,
+  volverHref = '/precios/control',
 }: {
   rows: ControlPreciosRow[]
   total: number
@@ -68,6 +69,7 @@ export function ControlDePreciosView({
   puedeAplicar?: boolean
   regla?: { id: string; nombre: string }
   aviso?: string
+  volverHref?: string
 }) {
   const router = useRouter()
   const toast = useToast()
@@ -344,6 +346,7 @@ export function ControlDePreciosView({
             valorPorDefecto={regla ? 'todos' : 'pendientes'}
             opciones={filtroOpciones}
             ariaLabel="Estado de precio"
+            className="w-auto"
             paramPagina="pagina"
             scroll={false}
           />
@@ -354,6 +357,7 @@ export function ControlDePreciosView({
             valorPorDefecto=""
             opciones={categoriaOpciones}
             ariaLabel="Categoría"
+            className="w-auto"
             paramPagina="pagina"
             scroll={false}
           />
@@ -365,6 +369,7 @@ export function ControlDePreciosView({
               valorPorDefecto=""
               opciones={reglaOpciones}
               ariaLabel="Regla de margen"
+              className="w-auto max-w-64"
               paramPagina="pagina"
               scroll={false}
             />
@@ -427,6 +432,7 @@ export function ControlDePreciosView({
         puedeVerMargenes={puedeVerMargenes}
         pending={pending}
         hayFiltrosActivos={hayFiltrosActivos}
+        volverHref={volverHref}
         onToggleSelected={toggleSelected}
         onRecalcularUno={recalcularUno}
         onLimpiarFiltros={limpiarFiltros}

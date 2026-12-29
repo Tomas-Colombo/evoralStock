@@ -113,6 +113,9 @@ export async function listGananciaPorProductoPaginado(opts: {
       margen_pct: r.margen_pct == null ? null : Number(r.margen_pct),
       precio_venta_desactualizado: r.precio_venta_desactualizado,
       pendiente: r.pendiente,
+      id_regla_aplicada: r.id_regla_aplicada,
+      numero_regla: r.numero_regla,
+      regla_de_baja: r.regla_de_baja,
     })),
     total,
   }

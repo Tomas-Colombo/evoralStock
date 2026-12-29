@@ -3,9 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { ReglasView } from './ReglasView'
 import { VistaPreviaRegla } from './VistaPreviaRegla'
 import type { ReglaPrecioRow } from '@/lib/types/precios'
-import { impactoBajaReglaAction } from '../../_actions/reglas'
+import { bajaReglaAction, impactoBajaReglaAction } from '../../_actions/reglas'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('@/components/ui/Toast', () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }))
@@ -17,6 +18,7 @@ vi.mock('../../_actions/reglas', () => ({
 function hacerRegla(over: Partial<ReglaPrecioRow> = {}): ReglaPrecioRow {
   return {
     id_regla: '123e4567-e89b-12d3-a456-426614174000',
+    numero: 1,
     id_tenant: 't-1',
     nombre: 'Regla Test',
     tipo_regla: 'margen',
@@ -48,7 +50,7 @@ describe('ReglasView', () => {
       hacerRegla({ id_regla: 'r-1', nombre: 'Entero', tipo_valor: 'precio_fijo', valor: 29990 }),
       hacerRegla({ id_regla: 'r-2', nombre: 'Centavos', tipo_valor: 'precio_fijo', valor: 1666.58 }),
     ]
-    render(<ReglasView initial={reglas} planesCuotas={[]} puedeVerMargenes={true} />)
+    render(<ReglasView rows={reglas} planesCuotas={[]} puedeVerMargenes={true} />)
     expect(screen.getByText('Precio fijo $ 29.990')).toBeInTheDocument()
     expect(screen.getByText('Precio fijo $ 1.666,58')).toBeInTheDocument()
   })
@@ -60,7 +62,7 @@ describe('ReglasView', () => {
         impacto: { quedan_sin_regla: 1, pasan_a_otra: 2, suben: 1, bajan: 0 },
       },
     })
-    render(<ReglasView initial={[hacerRegla()]} planesCuotas={[]} puedeVerMargenes={true} />)
+    render(<ReglasView rows={[hacerRegla()]} planesCuotas={[]} puedeVerMargenes={true} />)
     fireEvent.click(screen.getByRole('button', { name: 'Dar de baja' }))
 
     await waitFor(() => {
@@ -75,15 +77,63 @@ describe('ReglasView', () => {
       hacerRegla({ id_regla: 'r-m', nombre: 'Margen', tipo_regla: 'margen' }),
       hacerRegla({ id_regla: 'r-d', nombre: 'Desc', tipo_regla: 'descuento' }),
     ]
-    render(<ReglasView initial={[reglas[0]]} planesCuotas={[]} puedeVerMargenes={false} />)
+    render(<ReglasView rows={[reglas[0]]} planesCuotas={[]} puedeVerMargenes={false} />)
     fireEvent.click(screen.getByRole('button', { name: 'Dar de baja' }))
     expect(impactoBajaReglaAction).not.toHaveBeenCalled()
     expect(screen.getByText(/dejará de aplicarse\. Los precios ya guardados no cambian\./)).toBeInTheDocument()
 
     cleanup()
-    render(<ReglasView initial={[reglas[1]]} planesCuotas={[]} puedeVerMargenes={true} />)
+    render(<ReglasView rows={[reglas[1]]} planesCuotas={[]} puedeVerMargenes={true} />)
     fireEvent.click(screen.getByRole('button', { name: 'Dar de baja' }))
     expect(impactoBajaReglaAction).not.toHaveBeenCalled()
+  })
+})
+
+describe('ReglasView con una regla pedida', () => {
+  const reglas = [hacerRegla({ id_regla: 'r-1', numero: 12 }), hacerRegla({ id_regla: 'r-2', numero: 7 })]
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    window.history.replaceState(null, '', '/precios/reglas?regla=r-1&from=%2Fprecios')
+  })
+
+  it('resalta solo esa fila, que tiene el ancla del link', () => {
+    const { container } = render(<ReglasView rows={reglas} idRegla="r-1" planesCuotas={[]} />)
+    expect(container.querySelector('#regla-r-1')).toHaveAttribute('aria-current', 'true')
+    expect(container.querySelector('#regla-r-2')).not.toHaveAttribute('aria-current')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('REQ-NR-04 N4: cambiar un filtro saca la regla de la URL y conserva el origen', () => {
+    render(<ReglasView rows={reglas} idRegla="r-1" planesCuotas={[]} />)
+    fireEvent.change(screen.getByLabelText('Alcance'), { target: { value: 'global' } })
+    expect(router.push).toHaveBeenCalledWith('/precios/reglas?from=%2Fprecios&alcance=global', {
+      scroll: false,
+    })
+  })
+
+  it('REQ-NR-04 N4: dar de baja la regla pedida la saca de la URL', async () => {
+    vi.mocked(bajaReglaAction).mockResolvedValueOnce({ ok: true })
+    render(<ReglasView rows={[reglas[0]]} idRegla="r-1" planesCuotas={[]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Dar de baja' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, dar de baja' }))
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith('/precios/reglas?from=%2Fprecios', { scroll: false }),
+    )
+  })
+})
+
+describe('ReglasView sin filas', () => {
+  it('distingue el filtro sin resultados de la tienda sin reglas', () => {
+    const { rerender } = render(<ReglasView rows={[]} planesCuotas={[]} alcance="producto" />)
+    expect(screen.getByText('Ninguna regla coincide con el filtro.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Tipo')).toBeInTheDocument()
+    expect(screen.getByLabelText('Alcance')).toHaveValue('producto')
+    expect(screen.queryByText('Sin reglas configuradas')).not.toBeInTheDocument()
+
+    rerender(<ReglasView rows={[]} planesCuotas={[]} />)
+    expect(screen.getByText('Sin reglas configuradas')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Alcance')).not.toBeInTheDocument()
   })
 })
 

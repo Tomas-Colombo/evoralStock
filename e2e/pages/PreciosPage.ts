@@ -75,7 +75,7 @@ export class ControlPreciosPage {
   }
 
   get buscador(): Locator {
-    return this.page.getByRole('searchbox')
+    return contenido(this.page).getByLabel('Buscar producto')
   }
 
   get estado(): Locator {
@@ -95,7 +95,10 @@ export class ControlPreciosPage {
   async recalcular(nombreProducto: string): Promise<void> {
     await this.abrir()
     await this.estado.selectOption({ label: 'Todos' })
+    await this.page.waitForURL(/[?&]filtro=/)
     await this.buscador.fill(nombreProducto)
+    await contenido(this.page).getByRole('button', { name: 'Aplicar', exact: true }).click()
+    await this.page.waitForURL((url) => url.searchParams.get('q') === nombreProducto)
     const fila = this.fila(nombreProducto)
     await expect(fila).toBeVisible()
     const texto = (await fila.textContent()) ?? ''

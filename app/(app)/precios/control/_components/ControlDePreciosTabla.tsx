@@ -8,6 +8,7 @@ import { DataTable, TBody, TableFrame, Td, Tr } from '@/components/ui/TableParts
 import type { GrupoCategoria } from '@/lib/precios/dominio/agrupar'
 import { etiquetaMotivoPrecio } from '@/lib/precios/dominio/motivo-precio'
 import type { ControlPreciosRow } from '@/lib/types/precios'
+import { ReglaLink } from '../../_components/ReglaLink'
 import { ControlTableHead } from './ControlTableHead'
 
 const fmt = (n: number | null) =>
@@ -34,6 +35,7 @@ export function ControlDePreciosTabla({
   puedeVerMargenes,
   pending,
   hayFiltrosActivos,
+  volverHref,
   onToggleSelected,
   onRecalcularUno,
   onLimpiarFiltros,
@@ -47,6 +49,7 @@ export function ControlDePreciosTabla({
   puedeVerMargenes: boolean
   pending: boolean
   hayFiltrosActivos: boolean
+  volverHref: string
   onToggleSelected: (id: string) => void
   onRecalcularUno: (id: string) => void
   onLimpiarFiltros: () => void
@@ -116,7 +119,9 @@ export function ControlDePreciosTabla({
                         {r.id_regla_margen_resuelta == null ? (
                           <span className="text-muted italic">Sin regla</span>
                         ) : (
-                          r.regla_margen_nombre ?? <span className="text-muted">—</span>
+                          <ReglaLink idRegla={r.id_regla_margen_resuelta} from={volverHref}>
+                            {r.regla_margen_nombre ?? 'Ver regla'}
+                          </ReglaLink>
                         )}
                       </Td>
                     )}

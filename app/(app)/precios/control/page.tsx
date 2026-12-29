@@ -77,6 +77,13 @@ export default async function ControlDePreciosPage(props: PageProps) {
     }
   }
 
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  if (rawFiltro) params.set('filtro', filtro)
+  if (idCategoria) params.set('categoria', idCategoria)
+  if (idReglaValido) params.set('regla', idReglaValido)
+  if (from) params.set('from', from)
+
   let rows: Awaited<ReturnType<typeof listControlPreciosPaginado>>['rows'] = []
   let total = 0
   let idProductoResuelto: string | null = null
@@ -111,16 +118,13 @@ export default async function ControlDePreciosPage(props: PageProps) {
     }
 
     if (pagina > 1 && rows.length === 0) {
-      const params = new URLSearchParams()
-      if (q) params.set('q', q)
-      if (rawFiltro) params.set('filtro', filtro)
-      if (idCategoria) params.set('categoria', idCategoria)
-      if (idReglaValido) params.set('regla', idReglaValido)
-      if (from) params.set('from', from)
       const qs = params.toString()
       redirect(qs ? `/precios/control?${qs}` : '/precios/control')
     }
   }
+
+  if (pagina > 1) params.set('pagina', String(pagina))
+  const volverHref = params.size > 0 ? `/precios/control?${params.toString()}` : '/precios/control'
 
   return (
     <>
@@ -146,6 +150,7 @@ export default async function ControlDePreciosPage(props: PageProps) {
           puedeAplicar={puedeAplicar}
           regla={regla}
           aviso={aviso}
+          volverHref={volverHref}
         />
       </main>
     </>
