@@ -152,7 +152,7 @@ export function NuevaReglaModalButton({
               puedeDeshacer={puedeDeshacer}
               puedeVerCostos={puedeVerCostos}
               onClose={cierre.pedirCierre}
-              onAplicada={cierre.marcarAplicada}
+              onAplicada={handleCloseModal}
               onDeshecha={handleCloseModal}
               volverA="/precios/reglas"
             />

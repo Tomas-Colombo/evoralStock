@@ -90,4 +90,39 @@ describe('NuevaReglaView — Caso N4', () => {
     fireEvent.click(btnVolver)
     expect(mockPush).toHaveBeenCalledWith('/precios/reglas')
   })
+
+  it('aplicar cierra el cuadro y vuelve a reglas sin otra confirmación', async () => {
+    vi.mocked(actions.createReglaAction).mockResolvedValue({ ok: true, data: { id: 'r-1' } })
+    vi.mocked(actions.impactoReglaAction).mockResolvedValue({
+      ok: true,
+      data: {
+        impacto: [
+          { id_categoria: 'c1', categoria_nombre: 'Prueba', productos: 3, cambian: 3, suben: 3, bajan: 0, sin_costo: 0 },
+        ],
+      },
+    })
+    vi.mocked(actions.aplicarReglaAction).mockResolvedValue({ ok: true, data: { recalculados: 3 } })
+
+    render(
+      <NuevaReglaView
+        categorias={[]}
+        proveedores={[]}
+        productos={[]}
+        puedeVerMargenes={true}
+        puedeAplicar={true}
+        puedeDeshacer={true}
+        puedeVerCostos={true}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText(/nombre/i), { target: { value: 'Margen' } })
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'global' } })
+    fireEvent.change(screen.getByLabelText(/porcentaje/i), { target: { value: '25' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear regla' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Aplicar a 3 productos' }))
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/precios/reglas'))
+    expect(toastMock.success).toHaveBeenCalledWith('3 productos recalculados')
+    expect(screen.queryByText('¿Aplicar esta regla?')).not.toBeInTheDocument()
+    expect(screen.queryByText('¿Seguro que querés cerrar?')).not.toBeInTheDocument()
+  })
 })

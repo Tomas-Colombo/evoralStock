@@ -19,7 +19,7 @@ export interface ImpactoReglaDialogProps {
   puedeVerCostos: boolean
   /** Cerrar desde el botón: el padre pasa `pedirCierre` de `useCierreImpacto`. */
   onClose: () => void
-  /** Avisa al padre que los precios se aplicaron, para no advertir al cerrar. */
+  /** Cierre sin advertencia tras aplicar los precios. Default `onClose`. */
   onAplicada?: () => void
   /** Cierre sin advertencia tras deshacer: la regla ya no existe. Default `onClose`. */
   onDeshecha?: () => void
@@ -48,14 +48,12 @@ export function useCierreImpacto(input: {
   impacto: ImpactoReglaCategoria[]
   puedeVerCostos: boolean
   onClose: () => void
-}): { pedirCierre: () => Promise<void>; marcarAplicada: () => void; dialogo: ReactNode } {
+}): { pedirCierre: () => Promise<void>; dialogo: ReactNode } {
   const { idRegla, impacto, puedeVerCostos, onClose } = input
   const [confirm, dialogo] = useConfirm()
-  const [aplicadaId, setAplicadaId] = useState<string | null>(null)
 
   async function pedirCierre() {
-    const sinAplicar =
-      idRegla != null && aplicadaId !== idRegla && hayPreciosSinAplicar(impacto, puedeVerCostos)
+    const sinAplicar = idRegla != null && hayPreciosSinAplicar(impacto, puedeVerCostos)
     if (
       sinAplicar &&
       !(await confirm({
@@ -71,7 +69,7 @@ export function useCierreImpacto(input: {
     onClose()
   }
 
-  return { pedirCierre, marcarAplicada: () => setAplicadaId(idRegla), dialogo }
+  return { pedirCierre, dialogo }
 }
 
 export function ImpactoReglaDialog({
@@ -88,7 +86,6 @@ export function ImpactoReglaDialog({
   const toast = useToast()
   const [confirm, confirmDialog] = useConfirm()
   const [loading, setLoading] = useState(false)
-  const [aplicada, setAplicada] = useState(false)
   const { errorGeneral, limpiarErrores, aplicarFallo } = useErroresDeFormulario()
 
   const totalProductos = impacto.reduce((sum, c) => sum + c.productos, 0)
@@ -96,7 +93,7 @@ export function ImpactoReglaDialog({
   const totalSinCosto = impacto.reduce((sum, c) => sum + (c.sin_costo ?? 0), 0)
 
   // Al reabrir el cuadro después de aplicar, el impacto recalculado da cambian = 0.
-  const yaAplicada = aplicada || (puedeVerCostos && totalProductos > 0 && totalCambian === 0)
+  const yaAplicada = puedeVerCostos && totalProductos > 0 && totalCambian === 0
   const puedeMostrarAplicar = puedeAplicar && puedeVerCostos && totalCambian > 0 && !yaAplicada
 
   async function handleAplicar() {
@@ -111,8 +108,7 @@ export function ImpactoReglaDialog({
       }
       const n = res.data?.recalculados ?? 0
       toast.success(`${n} ${n === 1 ? 'producto recalculado' : 'productos recalculados'}`)
-      setAplicada(true)
-      onAplicada?.()
+      ;(onAplicada ?? onClose)()
     } finally {
       setLoading(false)
     }

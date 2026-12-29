@@ -127,6 +127,7 @@ describe('ImpactoReglaDialog', () => {
     )
 
     const onClose = vi.fn()
+    const onAplicada = vi.fn()
     const impacto = [
       {
         id_categoria: 'c1',
@@ -147,6 +148,7 @@ describe('ImpactoReglaDialog', () => {
         puedeDeshacer={true}
         puedeVerCostos={true}
         onClose={onClose}
+        onAplicada={onAplicada}
       />,
     )
 
@@ -174,12 +176,9 @@ describe('ImpactoReglaDialog', () => {
     await vi.waitFor(() => {
       expect(toastMock.success).toHaveBeenCalledWith('5 productos recalculados')
     })
-    // Queda abierto en estado aplicado para seguir trabajando desde el cuadro.
+    // Aplicar cierra directo, sin pasar por la advertencia de onClose.
+    expect(onAplicada).toHaveBeenCalledTimes(1)
     expect(onClose).not.toHaveBeenCalled()
-    expect(
-      screen.getByText('Precios aplicados: los productos de esta regla ya tienen el precio nuevo.'),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Aplicar a/i })).not.toBeInTheDocument()
   })
 
   it('visibilidad de botones por permiso', () => {

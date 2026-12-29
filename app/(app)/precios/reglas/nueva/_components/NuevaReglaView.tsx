@@ -141,7 +141,7 @@ export function NuevaReglaView({
             puedeDeshacer={puedeDeshacer}
             puedeVerCostos={puedeVerCostos}
             onClose={cierre.pedirCierre}
-            onAplicada={cierre.marcarAplicada}
+            onAplicada={handleCloseDialog}
             onDeshecha={handleCloseDialog}
             volverA="/precios/reglas/nueva"
           />

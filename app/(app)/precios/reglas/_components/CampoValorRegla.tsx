@@ -3,6 +3,7 @@
 import { Field } from '@/components/ui/Field'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Select } from '@/components/ui/Select'
+import { maxPorcentajeRegla } from '@/lib/precios/dominio/limites'
 import type { TipoRegla, TipoValorRegla } from '@/lib/types/precios'
 
 export function CampoValorRegla({
@@ -78,8 +79,8 @@ export function CampoValorRegla({
               id="r-vpct"
               form={formId}
               min={0}
-              max={500}
-              step="0.01"
+              max={maxPorcentajeRegla(tipoRegla)}
+              step="any"
               value={valorPct}
               onChange={(e) => onValorPctChange(e.target.value)}
             />

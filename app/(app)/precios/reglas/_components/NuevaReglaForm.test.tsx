@@ -494,6 +494,30 @@ describe('NuevaReglaForm', () => {
     }
   })
 
+  it('margen acepta porcentajes mayores a 500 y los guarda como fracción', async () => {
+    vi.mocked(actions.createReglaAction).mockResolvedValue({ ok: true, data: { id: 'r-1' } })
+    render(
+      <NuevaReglaForm
+        categorias={[]}
+        proveedores={[]}
+        productos={PRODUCTOS_FIXTURE}
+        puedeVerMargenes={true}
+        onSuccess={vi.fn()}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/^nombre/i), { target: { value: 'Margen alto' } })
+    fireEvent.change(screen.getByLabelText(/alcance/i), { target: { value: 'global' } })
+    fireEvent.change(screen.getByLabelText(/porcentaje/i), { target: { value: '1900' } })
+    fireEvent.click(screen.getByRole('button', { name: /crear regla/i }))
+
+    await waitFor(() =>
+      expect(actions.createReglaAction).toHaveBeenCalledWith(
+        expect.objectContaining({ tipo_valor: 'porcentaje', valor: 19 }),
+      ),
+    )
+  })
+
   it('margen por producto ofrece Precio fijo (aun sin costo), avisa si vende a pérdida y descuento conserva Precio final', async () => {
     vi.mocked(actions.createReglaAction).mockResolvedValue({
       ok: true,

@@ -27,6 +27,7 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
 import { instanteDeFechaHora } from '@/lib/fechas'
 import { formatearMoneda } from '@/lib/utils/moneda'
+import { maxPorcentajeRegla } from '@/lib/precios/dominio/limites'
 import { precioConRegla, valorDesdePrecioFinal } from '@/lib/precios/dominio/vistaPreviaRegla'
 import { previsualizarPrecioMargenAction } from '@/lib/precios/actions'
 import { ProductoBuscadorField } from '@/components/inventario/ProductoBuscadorField'
@@ -197,8 +198,7 @@ export function NuevaReglaForm({
     if (!isFinite(valorNum) || valorNum <= 0) {
       return setError('El valor tiene que ser mayor a 0')
     }
-    if (tipoValor === 'porcentaje' && valorNum > 5) {
-      // > 500% suele ser typo
+    if (tipoValor === 'porcentaje' && Number(valorPct) > maxPorcentajeRegla(tipoRegla)) {
       return setError('El porcentaje parece muy alto — verificalo')
     }
 
